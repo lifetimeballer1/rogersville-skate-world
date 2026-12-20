@@ -58,6 +58,7 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
   let group = null;
   let mapStats = null;
   let colliderStats = null;
+  const colliderAdded = new Set();
 
   function warn(id, text) {
     const msg = `${id}: ${text}`;
@@ -382,12 +383,15 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
   }
 
   // Called after mergeBlenderCollision so kept old OSM/rect colliders are present.
+  // Safe to call again when a proximity-loaded model becomes active: each id
+  // adds its footprint collider at most once.
   function applyColliders(town) {
     const stats = { added: [], skipped: [] };
     colliderStats = stats;
     if (!town || !Array.isArray(town.buildings) || !Array.isArray(town.buildingBB)) return stats;
     for (const b of active) {
       if (!b.collide) { stats.skipped.push({ id: b.id, reason: 'collide false' }); continue; }
+      if (colliderAdded.has(b.id)) { stats.skipped.push({ id: b.id, reason: 'collider already added' }); continue; }
       let hasOld = false;
       if (b.clear[0] > 0 && b.clear[1] > 0) {
         for (const pts of town.buildings) {
@@ -407,8 +411,10 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
       }
       town.buildings.push(poly);
       town.buildingBB.push([minX, maxX, minY, maxY]);
+      colliderAdded.add(b.id);
       stats.added.push(b.id);
     }
+    stats.added = [...colliderAdded];
     return stats;
   }
 
