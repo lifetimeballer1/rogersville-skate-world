@@ -26,10 +26,17 @@ E5 line-up shots (school-gym-the-gym_{day,night}_lineup_390x844.png) are taken
 by shoot_lineup.py from renders/school-gym-the-gym/lineup.html; the committed
 E5 record is renders/school-gym-the-gym/shoot_lineup.log and this log embeds it.
 Camera arms (Section 5.1 / ledger Section 10.1) are re-resolved from the live
-building transform (C, g, f, l, r) and the as-built planes:
+building transform (C, g, f, l, r) and logged:
   W=9.00, D=21.20, Ww=8.534, Dw=19.507, he=6.858, H=8.70,
-  Lf=9.904, Lp=10.400 (frontmost step plane z -10.394), Lw=9.554, Lb=9.953,
-  c_w=(Lw-Lb)/2=-0.1995, Wc=C+f*c_w, R3=1.90W=17.100, R4=29.430.
+  Lf=9.904, Lp=10.194 (ledger 10.1; as-built Step_1 front plane z -10.400),
+  Lw=9.554, Lb=9.954, c_w=(Lw-Lb)/2=-0.200, Wc=C+f*c_w,
+  R3=1.90W=17.100, R3/1.414=12.091, R4=29.430, K=1.60, e=1.60.
+Every ground arm has eye y = g + 1.60; E3 has camera y = g + 11.30 (H + 2.60).
+Street sits at C + f*24.304 (Lf + K*W = 9.904 + 14.40, Lf not added twice).
+E1-close sits at C + f*12.694 (Lp + 2.50 = 10.194 + 2.50).
+Angle is logged signed, negative = up (ledger 10.1 column "Angle down").
+`python probe_school-gym-the-gym.py --arms` prints the resolved arm table
+from the last log's resolved transform without a browser.
 Views place the page camera in the same scene through a probe-only hook on
 window.__rsw.renderer.render (no game file is edited, nothing is hidden); the
 player is parked far out of frame by setPlayerPos after the model loads.
@@ -331,7 +338,106 @@ def add(p, q, k=1.0):
     return [p[i] + q[i] * k for i in range(3)]
 
 
+def resolve_arms(C, G, f, l, r):
+    """Ledger 10.1 arms from the live transform (C, g, f, l, r).
+    Returns dicts with pos, look, eye offset from g, horizontal distance to the
+    look point, anchor distance, signed angle down (negative = up) and the
+    formula text that produced each value."""
+    c_w = round((Lw - Lb) / 2.0, 4)
+    Wc = add(C, f, c_w)
+    ground_y = G + EYE
+    roof_y = G + H + 2.60
+
+    def at_y(p, y):
+        return [p[0], y, p[2]]
+
+    s_pos = at_y(add(C, f, 24.304), ground_y)
+    s_look = at_y(C, G + H / 2.0)
+    fc_pos = at_y(add(C, f, 12.694), ground_y)
+    fc_look = at_y(add(C, f, Lw), G + he / 2.0)
+    lw_pos = at_y(add(Wc, l, Ww / 2.0 + 31.211), ground_y)
+    lw_look = at_y(add(Wc, l, Ww / 2.0), G + he / 2.0)
+    rw_pos = at_y(add(Wc, r, Ww / 2.0 + 31.211), ground_y)
+    rw_look = at_y(add(Wc, r, Ww / 2.0), G + he / 2.0)
+    bk_pos = at_y(add(C, f, -24.354), ground_y)
+    bk_look = at_y(add(C, f, -Lb), G + he / 2.0)
+    rr_pos = at_y(add(add(C, f, -R3D), r, R3D), roof_y)
+    rl_pos = at_y(add(add(C, f, -R3D), l, R3D), roof_y)
+    rf_look = at_y(C, G + 0.75 * H)
+    h_pos = at_y(add(add(C, f, R4 * math.cos(math.radians(30))), l, R4 * math.sin(math.radians(30))), ground_y)
+
+    raw = [
+        ("street", s_pos, s_look, EYE,
+         "24.304 m from anchor (Lf + K*W = 9.904 + 14.40); 14.40 m off front roof eave"),
+        ("front_close", fc_pos, fc_look, EYE,
+         "12.694 m from anchor (Lp + 2.50 = 10.194 + 2.50, ledger 10.1); as-built Step_1 front plane z -10.400, so 2.294 m off the as-built frontmost step and 3.140 m to the wall"),
+        ("left", lw_pos, lw_look, EYE,
+         "35.478 m from anchor (K*Dw + Ww/2 = 31.211 + 4.267); 31.211 m off left side wall (K*Dw)"),
+        ("right", rw_pos, rw_look, EYE,
+         "35.478 m from anchor (K*Dw + Ww/2 = 31.211 + 4.267); 31.211 m off right side wall (K*Dw)"),
+        ("back", bk_pos, bk_look, EYE,
+         "24.354 m from anchor (Lb + K*W = 9.954 + 14.40); 14.40 m off back wall (K*W)"),
+        ("roof", rr_pos, rf_look, H + 2.60,
+         "17.10 m from anchor (R3 = 1.90W) on the rear-right 45 deg diagonal (C - f*12.091 + r*12.091)"),
+        ("roof_left", rl_pos, rf_look, H + 2.60,
+         "17.10 m from anchor (R3 = 1.90W) on the rear-left 45 deg diagonal (C - f*12.091 + l*12.091)"),
+        ("34", h_pos, s_look, EYE,
+         "29.430 m from anchor (R4 = 1.60*(W*cos30 + D*sin30)) = C + f*25.487 + l*14.715, 30 deg off front axis (SW)"),
+    ]
+    arms = []
+    for label, pos, look, eye_off, formula in raw:
+        hd = math.hypot(pos[0] - look[0], pos[2] - look[2])
+        ad = math.hypot(pos[0] - C[0], pos[2] - C[2])
+        ang_down = round(math.degrees(math.atan2(pos[1] - look[1], hd)), 2)
+        arms.append({
+            "label": label, "pos": pos, "look": look,
+            "eye_above_g": round(eye_off, 2), "eye_y": round(pos[1], 3),
+            "height": ("eye g + %.2f" % eye_off) if eye_off == EYE else ("camera g + %.2f (H + 2.60)" % eye_off),
+            "distance": formula, "anchor_dist_m": round(ad, 3),
+            "horiz_to_look_m": round(hd, 3), "angle_down_deg": ang_down,
+            "angle_text": "%s %.2f" % (("up" if ang_down < 0 else "down"), abs(ang_down)),
+        })
+    return arms
+
+
+def print_arms():
+    """Print the resolved arm table from the last log's live transform."""
+    payload = {}
+    if os.path.exists(LOG):
+        for line in open(LOG, encoding="utf-8"):
+            if line.startswith("PAYLOAD "):
+                payload = json.loads(line[len("PAYLOAD "):])
+                break
+    pp = payload.get("params", {})
+    C = pp.get("C", [2782.9, -1.052, 2121.8])
+    G = pp.get("g", C[1])
+    f = pp.get("f", [0.2974, 0.0, 0.9548])
+    l = pp.get("l", [-0.9548, 0.0, 0.2974])
+    r = pp.get("r", [0.9548, 0.0, -0.2974])
+    arms = resolve_arms(C, G, f, l, r)
+    ledger = {"street": (1.60, 24.304, -6.46), "front_close": (1.60, 12.694, -30.20),
+              "left": (1.60, 35.478, -3.35), "right": (1.60, 35.478, -3.35),
+              "back": (1.60, 24.354, -7.24), "roof": (11.30, 17.100, 15.60),
+              "roof_left": (11.30, 17.100, 15.60), "34": (1.60, 29.430, -5.34)}
+    print("RESOLVED ARMS (ledger 10.1) from C=%s g=%.3f f=%s l=%s r=%s" % (C, G, f, l, r))
+    ok = True
+    for a in arms:
+        ex_off, ex_dist, ex_ang = ledger[a["label"]]
+        good = (abs(a["eye_above_g"] - ex_off) < 0.005 and abs(a["anchor_dist_m"] - ex_dist) < 0.005
+                and abs(a["angle_down_deg"] - ex_ang) < 0.02)
+        ok = ok and good
+        print("%-11s pos [%8.3f, %7.3f, %8.3f]  eye y %.3f = g %.3f + %.2f  anchor %.3f m  to look %.3f m  angle %+.2f deg down (%s)  ledger %+.2f / %.3f m  %s"
+              % (a["label"], a["pos"][0], a["pos"][1], a["pos"][2], a["eye_y"], G, a["eye_above_g"],
+                 a["anchor_dist_m"], a["horiz_to_look_m"], a["angle_down_deg"], a["angle_text"], ex_ang, ex_dist,
+                 "MATCH" if good else "MISMATCH"))
+        print("            look [%8.3f, %7.3f, %8.3f]  %s" % (a["look"][0], a["look"][1], a["look"][2], a["distance"]))
+    print("ARMS_%s" % ("OK" if ok else "MISMATCH"))
+    return 0 if ok else 1
+
+
 def main():
+    if "--arms" in sys.argv:
+        sys.exit(print_arms())
     import numpy as np
     from PIL import Image
     t0 = time.time()
@@ -420,9 +526,9 @@ def main():
             Wc = add(C, f, c_w)
             params = {"C": C, "g": G, "f": f, "l": [round(v, 4) for v in l], "r": [round(v, 4) for v in r],
                       "W": W, "D": D, "Ww": Ww, "Dw": Dw, "he": he, "H": H,
-                      "Lf": Lf, "Lp": Lp, "Lw": Lw, "Lb": Lb, "c_w": round(c_w, 4),
+                      "Lf": Lf, "Lp": Lp, "Lp_ledger": 10.194, "Lw": Lw, "Lb": Lb, "c_w": round(c_w, 4),
                       "Wc": [round(v, 3) for v in Wc], "R3": R3, "R3_diag": R3D, "R4": R4,
-                      "eye": EYE, "K": 1.60, "fov_v_deg": 68.1, "fov_h_deg": 34.7, "viewport": [390, 844]}
+                      "eye": EYE, "eye_y": round(G + EYE, 3), "K": 1.60, "fov_v_deg": 68.1, "fov_h_deg": 34.7, "viewport": [390, 844]}
             log("camera params:", json.dumps(params))
             payload["params"] = params
             page.evaluate(JS_CAMERA_HOOK)
@@ -448,36 +554,13 @@ def main():
             def shot(label, pos, look, hgt, dist, ang, targets):
                 return (label, pos, look, hgt, dist, ang, targets)
 
-            s_pos = add(C, f, Lf + 24.304)
-            s_look = add(C, [0, 1, 0], H / 2.0)
-            fc_pos = add(C, f, Lp + 2.50)
-            fc_look = add(add(C, f, Lw), [0, 1, 0], he / 2.0)
-            lw_pos = add(Wc, l, Ww / 2.0 + 31.211)
-            lw_look = add(add(Wc, l, Ww / 2.0), [0, 1, 0], he / 2.0)
-            rw_pos = add(Wc, r, Ww / 2.0 + 31.211)
-            rw_look = add(add(Wc, r, Ww / 2.0), [0, 1, 0], he / 2.0)
-            bk_pos = add(C, f, -(Lb + 14.40))
-            bk_look = add(add(C, f, -Lb), [0, 1, 0], he / 2.0)
-            rr_pos = add(add(add(C, f, -R3D), r, R3D), [0, 1, 0], G + H + 2.60 - G)
-            rr_pos[1] = G + H + 2.60
-            rl_pos = add(add(add(C, f, -R3D), l, R3D), [0, 1, 0], G + H + 2.60 - G)
-            rl_pos[1] = G + H + 2.60
-            rf_look = add(C, [0, 1, 0], 0.75 * H)
-            h_pos = add(add(C, f, R4 * math.cos(math.radians(30))), l, R4 * math.sin(math.radians(30)))
-            h_pos[1] = G + EYE
-            ang = lambda pos, look: round(math.degrees(math.atan2(pos[1] - look[1], math.hypot(pos[0] - look[0], pos[2] - look[2]))), 2)
-            lw_d = round(math.hypot(c_w, (Ww / 2.0 + 31.211)), 2)
-            SHOTS = [
-                ("street", s_pos, s_look, "eye 1.60 m", "24.304 m from anchor (Lf + 1.60W), 14.40 m off front roof eave", -ang(s_pos, s_look), T_FRONT),
-                ("front_close", fc_pos, fc_look, "eye 1.60 m", "12.90 m from anchor (Lp + 2.50), 2.50 m off frontmost step plane, 3.35 m to wall", -ang(fc_pos, fc_look), T_DOOR),
-                ("left", lw_pos, lw_look, "eye 1.60 m", "31.211 m off left wall (1.60Dw), %.2f m from anchor" % lw_d, -ang(lw_pos, lw_look), T_LEFT),
-                ("right", rw_pos, rw_look, "eye 1.60 m", "31.211 m off right wall (1.60Dw), %.2f m from anchor" % lw_d, -ang(rw_pos, rw_look), T_RIGHT),
-                ("back", bk_pos, bk_look, "eye 1.60 m", "14.40 m off back wall (1.60W), 24.353 m from anchor", -ang(bk_pos, bk_look), T_BACK),
-                ("roof", rr_pos, rf_look, "camera 11.30 m above ground (H + 2.60)", "17.10 m from anchor (R3) on the rear-right 45 deg diagonal", ang(rr_pos, rf_look), T_ROOF),
-                ("roof_left", rl_pos, rf_look, "camera 11.30 m above ground (H + 2.60)", "17.10 m from anchor (R3) on the rear-left 45 deg diagonal", ang(rl_pos, rf_look), T_ROOF),
-                ("34", h_pos, s_look, "eye 1.60 m", "29.43 m from anchor (R4), 30 deg off front axis (SW)", -ang(h_pos, s_look), T_34),
-            ]
-            for label, pos, look, hgt, dist, ang_d, targets in SHOTS:
+            arms = {a["label"]: a for a in resolve_arms(C, G, f, l, r)}
+            SHOTS = [(lab, arms[lab], tg) for lab, tg in (
+                ("street", T_FRONT), ("front_close", T_DOOR), ("left", T_LEFT), ("right", T_RIGHT),
+                ("back", T_BACK), ("roof", T_ROOF), ("roof_left", T_ROOF), ("34", T_34))]
+            for label, arm, targets in SHOTS:
+                pos, look = arm["pos"], arm["look"]
+                hgt, dist, ang_d = arm["height"], arm["distance"], arm["angle_down_deg"]
                 for tod, tag in (("Noon", "day"), ("Night", "night")):
                     set_tod(page, tod, log)
                     page.wait_for_timeout(3800 if tod == "Night" else 3200)
@@ -489,8 +572,8 @@ def main():
                     todnow = page.evaluate("window.__rsw.timeOfDay")
                     page.screenshot(path=SHOT(name))
                     im = Image.open(SHOT(name))
-                    log("SHOT %s: pos %s look %s; height %s; distance %s; angle %.2f deg down; preset %s; weather %s; render camera %s; %dx%d"
-                        % (name, json.dumps(v["pos"]), json.dumps(v["look"]), hgt, dist, ang_d, todnow, json.dumps(wx), json.dumps(cam), im.size[0], im.size[1]))
+                    log("SHOT %s: pos %s look %s; eye/camera y %.3f = g %.3f + %.2f (%s); distance %s; angle %+.2f deg down (%s); preset %s; weather %s; render camera %s; %dx%d"
+                        % (name, json.dumps(v["pos"]), json.dumps(v["look"]), arm["eye_y"], G, arm["eye_above_g"], hgt, dist, ang_d, arm["angle_text"], todnow, json.dumps(wx), json.dumps(cam), im.size[0], im.size[1]))
                     hits = page.evaluate(JS_OBSTRUCT, [pos, targets])
                     blocked = {}
                     for h in hits:
@@ -529,7 +612,10 @@ def main():
                     if not blist:
                         log("  obstructions: none (%d/%d target rays clear)" % (len(targets), len(targets)))
                     payload.setdefault("shots", {})[name] = {"label": label, "pos": [round(x, 2) for x in pos], "look": [round(x, 2) for x in look],
-                                                              "height": hgt, "distance": dist, "angle_down_deg": ang_d, "preset": todnow,
+                                                              "eye_y": arm["eye_y"], "g": G, "eye_above_g": arm["eye_above_g"],
+                                                              "height": hgt, "distance": dist, "anchor_dist_m": arm["anchor_dist_m"],
+                                                              "horiz_to_look_m": arm["horiz_to_look_m"],
+                                                              "angle_down_deg": ang_d, "angle_text": arm["angle_text"], "preset": todnow,
                                                               "weather": wx, "camera_three": cam, "size": list(im.size), "obstructions": blist}
             page.evaluate(JS_VIEW_CLEAR)
             browser.close()
