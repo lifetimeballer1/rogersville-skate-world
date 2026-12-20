@@ -263,9 +263,9 @@ export function keepCameraOutsideRect(pose, player, rect, outward) {
 }
 
 function angDelta(a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   let d = a - b;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
+  d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
   return d;
 }
 

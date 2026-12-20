@@ -147,6 +147,10 @@ og.setPlacement(placement);
 ok(og.debug().counts.grass > 0, 'setPlacement restores car/sign grass');
 ok(og.debug().counts.shade > 0, 'shade pools present: ' + og.debug().counts.shade);
 ok(og.canopyAt(26, -630) >= 0 && og.canopyAt(26, -630) <= 1, 'canopyAt bounded at spawn');
+ok(Array.isArray(og.nearbyMature(26, -630, 22)), 'nearbyMature returns the active trunks near spawn');
+ok(Array.isArray(og.nearbyLensTrees(26, -630, 22)), 'nearbyLensTrees returns crowns that can bury the chase lens');
+ok(og.nearbyLensTrees(26, -630, 22).some((t) => t.kind === 'sapling' || t.kind === 'mature' || t.kind === 'snag'),
+  'nearbyLensTrees tags saplings, snags, and mature trunks');
 ok(og.canopyAt(5000, 5000) < 0.05, 'canopyAt ~0 far from active forest');
 // Shade fix: feathered-alpha transparent discs, smaller than slice 4,
 // centres kept out of the driving line (test road half-width 3.25 m,

@@ -738,6 +738,8 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
   const center = { x: focus0.x, y: focus0.y };
   const counts = { mature: 0, sapling: 0, brush: 0, vine: 0, log: 0, snag: 0, moss: 0, roof: 0, grass: 0, litter: 0, debris: 0, rubble: 0, shade: 0 };
   let activeMature = [];
+  let activeSapling = [];
+  let activeSnag = [];
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(),
     tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpE = new THREE.Euler(),
     tmpC = new THREE.Color();
@@ -803,6 +805,8 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     fill(meshes.snag, pool.snag, it => 0.85 + it.scaleR * 0.6);
     fill(meshes.moss, pool.moss.concat(pool.rubble), it => 0.65 + it.scaleR * 0.55);
     activeMature = pool.mature;
+    activeSapling = pool.sapling;
+    activeSnag = pool.snag;
     // Shade pools under the nearest mature canopies, offset away from
     // the noon sun. Smaller than slice 4 (~4.6 m across, was ~9 m) and
     // pools whose centre would land deep on the asphalt are dropped —
@@ -844,6 +848,37 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
         sum += w * w * (0.8 + it.scaleR * 0.5);
       }
       return 1 - Math.exp(-sum * 0.85);
+    },
+    // Chase camera keep-out: mature trunks sit at lens height even though
+    // the crown is higher. Return the active set near a map point.
+    nearbyMature(x, y, radius = 22) {
+      const out = [];
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return out;
+      const reach = Number.isFinite(radius) ? radius : 22;
+      for (const it of activeMature) {
+        if (!it || !Number.isFinite(it.x) || !Number.isFinite(it.y)) continue;
+        if (Math.hypot(it.x - x, it.y - y) > reach) continue;
+        out.push({ x: it.x, y: it.y, scaleR: it.scaleR });
+      }
+      return out;
+    },
+    // Chase lens keep-out: sapling crowns and snag limbs sit at camera
+    // height, and a mature trunk fills the phone view from beside a wall.
+    nearbyLensTrees(x, y, radius = 22) {
+      const out = [];
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return out;
+      const reach = Number.isFinite(radius) ? radius : 22;
+      const take = (list, kind) => {
+        for (const it of list) {
+          if (!it || !Number.isFinite(it.x) || !Number.isFinite(it.y)) continue;
+          if (Math.hypot(it.x - x, it.y - y) > reach) continue;
+          out.push({ x: it.x, y: it.y, scaleR: it.scaleR, kind });
+        }
+      };
+      take(activeMature, 'mature');
+      take(activeSapling, 'sapling');
+      take(activeSnag, 'snag');
+      return out;
     },
     setPlacement(data) {
       indexPlacement(data);
