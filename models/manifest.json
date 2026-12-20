@@ -52,7 +52,7 @@
     {
       "id": "base-campfire",
       "file": "base-campfire/base-campfire.glb",
-      "bytes": 173420
+      "bytes": 179484
     },
     {
       "id": "base-door",
@@ -106,7 +106,7 @@
     {
       "id": "base-house",
       "file": "base-house/base-house.glb",
-      "bytes": 492468
+      "bytes": 503788
     },
     {
       "id": "base-roof",
@@ -343,6 +343,61 @@
       "bytes": 547736
     },
     {
+      "id": "npc-curtis-hale",
+      "file": "npc-curtis-hale/npc-curtis-hale.glb",
+      "bytes": 289356
+    },
+    {
+      "id": "npc-della",
+      "file": "npc-della/npc-della.glb",
+      "bytes": 302976
+    },
+    {
+      "id": "npc-hunter",
+      "file": "npc-hunter/npc-hunter.glb",
+      "bytes": 360108
+    },
+    {
+      "id": "npc-leon-ward",
+      "file": "npc-leon-ward/npc-leon-ward.glb",
+      "bytes": 329668
+    },
+    {
+      "id": "npc-may-doss",
+      "file": "npc-may-doss/npc-may-doss.glb",
+      "bytes": 302432
+    },
+    {
+      "id": "npc-nathan",
+      "file": "npc-nathan/npc-nathan.glb",
+      "bytes": 307524
+    },
+    {
+      "id": "npc-red-hollis",
+      "file": "npc-red-hollis/npc-red-hollis.glb",
+      "bytes": 343536
+    },
+    {
+      "id": "npc-sam",
+      "file": "npc-sam/npc-sam.glb",
+      "bytes": 326008
+    },
+    {
+      "id": "npc-shepherd",
+      "file": "npc-shepherd/npc-shepherd.glb",
+      "bytes": 313292
+    },
+    {
+      "id": "npc-tollman",
+      "file": "npc-tollman/npc-tollman.glb",
+      "bytes": 338860
+    },
+    {
+      "id": "npc-vernon-pike",
+      "file": "npc-vernon-pike/npc-vernon-pike.glb",
+      "bytes": 292324
+    },
+    {
       "id": "orchard-coop-stand",
       "file": "orchard-coop-stand/orchard-coop-stand.glb",
       "bytes": 416236
@@ -355,7 +410,7 @@
     {
       "id": "pickup",
       "file": "pickup/pickup.glb",
-      "bytes": 399840
+      "bytes": 415124
     },
     {
       "id": "pinewood-outlet",
@@ -365,7 +420,7 @@
     {
       "id": "police-cruiser",
       "file": "police-cruiser/police-cruiser.glb",
-      "bytes": 922912
+      "bytes": 968312
     },
     {
       "id": "prop-board-stack",
@@ -430,17 +485,17 @@
     {
       "id": "raider-night",
       "file": "raider-night/raider-night.glb",
-      "bytes": 636532
+      "bytes": 579044
     },
     {
       "id": "raider-night-b",
       "file": "raider-night-b/raider-night-b.glb",
-      "bytes": 558472
+      "bytes": 575120
     },
     {
       "id": "raider-night-c",
       "file": "raider-night-c/raider-night-c.glb",
-      "bytes": 564880
+      "bytes": 579232
     },
     {
       "id": "ranch-house",
@@ -455,12 +510,12 @@
     {
       "id": "rider-a-slate",
       "file": "rider-a-slate/rider-a-slate.glb",
-      "bytes": 1377152
+      "bytes": 889228
     },
     {
       "id": "rider-b-flannel",
       "file": "rider-b-flannel/rider-b-flannel.glb",
-      "bytes": 1467020
+      "bytes": 1464044
     },
     {
       "id": "rider-c-hoodie",
@@ -485,7 +540,7 @@
     {
       "id": "sedan",
       "file": "sedan/sedan.glb",
-      "bytes": 311528
+      "bytes": 328560
     },
     {
       "id": "self-storage",
@@ -550,7 +605,7 @@
     {
       "id": "workbench-crafting",
       "file": "workbench-crafting/workbench-crafting.glb",
-      "bytes": 256316
+      "bytes": 257684
     }
   ]
 }

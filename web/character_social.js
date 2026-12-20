@@ -32,7 +32,7 @@
 import * as THREE from 'three';
 
 const NAMES = [
-  'June', 'Cole', 'Maya', 'Eli', 'Rosa', 'Beau', 'Ada', 'Sam',
+  'Nell', 'Cole', 'Maya', 'Hank', 'Rosa', 'Beau', 'Ada', 'Willa',
   'Wade', 'Nettie', 'Tessa', 'Otis', 'Clara', 'Hugh', 'Lena', 'Mack',
   'Ivy', 'Dell', 'Faye', 'Gus', 'Opal', 'Reid', 'Nora', 'Tate',
 ];
