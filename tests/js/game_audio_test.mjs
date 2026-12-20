@@ -8,7 +8,7 @@ import {
   loadAudioPrefs, saveAudioPrefs, ambiencePhase, ambienceMix,
   footstepSpec, heartbeatMix, hollowMix, grindMix, searchMix, skateRollMix,
   carEngineMix, bikeRollMix, trafficMix, windMix, radioMix,
-  voicePriority, createGameAudio, foleyUrl, musicMix, MUSIC_CHORDS, DEFAULT_MUSIC,
+  voicePriority, createGameAudio, foleyUrl, musicMix, MUSIC_TRACK, DEFAULT_MUSIC,
   EMBEDDED_LOOP_FILES,
 } from '../../web/game_audio.js';
 
@@ -242,7 +242,7 @@ class MockCtx {
   ok(audio.play('shot') === true, 'gun shot plays a recording');
   ok(audio.play('start') === true, 'start plays a recorded UI tap');
   ok(audio.play('point') === true, 'score point plays a recorded UI tap');
-  ok(ctx.oscillators === 4, 'only the four pad soundtrack voices are oscillators');
+  ok(ctx.oscillators === 0, 'no pad oscillators remain');
   ok(ctx.sources > 0, 'recorded playback uses buffer sources');
   audio.setMuted(true);
   ok(audio.isMuted() && loadAudioPrefs(store).muted === true, 'mute persists');
@@ -282,7 +282,7 @@ class MockCtx {
     'stale bloop wind loop is never fetched');
   ok(loaded.loaded === FOLEY_FILES.length && loaded.failed === 0, 'decodeAudioData path loads the pack');
   ok(audio.play('land', { scale: 0.8 }) === true, 'decoded buffers play');
-  ok(ctx.oscillators === 4, 'fetch/decode path adds no oscillators beyond pad');
+  ok(ctx.oscillators === 0, 'fetch/decode path adds no oscillators');
 }
 
 {
@@ -297,7 +297,7 @@ class MockCtx {
   ok(audio.play('ollie') === false, 'missing MP3 does not fall back to a beep');
   ok(audio.play('start') === false, 'missing UI tap stays silent instead of beeping');
   ok(audio.play('car-horn') === false, 'missing horn does not fall back to a beep');
-  ok(ctx.oscillators === 4, 'failed load adds no oscillators beyond pad');
+  ok(ctx.oscillators === 0, 'failed load adds no oscillators');
 }
 
 // ---- skate roll survives >90s of skating + one-shot traffic ----------------
@@ -360,7 +360,7 @@ class MockCtx {
 const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
 const engine = readFileSync(new URL('../../web/game_audio.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-ok(game.includes("from './game_audio.js'"), 'game imports the audio engine');
+ok(game.includes("from './game_audio.js?v=audio3'"), 'game imports audio engine cache-busted so phones drop stale module');
 ok(game.includes("sound('hurt')"), 'player damage has its own cue');
 ok(game.includes("sound('search')") && game.includes("sound('pickup')"), 'loot search and pickup wired');
 ok(game.includes("door-open") && game.includes("door-close"), 'door open/close wired');
@@ -375,7 +375,7 @@ ok(game.includes("gameAudio.play('bike-chain')"), 'bike chain ticks restored');
 ok(!game.includes('createRainAudio'), 'synth rain audio is unwired');
 ok(!game.includes('createOscillator') && !game.includes('noiseBurst'), 'game.js has no synth beep fallback');
 ok(!game.includes('createBuildSfx'), 'build oscillator cues are unwired');
-ok(engine.includes('startPad') && engine.includes('MUSIC_CHORDS'), 'pad soundtrack voices in engine');
+ok(engine.includes('startMusic') && engine.includes('MUSIC_TRACK') && !engine.includes('createOscillator'), 'Blood track streams, pad oscillators gone');
 ok(engine.includes('decodeAudioData'), 'engine decodes recorded MP3s');
 ok(engine.includes('skateboard_roll.mp3') && engine.includes('night_ambience.mp3'), 'engine names the recorded loops');
 ok(game.includes('bindLifecycle'), 'iOS gesture/resume lifecycle bound');
@@ -386,14 +386,16 @@ ok(game.includes('visibilitychange') && game.includes('gameAudio.resume()'), 're
 // ---- soundtrack / audible bed (2026-12-20 bloop + silence fix) -------------
 {
   ok(ambienceMix({ phase: 'dawn', playing: true }).night >= 0.4, 'dawn bed audible, not -43dB');
-  ok(windMix({ speed: 0, playing: true }).gain >= 0.12, 'resting wind audible');
-  ok(radioMix({ playing: true, onFoot: true }).gain >= 0.12, 'bag radio audible on foot');
-  ok(musicMix({ phase: 'dawn', playing: true }).gain > 0.2, 'pad present at dawn');
+  ok(windMix({ speed: 0, playing: true }).gain <= 0.08, 'resting wind low, no swell bloop');
+  ok(radioMix({ playing: true, onFoot: true }).gain <= 0.08 && radioMix({ playing: true }).gain <= 0.03, 'radio static whisper, no pulse bloop');
+  ok(musicMix({ phase: 'dawn', playing: true }).gain >= 0.6, 'Blood present at dawn at default slider');
+  ok(ambienceMix({ phase: 'dawn', playing: true }).day === 0, 'no duplicate ambience loop beating at dawn');
+  ok(MUSIC_TRACK.file === 'blood_scott_buckley.mp3' && MUSIC_TRACK.credit.includes('Scott Buckley'), 'Blood track + CC BY credit named');
+  ok(engine.includes('createMediaElementSource') && engine.includes('el.loop = true'), 'Blood streams looped via media element, not decoded');
   ok(musicMix({ phase: 'night', dread: 1, playing: true }).gain
-    < musicMix({ phase: 'night', dread: 0, playing: true }).gain, 'pad thins under dread');
-  ok(musicMix({ playing: true, muted: true }).gain === 0, 'mute zeroes pad');
-  ok(musicMix({ playing: true, music: 0 }).gain === 0, 'music slider 0 zeroes pad');
-  ok(MUSIC_CHORDS.length === 4 && MUSIC_CHORDS.every((c) => c.length === 4), 'four 4-voice chords');
+    < musicMix({ phase: 'night', dread: 0, playing: true }).gain, 'Blood thins under dread');
+  ok(musicMix({ playing: true, muted: true }).gain === 0, 'mute zeroes Blood');
+  ok(musicMix({ playing: true, music: 0 }).gain === 0, 'music slider 0 zeroes Blood');
   const store = memStore();
   saveAudioPrefs({ muted: false, volume: 0.8, music: 0.25 }, store);
   ok(loadAudioPrefs(store).music === 0.25, 'music pref persists');

@@ -132,6 +132,12 @@ export const CREDITS = [
     "license": "CC0 1.0",
     "url": "https://freesound.org/people/AndrewAlexander/sounds/369045/",
     "used": true
+  },
+  {
+    "title": "'Blood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+    "license": "CC BY 4.0",
+    "url": "https://www.scottbuckley.com.au/library/blood/",
+    "used": true
   }
 ];
 

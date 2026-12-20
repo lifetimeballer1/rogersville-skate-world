@@ -88,6 +88,10 @@ export function defaultStoryState() {
     nathanContact: 'none', // none | pending | done
     samTrust: 0, // defined now, used by the Shepherds/Sam arc later
     wanted: 0, // defined now, used by crime/wanted later
+    early: 'none', // none|help1|help2|investigate|trap|hunter-coming|caught|town|silent|week|nathan|della|defend|council|power-out|power|home|early-done
+    helpDay: 0, hunterDeadline: 0, hallowWatched: false,
+    trustNathan: 0, trustDella: 0, trustCouncil: 0, trustHunter: 0,
+    dellaJob: 'none', nathanReaction: 'none', hunterAsk: 'none', councilPledge: 'none',
   };
 }
 
@@ -102,6 +106,15 @@ export function normalizeStoryState(raw) {
       ? src.nathanContact : d.nathanContact,
     samTrust: clampInt(src.samTrust, -10, 10),
     wanted: clampInt(src.wanted, 0, 5),
+    early: ['none','help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(src.early)?src.early:'none',
+    helpDay: clampInt(src.helpDay,0,999), hunterDeadline: clampInt(src.hunterDeadline,0,999),
+    hallowWatched: !!src.hallowWatched,
+    trustNathan: clampInt(src.trustNathan,-5,5), trustDella: clampInt(src.trustDella,-5,5),
+    trustCouncil: clampInt(src.trustCouncil,-5,5), trustHunter: clampInt(src.trustHunter,-5,5),
+    dellaJob: ['none','accepted','declined','asked-pay'].includes(src.dellaJob)?src.dellaJob:'none',
+    nathanReaction: ['none','silent','mama','transmitter'].includes(src.nathanReaction)?src.nathanReaction:'none',
+    hunterAsk: ['none','sent','coming','power','beat','beat-ask','water-then-beat'].includes(src.hunterAsk)?src.hunterAsk:'none',
+    councilPledge: ['none','thanks','warn','work'].includes(src.councilPledge)?src.councilPledge:'none',
   };
 }
 
@@ -132,12 +145,153 @@ export function applyNathanChoice(state, choiceId) {
 
 // Objective-line story text, or null when survival/guide owns the line.
 // Only speaks after the sedan runs, so the first five minutes are frozen.
-export function storyObjective(state, sedanUnlocked) {
+export function storyObjective(state, sedanUnlocked, day=1) {
   const s = normalizeStoryState(state);
+  if (['investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(s.early)) return earlyObjective(s, day);
   if (!sedanUnlocked) return null;
   if (s.nathanContact === 'pending') {
     return 'Bag radio crackles — Nathan? Pause to answer';
   }
   const choice = NATHAN_CHOICES.find((c) => c.id === s.toldNathan);
   return choice ? choice.objective : null;
+}
+
+// First Bible early arc (Tension 2026-12-20, ordered beginning):
+// lonely -> broken "help" -> again two days later -> investigate next day
+// -> hunters' trap -> Eli's own trap -> catch hunter -> town questions ->
+// silent -> beat him up -> more hunters, one week to prepare.
+export const HELP_SITE = Object.freeze({ x: 420, y: -980 }); // outskirts, not town
+export const TOWN_SITE = Object.freeze({ x: 2317.7, y: -2553.1 });
+export const NATHAN_SITE = Object.freeze({ x: TOWN_SITE.x + 34, y: TOWN_SITE.y + 18 }); // transmitter edge of town
+export const DELLA_SITE = Object.freeze({ x: TOWN_SITE.x - 28, y: TOWN_SITE.y - 14 }); // Last Stop bar
+export const GENERATOR_SITE = Object.freeze({ x: TOWN_SITE.x + 12, y: TOWN_SITE.y - 30 });
+export const HOME_SITE = Object.freeze({ x: 154, y: -683 }); // 1205 Turner Lindsey, only base plot
+export const EARLY_LINES = Object.freeze({
+  help1: 'Bag radio, barely there through static: “…help…” Then nothing. Outskirts, not town.',
+  help2: 'Again. Two days later, same broken voice: “…help…” Whoever it is, they are still out there.',
+  investigate: 'Morning. Eli can reach that signal now. It has hung over him long enough.',
+  trap: 'No victim. Fresh tracks, a radio on a loop, sightlines on the road — a trap for towns with power and comms. Eli sets his own.',
+  'hunter-coming': 'Trap set. Hide nearby and wait — somebody is coming to check the bait.',
+  caught: 'Snare snaps shut. Hunter caught alive. Walk him back to town — he follows you.',
+  town: 'Town questions him. He stays silent.',
+  silent: 'He stays silent. Walk up and beat him up until he talks.',
+  week: 'He talks: more hunters are coming. Rogersville has one week to prepare. Find Nathan at the transmitter — give him Ruth\u2019s letter in person.',
+  nathan: 'Nathan takes the letter. He still does not know Ruth is gone. “Della at the Last Stop decides who eats. Go meet her.”',
+  della: 'Della Price looks Eli over — stranger from Waterloo. Then shouts outside: Hallows in the street!',
+  defend: 'Hallows attack the town. Defend Rogersville together — swing at them!',
+  council: 'Street clear. The council thanks Eli first: “Waterloo stranger just saved our street.”',
+  'power-out': 'Town lights die. Shepherd sabotage — cut wires at the generator. Restore power!',
+  power: 'Generator coughs back. Lights return. Town is yours to help — but Eli lives outside it, on his own grid.',
+  home: 'Back to 1205 Turner Lindsey — the only house plot. Make it home.',
+  'early-done': '1205 is home, outside town, own grid. One week until more hunters. Prepare.',
+  watching: 'A Hallow, close and still — watching Eli. Not chasing. Watching.',
+});
+export function advanceEarlyStory(state, ctx = {}) {
+  const s = normalizeStoryState(state);
+  const day = Math.max(1, Math.round(Number(ctx.day)) || 1);
+  const prog = Number(ctx.progress) || 0;
+  const near = (site, r) => Number.isFinite(ctx.x) && Math.hypot(ctx.x-site.x, ctx.y-site.y) <= r;
+  const go = (early, extra={}) => ({ state:{...s,early,...extra}, event:early, line:EARLY_LINES[early] });
+  if (s.early==='none' && prog>=0.5) return go('help1',{helpDay:day});
+  if (s.early==='help1' && day>=s.helpDay+2 && prog>=0.35) return go('help2');
+  if (s.early==='help2' && day>=s.helpDay+3) return go('investigate');
+  if (s.early==='investigate' && near(HELP_SITE,18)) return go('trap');
+  if (s.early==='trap' && ctx.action==='set-trap' && near(HELP_SITE,8)) return go('hunter-coming');
+  if (s.early==='hunter-coming' && ctx.action==='hunter-caught') return go('caught');
+  if (s.early==='caught' && ctx.hunterNearTown) return go('town');
+  if (s.early==='town' && ctx.action==='question') return go('silent');
+  if (s.early==='silent' && ctx.action==='beat') return go('week',{hunterDeadline:day+7});
+  if (s.early==='week' && ctx.action==='meet-nathan' && near(NATHAN_SITE,6)) return go('nathan');
+  if (s.early==='nathan' && ctx.action==='meet-della' && near(DELLA_SITE,6)) return go('della');
+  if (s.early==='della') return go('defend');
+  if (s.early==='defend' && ctx.action==='defended') return go('council');
+  if (s.early==='council' && ctx.action==='talk-council' && near(TOWN_SITE,8)) return go('power-out');
+  if (s.early==='power-out' && ctx.action==='repair-power' && near(GENERATOR_SITE,6)) return go('power');
+  if (s.early==='power') return go('home');
+  if (s.early==='home' && ctx.action==='make-home' && near(HOME_SITE,14)) return go('early-done');
+  return { state:s, event:null, line:null };
+}
+export function earlyObjective(state, day=1) {
+  const s=normalizeStoryState(state);
+  return { help1:'That broken “help” — outskirts. Not yet',
+    help2:'“Help” again — investigate tomorrow',
+    investigate:'Investigate the “help” signal — outskirts',
+    trap:'Set your own trap at the radio bait',
+    'hunter-coming':'Wait by your trap — hunter coming',
+    caught:'Escort the hunter to town — he follows',
+    town:'Question the hunter',
+    silent:'Beat him up — make him talk',
+    week:'Give Ruth\u2019s letter to Nathan at the transmitter ('+Math.max(0,s.hunterDeadline-day)+' days left)',
+    nathan:'Meet Della at the Last Stop bar',
+    della:'Hallows in the street!',
+    defend:'Defend the town — swing at the Hallows!',
+    council:'Talk to the council at Town Hall',
+    'power-out':'Restore town power at the generator',
+    power:'Head home to 1205',
+    home:'Make 1205 Turner Lindsey home — own grid',
+    'early-done':'Prepare 1205 — more hunters in '+Math.max(0,s.hunterDeadline-day)+' days',
+  }[s.early] || null;
+}
+
+export function earlyTarget(state){const s=normalizeStoryState(state);
+ return s.early==='investigate'||s.early==='trap'||s.early==='hunter-coming'?HELP_SITE:
+ s.early==='caught'||s.early==='council'?TOWN_SITE:
+ s.early==='week'?NATHAN_SITE:s.early==='nathan'?DELLA_SITE:
+ s.early==='power-out'?GENERATOR_SITE:
+ s.early==='power'||s.early==='home'?HOME_SITE:null;}
+
+// NPC dialogue (in-world, not pause reading): walk up, Use, choose.
+// Every choice fail-forwards the mission; choices change trust/job state.
+export const NPC_DIALOGUES = Object.freeze({
+  hunter: Object.freeze({ name:'Captured hunter', stage:'town', action:'question',
+    prompt:'He stares at the dirt. The town waits behind Eli. What does Eli ask first?',
+    choices:Object.freeze([
+      Object.freeze({id:'sent',label:'“Who sent you?”',reply:'Nothing. A slow smile, then silence. He is trained for this.',trust:-1}),
+      Object.freeze({id:'coming',label:'“How many more are coming?”',reply:'His eyes flick to the road — just once. Then silence.',trust:0}),
+      Object.freeze({id:'power',label:'“You fish for towns with power. Why?”',reply:'“…” His jaw tightens. That one landed. Still no words.',trust:1}),
+    ])}),
+  'hunter-beat': Object.freeze({ name:'Captured hunter', stage:'silent', action:'beat',
+    prompt:'Silent. The council does not stop Eli. How does he make him talk?',
+    choices:Object.freeze([
+      Object.freeze({id:'beat',label:'Beat him up — make him talk',reply:'It does not take long after that. “More are coming. A week, maybe less.”',trust:-2}),
+      Object.freeze({id:'beat-ask',label:'Beat him, then ask again',reply:'Between breaths: “A week. More hunters. That is all I know.”',trust:-2}),
+      Object.freeze({id:'water-then-beat',label:'Offer water — then beat him anyway',reply:'He drinks, laughs once, and the beating changes his mind. “One week. They are coming.”',trust:-1}),
+    ])}),
+  nathan: Object.freeze({ name:'Nathan Bell', stage:'week', action:'meet-nathan',
+    prompt:'Nathan looks up from the transmitter. “You are the voice on the radio.” Eli holds out Ruth\u2019s letter.',
+    choices:Object.freeze([
+      Object.freeze({id:'mama',label:'“Your mama sent me.”',reply:'Nathan takes it like it might break. Reads standing up. “…She still writes like I am twelve.” He does not know. Eli still cannot say it.',trust:2}),
+      Object.freeze({id:'silent',label:'Hand it over. Say nothing.',reply:'Nathan reads. Looks at the crest on Eli\u2019s board. “Moon and tree. Mama mentioned that board.”',trust:1}),
+      Object.freeze({id:'transmitter',label:'“Letter first. Then show me the transmitter.”',reply:'He reads twice, folds it careful. “Transmitter, then. But Della at the Last Stop decides who eats — meet her first.”',trust:1}),
+    ])}),
+  della: Object.freeze({ name:'Della Price — Last Stop', stage:'nathan', action:'meet-della',
+    prompt:'Della looks Eli over. “Waterloo stranger. Nathan vouched, so you eat. I have a chalkboard job if you want town trust: haul generator parts before dark.”',
+    choices:Object.freeze([
+      Object.freeze({id:'accepted',label:'Take the job',reply:'“Good. Parts are marked on the board. Do that and Rogersville owes you supper.” Della trusts Eli a little more.',trust:2}),
+      Object.freeze({id:'asked-pay',label:'“What does it pay?”',reply:'“Supper, chits, and nobody shooting at you. Take it or leave it.” The job stays on the board.',trust:0}),
+      Object.freeze({id:'declined',label:'“Not today.”',reply:'“Suit yourself, stranger.” Della shrugs — then shouts from outside cut her off.',trust:-1}),
+    ])}),
+  council: Object.freeze({ name:'Rogersville council', stage:'council', action:'talk-council',
+    prompt:'The council thanks Eli first, in front of the street he just defended. “Waterloo stranger saved our street. What do you need?”',
+    choices:Object.freeze([
+      Object.freeze({id:'thanks',label:'“Just a place outside town. 1205.”',reply:'“1205 is yours. Own grid, own rules. Town will remember this.” Council trust rises.',trust:2}),
+      Object.freeze({id:'warn',label:'“Warn everyone: hunters in a week.”',reply:'Faces harden. “Then we prepare together. You brought us the warning and the prisoner.”',trust:2}),
+      Object.freeze({id:'work',label:'“Put me to work. I earn my keep.”',reply:'“Della\u2019s board, Nathan\u2019s transmitter, and our thanks. Start anywhere.”',trust:1}),
+    ])}),
+});
+export function npcDialogueFor(state){
+  const s=normalizeStoryState(state);
+  return Object.entries(NPC_DIALOGUES).find(([,d])=>d.stage===s.early)?.[0]||null;
+}
+export function applyNpcDialogue(state,npcId,choiceId,ctx={}){
+  const s=normalizeStoryState(state); const d=NPC_DIALOGUES[npcId];
+  const c=d?.choices.find(x=>x.id===choiceId);
+  if(!d||!c||s.early!==d.stage) return {state:s,choice:null,event:null,reply:null};
+  const extra={};
+  if(npcId==='hunter'||npcId==='hunter-beat'){extra.trustHunter=Math.max(-5,Math.min(5,s.trustHunter+c.trust));extra.hunterAsk=c.id;}
+  if(npcId==='nathan'){extra.trustNathan=Math.max(-5,Math.min(5,s.trustNathan+c.trust));extra.nathanReaction=c.id;}
+  if(npcId==='della'){extra.trustDella=Math.max(-5,Math.min(5,s.trustDella+c.trust));extra.dellaJob=c.id;}
+  if(npcId==='council'){extra.trustCouncil=Math.max(-5,Math.min(5,s.trustCouncil+c.trust));extra.councilPledge=c.id;}
+  const r=advanceEarlyStory({...s,...extra},{...ctx,action:d.action});
+  return {state:r.state,choice:c,event:r.event,line:r.line,reply:c.reply};
 }

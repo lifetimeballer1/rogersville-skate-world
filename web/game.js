@@ -90,7 +90,7 @@ import { createChaseCameraSolver, footprintPoly, cameraCrossesShell, cameraClear
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSurfaceSampler } from './sound_layers.js';
-import { createGameAudio, loadAudioPrefs } from './game_audio.js';
+import { createGameAudio, loadAudioPrefs } from './game_audio.js?v=audio3';
 import { dayLengthFor as dayCycleLengthFor, NIGHT_AT, resolveDeath, sanitizeDeathRespawn, deathRespawnRecord } from './day_cycle.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
@@ -121,6 +121,7 @@ import { applySurface, surfaceTexture } from './surface_textures.js';
 import {
   normalizeStoryState, maybeOfferNathanContact, applyNathanChoice,
   storyObjective, RUTH_LETTER, INTRO_LINES, NATHAN_CHOICES, CREST_SVG, ELI_HOLDS_BACK,
+  advanceEarlyStory, NPC_DIALOGUES, applyNpcDialogue, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES, earlyTarget,
 } from './story_state.js';
 import { createMapChunkLayer } from './map_chunks.js';
 import { batchStaticMeshes, collapseStaticClone } from './static_batch.js';
@@ -7344,7 +7345,8 @@ window.addEventListener('keydown', e => {
     // Starter sedan first when its prompt is up (Drive/Park), then the
     // walk-up door prompt wins over loot at the same spot.
     const starterAct = survivalUseAction();
-    if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
+    if (starterAct && starterAct.kind && starterAct.kind.startsWith('story-')) earlyStoryAction(starterAct.kind.slice(6));
+    else if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
     else if (starterAct && starterAct.kind === 'exit-car') exitStarterCarHere();
     else if (starterAct && starterAct.kind === 'car-part') takeCarPartHere(starterAct.partId);
     else if (starterAct && starterAct.kind === 'install-car-part') installCarPartHere();
@@ -7450,7 +7452,7 @@ if (useBtn) {
         || act.kind === 'inspect-car'
         || act.kind === 'stash-deposit' || act.kind === 'stash-withdraw'
         || act.kind === 'trunk-load' || act.kind === 'trunk-unload' || act.kind === 'trunk-pour'
-        || act.kind === 'pack-upgrade' || act.kind === 'sleep') {
+        || act.kind === 'pack-upgrade' || act.kind === 'sleep' || (act.kind && act.kind.startsWith('story-'))) {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
@@ -7467,6 +7469,7 @@ if (useBtn) {
       else if (act.kind.startsWith('stash-') || act.kind.startsWith('trunk-')
           || act.kind === 'pack-upgrade') storageUseHere(act.kind);
       else if (act.kind === 'sleep') sleepUntilMorning();
+      else if (act.kind.startsWith('story-')) earlyStoryAction(act.kind.slice(6));
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -7573,8 +7576,8 @@ function renderStoryPanel() {
   const panel = document.getElementById('story-panel');
   const btn = document.getElementById('story-btn');
   if (!panel) return;
-  if (btn) btn.textContent = storyState.nathanContact === 'pending'
-    ? 'Bag radio — answer Nathan' : 'Ruth\u2019s letter';
+  if (btn) btn.textContent = storyState.nathanContact === 'pending' ? 'Bag radio — answer Nathan'
+    : 'Ruth\u2019s letter';
   panel.textContent = '';
   const crest = document.createElement('span');
   crest.className = 'crest'; crest.innerHTML = CREST_SVG;
@@ -7584,6 +7587,7 @@ function renderStoryPanel() {
   for (const line of RUTH_LETTER.lines) {
     const el = document.createElement('p'); el.textContent = line; panel.appendChild(el);
   }
+
   if (storyState.nathanContact === 'pending') {
     const ask = document.createElement('p');
     const held = document.createElement('p');
@@ -7618,7 +7622,7 @@ onClick('story-btn', () => {
   }
 });
 if (window.__rsw) {
-  window.__rsw.storyState = () => ({ ...storyState });
+  window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible)});
   window.__rsw.openStoryPanel = () => {
     const b = document.getElementById('story-btn');
     const panel = document.getElementById('story-panel');
@@ -11057,12 +11061,220 @@ function showNight3Figure() {
   part(0.5, 1.05, 0.3, 0, 0.95); part(0.32, 0.36, 0.32, 0, 1.66);
   part(0.13, 0.85, 0.13, -0.34, 0.95); part(0.13, 0.85, 0.13, 0.34, 0.95);
   part(0.16, 0.62, 0.16, -0.14, 0.31); part(0.16, 0.62, 0.16, 0.14, 0.31);
+  const eyeMat=new THREE.MeshBasicMaterial({color:0xdfeaff});
+  for(const ex of[-0.08,0.08]){const eye=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,0.02),eyeMat);eye.position.set(ex,1.7,0.18);g.add(eye);}
   const gz = groundHeight(dx, dy);
   g.position.set(dx, Number.isFinite(gz) ? gz : 0, -dy);
   g.rotation.y = Math.atan2(player.x - dx, player.y - dy);
   scene.add(g);
   night3Figure = g; night3FigureT = 7;
 }
+
+
+// First Bible playable arc: in-world marker/props/hunter, no pause actions.
+// Phone-safe: ~20 boxes total, no preloads/lights/textures.
+let earlyHunter=null, earlyMarker=null, earlyProps=null;
+let earlyNathan=null, earlyDella=null, earlyCouncil=[], earlyHallows=[], earlyGenerator=null, earlyTownLights=null;
+const hallowFight=[]; let townSwingT=0;
+const hunterPos={x:HELP_SITE.x+55,y:HELP_SITE.y+18,heading:0,walk:0,beatT:0};
+function makeFigure(color,eyeColor){
+ const g=new THREE.Group(); const mat=new THREE.MeshBasicMaterial({color});
+ const limbs=[];
+ const part=(w,h,d,px,py,limb)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+   if(limb){m.geometry.translate(0,-h/2,0);m.position.set(px,py,0);limbs.push(m);}else m.position.set(px,py,0);g.add(m);return m;};
+ part(.52,1.05,.32,0,.98); part(.34,.38,.34,0,1.72);
+ part(.14,.82,.14,-.36,1.38,1); part(.14,.82,.14,.36,1.38,1);
+ part(.17,.68,.17,-.15,.68,1); part(.17,.68,.17,.15,.68,1);
+ if(eyeColor){const em=new THREE.MeshBasicMaterial({color:eyeColor});
+  for(const ex of[-.08,.08]){const e=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.02),em);e.position.set(ex,1.76,.18);g.add(e);}}
+ g.userData.limbs=limbs; return g;
+}
+function placeEarly(obj,x,y,faceX,faceY,bob=0){
+ const gz=groundHeight(x,y); obj.position.set(x,(Number.isFinite(gz)?gz:0)+bob,-y);
+ if(faceX!==undefined)obj.rotation.y=Math.atan2(faceX-x,faceY-y);
+}
+function ensureEarlyWorld(){
+ if(!earlyMarker){
+  earlyMarker=new THREE.Group();
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.55,18,8,1,true),
+   new THREE.MeshBasicMaterial({color:0xffc84d,transparent:true,opacity:.32,depthWrite:false}));
+  beam.position.y=9; earlyMarker.add(beam);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.09,6,28),
+   new THREE.MeshBasicMaterial({color:0xffc84d}));
+  ring.rotation.x=Math.PI/2; ring.position.y=.15; earlyMarker.add(ring);
+  earlyMarker.visible=false; scene.add(earlyMarker);
+ }
+ if(!earlyProps){
+  earlyProps=new THREE.Group();
+  const dark=new THREE.MeshBasicMaterial({color:0x24201c});
+  const radio=new THREE.Mesh(new THREE.BoxGeometry(.7,.45,.35),dark); radio.position.y=.28; earlyProps.add(radio);
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.5,4),dark);
+  ant.position.set(.25,1.05,0); ant.rotation.z=-.35; earlyProps.add(ant);
+  const snare=new THREE.Mesh(new THREE.TorusGeometry(1.15,.045,5,24),
+   new THREE.MeshBasicMaterial({color:0xd8c58a}));
+  snare.rotation.x=Math.PI/2; snare.position.set(2.4,.08,0); earlyProps.add(snare);
+  for(let i=0;i<5;i++){const stake=new THREE.Mesh(new THREE.BoxGeometry(.08,.55,.08),dark);
+   const a=i/5*Math.PI*2; stake.position.set(2.4+Math.cos(a)*1.25,.25,Math.sin(a)*1.25); earlyProps.add(stake);}
+  placeEarly(earlyProps,HELP_SITE.x,HELP_SITE.y); earlyProps.visible=false; scene.add(earlyProps);
+ }
+ if(!earlyHunter){
+  earlyHunter=makeFigure(0x3a2d20,0xffe9a8); earlyHunter.visible=false; scene.add(earlyHunter);
+ }
+ if(!earlyNathan){earlyNathan=makeFigure(0x2d4a5a,0xffffff);placeEarly(earlyNathan,NATHAN_SITE.x,NATHAN_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyNathan.visible=false;scene.add(earlyNathan);
+  // transmitter mast prop
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.14,11,5),new THREE.MeshBasicMaterial({color:0x333a40}));
+  mast.position.set(2.2,5.5,0);earlyNathan.add(mast);}
+ if(!earlyDella){earlyDella=makeFigure(0x6a2d3a,0xffffff);placeEarly(earlyDella,DELLA_SITE.x,DELLA_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyDella.visible=false;scene.add(earlyDella);}
+ if(!earlyCouncil.length){for(let i=0;i<3;i++){const f=makeFigure([0x445533,0x554433,0x334455][i],0xffffff);
+   placeEarly(f,TOWN_SITE.x-3+i*3,TOWN_SITE.y+4,TOWN_SITE.x,TOWN_SITE.y-10);f.visible=false;scene.add(f);earlyCouncil.push(f);}}
+ if(!earlyGenerator){earlyGenerator=new THREE.Group();
+  const box=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.3,1.2),new THREE.MeshBasicMaterial({color:0x7a6420}));box.position.y=.65;earlyGenerator.add(box);
+  const cut=new THREE.Mesh(new THREE.BoxGeometry(.08,1.6,.08),new THREE.MeshBasicMaterial({color:0xff5533}));cut.position.set(1.1,1.2,0);cut.rotation.z=.7;earlyGenerator.add(cut);
+  placeEarly(earlyGenerator,GENERATOR_SITE.x,GENERATOR_SITE.y);earlyGenerator.visible=false;scene.add(earlyGenerator);}
+ if(!earlyTownLights){earlyTownLights=new THREE.Group();
+  for(let i=0;i<6;i++){const bulb=new THREE.Mesh(new THREE.BoxGeometry(.32,.32,.32),new THREE.MeshBasicMaterial({color:0xffe9a8}));
+   bulb.position.set(-15+i*6,4.2,(i%2?6:-6));earlyTownLights.add(bulb);}
+  placeEarly(earlyTownLights,TOWN_SITE.x,TOWN_SITE.y);earlyTownLights.visible=false;scene.add(earlyTownLights);}
+}
+function earlyUseAction(){
+ if(npcDialogueOpen)return null;
+ if(!state.survival||!survival)return null;
+ const dHelp=Math.hypot(player.x-HELP_SITE.x,player.y-HELP_SITE.y);
+ const dHunter=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
+ if(storyState.early==='trap'&&dHelp<8)return{kind:'story-set-trap',label:'Set your trap'};
+ if(storyState.early==='town'&&dHunter<4)return{kind:'story-question',label:'Talk: interrogate hunter'};
+ if(storyState.early==='silent'&&dHunter<4)return{kind:'story-beat',label:'Talk: make hunter talk'};
+ const nearSite=(site,r)=>Math.hypot(player.x-site.x,player.y-site.y)<r;
+ if(storyState.early==='week'&&nearSite(NATHAN_SITE,6))return{kind:'story-meet-nathan',label:'Talk to Nathan — give letter'};
+ if(storyState.early==='nathan'&&nearSite(DELLA_SITE,6))return{kind:'story-meet-della',label:'Talk to Della Price'};
+ if(storyState.early==='defend'){const h=hallowFight.find(e=>e.hp>0&&Math.hypot(player.x-e.x,player.y-e.y)<3.2);
+   if(h)return{kind:'story-swing-hallow',label:'Swing at Hallow ('+hallowFight.filter(e=>e.hp>0).length+' left)'};}
+ if(storyState.early==='council'&&nearSite(TOWN_SITE,8))return{kind:'story-talk-council',label:'Talk to the council'};
+ if(storyState.early==='power-out'&&nearSite(GENERATOR_SITE,6))return{kind:'story-repair-power',label:'Repair generator — restore power'};
+ if(storyState.early==='home'&&nearSite(HOME_SITE,14))return{kind:'story-make-home',label:'Make 1205 home'};
+ return null;
+}
+function applyEarlyEvent(r){
+ if(!r.event)return false;
+ storyState=r.state;persistStory();raidSay(r.line,6);
+ if(survival.hud)survival.hud.toast(r.line,6);
+ if(r.event==='hunter-coming'){hunterPos.x=HELP_SITE.x+55;hunterPos.y=HELP_SITE.y+18;}
+ if(r.event==='caught'){hunterPos.x=HELP_SITE.x+2.4;hunterPos.y=HELP_SITE.y;}
+ if(r.event==='defend'&&!hallowFight.length){for(let i=0;i<3;i++){const f=makeFigure(0x14181c,0xdfeaff);scene.add(f);
+   hallowFight.push({fig:f,x:DELLA_SITE.x+22+i*5,y:DELLA_SITE.y-12+i*7,hp:2,walk:i*2,hitT:0});}}
+ if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
+ if(r.event==='power'&&typeof actionFlash==='function')actionFlash('rgba(255,233,168,.5)',500);
+ renderStoryPanel(); syncUseButton(); return true;
+}
+
+let npcDialogueOpen=false;
+function openNpcDialogue(npcId){
+ const d=NPC_DIALOGUES[npcId]; const box=document.getElementById('npc-dialogue');
+ if(!d||!box)return false;
+ npcDialogueOpen=true; box.className='open'; box.textContent='';
+ const h=document.createElement('h2'); h.textContent=d.name; box.appendChild(h);
+ const prompt=document.createElement('p'); prompt.textContent=d.prompt; box.appendChild(prompt);
+ d.choices.forEach((c,i)=>{
+   const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.npcChoice=c.id;
+   b.addEventListener('click',()=>{
+     const r=applyNpcDialogue(storyState,npcId,c.id,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
+     box.className=''; npcDialogueOpen=false;
+     if(r.event){ storyState=r.state; persistStory();
+       raidSay(r.reply,7); if(survival.hud)survival.hud.toast(r.reply,7);
+       // Reuse event side-effects (hunter recoil, defend spawn, flashes)
+       if(r.event==='defend'&&!hallowFight.length){for(let j=0;j<3;j++){const f=makeFigure(0x14181c,0xdfeaff);scene.add(f);
+         hallowFight.push({fig:f,x:DELLA_SITE.x+22+j*5,y:DELLA_SITE.y-12+j*7,hp:2,walk:j*2,hitT:0});}}
+       if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
+       if(npcId==='hunter-beat'){hunterPos.beatT=1.2;if(typeof actionFlash==='function')actionFlash('rgba(255,190,90,.45)',350);}
+       renderStoryPanel();
+     }
+     syncUseButton();
+   });
+   box.appendChild(b);
+ });
+ const close=document.createElement('button'); close.textContent='Walk away';
+ close.addEventListener('click',()=>{box.className='';npcDialogueOpen=false;syncUseButton();});
+ box.appendChild(close);
+ syncUseButton(); return true;
+}
+function earlyStoryAction(action){
+ const npcByAction={'question':'hunter','beat':'hunter-beat','meet-nathan':'nathan','meet-della':'della','talk-council':'council'};
+ if(npcByAction[action]&&!npcDialogueOpen) return openNpcDialogue(npcByAction[action]);
+ ensureEarlyWorld();
+ const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','talk-council':'talk-council','repair-power':'repair-power','make-home':'make-home'};
+ if(action==='swing-hallow'){const h=hallowFight.filter(e=>e.hp>0).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
+  if(h&&Math.hypot(player.x-h.x,player.y-h.y)<3.4){h.hp--;h.hitT=.5;h.x+=(h.x-player.x)*.35;h.y+=(h.y-player.y)*.35;
+   if(typeof actionFlash==='function')actionFlash('rgba(180,220,255,.4)',220);
+   if(h.hp<=0){h.fig.visible=false;raidSay('Hallow down. '+hallowFight.filter(e=>e.hp>0).length+' left.',3);}
+   if(hallowFight.every(e=>e.hp<=0))applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'defended'}));
+   syncUseButton();return true;}return false;}
+ const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),
+  x:player.x,y:player.y,action:map[action]||action});
+ if(applyEarlyEvent(r)&&action==='beat'){hunterPos.beatT=1.2;
+  if(typeof actionFlash==='function')actionFlash('rgba(255,190,90,.45)',350);}
+ return !!r.event;
+}
+function tickEarlyStory(dt=0.016){
+ if(!state.survival||!survival)return;
+ ensureEarlyWorld();
+ const stage=storyState.early;
+ // Hunter movement: walks into snare, then follows Eli on escort, then stands in town.
+ let moving=false;
+ if(stage==='hunter-coming'){
+  const tx=HELP_SITE.x+2.4,ty=HELP_SITE.y,dx=tx-hunterPos.x,dy=ty-hunterPos.y,d=Math.hypot(dx,dy);
+  if(d<.7){applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'hunter-caught'}));}
+  else{const sp=Math.min(d,4.2*dt);hunterPos.x+=dx/d*sp;hunterPos.y+=dy/d*sp;moving=true;}
+ }else if(stage==='caught'){
+  const dx=player.x-hunterPos.x,dy=player.y-hunterPos.y,d=Math.hypot(dx,dy);
+  if(d>55){hunterPos.x=player.x-dx/d*18;hunterPos.y=player.y-dy/d*18;} // car catch-up, no soft-lock
+  else if(d>3.2){const sp=Math.min(d-3.2,Math.max(4.6,Math.abs(player.v||0)*.92)*dt);
+   hunterPos.x+=dx/d*sp;hunterPos.y+=dy/d*sp;moving=true;}
+  const hunterNearTown=Math.hypot(hunterPos.x-TOWN_SITE.x,hunterPos.y-TOWN_SITE.y)<120;
+  if(hunterNearTown)applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),hunterNearTown:true}));
+ }
+ hunterPos.walk=moving?hunterPos.walk+dt*8:0;
+ hunterPos.beatT=Math.max(0,hunterPos.beatT-dt);
+ const showHunter=['hunter-coming','caught','town','silent','week','nathan','della','defend','council'].includes(storyState.early);
+ earlyHunter.visible=showHunter;
+ if(showHunter){
+  const bob=moving?Math.abs(Math.sin(hunterPos.walk))*.08:0;
+  const face=stage==='hunter-coming'?HELP_SITE:player;
+  placeEarly(earlyHunter,hunterPos.x,hunterPos.y,face.x,face.y,bob);
+  earlyHunter.rotation.z=hunterPos.beatT>0?Math.sin(hunterPos.beatT*18)*.18:0;
+  earlyHunter.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(hunterPos.walk+(i%2?Math.PI:0))*.65:0;});
+ }
+ // Town cast + Hallow defense + power, all in-world.
+ const st2=storyState.early;
+ earlyNathan.visible=['week','nathan','della','defend','council','power-out','power'].includes(st2);
+ earlyDella.visible=['nathan','della','defend','council','power-out','power'].includes(st2);
+ earlyCouncil.forEach(f=>f.visible=['defend','council','power-out','power'].includes(st2));
+ earlyGenerator.visible=['power-out','power'].includes(st2);
+ earlyTownLights.visible=['council','power'].includes(st2); // dark during power-out
+ if(st2==='defend'){
+   townSwingT-=dt;
+   for(const h of hallowFight){if(h.hp<=0)continue;
+     const tx=TOWN_SITE.x,ty=TOWN_SITE.y,dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy)||1;
+     if(d>4){h.x+=dx/d*2.6*dt;h.y+=dy/d*2.6*dt;h.walk+=dt*7;}
+     h.hitT=Math.max(0,h.hitT-dt);h.fig.visible=true;
+     placeEarly(h.fig,h.x,h.y,player.x,player.y,Math.abs(Math.sin(h.walk))*.07);
+     h.fig.rotation.z=h.hitT>0?Math.sin(h.hitT*20)*.22:0;
+     h.fig.userData.limbs.forEach((m,i)=>m.rotation.x=Math.sin(h.walk+(i%2?Math.PI:0))*.6);}
+   // Townspeople fight beside Eli: periodic swing damages nearest Hallow.
+   if(townSwingT<=0){townSwingT=2.4;const h=hallowFight.find(e=>e.hp>0&&Math.hypot(e.x-TOWN_SITE.x,e.y-TOWN_SITE.y)<16);
+     if(h){h.hp--;h.hitT=.5;if(h.hp<=0)h.fig.visible=false;
+       if(hallowFight.every(e=>e.hp<=0))applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'defended'}));}}
+   earlyCouncil.forEach((f,i)=>{f.rotation.z=Math.sin(performance.now()*.008+i*2)*.14;});
+ }
+ earlyProps.visible=['investigate','trap','hunter-coming','caught'].includes(storyState.early);
+ const target=earlyTarget(storyState);
+ earlyMarker.visible=!!target;
+ if(target){placeEarly(earlyMarker,target.x,target.y);
+  earlyMarker.rotation.y+=dt*1.4;
+  const pulse=1+Math.sin(performance.now()*.004)*.08; earlyMarker.scale.set(pulse,1,pulse);}
+ const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
+ applyEarlyEvent(r);
+}
+
 function tickNight3(dt) {
   if (night3Figure) {
     night3FigureT -= dt;
@@ -11075,7 +11287,7 @@ function tickNight3(dt) {
   if (night3Event.update(raidDayNow(), dayProgressNow()) === 'fire') {
     showNight3Figure();
     actionFlash('rgba(180,200,220,.8)', 500); // radio-static visual cue, no new sound
-    raidSay(NIGHT3_EVENT_LINE, 6);
+    storyState={...storyState,hallowWatched:true};persistStory();raidSay(EARLY_LINES.watching+' '+NIGHT3_EVENT_LINE, 6);
     if (survival.hud) survival.hud.toast(NIGHT3_EVENT_LINE, 6);
   }
 }
@@ -11313,8 +11525,10 @@ function storageUseHere(kind) {
   syncUseButton();
   return true;
 }
+function earlyDistanceText(){const t=earlyTarget(storyState);if(!t)return'';const d=Math.round(Math.hypot(player.x-t.x,player.y-t.y));return ' — '+d+' m';}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
+  const storyAct = earlyUseAction(); if (storyAct) return storyAct;
   const part = nearestCarPart(starterCar, player.x, player.y);
   if (part) return { kind: 'car-part', label: part.label, partId: part.id };
   const bp = nearestPickup(player.x, player.y, normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken);
@@ -11567,8 +11781,9 @@ function updateSurvivalHud() {
   if (raidLine) objText = raidLine;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
+  else if (!night && ['investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
   else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
-  else if (!night && storyObjective(storyState, starterCar.unlocked)) objText = storyObjective(storyState, starterCar.unlocked);
+  else if (!night && storyObjective(storyState, starterCar.unlocked, raidDayNow())) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow());
   else if (guideOwns) objText = night ? nightObjectiveText(swarm)
                                       : 'Survive the swarm — build and hold';
   else objText = step ? step.text
@@ -12826,7 +13041,8 @@ function update(dt, clockDt) {
           if (d && d.state === DOOR_BARRICADED && !d.broken) enterOrLeaveBuilding();
           else weapons.attack();
         }
-        else if (act.kind === 'sleep') sleepUntilMorning(); // keyboard Use sleeps too
+        else if (act.kind === 'sleep') sleepUntilMorning();
+      else if (act.kind.startsWith('story-')) earlyStoryAction(act.kind.slice(6)); // keyboard Use sleeps too
       }
       weaponUseWas = useNow;
     }
@@ -13082,7 +13298,7 @@ function update(dt, clockDt) {
         }
         if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
         if (survival.nightRaid) survival.nightRaid.update(dt);
-        tickNight3(dt);
+        tickNight3(dt); tickEarlyStory(dt);
       }
     }
   }

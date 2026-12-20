@@ -43,3 +43,4 @@ speakers, then encoded as 44.1 kHz / 128 kbps MP3.
 Looping beds (`skateboard_roll.mp3`, `night_ambience.mp3`, `car_engine_idle.mp3`,
 `car_engine_drive.mp3`, `bike_roll.mp3`, `wind_loop.mp3`, `radio_static.mp3`,
 `traffic_pass.mp3`) are kept short and looped in WebAudio.
+| `blood_scott_buckley.mp3` | Soundtrack: 'Blood' by Scott Buckley (streamed loop, re-encoded 96 kbps / -16 LUFS) | [Scott Buckley](https://www.scottbuckley.com.au/library/blood/) | CC BY 4.0 |

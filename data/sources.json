@@ -215,6 +215,15 @@
       "url": "https://freesound.org/people/AndrewAlexander/sounds/369045/",
       "terms": "Recorded car driving loop shipped as web/audio/car_engine_drive.mp3. Public HQ preview MP3, published as CC0 by AndrewAlexander.",
       "fetched": "2026-12-19"
+    },
+    {
+      "id": "scott_buckley_blood",
+      "title": "'Blood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+      "kind": "audio",
+      "license": "CC BY 4.0",
+      "url": "https://www.scottbuckley.com.au/library/blood/",
+      "terms": "Soundtrack streamed in-game as web/audio/blood_scott_buckley.mp3 (re-encoded 96 kbps, loudness-normalized for phone speakers). Free for any project including commercial as long as credited; attribution format above, shown in in-game credits.",
+      "fetched": "2026-12-20"
     }
   ]
 }
