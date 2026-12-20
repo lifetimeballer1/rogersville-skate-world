@@ -269,9 +269,9 @@ def assign_seams_uv(obj, rect):
 
 
 def assign_ridge_uv(obj, rect):
-    """SG-05/SG-11 ridge vent: top cap uses the clean 3-band metal strip of
-    the tile; both sloped side banks use the dark 7-slat louver bank; closed
-    end faces use the same dark bank under the ink edge."""
+    """SG-05/SG-11 ridge vent: top cap (ny 1.0) uses the clean 3-band metal
+    strip of the tile; both long sloped side banks (ny 0.72) and the closed
+    end faces (nz +-1) use the dark 7-slat louver bank under the ink edge."""
     me, uv = _new_uv(obj)
     x0, y0, x1, y1 = rect
     vs = me.vertices
@@ -282,7 +282,7 @@ def assign_ridge_uv(obj, rect):
             co = vs[me.loops[li].vertex_index].co
             sx, sy, sz = co.x, co.z, -co.y
             u = clamp01((sz - L.RIDGE_Z0) / L.RIDGE_LEN)
-            if abs(ny) > 0.5 and ny > 0.0:
+            if ny > 0.98:
                 vv = clamp01((sy - L.RIDGE_Y0) / (L.RIDGE_Y1 - L.RIDGE_Y0))
                 q = 0.04 + 0.26 * vv
                 uu = 0.04 + 0.92 * clamp01((sx + 0.75) / 1.50)
@@ -339,11 +339,11 @@ def assign_brick_uv(obj, rect):
                 u = (sx + 4.265) / 8.53
                 v = (8.534 - sy) / 8.534 * 0.66
             elif abs(nx) >= abs(ny):
-                u = (sz + 9.755) / 19.51
+                u = (sz + 9.554) / 19.507
                 v = (8.534 - sy) / 8.534 * 0.66
             else:
                 u = (sx + 4.265) / 8.53
-                v = (sz + 9.755) / 19.51
+                v = (sz + 9.554) / 19.507
             u = clamp01(u); v = clamp01(v)
             px = x0 + u * (x1 - x0)
             py = y0 + v * (y1 - y0)
@@ -588,6 +588,17 @@ def finalize(painted_mat, ink_mat):
             e.matrix_parent_inverse = Matrix.Identity(4)
             e.location = (p[3][0], -p[3][2], p[3][1])
             records.append([nm, p[3][0], p[3][1], p[3][2]])
+        # G14: 3 old-only names kept as empties at old bbox centres, no geometry
+        assert len(L.EXTRA_EMPTIES) == 3
+        for nm, ex, ey, ez in L.EXTRA_EMPTIES:
+            e = bpy.data.objects.new(nm, None)
+            e.empty_display_size = 0.35
+            coll.objects.link(e)
+            e.parent = root
+            e.matrix_parent_inverse = Matrix.Identity(4)
+            e.location = (ex, -ez, ey)
+            records.append([nm, ex, ey, ez])
+        log("EXTRA_EMPTIES", [x[0] for x in L.EXTRA_EMPTIES])
         for o in part_objs.values():
             o.parent = root
             o.matrix_parent_inverse = Matrix.Identity(4)

@@ -80,8 +80,11 @@ RIDGE_LEN = RIDGE_Z1 - RIDGE_Z0
 RIDGE_Y0 = 8.46
 RIDGE_Y1 = 8.70
 GABLE_HX = 4.265
-GABLE_Z = 9.755
+# Wall planes after the +0.200 m Z move (SG-28: body z -9.554..+9.953).
+GABLE_ZF = -9.554
+GABLE_ZB = 9.953
 GABLE_TH = 0.30
+WZ = 0.200
 SEAM_COUNT = 30
 SEAM_PITCH = ROOF_D / (SEAM_COUNT - 1.0)
 
@@ -280,15 +283,15 @@ def gen_eave_cornice(side):
         x0, x1 = GABLE_HX, GABLE_HX + 0.10
     else:
         x0, x1 = -(GABLE_HX + 0.10), -GABLE_HX
-    parts = [box_mesh(x0, x1, 6.600, EAVE, -9.7535, 9.7535)]
+    parts = [box_mesh(x0, x1, 6.600, EAVE, GABLE_ZF + 0.001, GABLE_ZB)]
     # Clean returns at each gable: wrap the run to the roof eave corner
     # (x +-4.487) on the gable face so the raking cornice end lands on it.
     if side > 0:
         rx0, rx1 = GABLE_HX + 0.10, ROOF_HX
     else:
         rx0, rx1 = -ROOF_HX, -(GABLE_HX + 0.10)
-    parts.append(box_mesh(rx0, rx1, 6.600, EAVE, -9.845, -GABLE_Z))
-    parts.append(box_mesh(rx0, rx1, 6.600, EAVE, GABLE_Z, 9.845))
+    parts.append(box_mesh(rx0, rx1, 6.600, EAVE, GABLE_ZF - 0.089, GABLE_ZF))
+    parts.append(box_mesh(rx0, rx1, 6.600, EAVE, GABLE_ZB, GABLE_ZB + 0.090))
     return merge_meshes(parts)
 
 
@@ -382,9 +385,9 @@ def gen_gable_wall(z_face, front=True):
     """SG-02 brick arched gable infill: body width x +-4.265, eave 6.858 up
     to the roof skin outer arch (crown 8.534), thickness 0.30 inward, 36 tris."""
     if front:
-        z0, z1 = z_face, z_face + GABLE_TH
+        z0, z1 = GABLE_ZF, GABLE_ZF + GABLE_TH
     else:
-        z0, z1 = z_face - GABLE_TH, z_face
+        z0, z1 = GABLE_ZB - GABLE_TH, GABLE_ZB
     xh = GABLE_HX
     yclip = _roof_outer_y(xh)
     pts = [(-xh, EAVE), (xh, EAVE), (xh, yclip)]
@@ -398,8 +401,8 @@ def gen_gable_louver(front=True):
     """SG-06 gable louver: 1.20 wide x 1.00 high x 0.14 proud, centred x 0,
     y 6.95..7.95, on the front or back gable wall face (12 tris)."""
     if front:
-        return box_mesh(-0.60, 0.60, 6.95, 7.95, -GABLE_Z - 0.14, -GABLE_Z)
-    return box_mesh(-0.60, 0.60, 6.95, 7.95, GABLE_Z, GABLE_Z + 0.14)
+        return box_mesh(-0.60, 0.60, 6.95, 7.95, GABLE_ZF - 0.14, GABLE_ZF)
+    return box_mesh(-0.60, 0.60, 6.95, 7.95, GABLE_ZB, GABLE_ZB + 0.14)
 
 
 def gen_ridge_vent():
@@ -411,8 +414,8 @@ def gen_ridge_vent():
 
 def gen_door_surround():
     """Flush cream stone surround: 2 jambs, lintel, keystone, 2 plinths (72 tris)."""
-    z0, z1 = -9.755, -9.555
-    zp0, zp1 = -9.755, -9.535
+    z0, z1 = -9.555, -9.355
+    zp0, zp1 = -9.555, -9.335
     parts = [
         box_mesh(-1.22, -1.00, 0.75, 2.90, z0, z1),
         box_mesh(1.00, 1.22, 0.75, 2.90, z0, z1),
@@ -426,7 +429,7 @@ def gen_door_surround():
 
 def gen_back_surround():
     """Back door cream stone surround: 2 jambs, lintel, keystone (48 tris)."""
-    z0, z1 = 9.555, 9.755
+    z0, z1 = 9.755, 9.955
     parts = [
         box_mesh(1.52, 1.70, 0.15, 2.25, z0, z1),
         box_mesh(2.70, 2.88, 0.15, 2.25, z0, z1),
@@ -439,11 +442,11 @@ def gen_back_surround():
 def gen_lantern(x, y, front=True):
     """Gooseneck wall lantern: body + arm, 24 tris, face flush at z +-9.755."""
     if front:
-        zb0, zb1 = -9.755, -9.615
-        za0, za1 = -9.755, -9.655
+        zb0, zb1 = -9.555, -9.415
+        za0, za1 = -9.555, -9.455
     else:
-        zb0, zb1 = 9.615, 9.755
-        za0, za1 = 9.655, 9.755
+        zb0, zb1 = 9.815, 9.955
+        za0, za1 = 9.855, 9.955
     parts = [
         box_mesh(x - 0.10, x + 0.10, y - 0.14, y + 0.12, zb0, zb1),
         box_mesh(x - 0.04, x + 0.04, y + 0.12, y + 0.30, za0, za1),
@@ -467,21 +470,21 @@ def gen_side_window(zc, side):
 
 
 def gen_small_window(x):
-    return box_mesh(x - 0.425, x + 0.425, 1.275, 2.625, -9.755, -9.595)
+    return box_mesh(x - 0.425, x + 0.425, 1.275, 2.625, -9.555, -9.395)
 
 
 def gen_back_window():
-    return box_mesh(-2.70, -1.70, 1.35, 2.65, 9.595, 9.755)
+    return box_mesh(-2.70, -1.70, 1.35, 2.65, 9.795, 9.955)
 
 
 def gen_back_door():
-    return box_mesh(1.70, 2.70, 0.15, 2.25, 9.595, 9.755)
+    return box_mesh(1.70, 2.70, 0.15, 2.25, 9.795, 9.955)
 
 
 def gen_door_leaf(side):
     if side > 0:
-        return box_mesh(0.01, 0.99, 0.75, 2.90, -9.755, -9.595)
-    return box_mesh(-0.99, -0.01, 0.75, 2.90, -9.755, -9.595)
+        return box_mesh(0.01, 0.99, 0.75, 2.90, -9.555, -9.395)
+    return box_mesh(-0.99, -0.01, 0.75, 2.90, -9.555, -9.395)
 
 
 def gen_part_geom(p):
@@ -507,11 +510,11 @@ def make_custom(name, col, tris, prm, verts, faces, open_mesh=False):
 # Ground slab: 43 rings along x -4.5..4.5, rect flat = 8*43 - 4 = 340
 R_SLAB = alt(-4.5, 4.5, 43, 0.02)
 # Foundation: 19 rings along z -9.2..9.6, rect fan1 = 8*19 - 2 = 150
-R_FOUND = alt(-9.2, 9.6, 19, 0.02)
-# Body: 98 rings along z -9.754..9.754, rect flat = 8*98 - 4 = 780
+R_FOUND = alt(-9.0, 9.8, 19, 0.02)
+# Body: 98 rings along z -9.554..9.953, rect flat = 8*98 - 4 = 780
 # Ruling 3: footprint 8.53 x 19.51, wall top 6.86; 1 mm inset so flush trim
-# at x +-4.265 / z +-9.755 stays visible without z-fighting.
-R_BODY = alt(-9.754, 9.754, 98, 0.03)
+# at x +-4.265 / z -9.554..+9.953 stays visible without z-fighting.
+R_BODY = alt(-9.554, 9.953, 98, 0.03)
 # Roof: 2 rings along z -9.755..9.755, barrel fan = 20*2 = 40
 R_ROOF = [(-9.755, 0.0), (9.755, 0.0)]
 # Steps: 8 rings along x, rect flat = 8*8 - 4 = 60 each
@@ -535,9 +538,9 @@ for _nm, _r, _k in (("SLAB", R_SLAB, 43), ("FOUND", R_FOUND, 19), ("BODY", R_BOD
 _SEAM_ZS = [ROOF_Z0 + ROOF_D * k / (SEAM_COUNT - 1.0) for k in range(SEAM_COUNT)]
 _seam_v, _seam_f = gen_seams(_SEAM_ZS)
 SEAM_PART = make_custom("Roof_Seams", "#6C786A", 720, {"n": SEAM_COUNT}, _seam_v, _seam_f, open_mesh=True)
-_cf_v, _cf_f = gen_raking_cornice(-GABLE_Z, front=True)
+_cf_v, _cf_f = gen_raking_cornice(GABLE_ZF, front=True)
 COPING_F_PART = make_custom("Roof_Coping_Front", "#EADFC8", 68, {}, _cf_v, _cf_f)
-_cb_v, _cb_f = gen_raking_cornice(GABLE_Z, front=False)
+_cb_v, _cb_f = gen_raking_cornice(GABLE_ZB, front=False)
 COPING_B_PART = make_custom("Roof_Coping_Back", "#EADFC8", 68, {}, _cb_v, _cb_f)
 _el_v, _el_f = gen_eave_cornice(-1)
 EAVE_L_PART = make_custom("Roof_Eave_Cornice_L", "#EADFC8", 36, {}, _el_v, _el_f)
@@ -553,9 +556,9 @@ GABLE_VENT_B_PART = make_custom("Gable_Vent_Back", "#EADFC8", 12, {}, _gvb_v, _g
 # ---- doors region parts (new names + replaced doors/windows/steps/lanterns) ----
 _rs_v, _rs_f = gen_roof_skin()
 ROOF_SKIN_PART = make_custom("Roof", "#7E8A7A", 20, {"open": True}, _rs_v, _rs_f, open_mesh=True)
-_gwf_v, _gwf_f = gen_gable_wall(-GABLE_Z, True)
+_gwf_v, _gwf_f = gen_gable_wall(GABLE_ZF, True)
 GABLE_F_PART = make_custom("Gable_Wall_Front", "#984436", 36, {}, _gwf_v, _gwf_f)
-_gwb_v, _gwb_f = gen_gable_wall(GABLE_Z, False)
+_gwb_v, _gwb_f = gen_gable_wall(GABLE_ZB, False)
 GABLE_B_PART = make_custom("Gable_Wall_Back", "#984436", 36, {}, _gwb_v, _gwb_f)
 _dl_v, _dl_f = gen_door_leaf(-1)
 DOOR_L_PART = make_custom("Door_Leaf_L", "#4E5434", 12, {}, _dl_v, _dl_f)
@@ -583,7 +586,7 @@ _bw_v, _bw_f = gen_back_window()
 BACK_WINDOW_PART = make_custom("Back_Window", "#3B4A5A", 12, {}, _bw_v, _bw_f)
 WIN_P_PARTS = []
 WIN_N_PARTS = []
-for _i, _zc in enumerate((-6.4, -3.2, 0.0, 3.2, 6.4), 1):
+for _i, _zc in enumerate((-6.2, -3.0, 0.2, 3.4, 6.6), 1):
     _v, _f = gen_side_window(_zc, 1)
     WIN_P_PARTS.append(make_custom("Win_PosX_%d" % _i, "#3B4A5A", 120, {}, _v, _f))
     _v, _f = gen_side_window(_zc, -1)
@@ -594,9 +597,9 @@ PARTS = [
     # ---------------- Gym_Paint (29 parts, 4654 tris; all hull) ----------------
     ("Ground_Slab", "Paint", (9.0, 0.15, 21.2), (0.0, 0.075, 0.0), "#7A756C", 340, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_SLAB)),
-    ("Foundation", "Paint", (8.3, 0.5, 18.8), (0.0, 0.4, 0.2), "#8C7A64", 150, "prism",
+    ("Foundation", "Paint", (8.3, 0.5, 18.8), (0.0, 0.4, 0.4), "#8C7A64", 150, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FOUND)),
-    ("Body", "Paint", (8.528, 6.86, 19.508), (0.0, 3.43, 0.0), "#984436", 780, "prism",
+    ("Body", "Paint", (8.528, 6.86, 19.507), (0.0, 3.43, 0.1995), "#984436", 780, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BODY)),
     ROOF_SKIN_PART,
     SEAM_PART,
@@ -614,11 +617,11 @@ PARTS = [
     DOOR_SURROUND_PART,
     SMALL_L_PART,
     SMALL_R_PART,
-    ("Step_1", "Paint", (3.0, 0.2, 0.8), (0.0, 0.25, -10.2), "#B4B2A6", 60, "prism",
+    ("Step_1", "Paint", (3.0, 0.2, 0.8), (0.0, 0.25, -10.0), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP1)),
-    ("Step_2", "Paint", (2.8, 0.2, 0.6), (0.0, 0.45, -9.9), "#B4B2A6", 60, "prism",
+    ("Step_2", "Paint", (2.8, 0.2, 0.6), (0.0, 0.45, -9.7), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP2)),
-    ("Step_3", "Paint", (2.6, 0.2, 0.5), (0.0, 0.65, -9.75), "#B4B2A6", 60, "prism",
+    ("Step_3", "Paint", (2.6, 0.2, 0.5), (0.0, 0.65, -9.55), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP3)),
     LANTERN_L_PART,
     LANTERN_R_PART,
@@ -636,6 +639,12 @@ PARTS = [
 ]
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
+# Old-only names kept as empties at old bbox centres (G14, SG-20): no geometry.
+EXTRA_EMPTIES = [
+    ("Gym_Entry_Block", 0.0, 3.05, -9.30),
+    ("Gym_Entry_Pediment", 0.0, 5.70, -9.30),
+    ("Gym_Name_Tablet", 0.0, 3.75, -9.65),
+]
 DETAIL_PARTS = []
 HULL_PARTS = [p[0] for p in PARTS]
 GROUPS = ["Paint"]

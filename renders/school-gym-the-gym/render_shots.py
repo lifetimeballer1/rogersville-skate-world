@@ -8,6 +8,8 @@ Outputs in renders/school-gym-the-gym/:
 - school-gym-the-gym_day_roof_rear_left_390x844.png / _night_... (mirror)
 - school-gym-the-gym_day_roof_ridge_closeup_390x844.png / _night_... (phone closeup)
 - school-gym-the-gym_day_roof_louver_closeup_390x844.png / _night_... (phone closeup)
+- school-gym-the-gym_day_qa_roof_vent_long_posX.png / _negX.png and night:
+    closeups of both long sloped slat banks of Roof_Ridge_Vent (SG-05/SG-11)
 - school-gym-the-gym_qa_roof_top.png + qa_doors_front/back/side (QA checks)
 
 Adds a temp camera, sun, world and ground, then removes them. Model is the
@@ -141,6 +143,8 @@ def _render(scn, which="all"):
         shot("school-gym-the-gym_day_roof_rear_left_390x844", PHONE, (11.5, -26.0, 14.5), (0.0, 0.2, 4.9), lens=26.5)
         shot("school-gym-the-gym_day_roof_ridge_closeup_390x844", PHONE, (4.6, 2.4, 11.4), (0.0, 0.5, 8.42), lens=46)
         shot("school-gym-the-gym_day_roof_louver_closeup_390x844", PHONE, (0.0, 17.0, 7.65), (0.0, 9.9, 7.45), lens=55)
+        shot("school-gym-the-gym_qa_roof_vent_long_posX", (900, 500), (4.2, -0.2, 9.55), (0.0, -0.2, 8.58), lens=62)
+        shot("school-gym-the-gym_qa_roof_vent_long_negX", (900, 500), (-4.2, -0.2, 9.55), (0.0, -0.2, 8.58), lens=62)
     if which in ("all", "night"):
         set_night()
         shot("school-gym-the-gym_night_roof_390x844", PHONE, (11.5, 25.5, 14.5), (0.0, 0.1, 4.9), lens=26.5)
@@ -148,6 +152,8 @@ def _render(scn, which="all"):
         shot("school-gym-the-gym_night_roof_rear_left_390x844", PHONE, (11.5, -26.0, 14.5), (0.0, 0.2, 4.9), lens=26.5)
         shot("school-gym-the-gym_night_roof_ridge_closeup_390x844", PHONE, (4.6, 2.4, 11.4), (0.0, 0.5, 8.42), lens=46)
         shot("school-gym-the-gym_night_roof_louver_closeup_390x844", PHONE, (0.0, 17.0, 7.65), (0.0, 9.9, 7.45), lens=55)
+        shot("school-gym-the-gym_night_qa_roof_vent_long_posX", (900, 500), (4.2, -0.2, 9.55), (0.0, -0.2, 8.58), lens=62)
+        shot("school-gym-the-gym_night_qa_roof_vent_long_negX", (900, 500), (-4.2, -0.2, 9.55), (0.0, -0.2, 8.58), lens=62)
 
     scn.camera = None
     scn.world = old_world

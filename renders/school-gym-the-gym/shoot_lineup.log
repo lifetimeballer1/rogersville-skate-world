@@ -1,0 +1,31 @@
+E5 LINEUP 390x844 (renders/school-gym-the-gym/lineup.html, three buildings in one camera frame)
+camera: pos (0.00, 14.00, -70.00), look (0.00, 14.00, 0.00), height 14.00 m, distance 70.00 m, angle 0.00 degrees down, fov 36
+presets: day = Noon (sky #dcc8a4, sun #ffd2a0 I 3.25, sunDir [-40, 78, -85], hemi sky #aeb8b8 ground #6f6758 I 0.48, exposure 0.94); night = Night (sky #0c1826, sun #b4c6da I 1.74, sunDir [42, 60, 78], hemi sky #6d8098 ground #47545f I 1.26, exposure 0.97)
+weather: clear (seeded weather plan seed 439041101 day 1: Noon clear, Night clear; same as probe shots)
+layout (world x, z, y 0): school-gym-the-gym (0.00, 0.00), storage-units-the-lockers (-22.00, 190.00), library-the-archive (26.00, 230.00)
+companions: storage-units-the-lockers (atlas mean 101.55) and library-the-archive (atlas mean 105.55), the bar 5.3 default pair
+DAY boxes (px x0,y0,x1,y1; w x h):
+  school-gym-the-gym: [95.9, 507.0, 294.1, 728.2] 198.2 x 221.2 px
+  storage-units-the-lockers: [258.8, 468.1, 352.4, 493.0] 93.6 x 24.9 px
+  library-the-archive: [44.7, 451.6, 118.7, 483.9] 74.0 x 32.3 px
+  overlap school-gym-the-gym / storage-units-the-lockers: 0.0 px^2
+  overlap school-gym-the-gym / library-the-archive: 0.0 px^2
+  overlap storage-units-the-lockers / library-the-archive: 0.0 px^2
+  school-gym-the-gym fully in frame: PASS
+  storage-units-the-lockers fully in frame: PASS
+  library-the-archive fully in frame: PASS
+  school-gym-the-gym gate >= 120 px wide: 198.2 x 221.2 px PASS
+NIGHT boxes (px x0,y0,x1,y1; w x h):
+  school-gym-the-gym: [95.9, 507.0, 294.1, 728.2] 198.2 x 221.2 px
+  storage-units-the-lockers: [258.8, 468.1, 352.4, 493.0] 93.6 x 24.9 px
+  library-the-archive: [44.7, 451.6, 118.7, 483.9] 74.0 x 32.3 px
+  overlap school-gym-the-gym / storage-units-the-lockers: 0.0 px^2
+  overlap school-gym-the-gym / library-the-archive: 0.0 px^2
+  overlap storage-units-the-lockers / library-the-archive: 0.0 px^2
+  school-gym-the-gym fully in frame: PASS
+  storage-units-the-lockers fully in frame: PASS
+  library-the-archive fully in frame: PASS
+  school-gym-the-gym gate >= 120 px wide: 198.2 x 221.2 px PASS
+overlap check: no two building boxes overlap
+errors: 0 []
+LINEUP_OK_GYM {"school-gym-the-gym": {"size": [9.06, 8.73, 21.25], "meshes": ["Gym_ink", "Gym_Paint"]}, "storage-units-the-lockers": {"size": [18.05, 4.63, 8.06], "meshes": ["Lockers_ink", "Lockers_Paint"]}, "library-the-archive": {"size": [16.06, 7.02, 12.05], "meshes": ["Library_ink", "Library_Paint"]}}
