@@ -23,9 +23,10 @@ export function lerp(a, b, t) {
 }
 
 export function angDelta(a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   let d = a - b;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
+  // Infinity used to spin this wrap forever and freeze the frame loop.
+  d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
   return d;
 }
 
@@ -326,6 +327,18 @@ export function cameraHasLos(camX, camY, px, py, bbs, ignoreEnd = 0.45) {
   for (let i = 0; i < bbs.length; i++) {
     const c = bbs[i];
     if (!c) continue;
+    // Tree crowns keep the lens out and also hide the rider. A porch
+    // overhang is camera-only too, but a walker under it stays visible
+    // from the yard, so only shells marked blocksLos break the boom.
+    if (c && c.blocksLos) {
+      if (pointInCollider(camX, camY, c, 0)) return false;
+      // The rider can walk through a crown. An exterior lens may still
+      // frame them; the camera itself must stay outside the foliage.
+      if (pointInCollider(px, py, c, 0)) continue;
+      const treeHit = rayColliderT(camX, camY, dx / dist, dy / dist, c, 0);
+      if (treeHit < dist - ignoreEnd) return false;
+      continue;
+    }
     // Overhang shells keep the lens out, but a walker under the eave is
     // still visible from the yard. 3D rescue handles the real door and roof.
     if (c && c.cameraOnly && !c.shareWhenInside) continue;
@@ -647,8 +660,39 @@ export function createChaseCameraSolver() {
     state.prevPy = 0;
   }
 
+  function finitePose() {
+    return [state.camX, state.camY, state.camH, state.lookX, state.lookY, state.lookH, state.az, state.dist]
+      .every(Number.isFinite);
+  }
+
+  function holdLastPose(px, py) {
+    return {
+      camX: state.camX,
+      camY: state.camY,
+      camH: state.camH,
+      lookX: state.lookX,
+      lookY: state.lookY,
+      lookH: state.lookH,
+      az: state.az,
+      dist: Number.isFinite(px) && Number.isFinite(py)
+        ? Math.hypot(state.camX - px, state.camY - py)
+        : state.dist,
+      allowedBack: state.dist,
+      swung: false,
+      mode: state.mode,
+      snapped: false,
+      enteringInterior: false,
+      leavingInterior: false,
+    };
+  }
+
   function step(dt, input) {
-    const px = input.x, py = input.y;
+    const px = input && Number.isFinite(input.x) ? input.x : state.prevPx;
+    const py = input && Number.isFinite(input.y) ? input.y : state.prevPy;
+    if (!input || !Number.isFinite(input.x) || !Number.isFinite(input.y)) {
+      if (state.ready && finitePose()) return holdLastPose(px, py);
+      input = input || {};
+    }
     const heading = Number.isFinite(input.h) ? input.h : 0;
     const yaw = Number.isFinite(input.yaw) ? input.yaw : 0;
     const pitch = Number.isFinite(input.pitch) ? input.pitch : 0.12;
@@ -930,6 +974,18 @@ export function createChaseCameraSolver() {
     state.prevPx = px;
     state.prevPy = py;
     state.mode = nextMode;
+    if (!finitePose()) {
+      const fx = Math.sin(heading), fy = Math.cos(heading);
+      state.camX = px - fx * 3.7;
+      state.camY = py - fy * 3.7;
+      state.camH = (Number.isFinite(base) ? base : 0) + 2.1;
+      state.lookX = px;
+      state.lookY = py;
+      state.lookH = (Number.isFinite(base) ? base : 0) + 1.15;
+      state.az = heading;
+      state.dist = 3.7;
+      state.snapped = true;
+    }
     return {
       camX: state.camX,
       camY: state.camY,

@@ -1433,13 +1433,7 @@ window.__rsw.atmosphere = {
     player.v = 0; player.z = groundHeight(x, y);
     // Snap the chase camera too (QA teleports would otherwise lerp
     // through the ground on slow GPUs).
-    const fx = Math.sin(player.h), fy = Math.cos(player.h);
-    camera.position.set(x - fx * 7.5, player.z + 3.2, -(y - fy * 7.5));
-    camera.lookAt(x + fx * 8, player.z + 1.2, -(y + fy * 8));
-    camReady = false;
-    chaseCam.reset();
-    houseCamSticky = false;
-    camLosHold = null;
+    snapChaseCamera();
     return { x: player.x, y: player.y, h: player.h };
   },
   compareSpot(n) {
@@ -7243,6 +7237,7 @@ let collisionGrid = null;
 const collisionSeen = new Set();
 function rebuildCollisionGrid() {
   collisionGrid = new Grid(32);
+  camBoxCache = null;
   if (!town || !Array.isArray(town.buildings) || !Array.isArray(town.buildingBB)) return;
   for (let b = 0; b < town.buildings.length; b++) {
     collisionGrid.addBB(town.buildingBB[b], b);
@@ -7251,6 +7246,7 @@ function rebuildCollisionGrid() {
 
 function pushOut(x, y, r) {
   let dx = 0, dy = 0, hit = false;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(r)) return [0, 0, false];
   if (!collisionGrid) rebuildCollisionGrid();
   collisionSeen.clear();
   const consider = [];
@@ -7263,9 +7259,12 @@ function pushOut(x, y, r) {
     const b = consider[n];
     if (buildingEntry.isOpenIndex(b)) continue; // walk-in: walls replace the solid footprint
     const bb = town.buildingBB[b];
+    const pts = town.buildings[b];
+    // A stale spatial cell can name a collider that rebuildBaseColliders
+    // already dropped. Skip it instead of throwing out of the frame loop.
+    if (!bb || !Array.isArray(pts) || pts.length < 3) continue;
     const cx = x + dx, cy = y + dy;
     if (cx < bb[0] - r || cx > bb[1] + r || cy < bb[2] - r || cy > bb[3] + r) continue;
-    const pts = town.buildings[b];
     const inside = pointInPoly(cx, cy, pts);
     let bx = 0, by = 0, bd = Infinity;
     for (let i = 0; i < pts.length; i++) {
@@ -9323,6 +9322,9 @@ function rebuildBaseColliders() {
   }
   window.__rsw.baseColliders = baseTailPolys.length - houseColliderCount;
   window.__rsw.houseColliders = houseColliderCount;
+  // PR #347 looks up colliders through collisionGrid. Door, gate, and base
+  // edits rewrite town.buildings, so the grid has to be rebuilt with them.
+  rebuildCollisionGrid();
   if (base && typeof base.refreshModels === 'function') base.refreshModels();
   rebuildGateVisuals();
 }
@@ -12428,6 +12430,10 @@ function startRun(timed, survivalMode) {
     player.z = groundHeight(player.x, player.y);
     player.v = 0;
   }
+  // Title frames leave the chase lens at the town entrance. Free skate then
+  // teleports downtown; without a snap the 0.62 m/frame clamp crawls the
+  // camera across town and the view reads as a crash.
+  snapChaseCamera();
   titleScreen.classList.remove('open');
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
@@ -13810,8 +13816,149 @@ const camTarget = new THREE.Vector3();
 let camReady = false;
 let houseCamSticky = false;
 const chaseCam = createChaseCameraSolver();
+let lastGoodCam = null;
+let camBoxCache = null;
+let camBoxCacheX = NaN;
+let camBoxCacheY = NaN;
+let layoutCamGrid = null;
+let layoutCamGridSrc = null;
+let camOccluderCache = null;
+let camOccluderDirty = true;
+
+function snapChaseCamera() {
+  camReady = false;
+  chaseCam.reset();
+  houseCamSticky = false;
+  camLosHold = null;
+  lastGoodCam = null;
+  camBoxCache = null;
+  if (!camera || !player) return;
+  const fx = Math.sin(player.h || 0), fy = Math.cos(player.h || 0);
+  const z = Number.isFinite(player.z) ? player.z : 0;
+  const x = Number.isFinite(player.x) ? player.x : 0;
+  const y = Number.isFinite(player.y) ? player.y : 0;
+  camera.position.set(x - fx * 6.2, z + 2.6, -(y - fy * 6.2));
+  camera.lookAt(x + fx * 4, z + 1.2, -(y + fy * 4));
+}
+
+function cameraTreePoly(x, y, radius) {
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    pts.push([x + Math.cos(a) * radius, y + Math.sin(a) * radius]);
+  }
+  return pts;
+}
+
+function cameraTreeRadius(tree) {
+  const scale = Number.isFinite(tree && tree.scale) ? tree.scale : 1;
+  const pine = tree && (tree.kind === 'tall-pine' || tree.kind === 'cluster-pine');
+  // Chase height sits inside the oak crown. Keep the lens out of that
+  // volume so a wall shoulder does not bury the view in a canopy.
+  return (pine ? 1.85 : 2.55) * Math.max(0.7, scale);
+}
+
+function cameraTreeShells(px, py, radius = 22) {
+  const out = [];
+  const grid = worldDressing && worldDressing.model && worldDressing.model.grids
+    && worldDressing.model.grids.tree;
+  const trees = grid && typeof grid.query === 'function'
+    ? grid.query(px, py, radius)
+    : ((worldDressing && worldDressing.model && worldDressing.model.trees) || []);
+  for (let i = 0; i < trees.length; i++) {
+    const t = trees[i];
+    if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue;
+    if (Math.hypot(t.x - px, t.y - py) > radius) continue;
+    out.push({
+      pts: cameraTreePoly(t.x, t.y, cameraTreeRadius(t)),
+      cameraOnly: true,
+      blocksLos: true,
+    });
+  }
+  // Overgrowth crowns sit at chase-camera height. A wall shoulder that
+  // ignores a sapling parks the lens inside the leaves and hides the rider.
+  const lensTrees = overgrowth && typeof overgrowth.nearbyLensTrees === 'function'
+    ? overgrowth.nearbyLensTrees(px, py, radius)
+    : ((overgrowth && typeof overgrowth.nearbyMature === 'function')
+      ? overgrowth.nearbyMature(px, py, radius).map((t) => ({ ...t, kind: 'mature' }))
+      : []);
+  for (let i = 0; i < lensTrees.length; i++) {
+    const t = lensTrees[i];
+    const scaleR = Number.isFinite(t.scaleR) ? t.scaleR : 0.5;
+    let crownR;
+    let trunkR;
+    if (t.kind === 'sapling') {
+      // Sapling lobes reach ~1.4 m at unit scale, and instances grow to ~1.9.
+      // The crown keeps the lens out of the leaves. The thin trunk is what
+      // actually hides the rider, so line of sight uses that smaller core.
+      crownR = Math.max(1.45, 1.2 + scaleR * 1.35);
+      trunkR = Math.max(0.42, 0.28 + scaleR * 0.22);
+    } else if (t.kind === 'snag') {
+      crownR = Math.max(1.05, 0.95 + scaleR * 0.75);
+      trunkR = Math.max(0.48, 0.38 + scaleR * 0.2);
+    } else {
+      const scale = 0.95 + scaleR * 0.7;
+      crownR = Math.max(0.95, 0.55 * scale + 0.55);
+      trunkR = Math.max(0.55, 0.42 * scale + 0.18);
+    }
+    out.push({
+      pts: cameraTreePoly(t.x, t.y, crownR),
+      cameraOnly: true,
+    });
+    out.push({
+      pts: cameraTreePoly(t.x, t.y, trunkR),
+      cameraOnly: true,
+      blocksLos: true,
+    });
+  }
+  return out;
+}
+
+function layoutPlacementBB(p) {
+  if (!p || !Array.isArray(p.anchor) || !Array.isArray(p.footprint)) return null;
+  const pts = footprintPoly(p.anchor, p.footprint, p.yaw, 1.85);
+  if (!pts) return null;
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const x = pts[i][0], y = pts[i][1];
+    if (x < minx) minx = x;
+    if (x > maxx) maxx = x;
+    if (y < miny) miny = y;
+    if (y > maxy) maxy = y;
+  }
+  if (![minx, maxx, miny, maxy].every(Number.isFinite)) return null;
+  return [minx, maxx, miny, maxy];
+}
+
+function layoutPlacementsNear(px, py, radius) {
+  const corridor = window.__rsw && window.__rsw.layoutCorridor;
+  const placements = corridor && Array.isArray(corridor.placements) ? corridor.placements : [];
+  if (!placements.length) return [];
+  if (layoutCamGridSrc !== placements) {
+    layoutCamGrid = new Grid(32);
+    for (let i = 0; i < placements.length; i++) {
+      const p = placements[i];
+      // Index the padded footprint, not the anchor. A 184 m shed wall sits
+      // far from its centre, and an anchor-only cell missed that shell.
+      const bb = layoutPlacementBB(p);
+      if (bb) layoutCamGrid.addBB(bb, p);
+    }
+    layoutCamGridSrc = placements;
+  }
+  const out = [];
+  const seen = new Set();
+  layoutCamGrid.forNear(px, py, radius, (p) => {
+    if (!p || seen.has(p)) return;
+    const bb = layoutPlacementBB(p);
+    if (bb && bboxDist(bb, px, py) > radius) return;
+    seen.add(p);
+    out.push(p);
+  });
+  return out;
+}
 
 function cameraCollisionBoxes(px, py) {
+  if (camBoxCache && camBoxCacheX === px && camBoxCacheY === py) return camBoxCache;
   const bbs = [];
   const insideNow = (baseHouse && baseHouse.insideRoom && baseHouse.insideRoom(px, py))
     || buildingEntry.insideBuilding(px, py);
@@ -13827,18 +13974,23 @@ function cameraCollisionBoxes(px, py) {
     if (collisionSeen.has(bi)) return;
     collisionSeen.add(bi);
     const bb = town.buildingBB[bi];
+    const pts = town.buildings[bi];
     if (!bb) return;
     if (insideNow && buildingEntry.isOpenIndex(bi)) return;
     // Interior framing owns the house walls. Outside, collide with the thin
     // wall slabs (door gap open) and skip a solid house footprint so the
     // doorway lens can sit in the opening.
-    if (houseInside && houseColliderPolys.has(town.buildings[bi])) return;
+    if (houseInside && houseColliderPolys.has(pts)) return;
     // Only nearby shells can touch the chase lens. Sweeping the whole town
     // every frame both hitches the phone and lets a distant AABB steal the boom.
     const nearX = px < bb[0] ? bb[0] - px : (px > bb[1] ? px - bb[1] : 0);
     const nearY = py < bb[2] ? bb[2] - py : (py > bb[3] ? py - bb[3] : 0);
     if (nearX > 22 || nearY > 22) return;
-    bbs.push(bb);
+    // Downtown footprints are rotated. The AABB fills the corners outside
+    // the real walls, so a walker flush to a storefront was treated as
+    // inside the building and the chase lens clipped into the shell.
+    if (Array.isArray(pts) && pts.length >= 3) bbs.push({ pts });
+    else bbs.push(bb);
   });
   // Outside, the chase lens collides with the solid house shell so it cannot
   // slip through the door gap or sit under the eave. Doorway framing owns
@@ -13882,8 +14034,7 @@ function cameraCollisionBoxes(px, py) {
   // Layout visuals (ranch houses, barns) can sit off the collision AABB.
   // Keep the chase lens out of those drawn shells so a wall walk never
   // parks the camera inside a roof.
-  const corridor = window.__rsw && window.__rsw.layoutCorridor;
-  const placements = corridor && Array.isArray(corridor.placements) ? corridor.placements : [];
+  const placements = layoutPlacementsNear(px, py, 28);
   const activeIds = layoutVisual && layoutVisual.activeIds;
   for (let i = 0; i < placements.length; i++) {
     const p = placements[i];
@@ -13891,7 +14042,8 @@ function cameraCollisionBoxes(px, py) {
     if (activeIds && activeIds.size && p.id && !activeIds.has(p.id)) continue;
     const ax = Number(p.anchor[0]), ay = Number(p.anchor[1]);
     if (!Number.isFinite(ax) || !Number.isFinite(ay)) continue;
-    if (Math.hypot(ax - px, ay - py) > 28) continue;
+    const shellBB = layoutPlacementBB(p);
+    if (shellBB && bboxDist(shellBB, px, py) > 28) continue;
     const raw = footprintPoly(p.anchor, p.footprint, p.yaw);
     if (!raw) continue;
     // Inside the drawn shell the lens stays with the rider. Outside, a padded
@@ -13903,6 +14055,13 @@ function cameraCollisionBoxes(px, py) {
       if (pts) bbs.push({ pts, cameraOnly: true });
     }
   }
+  // Building shoulders used to park the chase lens inside a roadside oak.
+  // Those crowns are camera-only: the rider can stand under them.
+  const treeShells = cameraTreeShells(px, py, 22);
+  for (let i = 0; i < treeShells.length; i++) bbs.push(treeShells[i]);
+  camBoxCache = bbs;
+  camBoxCacheX = px;
+  camBoxCacheY = py;
   return bbs;
 }
 
@@ -13913,10 +14072,30 @@ const camLosTarget = new THREE.Vector3();
 let camLosHold = null;
 
 function cameraOccluderRoots() {
+  if (!camOccluderDirty && camOccluderCache) return camOccluderCache;
   const roots = [];
   const house = scene.getObjectByName('base-house');
   if (house) roots.push(house);
-  if (layoutVisual && layoutVisual.group) roots.push(layoutVisual.group);
+  if (layoutVisual && layoutVisual.group) {
+    // Cull around the rider. The previous camera pose can still be across
+    // town on the first play frame, which used to drop every nearby wall.
+    const cx = Number.isFinite(player.x) ? player.x : camera.position.x;
+    const cz = Number.isFinite(player.y) ? -player.y : camera.position.z;
+    layoutVisual.group.traverse((obj) => {
+      if (!obj || !obj.isMesh || !obj.visible) return;
+      // Ink shells are inverted hulls. They inflate every camera ray and
+      // hitch the phone as soon as the rider reaches a downtown wall.
+      if ((obj.name || '').includes('ink')) return;
+      const sphere = obj.geometry && obj.geometry.boundingSphere;
+      if (sphere && Number.isFinite(sphere.radius)) {
+        const dx = sphere.center.x - cx, dz = sphere.center.z - cz;
+        if (Math.hypot(dx, dz) > sphere.radius + 22) return;
+      }
+      roots.push(obj);
+    });
+  }
+  camOccluderCache = roots;
+  camOccluderDirty = false;
   return roots;
 }
 
@@ -13941,7 +14120,7 @@ function cameraRayHits(ox, oy, oh, tx, ty, th, roots) {
 
 function cameraUnderRoof(camX, camH, camY, layoutOnly = false) {
   const roots = layoutOnly
-    ? ((layoutVisual && layoutVisual.group) ? [layoutVisual.group] : [])
+    ? cameraOccluderRoots().filter((obj) => obj && obj.isMesh)
     : cameraOccluderRoots();
   if (!roots.length) return false;
   scene.updateMatrixWorld(true);
@@ -13956,6 +14135,7 @@ function cameraUnderRoof(camX, camH, camY, layoutOnly = false) {
   for (let i = 0; i < hits.length; i++) {
     const hit = hits[i];
     if (!hit.object || !hit.object.visible || !hit.object.isMesh) continue;
+    if ((hit.object.name || '').includes('ink')) continue;
     if (hit.point.y > camH + 0.14) return true;
   }
   return false;
@@ -14204,6 +14384,7 @@ function updateCamera(dt) {
     housePose || buildingEntry.interiorCamera(player)
   ) : null;
   const base = player.z + player.lift + trick.air;
+  camOccluderDirty = true;
   const hadCam = camReady;
   const prevCamX = chaseCam.state.camX;
   const prevCamY = chaseCam.state.camY;
@@ -14220,7 +14401,10 @@ function updateCamera(dt) {
     camX += Math.sin(doorShakeT * 70) * shake;
     camH += Math.cos(doorShakeT * 55) * shake * 0.4;
   }
-  const rescued = rescueCameraLineOfSight(camX, camY, camH, pose, px, py, interiorCam, roofCam);
+  const camFar = Math.hypot(camX - px, camY - py) > 18;
+  const rescued = camFar
+    ? { x: camX, y: camY, h: camH }
+    : rescueCameraLineOfSight(camX, camY, camH, pose, px, py, interiorCam, roofCam);
   camX = rescued.x;
   camY = rescued.y;
   camH = rescued.h;
@@ -14255,7 +14439,11 @@ function updateCamera(dt) {
   }
   // Rescue and roof recovery can find a clear pose several metres away.
   // Ease onto it so a wall graze or doorway pass never teleports the lens.
-  if (hadCam && pose.mode !== 'interior') {
+  // A detached lens (run start, death respawn) must snap: crawling 0.62 m
+  // per frame across town is the phone "camera crash".
+  const detached = !Number.isFinite(prevCamX) || !Number.isFinite(prevCamY)
+    || Math.hypot(prevCamX - px, prevCamY - py) > 18;
+  if (hadCam && pose.mode !== 'interior' && !detached) {
     const dx = camX - prevCamX, dy = camY - prevCamY;
     const jump = Math.hypot(dx, dy);
     const maxStep = 0.62;
@@ -14264,12 +14452,48 @@ function updateCamera(dt) {
       camY = prevCamY + dy * maxStep / jump;
     }
   }
+  // The 0.62 m ease can land the lens inside a wall while it catches a
+  // shoulder rescue. Push an exterior camera back out before it is drawn.
+  if (pose.mode === 'chase' && !roofCam && Number.isFinite(camX) && Number.isFinite(camY)) {
+    const shellBoxes = cameraCollisionBoxes(px, py);
+    if (!playerInsideAny(px, py, shellBoxes, 0)
+        && (cameraInsideAny(camX, camY, shellBoxes, 0.02)
+          || cameraCrossesShell(camX, camY, px, py, shellBoxes, 0.02))) {
+      const cleared = pushCameraClearOfAabbs(camX, camY, shellBoxes);
+      if (cleared && Number.isFinite(cleared.x) && Number.isFinite(cleared.y)) {
+        camX = cleared.x;
+        camY = cleared.y;
+      }
+    }
+  }
+  if (![camX, camY, camH, pose.lookX, pose.lookY, pose.lookH, px, py].every(Number.isFinite)) {
+    if (lastGoodCam) {
+      camX = lastGoodCam.x;
+      camY = lastGoodCam.y;
+      camH = lastGoodCam.h;
+      pose.lookX = lastGoodCam.lookX;
+      pose.lookY = lastGoodCam.lookY;
+      pose.lookH = lastGoodCam.lookH;
+    } else {
+      const fx = Math.sin(player.h || 0), fy = Math.cos(player.h || 0);
+      camX = px - fx * 3.7;
+      camY = py - fy * 3.7;
+      camH = (Number.isFinite(player.z) ? player.z : 0) + 2.1;
+      pose.lookX = px;
+      pose.lookY = py;
+      pose.lookH = (Number.isFinite(player.z) ? player.z : 0) + 1.15;
+    }
+  }
   chaseCam.state.camX = camX;
   chaseCam.state.camY = camY;
   chaseCam.state.camH = camH;
   chaseCam.state.dist = Math.hypot(camX - px, camY - py);
   camPos.set(camX, camH, -camY);
   camTarget.set(pose.lookX, pose.lookH, -pose.lookY);
+  if (camPos.distanceToSquared(camTarget) < 1e-8) {
+    camTarget.x += 0.05;
+    camTarget.z -= 0.05;
+  }
   camera.position.copy(camPos);
   // Landing dip: a post-step offset on the copied position (camPos/camTarget
   // and the drag-orbit math above are untouched), recovering over 0.25 s.
@@ -14278,6 +14502,17 @@ function updateCamera(dt) {
     camera.position.y -= 0.12 * (camDipT / 0.25);
   }
   camera.lookAt(camTarget);
+  if ([camera.position.x, camera.position.y, camera.position.z,
+       camera.quaternion.x, camera.quaternion.y, camera.quaternion.z, camera.quaternion.w]
+      .every(Number.isFinite)) {
+    lastGoodCam = {
+      x: camX, y: camY, h: camH,
+      lookX: pose.lookX, lookY: pose.lookY, lookH: pose.lookH,
+    };
+  } else if (lastGoodCam) {
+    camera.position.set(lastGoodCam.x, lastGoodCam.h, -lastGoodCam.y);
+    camera.lookAt(lastGoodCam.lookX, lastGoodCam.lookH, -lastGoodCam.lookY);
+  }
   // Speed FOV: +5 skate / +10 bike+cars at full speed, smoothly lerped.
   const spd01 = clamp(player.v / Math.max(1, V.maxV), 0, 1);
   const portraitBonus = camera.aspect < 1 ? clamp((1 - camera.aspect) * 18, 0, 11) : 0;
@@ -15223,10 +15458,7 @@ function initSurvival(poisData, siteData) {
     if (Number.isFinite(h)) player.h = h;
     player.v = 0;
     player.z = groundHeight(player.x, player.y);
-    camReady = false;
-    chaseCam.reset();
-    houseCamSticky = false;
-    camLosHold = null;
+    snapChaseCamera();
   };
   window.__rsw.walkPlayerTo = (x, y, h) => {
     player.x = Number(x); player.y = Number(y);
@@ -15693,6 +15925,7 @@ fetch('town.json')
     try {
       buildingOverrides.placeModels();
       window.__rsw.buildingColliders = buildingOverrides.applyColliders(town);
+      rebuildCollisionGrid();
     } catch (err) {
       modelPack.warn('building-overrides', 'placement: ' + String((err && err.message) || err));
     }
