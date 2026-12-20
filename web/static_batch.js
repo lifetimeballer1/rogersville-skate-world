@@ -12,6 +12,7 @@
 // path can put them back.
 
 import * as THREE from './three.module.js';
+import { mergeTemplateMeshes } from './layout_visual_consumer.js';
 
 const RECORD_KEY = '__rswStaticBatch';
 
@@ -184,6 +185,42 @@ export function batchStaticMeshes(root, opts = {}) {
     before,
     after: (before - merged) + batches.length,
   };
+}
+
+// Collapse one cloned GLB (building override, loot prop, scatter prop)
+// into one mesh per material. Local transforms are baked so the clone's
+// pose stays intact. Skinned or animated roots are left alone.
+export function collapseStaticClone(root, opts = {}) {
+  if (!root || typeof root.traverse !== 'function') return root;
+  let blocked = false;
+  let meshCount = 0;
+  root.traverse(obj => {
+    if (!obj || obj === root) return;
+    if (obj.isSkinnedMesh || obj.isInstancedMesh || (obj.morphTargetInfluences && obj.morphTargetInfluences.length)) {
+      blocked = true;
+    }
+    if (obj.isMesh) meshCount++;
+  });
+  if (blocked || meshCount < 2) return root;
+
+  const merged = mergeTemplateMeshes(root);
+  if (!merged || !merged.parts.length || merged.parts.length >= meshCount) return root;
+
+  const castShadow = opts.castShadow != null ? opts.castShadow : true;
+  const receiveShadow = opts.receiveShadow != null ? opts.receiveShadow : true;
+  const doomed = root.children.slice();
+  for (const child of doomed) root.remove(child);
+  for (const part of merged.parts) {
+    if (!part.geometry.boundingSphere) part.geometry.computeBoundingSphere();
+    const mesh = new THREE.Mesh(part.geometry, part.material);
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receiveShadow;
+    mesh.frustumCulled = true;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    root.add(mesh);
+  }
+  return root;
 }
 
 export function restoreStaticBatch(root) {

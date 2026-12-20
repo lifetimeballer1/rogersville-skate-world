@@ -13,6 +13,7 @@
 // (world z = -map y). groundHeight(x, y) returns the ground height.
 
 import * as THREE from 'three';
+import { collapseStaticClone } from './static_batch.js';
 
 export const ENTRANCE = {
   // Scene frame, not the UTM project frame. The road at the west town limit
@@ -190,7 +191,7 @@ export function createEntrance({ scene, groundHeight, models }) {
       oldGroup.visible = false;
       const holder = new THREE.Group();
       holder.name = 'entrance-model-' + id;
-      const inst = tpl.clone(true);
+      const inst = collapseStaticClone(tpl.clone(true));
       inst.traverse(o => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });

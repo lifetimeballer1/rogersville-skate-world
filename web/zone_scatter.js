@@ -16,6 +16,7 @@
 // layer, never a dead game.
 
 import * as THREE from './three.module.js';
+import { collapseStaticClone } from './static_batch.js';
 
 export const ACTIVE_RADIUS_M = 260;
 export const ACTIVE_CAP = 40;
@@ -191,7 +192,7 @@ export function createZoneScatterConsumer({
     const tpl = modelPack && typeof modelPack.peek === 'function'
       ? modelPack.peek(p.modelId) : null;
     if (!tpl || typeof tpl.clone !== 'function') return false; // new asset or nothing
-    const obj = tpl.clone(true);
+    const obj = collapseStaticClone(tpl.clone(true), { castShadow: false, receiveShadow: true });
     obj.position.set(p.anchor[0], height(p.anchor[0], p.anchor[1]), -p.anchor[1]);
     obj.rotation.set(0, (p.yaw_deg || 0) * Math.PI / 180, 0);
     obj.name = 'zone-scatter:' + p.id;

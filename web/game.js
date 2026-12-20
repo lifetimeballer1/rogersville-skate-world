@@ -118,7 +118,7 @@ import {
 } from './chunk_stream.js';
 import { applySurface, surfaceTexture } from './surface_textures.js';
 import { createMapChunkLayer } from './map_chunks.js';
-import { batchStaticMeshes } from './static_batch.js';
+import { batchStaticMeshes, collapseStaticClone } from './static_batch.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -3181,6 +3181,7 @@ function placeStarterCar() {
   if (!template) return false; // missing new model = no car, never an old stand-in
   const copy = template.clone(true);
   tintCarCopy(copy, [0.16, 0.34, 0.38], !!template.userData.rswNewModel);
+  collapseStaticClone(copy, { castShadow: false, receiveShadow: true });
   copy.name = 'starter-car';
   starterCarObj = copy;
   scene.add(copy);
@@ -3211,7 +3212,7 @@ function placeCarPartMarkers() {
   for (const part of CAR_PARTS) {
     const tpl = modelPack.peek(part.modelId);
     if (!tpl || typeof tpl.clone !== 'function') continue;
-    const copy = tpl.clone(true);
+    const copy = collapseStaticClone(tpl.clone(true));
     copy.name = 'car-part-' + part.id;
     copy.position.set(part.x, groundHeight(part.x, part.y) + 0.02, -part.y);
     copy.userData.rswSeat = { x: part.x, y: part.y, offset: 0.02 };
@@ -3496,6 +3497,7 @@ function initTraffic() {
     const obj = tpl.clone(true);
     const rgb = TRAFFIC_COLORS[i % TRAFFIC_COLORS.length];
     tintCarCopy(obj, rgb, !!tpl.userData.rswNewModel);
+    collapseStaticClone(obj, { castShadow: false, receiveShadow: true });
     trafficGroup.add(obj);
     const car = { obj, edge: 0, dir: 1, s: 0, x: 0, y: 0, dx: 0, dy: 0, yaw: 0,
                   speed: 0, cruise: 7 + Math.random() * 5, farT: 0,

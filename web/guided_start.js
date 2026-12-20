@@ -6,6 +6,7 @@
 // read-only from here.
 
 import { CAR_PARTS, STARTER_CAR_HOME } from './starter_car.js';
+import { collapseStaticClone } from './static_batch.js';
 
 export const GUIDE_STORAGE_KEY = 'rsw.guide.v1';
 // v2 inserted the four car-parts beats after 'build' (indices 5-8), so a
@@ -267,7 +268,7 @@ export function createGuidedStart(opts) {
     if (boardFilled) return;
     const tpl = opts.getBoardTemplate ? opts.getBoardTemplate() : null;
     if (tpl && typeof tpl.clone === 'function') {
-      const copy = tpl.clone(true);
+      const copy = collapseStaticClone(tpl.clone(true));
       copy.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       boardGroup.add(copy);
     } else {

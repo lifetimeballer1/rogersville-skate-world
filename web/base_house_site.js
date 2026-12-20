@@ -16,6 +16,7 @@
 // The GLB should use the same local axes: +X east/front, +Y up, +Z south.
 
 import { splitMergedLeaf, stepDoorAngle } from './doors.js';
+import { collapseStaticClone } from './static_batch.js';
 import {
   HOUSE_DOOR_GAP_HALF_M, houseBodyClearRect, isInteriorFurniture,
   snapInteriorPoint, validateInteriorFurniture, insideHouseRoom,
@@ -578,7 +579,7 @@ export function createBaseHouseSite(opts = {}) {
   function applyBoardRackModel() {
     if (!rackGroup || !boardRackTemplate || typeof boardRackTemplate.clone !== 'function') return false;
     cleanGroup(rackGroup);
-    const clone = boardRackTemplate.clone(true);
+    const clone = collapseStaticClone(boardRackTemplate.clone(true));
     markShared(clone);
     clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const box3 = new THREE.Box3().setFromObject(clone);
@@ -648,7 +649,7 @@ export function createBaseHouseSite(opts = {}) {
         const [lx, ly, lz] = spec.local;
         const targetDepth = 0.25;
         for (const [tier, tpl] of barricadeTemplates.entries()) {
-          const clone = tpl.clone(true);
+          const clone = collapseStaticClone(tpl.clone(true));
           markShared(clone);
           clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
           const bb = new THREE.Box3().setFromObject(clone);
