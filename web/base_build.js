@@ -418,10 +418,10 @@ export function createBaseBuildController(opts = {}) {
       plate.position.y = 0.06;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 2.5, 6), poleMat);
       pole.position.y = 1.25;
-      pole.castShadow = true;
+      pole.castShadow = false;
       const flag = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.52, 0.04), flagEmpty);
       flag.position.set(0.52, 2.05, 0);
-      flag.castShadow = true;
+      flag.castShadow = false;
       const label = new THREE.Sprite(spriteEmptyMat);
       label.position.set(0, 3.1, 0);
       label.scale.set(2.7, 0.76, 1);
@@ -437,7 +437,7 @@ export function createBaseBuildController(opts = {}) {
       markersGroup.add(outline);
 
       markerRecords.push({
-        siteId: site.id, flag, label, outline, flagEmpty, flagClaimed,
+        siteId: site.id, group: g, mx, my, flag, label, outline, flagEmpty, flagClaimed,
         spriteEmptyMat, spriteClaimedMat, outlineEmpty, outlineClaimed,
         flagWarn, spriteWarnMat, outlineWarn,
       });
@@ -463,6 +463,13 @@ export function createBaseBuildController(opts = {}) {
 
   function updateMarkers() {
     applyMarkerLook();
+    const p = playerPos();
+    const px = Number(p && p.x) || 0, py = Number(p && p.y) || 0;
+    for (const r of markerRecords) {
+      const far = Math.hypot((r.mx || 0) - px, (r.my || 0) - py) > 220;
+      if (r.group) r.group.visible = !far;
+      if (r.outline) r.outline.visible = !far;
+    }
   }
 
   function setRaidWarning(on) {
@@ -1322,6 +1329,10 @@ export function createBaseBuildController(opts = {}) {
     if (raidWarning) {
       const phase = (Math.floor(t / 320) % 2) === 0;
       if (phase !== warnPhase) { warnPhase = phase; applyMarkerLook(); }
+    }
+    if (t - (updateMarkers._t || 0) > 250) {
+      updateMarkers._t = t;
+      updateMarkers();
     }
     updateRepairAllPrompt(false);
     const nightNow = typeof opts.isNight === 'function' ? !!opts.isNight() : false;

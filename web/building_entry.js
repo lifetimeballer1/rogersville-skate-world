@@ -237,6 +237,7 @@ export function createBuildingEntry(opts = {}) {
     nearby.clear();
     open.clear();
     focus = null;
+    rebuildIndex();
   }
 
   function setDoorOpen(index, isOpen) {
@@ -316,6 +317,28 @@ export function createBuildingEntry(opts = {}) {
     return next;
   }
 
+  const CELL = 40;
+  const cellMap = new Map();
+  const cellKey = (i, j) => i + ',' + j;
+  function rebuildIndex() {
+    cellMap.clear();
+    for (let j = 0; j < buildings.length; j++) {
+      const bb = polyBBox(buildings[j]);
+      if (!bb) continue;
+      const i0 = Math.floor(bb[0] / CELL), i1 = Math.floor(bb[1] / CELL);
+      const j0 = Math.floor(bb[2] / CELL), j1 = Math.floor(bb[3] / CELL);
+      for (let i = i0; i <= i1; i++) {
+        for (let k = j0; k <= j1; k++) {
+          const key = cellKey(i, k);
+          let list = cellMap.get(key);
+          if (!list) { list = []; cellMap.set(key, list); }
+          list.push(j);
+        }
+      }
+    }
+  }
+  rebuildIndex();
+
   function update(player, vehicleType) {
     if (!player || !finite(player.x) || !finite(player.y)) return open.size;
     if (!canWalkIntoBuildings(vehicleType)) {
@@ -339,7 +362,10 @@ export function createBuildingEntry(opts = {}) {
       const reach = ENTER_RADIUS_M + (bb ? 0.5 * Math.max(bb[1] - bb[0], bb[3] - bb[2]) : 0);
       if (Math.hypot(player.x - c.x, player.y - c.y) > reach) continue;
       const blocked = (x, y) => {
-        for (let j = 0; j < buildings.length; j++) {
+        const i = Math.floor(x / CELL), k = Math.floor(y / CELL);
+        const list = cellMap.get(cellKey(i, k));
+        if (!list) return false;
+        for (const j of list) {
           if (j === index) continue;
           if (pointInPoly(x, y, buildings[j])) return true;
         }

@@ -45,6 +45,18 @@ export function createBlueprintPickupMarkers({ THREE, scene, template, groundHei
     }
   }
   if (scene) scene.add(group);
-  return { group, refresh(takenNow = []) { for (const [id,m] of byId) m.visible = !takenNow.includes(id); },
+  let takenSet = new Set(taken);
+  return { group,
+           refresh(takenNow = []) {
+             takenSet = new Set(takenNow);
+             for (const [id,m] of byId) m.visible = !takenSet.has(id);
+           },
+           update(x, y, radiusM = 220) {
+             for (const p of BLUEPRINT_PICKUPS) {
+               const m = byId.get(p.id);
+               if (!m) continue;
+               m.visible = !takenSet.has(p.id) && Math.hypot(p.x - x, p.y - y) <= radiusM;
+             }
+           },
            visibleIds: () => [...byId].filter(([,m])=>m.visible).map(([id])=>id) };
 }

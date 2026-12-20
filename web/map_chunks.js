@@ -79,9 +79,9 @@ export function createMapChunkLayer(map, {
           // Far cells keep their meshes but skip shadow casting.
           const cast = lod === 'high' || lod === 'mid';
           for (const obj of cell.objects) {
-            if (obj.isMesh) obj.castShadow = false;
+            if (obj.isMesh) obj.castShadow = cast;
             if (obj.traverse) {
-              obj.traverse(c => { if (c.isMesh) c.castShadow = cast && false; });
+              obj.traverse(c => { if (c.isMesh) c.castShadow = cast; });
             }
           }
         },
