@@ -63,13 +63,22 @@ Use this for new model shapes. Do not rebuild a shape by hand in Blender.
 
 ## Reference test (measured on Air12_Lite, 2026-12-20)
 
-| Step | Seconds |
-|---|---|
-| Bob build (`bob eval drum.pipe`, WSL) | 0.179 |
-| Blender import (`drum.glb`, 5,564 tris) | 0.075 |
-| Paint + ink + export (live Blender, atlas done separately) | 0.533 |
-| Old live Blender shape build of the same prop (956 tris, old script compute) | 0.044 |
+Test drum, prop budget: total paint + ink <= 6,000 and <= 1.5 x the old prop (old `prop-steel-drum`
+= 956 paint + 956 ink = 1,912 tris, so the limit is 2,868).
 
-Bob is not faster in machine seconds. The win is authoring time and detail: a short pipe script
-instead of a hand-built part table. Keep the pipe light: the 48-seg test drum hit 5,564 tris and
-was too heavy for a 956-tri prop, so cut `segs` to 24 / rings 16 and stay inside the budget.
+| Step | First cut (segs 48, 5,564 tris) | Recut (segs 20, torus segs 12, 796 tris) |
+|---|---|---|
+| Bob build (`bob eval drum.pipe`, WSL) | 0.179 s | 0.030 s |
+| Blender import | 0.075 s | 0.095 s |
+| Paint UV + Col / ink / export (live Blender) | 0.258 / 0.137 / 0.138 s | 0.044 / 0.040 / 0.128 s |
+| GLB size | 337.6 KB | 96.0 KB |
+| Old live Blender shape build of the same prop (956 tris, old script compute) | 0.044 s | 0.044 s |
+
+Recut gates: 796 paint + 796 ink = 1,592 total (<= 2,868 and <= 6,000), 2 materials, 2 draws,
+atlas 1024 L min 58 mean 103.65, ink growth 0.020 m, GLB 98,348 B.
+
+Bob is not faster in machine seconds (Bob + import 0.125 s against 0.044 s of old compute).
+The win is authoring time and detail: a short pipe script instead of a hand-built part table.
+Keep the pipe light: the 48-seg first cut hit 5,564 tris and was too heavy for a 956-tri prop;
+cut `segs` (cyl 20-24, torus segs 12) before adding detail. Note Bob counts polygons: the
+796-tri GLB printed `F=435` because quads and n-gons triangulate on import.
