@@ -63,6 +63,27 @@ export const MODEL_IDS = Object.freeze({
     nightB: 'raider-night-b',
     nightC: 'raider-night-c',
   },
+  // Game Bible story cast. Never part of the phone boot gate; loaded lazily.
+  storyNpcs: {
+    nathan: 'npc-nathan',
+    della: 'npc-della',
+    mayDoss: 'npc-may-doss',
+    curtisHale: 'npc-curtis-hale',
+    leonWard: 'npc-leon-ward',
+    hunter: 'npc-hunter',
+    sam: 'npc-sam',
+    redHollis: 'npc-red-hollis',
+    shepherd: 'npc-shepherd',
+    tollman: 'npc-tollman',
+    vernonPike: 'npc-vernon-pike',
+  },
+  earlyStoryNpcs: [
+    'npc-nathan', 'npc-della', 'npc-may-doss', 'npc-curtis-hale',
+    'npc-leon-ward', 'npc-hunter',
+  ],
+  lateStoryNpcs: [
+    'npc-sam', 'npc-red-hollis', 'npc-shepherd', 'npc-tollman', 'npc-vernon-pike',
+  ],
   loot: {
     crate: 'loot-crate',
     fridge: 'loot-fridge',
