@@ -65,6 +65,8 @@ ok(!game.includes("queueBootTrickle('ground-grid'") && game.includes('if (!PHONE
 const ls = (await import('node:fs')).readFileSync(new URL('../../web/load_screen.js', import.meta.url), 'utf8');
 ok(ls.includes("addEventListener('click'") && !ls.includes("pointerdown', () => api.dismiss"),
   'tap-to-start dismisses on click, no menu click-through');
+ok(ls.includes('Still loading'), 'slow-connection stall copy is wired on the existing label');
+ok(ls.includes('stallTimer'), 'stall watchdog clears with the load screen');
 ok(html.includes('#load-screen.gone { opacity: 0; pointer-events: auto; }'),
   'fading load screen still swallows clicks');
 ok(html.includes('background: #020203;'), 'black body: no light flash before load screen');

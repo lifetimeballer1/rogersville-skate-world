@@ -164,6 +164,47 @@ ok(east && (east.lod === 'low' || east.lod === 'mid' || east.lod === 'high'),
 
 ok(CHUNK_SIZE_M === 80, 'default cell size is 80 m');
 
+// Millisecond cap: a slow activate still loads the nearest chunk, then
+// leaves the rest pending so one hydrate cannot stretch the whole frame.
+const timed = createChunkStreamer({
+  cellSize: 80, loadRadiusM: 200, unloadRadiusM: 260, frameBudget: 8, timeBudgetMs: 1,
+});
+for (let i = -3; i <= 3; i++) {
+  for (let j = -3; j <= 3; j++) {
+    timed.register(chunkKey(i, j), {
+      centre: chunkCentre(i, j, 80),
+      activate() {
+        const start = Date.now();
+        while (Date.now() - start < 3) { /* simulate a slow hydrate */ }
+      },
+    });
+  }
+}
+const timedFirst = timed.update({ x: 0, y: 0, budget: 8, timeBudget: 1 });
+ok(timedFirst.activated >= 1, 'time budget still activates the nearest chunk');
+ok(timedFirst.activated < 8, `time budget stops extra hydrates in one frame (${timedFirst.activated})`);
+ok(timedFirst.pending > 0, 'slow leftover hydrates wait for later frames');
+let timedGuard = 0;
+let timedLast = timedFirst;
+while (timedLast.pending > 0 && timedGuard++ < 80) {
+  timedLast = timed.update({ x: 0, y: 0, budget: 8, timeBudget: 1 });
+}
+ok(timedLast.pending === 0, 'time-sliced streaming eventually fills the load radius');
+timed.dispose();
+
+let disposed = 0;
+const cleaner = createChunkStreamer({
+  cellSize: 80, loadRadiusM: 100, unloadRadiusM: 140, frameBudget: 8, timeBudgetMs: 0,
+});
+cleaner.register('1,0', {
+  centre: chunkCentre(1, 0, 80),
+  dispose() { disposed++; },
+});
+cleaner.update({ x: 0, y: 0 });
+cleaner.update({ x: -200, y: 0 });
+eq(disposed, 1, 'release calls the optional chunk dispose hook');
+cleaner.dispose();
+
 // Wide road ribbons: LOD uses distance to the surface, not the far centre.
 const wide = createChunkStreamer({
   cellSize: 80, loadRadiusM: 240, unloadRadiusM: 310,

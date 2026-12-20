@@ -86,11 +86,24 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
   const shownAt = performance.now();
   let state = 'loading'; // loading | ready | dismissed | failed
   let tipIdx = Math.floor(Math.random() * LOAD_TIPS.length);
+  let lastProgress = 0;
+  let lastMoveAt = shownAt;
   const paintTip = () => { if (tip) tip.textContent = LOAD_TIPS[tipIdx % LOAD_TIPS.length]; };
   paintTip();
   const tipTimer = setInterval(() => { tipIdx += 1; paintTip(); }, 3500);
+  // Slow phones can sit on one real stage for several seconds. Keep the
+  // needle honest, but say so on the existing label so the wait is readable.
+  const stallTimer = setInterval(() => {
+    if (state !== 'loading' || !label) return;
+    if (performance.now() - lastMoveAt < 4000) return;
+    const base = tracker.label();
+    if (!label.textContent.includes('Still loading')) {
+      label.textContent = base + ' Still loading…';
+    }
+  }, 1000);
   function paint() {
     const p = tracker.progress();
+    if (p > lastProgress) { lastProgress = p; lastMoveAt = performance.now(); }
     if (needle) needle.style.left = (p * 100).toFixed(2) + '%';
     if (fill) fill.style.width = (p * 100).toFixed(2) + '%';
     if (pct) pct.textContent = Math.floor(p * 100) + '%';
@@ -112,6 +125,7 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
       setTimeout(() => {
         if (state !== 'loading') return;
         state = 'ready';
+        clearInterval(stallTimer);
         root.classList.add('ready');
         if (label) label.textContent = 'The radio found a signal.';
         if (tap) tap.textContent = 'Tap to start';
@@ -122,6 +136,7 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
     fail(message) {
       if (state === 'dismissed') return;
       state = 'failed';
+      clearInterval(stallTimer);
       root.classList.add('failed');
       if (label) label.textContent = message || 'Could not load the town.';
       if (tap) tap.textContent = 'Tap to retry';
@@ -131,6 +146,7 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
       if (state === 'failed') { window.location.reload(); return true; }
       state = 'dismissed';
       clearInterval(tipTimer);
+      clearInterval(stallTimer);
       root.classList.add('gone');
       // The tap is the audio-unlock gesture.
       try {
