@@ -2015,12 +2015,20 @@ const GLB_RIDER_OFFSET = {
   walk: [0, 0, 0], // feet are the rig origin: no deck or seat to clear
   skate: [0, 0.095, 0],
   bike: [0, 0.39, 0.19],
-  car: [-0.35, 0.02, -0.35],
+  // Seat heights trimmed per body so the head top (cap) clears the cabin roof
+  // inner surface with a real gap (see the rider alignment PR numbers):
+  // sedan headliner 1.368 -> head top 1.310 (0.058 gap),
+  // taxi roof panel underside 1.407 -> head top 1.350 (0.057 gap),
+  // police roof inner 1.393 -> head top 1.330 (0.063 gap).
+  car: [-0.35, -0.08, -0.35],
   pickup: [-0.38, 0.28, -1.03],
-  suv: [-0.38, 0.28, -0.93],
+  // The SUV offset sits 0.35 m back (not -0.93): the old value parked the
+  // driver at the windshield base with the head above the cowl; at z -0.35 the
+  // head is under the cabin roof (1.815) with a 0.146 m gap.
+  suv: [-0.38, 0.28, -0.35],
   // Variants: identical seats to their base type.
-  police: [-0.35, 0.02, -0.35],
-  taxi: [-0.35, 0.02, -0.35],
+  police: [-0.35, -0.06, -0.35],
+  taxi: [-0.35, -0.04, -0.35],
   farm: [-0.38, 0.28, -1.03],
   trail: [-0.38, 0.28, -0.93],
   // Longboard deck top y=0.128 in its GLB (skateboard 0.120 at offset 0.095).
@@ -2040,10 +2048,14 @@ for (const t of Object.keys(PLAYER_VEH_FILES)) {
 // cranks at 0.6*v/0.34 rad/s, so match the clip to that: timeScale =
 // 0.6*v/(0.34*pi) (effective gear wheel/crank = 1/0.6 ~= 1.67).
 const BIKE_TS_PER_V = 0.6 / (0.34 * Math.PI);
-// rig.cranks.rotation.z base: measured foot-vs-crank angle offset through
-// the pedal cycle is a constant -125 deg (foot minus crank, orbit-centre
-// relative), so the cranks lag by that much.
-let BIKE_CRANK_PHASE = -2.18;
+// rig.cranks.rotation.z base: the BikePedal clip's foot ring is centred 0.11 m
+// ahead of the bottom bracket and reaches only ~0.10 m against the 0.173 m
+// crank radius, so no phase alone lands the feet on the pedals. The best-fit
+// phase for the baked swing is 0 rad (was -2.18, a 125 deg lag). The runtime
+// 2-bone leg IK in solveBikeRiderIK() then pins each sole to its pedal through
+// the full turn, so the phase only has to start the cranks in the clip's
+// left/right pose at t=0.
+let BIKE_CRANK_PHASE = 0.0;
 
 let playerTemplate = null; // {scene, animations} from player_a_slate.glb (variant A alias)
 const vehicleTemplates = {}; // type -> gltf.scene template
@@ -2125,7 +2137,8 @@ function buildGlbRider(type, tpl, variant, vehicle) {
     const alias = CLIP_ALIAS[clip.name];
     if (alias && !actions[alias]) actions[alias] = action;
   }
-  return { rider, mixer, actions, riderClone, riderMotion };
+  const newRider = !!(tpl && tpl.scene && tpl.scene.userData && tpl.scene.userData.rswNewModel);
+  return { rider, mixer, actions, riderClone, riderMotion, newRider };
 }
 
 // Release the per-clone look resources when a rider rig is replaced (rider
@@ -2160,6 +2173,7 @@ function makeGlbRig(type) {
   let rider = null;
   let riderClone = null;
   let riderMotion = null;
+  let newRider = false;
   let vehicleClone = null;
   let vehicleParent = lean;
   const cat = rigCat(type);
@@ -2272,6 +2286,7 @@ function makeGlbRig(type) {
     rider = built.rider;
     riderClone = built.riderClone;
     riderMotion = built.riderMotion;
+    newRider = built.newRider;
     mixer = built.mixer;
     actions = built.actions;
     // Skate rider stays on deck so board flips roll under the feet, not the rider.
@@ -2279,7 +2294,7 @@ function makeGlbRig(type) {
   }
 
   return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
-           deck, board, rider, riderClone, riderMotion, vehicleClone, cranks,
+           deck, board, rider, riderClone, riderMotion, newRider, vehicleClone, cranks,
            mixer, actions, currentAnim: null, glb: true };
 }
 
@@ -2508,6 +2523,8 @@ function swapRiderVariant(variant) {
     rig.rider = built.rider;
     rig.riderClone = built.riderClone;
     rig.riderMotion = built.riderMotion;
+    rig.newRider = built.newRider;
+    rig.bikeIK = null;
     try { setRiderOutline(built.riderClone, visualQualityLevel() >= 1); } catch (e) { /* optional */ }
     rig.mixer = built.mixer;
     rig.actions = built.actions;
@@ -2894,6 +2911,151 @@ function updateGreetPrompt() {
 }
 window.__rsw.updateGreetPrompt = updateGreetPrompt;
 
+// ------------------------------------------- new-rider bicycle pose solver --
+// The new rider GLBs ship a frozen BikePedal clip whose arms hold the hands
+// 0.94-1.06 m apart (the grips are 0.59 m apart at +/-0.295 m) and whose leg
+// swing is a small sinusoid around a ring 0.10 m wide, while the real pedals
+// orbit a 0.17 m crank. Re-solve the limb chains after the mixer plays:
+//   arms: 2-bone IK from each upper arm to the Bicycle_Grip_L/R centre, wrist
+//         set 2 cm back along the closure direction so the fist wraps the bar;
+//   legs: 2-bone IK from each hip so the level shoe sole sits on the
+//         Bicycle_Pedal_L/R centre plus 12 mm.
+// Bone lengths come from the skeleton itself and the elbows/knees use natural
+// down-back / forward poles, so this also works for rider variants B-E. No
+// model file or node placement is changed.
+const BIKE_HAND_LOCAL = new THREE.Vector3(0.78, -0.62, 0).normalize();
+const BIKE_HAND_BACK = 0.02;
+const BIKE_SOLE_LIFT = 0.012;
+const BIKE_SOLE_LOCAL = new THREE.Vector3(0, 0.101, -0.095);
+// Foot bone rest orientation in rig space: rHolder yaw (-pi/2) times the leg
+// rest (upper_leg 180 deg X, foot 57.1 deg X), so the shoe stays level.
+const BIKE_FOOT_FLAT = new THREE.Quaternion()
+  .setFromAxisAngle(new THREE.Vector3(0, 1, 0), GLB_YAW_TO_RIG)
+  .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),
+    Math.PI + 2 * Math.acos(0.8784)));
+
+function bikeBoneWorldQuat(bone) {
+  const p = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion();
+  bone.matrixWorld.decompose(p, q, s);
+  return q;
+}
+function bikeSetBoneWorldQuat(bone, worldQ) {
+  const p = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion();
+  bone.parent.matrixWorld.decompose(p, q, s);
+  bone.quaternion.copy(q.invert()).multiply(worldQ);
+  bone.updateWorldMatrix(true, true);
+}
+function bikeAimBoneY(bone, dirWorld) {
+  bone.updateWorldMatrix(true, false);
+  const cur = bikeBoneWorldQuat(bone);
+  const curY = new THREE.Vector3(0, 1, 0).applyQuaternion(cur);
+  const turn = new THREE.Quaternion().setFromUnitVectors(curY, dirWorld);
+  bikeSetBoneWorldQuat(bone, turn.multiply(cur));
+}
+function bikeSolveTwoBone(chain, target, pole, scale) {
+  const l1 = chain.l1 * scale, l2 = chain.l2 * scale;
+  chain.u.updateWorldMatrix(true, false);
+  const A = new THREE.Vector3().setFromMatrixPosition(chain.u.matrixWorld);
+  const toT = new THREE.Vector3().subVectors(target, A);
+  const d = toT.length();
+  if (d < 1e-5) return;
+  const dir = toT.multiplyScalar(1 / d);
+  const dc = Math.min(l1 + l2 - 0.002, Math.max(Math.abs(l1 - l2) + 0.002, d));
+  const a1 = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - a1 * a1));
+  const perp = new THREE.Vector3().copy(pole);
+  perp.addScaledVector(dir, -perp.dot(dir));
+  if (perp.lengthSq() < 1e-8) perp.set(0, -1, 0).addScaledVector(dir, dir.y);
+  perp.normalize();
+  const elbow = A.clone().addScaledVector(dir, a1).addScaledVector(perp, h);
+  bikeAimBoneY(chain.u, elbow.clone().sub(A).normalize());
+  const end = A.clone().addScaledVector(dir, dc);
+  chain.l.updateWorldMatrix(true, false);
+  const L = new THREE.Vector3().setFromMatrixPosition(chain.l.matrixWorld);
+  bikeAimBoneY(chain.l, end.clone().sub(L).normalize());
+}
+function bikeMeshCenter(mesh, cacheMap) {
+  let c = cacheMap.get(mesh);
+  if (!c) {
+    mesh.geometry.computeBoundingBox();
+    c = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
+    cacheMap.set(mesh, c);
+  }
+  return c.clone().applyMatrix4(mesh.matrixWorld);
+}
+function bikeRiderChains(rig) {
+  let ik = rig.bikeIK;
+  if (ik && ik.riderClone !== rig.riderClone) ik = null;
+  if (!ik) {
+    const bones = {};
+    rig.rider.traverse(o => {
+      if (!o.isBone) return;
+      const k = String(o.name || '').replace(/[._]/g, '').toLowerCase();
+      if (k && !bones[k]) bones[k] = o;
+    });
+    const need = ['upperarml', 'lowerarml', 'handl', 'upperarmr', 'lowerarmr', 'handr',
+      'upperlegl', 'lowerlegl', 'footl', 'upperlegr', 'lowerlegr', 'footr'];
+    if (!need.every(k => bones[k])) {
+      rig.bikeIK = { riderClone: rig.riderClone, ok: false };
+      return null;
+    }
+    const b = bones;
+    ik = rig.bikeIK = {
+      riderClone: rig.riderClone, ok: true, centers: new WeakMap(),
+      armL: { u: b.upperarml, l: b.lowerarml, h: b.handl, l1: b.lowerarml.position.length(), l2: b.handl.position.length() },
+      armR: { u: b.upperarmr, l: b.lowerarmr, h: b.handr, l1: b.lowerarmr.position.length(), l2: b.handr.position.length() },
+      legL: { u: b.upperlegl, l: b.lowerlegl, f: b.footl, l1: b.lowerlegl.position.length(), l2: b.footl.position.length() },
+      legR: { u: b.upperlegr, l: b.lowerlegr, f: b.footr, l1: b.lowerlegr.position.length(), l2: b.footr.position.length() },
+    };
+  }
+  if (!ik.ok) return null;
+  for (const name of ['gripL', 'gripR', 'pedalL', 'pedalR']) {
+    if (ik[name]) continue;
+    const meshName = name === 'gripL' ? 'Bicycle_Grip_L' : name === 'gripR' ? 'Bicycle_Grip_R'
+      : name === 'pedalL' ? 'Bicycle_Pedal_L' : 'Bicycle_Pedal_R';
+    const m = rig.root.getObjectByName(meshName);
+    if (!m) return null;
+    ik[name] = m;
+  }
+  return ik;
+}
+function solveBikeRiderIK(rig) {
+  if (!rig || !rig.newRider || !rig.cranks || !rig.rider || !rig.riderClone) return;
+  const ik = bikeRiderChains(rig);
+  if (!ik) return;
+  rig.root.updateMatrixWorld(true);
+  const e = rig.root.matrixWorld.elements;
+  const fwd = new THREE.Vector3(e[0], e[1], e[2]).normalize();
+  const up = new THREE.Vector3(e[4], e[5], e[6]).normalize();
+  const right = new THREE.Vector3(e[8], e[9], e[10]).normalize();
+  const rootQ = bikeBoneWorldQuat(rig.root);
+  const scale = rig.rider.getWorldScale(new THREE.Vector3()).x || 1;
+  const handDir = BIKE_HAND_LOCAL.clone().applyQuaternion(rootQ).normalize();
+  const arms = [[ik.armL, ik.gripL, -1], [ik.armR, ik.gripR, 1]];
+  for (const [arm, gripMesh, outSign] of arms) {
+    const grip = bikeMeshCenter(gripMesh, ik.centers);
+    const wrist = grip.clone().addScaledVector(handDir, -BIKE_HAND_BACK);
+    const pole = new THREE.Vector3().addScaledVector(fwd, -0.35)
+      .addScaledVector(up, -0.85).addScaledVector(right, outSign * 0.45);
+    bikeSolveTwoBone(arm, wrist, pole, scale);
+    arm.h.updateWorldMatrix(true, false);
+    const hq = bikeBoneWorldQuat(arm.h);
+    const hy = new THREE.Vector3(0, 1, 0).applyQuaternion(hq);
+    bikeSetBoneWorldQuat(arm.h, new THREE.Quaternion().setFromUnitVectors(hy, handDir).multiply(hq));
+  }
+  const footFlatW = rootQ.clone().multiply(BIKE_FOOT_FLAT);
+  const legs = [[ik.legL, ik.pedalL, -1], [ik.legR, ik.pedalR, 1]];
+  for (const [leg, pedalMesh, outSign] of legs) {
+    const pedal = bikeMeshCenter(pedalMesh, ik.centers);
+    const sole = pedal.clone().addScaledVector(up, BIKE_SOLE_LIFT);
+    const ankle = sole.clone().sub(BIKE_SOLE_LOCAL.clone().applyQuaternion(footFlatW));
+    const pole = new THREE.Vector3().addScaledVector(fwd, 0.8)
+      .addScaledVector(up, 0.25).addScaledVector(right, outSign * 0.15);
+    bikeSolveTwoBone(leg, ankle, pole, scale);
+    bikeSetBoneWorldQuat(leg.f, footFlatW);
+  }
+}
+
 // Animation selection from the same state update() reads. Cars loop CarDrive;
 // the bike's clip timeScale tracks the crank cadence in update(); the skate
 // clip follows gas/speed per the task (push under power at low speed, glide
@@ -2991,6 +3153,7 @@ function tickPlayerAnimations(dt) {
     playClip(rig, 'CarDrive');
   }
   rig.mixer.update(dt);
+  if (player.type === 'bike') solveBikeRiderIK(rig);
   if (rig.riderMotion) {
     const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     rig.riderMotion.update(dt, player.vehType || player.type, player.v, steer,
