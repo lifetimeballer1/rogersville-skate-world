@@ -99,6 +99,7 @@ import { createComicSprites } from './comic_sprites.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 import { createTouchHud } from './touch_hud.js';
+import { createPadTracker, padToInput, createMenuNav, createNavRepeater } from './gamepad.js';
 import {
   normalizeStarterCar, serializeStarterCar, starterCarFootprint,
   canEnterStarterCar, canExitStarterCar, enterStarterCar, exitStarterCar,
@@ -7528,10 +7529,12 @@ window.addEventListener('keydown', e => {
     if (state.mode === 'paused' || state.mode === 'over' || buildMode) { e.preventDefault(); return; }
     input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault();
   }
-  if ((e.key === 'e' || e.key === 'E') && !e.repeat && state.mode === 'play' && !buildMode
-      && state.survival && survival) {
-    // Starter sedan first when its prompt is up (Drive/Park), then the
-    // walk-up door prompt wins over loot at the same spot.
+  if ((e.key === 'e' || e.key === 'E') && !e.repeat) pressUse();
+});
+// Context Use edge (E key / pad X): starter sedan first when its prompt is
+// up (Drive/Park), then the walk-up door prompt wins over loot at the spot.
+function pressUse() {
+  if (state.mode === 'play' && !buildMode && state.survival && survival) {
     const starterAct = survivalUseAction();
     if (starterAct && starterAct.kind && starterAct.kind.startsWith('story-')) earlyStoryAction(starterAct.kind.slice(6));
     else if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
@@ -7551,6 +7554,8 @@ window.addEventListener('keydown', e => {
       /* stepped in or out */
     }
   }
+}
+window.addEventListener('keydown', e => {
   if ((e.key === 'q' || e.key === 'Q') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && weapons) {
     e.preventDefault();
@@ -7736,6 +7741,151 @@ document.querySelectorAll('[data-extra]').forEach(b => {
     b.classList.toggle('on', extrasMesh.visible);
   });
 });
+
+
+// ------------------------------------------------------- controller ----
+// Xbox-first standard mapping (web/gamepad.js owns the pure logic + map).
+// Polled once per frame before update(); held fields merge into `input`
+// without clobbering keyboard/touch, edges fire actions, and menus plus
+// NPC dialogue get D-pad/stick focus navigation with A confirm / B back.
+const padTracker = createPadTracker();
+let padPrevInput = null;
+let padMenuKey = '';
+const padNavRepeater = createNavRepeater();
+const padNavRepeaterX = createNavRepeater();
+function padMenuContainer() {
+  const dlg = document.getElementById('npc-dialogue');
+  if (dlg && dlg.classList.contains('open')) return { key: 'dialogue', el: dlg };
+  const credits = document.getElementById('credits');
+  if (credits && credits.classList.contains('open')) return { key: 'credits', el: credits };
+  for (const id of ['pause', 'title', 'over']) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('open')) return { key: id, el };
+  }
+  if (buildMode) {
+    const pal = document.getElementById('build-palette');
+    if (pal && pal.style.display !== 'none') return { key: 'build', el: pal };
+  }
+  return null;
+}
+const padMenuNav = createMenuNav(() => {
+  const c = padMenuContainer();
+  if (!c) return [];
+  return [...c.el.querySelectorAll('button, input[type="range"]')]
+    .filter(el => !el.hidden && el.getClientRects().length
+      && getComputedStyle(el).display !== 'none'
+      && getComputedStyle(el).visibility !== 'hidden');
+});
+{
+  const st = document.createElement('style');
+  st.id = 'pad-focus-style';
+  st.textContent = '.pad-focus{outline:3px solid #ffbe46 !important;outline-offset:2px;}';
+  document.head.appendChild(st);
+}
+window.addEventListener('gamepadconnected', e => {
+  toast('Controller connected: ' + String(e.gamepad.id || '').slice(0, 40), 2.4);
+});
+window.addEventListener('gamepaddisconnected', () => {
+  padPrevInput = null;
+  if (state.mode === 'play') pauseGame();
+  toast('Controller disconnected', 2.4);
+});
+function pollGamepad(dt) {
+  const snap = padTracker.poll();
+  if (!snap.connected) {
+    if (padPrevInput) { // pad vanished mid-hold: release what it owned
+      for (const k of ['left', 'right', 'gas', 'brake', 'ollie', 'use']) {
+        if (padPrevInput[k]) input[k] = false;
+      }
+      if (padPrevInput.steer !== null) input.steer = null;
+      padPrevInput = null;
+    }
+    return;
+  }
+  const driving = starterDriving || player.type === 'car'
+    || player.type === 'pickup' || player.type === 'suv' || player.type === 'atv';
+  const now = padToInput(snap, { driving });
+  const menu = padMenuContainer();
+  const mapOpen = !!(riskUi && riskUi.isOpen && riskUi.isOpen());
+  const inMenu = !!menu || mapOpen;
+
+  // Held merge: pad sets its fields; releasing only clears fields the pad
+  // itself had set, so a held keyboard/touch input is never stomped.
+  for (const k of ['left', 'right', 'gas', 'brake', 'ollie', 'use']) {
+    if (now[k] && !inMenu && state.mode === 'play' && !buildMode) {
+      input[k] = true; cancelEmote();
+    } else if (padPrevInput && padPrevInput[k] && !now[k]) input[k] = false;
+  }
+  if (now.steer !== null && !inMenu && state.mode === 'play' && !buildMode) input.steer = now.steer;
+  else if (padPrevInput && padPrevInput.steer !== null && now.steer === null) input.steer = null;
+  padPrevInput = now;
+
+  // Right stick camera (same clamps as drag-look).
+  if (!inMenu && state.mode === 'play' && (now.cameraX || now.cameraY)) {
+    camLook.yaw -= now.cameraX * 2.4 * dt;
+    camLook.pitch = clamp(camLook.pitch + now.cameraY * 1.6 * dt, -0.12, 0.85);
+  }
+
+  const p = snap.pressed;
+  // Menu / dialogue navigation.
+  if (menu) {
+    if (padMenuKey !== menu.key) { padMenuKey = menu.key; padMenuNav.reset(); }
+    const wantY = (snap.held.dDown || snap.ly > 0.55) ? 1
+      : (snap.held.dUp || snap.ly < -0.55) ? -1 : 0;
+    const stepY = padNavRepeater.update(wantY, performance.now());
+    if (stepY) padMenuNav.move(stepY);
+    const wantX = (snap.held.dRight || snap.lx > 0.55) ? 1
+      : (snap.held.dLeft || snap.lx < -0.55) ? -1 : 0;
+    const stepX = padNavRepeaterX.update(wantX, performance.now());
+    if (stepX && !padMenuNav.adjust(stepX)) padMenuNav.move(stepX);
+    if (p.a || p.x) padMenuNav.activate();
+    if (p.b) {
+      if (menu.key === 'dialogue') {
+        const close = [...menu.el.querySelectorAll('button')]
+          .find(b => b.textContent === 'Walk away');
+        if (close) close.click();
+      } else if (menu.key === 'credits') {
+        const close = document.getElementById('credits-close');
+        if (close) close.click();
+      } else if (menu.key === 'pause') resumeGame();
+      else if (menu.key === 'build') exitBuildMode();
+    }
+    if (p.menu && menu.key === 'pause') resumeGame();
+    return;
+  }
+  padMenuKey = '';
+  if (mapOpen) {
+    if (p.b || p.view || p.menu) riskUi.hide();
+    return;
+  }
+  if (p.menu) {
+    if (state.mode === 'play') pauseGame();
+    else if (state.mode === 'paused') resumeGame();
+    return;
+  }
+  if (state.mode !== 'play') {
+    if (p.a && (state.mode === 'title' || state.mode === 'over')) {
+      startRun(state.mode === 'title' ? true : state.timed,
+               state.mode === 'title' ? true : (overSurvival || state.survival));
+    }
+    return;
+  }
+  if (p.view && riskUi) riskUi.toggle();
+  if (buildMode) { if (p.b || p.lb) exitBuildMode(); return; }
+  if (p.x) pressUse();
+  if (p.b) toggleOnFoot();
+  if (p.y || p.rb) { if (state.survival && weapons) weapons.cycle(1); }
+  if (p.lb) toggleBuildMode();
+  if (p.rt && !driving && state.survival && weapons) {
+    const doorHit = nearestBuildingDoorHere();
+    const d = doorHit && doorHit.index != null ? doorBook.get(doorHit.index) : null;
+    if (d && d.state === DOOR_BARRICADED && !d.broken) enterOrLeaveBuilding();
+    else weapons.attack();
+  }
+  if (p.ls) startEmote('EmoteWave');
+  if (p.rs) togglePhotoMode();
+}
+if (window.__rsw) window.__rsw.gamepad = () => padTracker.current;
 
 // The run: Play, free skate, pause, restart, and the end screen.
 const onClick = (id, fn) => {
@@ -12307,7 +12457,7 @@ function startRun(timed, survivalMode) {
   if (titleBest) paintBest();
   if (hint) {
     hint.textContent = isSurvival
-      ? 'Move with arrows or WASD · G walks on foot · E to search or fight · Q attack · X swap · V waves · P to pause'
+      ? 'Move with arrows/WASD or controller · G/B on foot · E/X use · Q/RT attack · P/Menu pause'
       : state.timed
         ? 'Space to ollie, hold ↓ manual (bike: hold ↑ wheelie), G walks on foot, P to pause, V to wave, C photo spots'
         : 'Free skate: no clock. G walks on foot. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
@@ -15126,6 +15276,7 @@ function frame(t) {
     const hitStopping = !!(weapons && state.survival && weapons.isHitStopping());
     const simDt = hitStopping ? 0 : dt;
     const simClockDt = hitStopping ? 0 : clockDt;
+    pollGamepad(dt);
     update(simDt, simClockDt);
     // A released Use tap stays true for the one update() that reads it above.
     if (useTapKeep > 0 && --useTapKeep === 0 && !usePointerDown) input.use = false;
