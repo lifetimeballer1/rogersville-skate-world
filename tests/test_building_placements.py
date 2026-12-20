@@ -14,7 +14,7 @@ MODEL_PACK = ROOT / "web" / "model_pack.js"
 SPECS = ROOT / "models" / "specs"
 
 EXPECTED = {
-    "town-hall": {"footprint": [20, 14], "old": "osm/way/454893077"},
+    "town-hall": {"footprint": [20.1, 14.4], "old": "osm/way/454893077"},
     "survivor-camp": {"footprint": [14, 12], "old": None},
     "farmhouse": {"footprint": [13, 11], "old": "osm/way/648215737"},
 }
