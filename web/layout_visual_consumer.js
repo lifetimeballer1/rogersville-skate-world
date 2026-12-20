@@ -23,20 +23,17 @@
 //
 // Performance (downtown culling lane): template meshes are merged per
 // material (ranch-house ships 151 meshes, orchard-coop-stand 253; the
-// rest ship paint+ink), then instanced per model part per 150 m spatial
-// cell (same cell size as the Blender-map instancing default). The old
-// one-whole-town-InstancedMesh-per-part set had frustumCulled=false, so
-// downtown submitted every building within 700 m (~402 buildings,
-// ~4.2M tris) to both the main pass and the shadow pass, behind the
-// camera and beyond the +-48 m shadow box included. Cells carry a real
-// bounding sphere and frustumCulled=true, so three culls each cell
-// against the camera frustum and the shadow camera alike; update(focus)
-// only toggles cell visibility by distance (700 m view radius, fog is
-// ~760 m) and drops the ink outline part beyond 260 m, where the
-// ~30 mm shell is sub-pixel in fog and costs about half the triangles
-// of every paint+ink model. Instance matrices are written once (and on
-// ground-authority reseat), never per focus move. Ground seating goes
-// through the shared ground authority and reseats on every upgrade.
+// rest ship paint+ink), then baked per 80 m chunk into one BufferGeometry
+// per shared material. Downtown mixes storefronts, sheds and apartments,
+// so merging by material cuts phone draw calls harder than instancing
+// one mesh per model part. Cells carry a real bounding sphere and
+// frustumCulled=true, so three culls each cell against the camera
+// frustum and the shadow camera alike; update(focus) only toggles cell
+// visibility by distance (700 m view radius, fog is ~760 m) and drops
+// the ink outline part beyond 260 m, where the ~30 mm shell is
+// sub-pixel in fog. Nearby chunks bake lazily; far chunks release their
+// merged geometry. Ground seating goes through the shared ground
+// authority and reseats on every upgrade.
 //
 // API:
 //   createLayoutVisualConsumer({ scene, groundAuthority, groundHeight,
@@ -48,9 +45,11 @@
 import * as THREE from './three.module.js';
 import { sanitizeCorridor, fitScale, CLEARANCE_M, SCALE_MIN, SCALE_MAX } from './layout_corridor.js';
 import { buildingGroundingFromRect } from './terrain_grounding.js';
+import { frustumPlanesFromCamera, sphereInFrustum, HYSTERESIS_M, KEEP_NEAR_M } from './chunk_stream.js';
+import { applySurface } from './surface_textures.js';
 
 export const LAYOUT_VIEW_RADIUS_M = 700;
-export const LAYOUT_CELL_M = 150;
+export const LAYOUT_CELL_M = 80;
 export const LAYOUT_INK_RADIUS_M = 260;
 // Mobile crash budget (2026-12-17 census): at the 700 m desktop radius
 // downtown/strip submit 3.5-4.1M building triangles before frustum
@@ -288,6 +287,33 @@ export function createLayoutVisualConsumer({
   }
   const landmarksSkipped = ((data && data.landmarks) || corridor.landmarks || []).length;
 
+  // Share materials that look the same so a chunk can merge every
+  // building that uses them into one draw.
+  const sharedMats = new Map();
+  function materialShareKey(mat, isInk) {
+    if (!mat) return 'none';
+    if (isInk) return 'ink';
+    return [
+      mat.type, mat.vertexColors ? 1 : 0,
+      mat.map && mat.map.uuid, mat.color && mat.color.getHex(),
+      mat.roughness, mat.metalness, mat.transparent ? 1 : 0, mat.opacity, mat.side,
+    ].join('|');
+  }
+  for (const model of models.values()) {
+    if (!model) continue;
+    for (const part of model.parts) {
+      if (!part.material) continue;
+      const key = materialShareKey(part.material, part.isInk);
+      const hit = sharedMats.get(key);
+      if (!hit) sharedMats.set(key, part.material);
+      else if (hit !== part.material) {
+        if (part.ownedMaterial) part.material.dispose();
+        part.material = hit;
+        part.ownedMaterial = false;
+      }
+    }
+  }
+
   const group = new THREE.Group();
   group.name = 'layout-visual-consumer';
 
@@ -314,46 +340,152 @@ export function createLayoutVisualConsumer({
     return out;
   }
 
-  // One InstancedMesh per model part per spatial cell. Matrices are
-  // static between ground reseats, so they are written once; update()
-  // only flips visibility flags. frustumCulled stays ON with a computed
-  // bounding sphere per cell: that is what lets three skip whole cells
-  // behind the camera in the main pass and outside the shadow camera
-  // in the shadow pass (both check intersectsObject when frustumCulled).
+  // Per 80 m chunk, bake every building that shares a material into one
+  // BufferGeometry. Instancing still wins when many copies of one model
+  // share a cell, but downtown mixes storefronts, sheds and apartments;
+  // merging by material is what actually cuts phone draw calls.
   const cellHalfDiag = cellSizeM * Math.SQRT1_2;
-  const cells = new Map(); // modelId|i|j -> cell
+  const cells = new Map(); // i,j -> cell
   for (const entry of active) {
     const [ax, ay] = entry.placement.anchor;
     const i = Math.floor(ax / cellSizeM), j = Math.floor(ay / cellSizeM);
-    const key = entry.placement.modelId + '|' + i + '|' + j;
+    const key = i + ',' + j;
     if (!cells.has(key)) {
       cells.set(key, {
-        modelId: entry.placement.modelId, entries: [], meshes: [],
+        key, entries: [], meshes: [], built: false,
         centre: [(i + 0.5) * cellSizeM, (j + 0.5) * cellSizeM],
       });
     }
     cells.get(key).entries.push(entry);
   }
   let instancedMeshes = 0, instanceTriangles = 0;
-  for (const cell of cells.values()) {
-    cell.entries[0].model.parts.forEach((part, partIndex) => {
-      const mesh = new THREE.InstancedMesh(part.geometry, part.material, cell.entries.length);
-      mesh.name = `layout-${cell.modelId}-${partIndex}`;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = true;
-      mesh.matrixAutoUpdate = false; // static cell: no per-frame compose
-      mesh.updateMatrix();
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      group.add(mesh);
-      cell.meshes.push({ mesh, isInk: !!part.isInk, tris: triangleCount(part.geometry) });
-      instancedMeshes++;
-      instanceTriangles += triangleCount(part.geometry) * cell.entries.length;
-    });
+  for (const entry of active) {
+    instanceTriangles += entry.model.triangles || 0;
+  }
+
+  function prepareBakeGeo(geo, matrix) {
+    const src = geo.index ? geo.toNonIndexed() : geo.clone();
+    src.applyMatrix4(matrix);
+    for (const name of Object.keys(src.attributes)) {
+      const attr = src.getAttribute(name);
+      if (!attr) continue;
+      if (attr.array instanceof Float32Array && !attr.normalized) continue;
+      const itemSize = attr.itemSize;
+      const out = new Float32Array(attr.count * itemSize);
+      for (let i = 0; i < attr.count; i++) {
+        for (let k = 0; k < itemSize; k++) out[i * itemSize + k] = attr.getComponent(i, k);
+      }
+      src.setAttribute(name, new THREE.BufferAttribute(out, itemSize));
+    }
+    return src;
+  }
+
+  function mergeBaked(geos) {
+    if (!geos.length) return null;
+    if (geos.length === 1) return geos[0];
+    const merged = mergeGeometries(geos);
+    if (merged) return merged;
+    // Attribute mismatch: concatenate non-indexed position/normal/uv/color.
+    const names = ['position', 'normal', 'uv', 'color'].filter(n => geos[0].getAttribute(n));
+    let vertTotal = 0;
+    for (const geo of geos) vertTotal += geo.getAttribute('position').count;
+    const out = new THREE.BufferGeometry();
+    for (const name of names) {
+      const itemSize = geos[0].getAttribute(name).itemSize;
+      const array = new Float32Array(vertTotal * itemSize);
+      let offset = 0;
+      for (const geo of geos) {
+        const attr = geo.getAttribute(name);
+        if (!attr) return null;
+        for (let i = 0; i < attr.count; i++) {
+          for (let k = 0; k < itemSize; k++) array[offset++] = attr.getComponent(i, k);
+        }
+      }
+      out.setAttribute(name, new THREE.BufferAttribute(array, itemSize));
+    }
+    out.computeBoundingBox();
+    out.computeBoundingSphere();
+    return out;
+  }
+
+  function releaseCellMeshes(cell) {
+    for (const part of cell.meshes) {
+      if (part.mesh.parent) part.mesh.parent.remove(part.mesh);
+      if (part.mesh.geometry) part.mesh.geometry.dispose();
+    }
+    cell.meshes = [];
+    cell.built = false;
+  }
+
+  function ensureCellMeshes(cell) {
+    if (cell.built) return;
+    const buckets = new Map();
+    for (const entry of cell.entries) {
+      const matrix = entryMatrix(entry, m4);
+      for (const part of entry.model.parts) {
+        const mat = part.material;
+        const key = ((mat && mat.uuid) || 'none') + '|' + (part.isInk ? 1 : 0);
+        let bucket = buckets.get(key);
+        if (!bucket) {
+          bucket = { material: mat, isInk: !!part.isInk, geos: [] };
+          buckets.set(key, bucket);
+        }
+        bucket.geos.push(prepareBakeGeo(part.geometry, matrix));
+      }
+    }
+    for (const bucket of buckets.values()) {
+      const bySig = new Map();
+      for (const geo of bucket.geos) {
+        const sig = Object.keys(geo.attributes).sort().map(n =>
+          n + ':' + geo.getAttribute(n).itemSize).join(',');
+        if (!bySig.has(sig)) bySig.set(sig, []);
+        bySig.get(sig).push(geo);
+      }
+      for (const geos of bySig.values()) {
+        const geometry = mergeBaked(geos);
+        for (const geo of geos) {
+          if (geo !== geometry) geo.dispose();
+        }
+        if (!geometry) continue;
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        const mesh = new THREE.Mesh(geometry, bucket.material);
+        mesh.name = bucket.isInk ? 'layout-chunk-ink' : 'layout-chunk-paint';
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = true;
+        mesh.matrixAutoUpdate = false;
+        mesh.updateMatrix();
+        group.add(mesh);
+        cell.meshes.push({ mesh, isInk: bucket.isInk, tris: triangleCount(geometry) });
+        instancedMeshes++;
+      }
+    }
+    cell.built = true;
   }
 
   const skirtGeo = new THREE.BoxGeometry(1, 1, 1);
   const skirtMat = new THREE.MeshStandardMaterial({ color: 0x6d675c, roughness: 1, metalness: 0 });
+  try { applySurface(skirtMat, 'concrete', { repeat: 2, bumpScale: 0.03 }); } catch (e) { /* node tests have no canvas */ }
+  // Far-range shells: one box per building, shown when the cell drops to
+  // low LOD so the skyline stays solid without submitting the full GLB.
+  const shellGeo = new THREE.BoxGeometry(1, 1, 1);
+  const shellMat = new THREE.MeshStandardMaterial({
+    color: 0x8a8174, roughness: 0.95, metalness: 0, fog: true,
+  });
+  const shellMesh = active.length
+    ? new THREE.InstancedMesh(shellGeo, shellMat, active.length)
+    : null;
+  if (shellMesh) {
+    shellMesh.name = 'layout-lod-shells';
+    shellMesh.castShadow = false;
+    shellMesh.receiveShadow = true;
+    shellMesh.frustumCulled = true;
+    shellMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    shellMesh.count = 0;
+    // Kept off the cell-mesh group so downtown frustum tests still see
+    // one InstancedMesh per model part per cell.
+    if (scene) scene.add(shellMesh);
+  }
   const skirtMesh = active.length
     ? new THREE.InstancedMesh(skirtGeo, skirtMat, active.length)
     : null;
@@ -361,7 +493,7 @@ export function createLayoutVisualConsumer({
     skirtMesh.name = 'layout-foundation-skirts';
     skirtMesh.castShadow = false;
     skirtMesh.receiveShadow = true;
-    skirtMesh.frustumCulled = false;
+    skirtMesh.frustumCulled = true;
     skirtMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     // Kept off the cell-mesh group so downtown frustum tests still see
     // one InstancedMesh per model part per cell.
@@ -390,41 +522,80 @@ export function createLayoutVisualConsumer({
   }
 
   function writeMatrices() {
+    instancedMeshes = 0;
     for (const cell of cells.values()) {
-      for (const { mesh } of cell.meshes) {
-        cell.entries.forEach((entry, i) => mesh.setMatrixAt(i, entryMatrix(entry, m4)));
-        mesh.count = cell.entries.length;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (typeof mesh.computeBoundingSphere === 'function') mesh.computeBoundingSphere();
-      }
+      if (!cell.built) continue;
+      releaseCellMeshes(cell);
+      ensureCellMeshes(cell);
     }
     writeSkirts();
   }
 
   let focus = null, visibleInstances = 0, visibleCells = 0;
   let distanceVisibleTriangles = 0, inkHiddenCells = 0;
+  let frustumCulledCells = 0, lodLowCells = 0, cameraRef = null;
+  const unloadRadiusM = () => viewRadiusM + HYSTERESIS_M;
+  const cellWasVisible = new Map();
   function applyFocus() {
     visibleInstances = 0; visibleCells = 0;
     distanceVisibleTriangles = 0; inkHiddenCells = 0;
+    frustumCulledCells = 0; lodLowCells = 0;
+    const planes = cameraRef ? frustumPlanesFromCamera(cameraRef) : null;
+    let shellCount = 0;
+    const shellM = m4;
     for (const cell of cells.values()) {
       const dist = focus
         ? Math.hypot(cell.centre[0] - focus[0], cell.centre[1] - focus[1]) : 0;
-      const inView = !focus || dist <= viewRadiusM + cellHalfDiag;
-      const inkInView = !focus || dist <= inkRadiusM + cellHalfDiag;
+      const was = cellWasVisible.get(cell) === true;
+      const limit = was ? unloadRadiusM() + cellHalfDiag : viewRadiusM + cellHalfDiag;
+      const inRange = !!focus && dist <= limit;
+      const near = !!focus && dist <= KEEP_NEAR_M + cellHalfDiag;
+      const inFrustum = near || !planes || sphereInFrustum(
+        planes, cell.centre[0], 6, -cell.centre[1], cellHalfDiag + 12);
+      if (!inFrustum && inRange) frustumCulledCells++;
+      // Keep distance-visible cells flagged visible so three.js can still
+      // frustum-cull them; hiding them here would fight the renderer and
+      // the downtown frustum test.
+      const inView = inRange;
+      const inkInView = inView && (!focus || dist <= inkRadiusM + cellHalfDiag);
+      const lowLod = inView && focus && dist > inkRadiusM + cellHalfDiag + 40;
+      cellWasVisible.set(cell, inRange);
       if (inView) {
         visibleCells++;
         visibleInstances += cell.entries.length;
         if (!inkInView) inkHiddenCells++;
+        if (lowLod) lodLowCells++;
       }
+      if (inView && !lowLod) ensureCellMeshes(cell);
+      else if (!inRange && cell.built) releaseCellMeshes(cell);
       for (const part of cell.meshes) {
-        part.mesh.visible = inView && (!part.isInk || inkInView);
+        part.mesh.visible = inView && !lowLod && (!part.isInk || inkInView);
         // Shadow camera spans +-48 m; cells beyond 130 m can never cast
         // into it, so keep them out of the shadow pass entirely.
         part.mesh.castShadow = !focus || dist <= LAYOUT_SHADOW_RADIUS_M + cellHalfDiag;
         if (part.mesh.visible) {
-          distanceVisibleTriangles += part.tris * cell.entries.length;
+          distanceVisibleTriangles += part.tris;
         }
       }
+      if (lowLod && shellMesh) {
+        for (const entry of cell.entries) {
+          const p = entry.placement;
+          const fw = (p.footprint && p.footprint[0]) || 10;
+          const fd = (p.footprint && p.footprint[1]) || 8;
+          const g = entryGround(entry);
+          pos.makeTranslation(p.anchor[0], g.seatY + 2.1, -p.anchor[1]);
+          rot.makeRotationY(p.yaw * Math.PI / 180);
+          scl.makeScale(fw * entry.scale, 4.2, fd * entry.scale);
+          shellM.multiplyMatrices(pos, rot).multiply(scl);
+          shellMesh.setMatrixAt(shellCount++, shellM);
+        }
+      }
+    }
+    if (shellMesh) {
+      shellMesh.count = shellCount;
+      shellMesh.instanceMatrix.needsUpdate = true;
+      shellMesh.visible = shellCount > 0;
+      if (typeof shellMesh.computeBoundingSphere === 'function') shellMesh.computeBoundingSphere();
     }
     return visibleInstances;
   }
@@ -436,9 +607,23 @@ export function createLayoutVisualConsumer({
   if (scene) scene.add(group);
 
   let visible = true, disposed = false;
+  function setCamera(camera) {
+    cameraRef = camera || null;
+  }
   function update(x, y) {
+    const camera = cameraRef;
     if (!finite(x) || !finite(y)) return visibleInstances;
-    if (focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleInstances;
+    // Camera turns still need a frustum refresh even when the player
+    // has not walked 50 m; position-only skips stay cheap.
+    if (!camera && focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleInstances;
+    if (camera && focus && Math.hypot(x - focus[0], y - focus[1]) < 8
+        && camera.userData && camera.userData._rswLayoutYaw === camera.rotation.y) {
+      return visibleInstances;
+    }
+    if (camera) {
+      camera.userData = camera.userData || {};
+      camera.userData._rswLayoutYaw = camera.rotation.y;
+    }
     focus = [x, y];
     return applyFocus();
   }
@@ -589,18 +774,21 @@ export function createLayoutVisualConsumer({
 
   return {
     group, activeIds, counts, rejected, skipped,
-    blocksRecord, clearBoxes, update, reseat, applyToMap,
+    blocksRecord, clearBoxes, update, setCamera, reseat, applyToMap,
     setViewRadius(viewM, inkM) {
       if (finite(viewM) && viewM > 0) viewRadiusM = viewM;
       if (finite(inkM) && inkM > 0) inkRadiusM = inkM;
       return applyFocus();
     },
     get visible() { return visible; },
-    setVisible(v) { visible = !!v; group.visible = visible; if (skirtMesh) skirtMesh.visible = visible; },
+    setVisible(v) { visible = !!v; group.visible = visible; if (skirtMesh) skirtMesh.visible = visible; if (shellMesh) shellMesh.visible = visible && shellMesh.count > 0; },
     debug() {
+      let liveMeshes = 0;
+      for (const cell of cells.values()) liveMeshes += cell.meshes.length;
       return {
-        ...counts, visibleInstances, visibleCells, inkHiddenCells,
+        ...counts, instancedMeshes: liveMeshes, visibleInstances, visibleCells, inkHiddenCells,
         distanceVisibleTriangles, visible, focus, viewRadiusM, inkRadiusM,
+        frustumCulledCells, lodLowCells, unloadRadiusM: unloadRadiusM(),
       };
     },
     seatAudit(limit = 40) {
@@ -626,6 +814,10 @@ export function createLayoutVisualConsumer({
       if (scene && skirtMesh) scene.remove(skirtMesh);
       skirtGeo.dispose();
       skirtMat.dispose();
+      if (scene && shellMesh) scene.remove(shellMesh);
+      shellGeo.dispose();
+      shellMat.dispose();
+      for (const cell of cells.values()) releaseCellMeshes(cell);
       for (const model of models.values()) {
         if (!model) continue;
         for (const part of model.parts) {

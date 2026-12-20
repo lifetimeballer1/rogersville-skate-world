@@ -15,6 +15,7 @@
 
 import { TIER_MAX, tierOf, tierMaxHp, tierLook, damageLook, upgradeCost, repairCostFor } from './base_tiers.js';
 import { roofSideCount } from './base_house.js';
+import { collapseStaticClone } from './static_batch.js';
 
 export const BASE_VERSION = 2;
 export const BASE_STORAGE_KEY = 'rsw.base.v1';
@@ -511,6 +512,7 @@ export function createBaseSystem(opts) {
           if (Array.isArray(o.material)) o.material = o.material.map(tintOne);
           else if (o.material) o.material = tintOne(o.material);
         });
+        collapseStaticClone(inst);
         modelGroup.add(inst);
         continue;
       }

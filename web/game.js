@@ -113,6 +113,12 @@ import {
 } from './storage_wiring.js';
 import { encumbrance as packEncumbrance, itemsTotal, crateBankItems } from './storage_system.js';
 import { initLoadScreen } from './load_screen.js';
+import {
+  createChunkStreamer, radiiForDevice, CHUNK_SIZE_M,
+} from './chunk_stream.js';
+import { applySurface, surfaceTexture } from './surface_textures.js';
+import { createMapChunkLayer } from './map_chunks.js';
+import { batchStaticMeshes, collapseStaticClone } from './static_batch.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -515,10 +521,10 @@ canvas.addEventListener('webglcontextrestored', () => {
   const el = document.getElementById('toast');
   if (el) el.style.opacity = '0';
 });
-// Phones start at 1.25 (was 1.5): framebuffer memory scales with the
-// square of pixel ratio, and Safari's per-tab ceiling is the live crash
-// risk ("page reloads/blank in free skate"). The governor can only step
-// down from here; desktop keeps 2.
+// Phones cap at 1.25: framebuffer memory scales with the square of pixel
+// ratio, and Safari's per-tab ceiling is the live crash risk. The
+// governor can step down under load and recover when frame time is
+// comfortable; desktop keeps 2.
 renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.25 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -539,6 +545,18 @@ const COARSE_POINTER = window.matchMedia('(pointer: coarse)').matches;
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
+const chunkRadii = radiiForDevice(window.matchMedia('(pointer: coarse)').matches);
+const chunkStream = createChunkStreamer({
+  cellSize: CHUNK_SIZE_M,
+  loadRadiusM: chunkRadii.load,
+  unloadRadiusM: chunkRadii.unload,
+  lodHighM: chunkRadii.high,
+  lodMidM: chunkRadii.mid,
+  lodLowM: chunkRadii.low,
+  frameBudget: window.matchMedia('(pointer: coarse)').matches ? 3 : 6,
+});
+window.__rsw.chunkStream = chunkStream;
+let mapChunkLayer = null;
 
 // New models from the repo's models/ folder. Every slot falls back to its old
 // asset when the new GLB is absent or fails to load. The world items (loot,
@@ -732,6 +750,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
+renderer.shadowMap.autoUpdate = true;
 sun.shadow.camera.left = -48;
 sun.shadow.camera.right = 48;
 sun.shadow.camera.top = 48;
@@ -3337,6 +3356,7 @@ function placeStarterCar() {
   if (!template) return false; // missing new model = no car, never an old stand-in
   const copy = template.clone(true);
   tintCarCopy(copy, [0.16, 0.34, 0.38], !!template.userData.rswNewModel);
+  collapseStaticClone(copy, { castShadow: false, receiveShadow: true });
   copy.name = 'starter-car';
   starterCarObj = copy;
   scene.add(copy);
@@ -3367,7 +3387,7 @@ function placeCarPartMarkers() {
   for (const part of CAR_PARTS) {
     const tpl = modelPack.peek(part.modelId);
     if (!tpl || typeof tpl.clone !== 'function') continue;
-    const copy = tpl.clone(true);
+    const copy = collapseStaticClone(tpl.clone(true));
     copy.name = 'car-part-' + part.id;
     copy.position.set(part.x, groundHeight(part.x, part.y) + 0.02, -part.y);
     copy.userData.rswSeat = { x: part.x, y: part.y, offset: 0.02 };
@@ -3652,6 +3672,7 @@ function initTraffic() {
     const obj = tpl.clone(true);
     const rgb = TRAFFIC_COLORS[i % TRAFFIC_COLORS.length];
     tintCarCopy(obj, rgb, !!tpl.userData.rswNewModel);
+    collapseStaticClone(obj, { castShadow: false, receiveShadow: true });
     trafficGroup.add(obj);
     const car = { obj, edge: 0, dir: 1, s: 0, x: 0, y: 0, dx: 0, dy: 0, yaw: 0,
                   speed: 0, cruise: 7 + Math.random() * 5, farT: 0,
@@ -4179,8 +4200,9 @@ function tickMinimap(dt) {
 
 // Auto-quality governor: sustained fpsEma < 28 for 4 s (wall clock, so a low
 // frame rate still accumulates in real time) steps pixelRatio down, then
-// turns sun shadows off. Steps back up only via resetGovernor() on setVeh.
-let govStep = 0, govLowT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
+// turns sun shadows off. Pixel ratio recovers with hysteresis when fps
+// stays comfortably above 48 for 6 s; other rungs still reset on setVeh.
+let govStep = 0, govLowT = 0, govHighT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
 let govRadiusShrunk = false; // governor rung: building/car radius 240 -> 200 m
 let campLight = null, govLampOff = false; // pooled campfire light (camplight S) + governor lamp rung
 
@@ -4233,6 +4255,7 @@ function applyVisualQuality() {
 
 function resetGovernor() {
   govLowT = 0;
+  govHighT = 0;
   govLastT = 0; // do not count paused time toward the next low-fps window
   const steps = govSteps();
   govStep = 0; govLampOff = false;
@@ -4263,7 +4286,24 @@ function tickGovernor() {
   const now = performance.now();
   const dt = govLastT ? clamp((now - govLastT) / 1000, 0, 1) : 0;
   govLastT = now;
-  if (state.mode !== 'play' || !fpsEma || fpsEma >= 28) { govLowT = 0; return; }
+  if (state.mode !== 'play' || !fpsEma) { govLowT = 0; govHighT = 0; return; }
+  if (fpsEma >= 28) {
+    govLowT = 0;
+    if (govStep > 0 && fpsEma >= 48) {
+      govHighT += dt;
+      if (govHighT >= 6) {
+        govHighT = 0;
+        govStep--;
+        const steps = govSteps();
+        renderer.setPixelRatio(steps[govStep]);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+          ' recovered, pixelRatio recovered to ' + steps[govStep]);
+      }
+    } else govHighT = 0;
+    return;
+  }
+  govHighT = 0;
   govLowT += dt;
   if (govLowT < 4) return;
   govLowT = 0;
@@ -4681,6 +4721,14 @@ function loadBlenderMap() {
       fadeEl.style.opacity = '0';
       setTimeout(() => fadeEl.remove(), 420);
     }
+    try {
+      mapChunkLayer = createMapChunkLayer(map, { cellSize: CHUNK_SIZE_M });
+      mapChunkLayer.registerWith(chunkStream);
+      chunkStream.update({ x: player.x, y: player.y, camera, budget: 256 });
+      window.__rsw.mapChunks = mapChunkLayer;
+    } catch (err) {
+      modelPack.warn('map-chunks', String((err && err.message) || err));
+    }
     resolve(true);
   }, ev => {
     if (ev.total) {
@@ -4819,7 +4867,17 @@ class Paint {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    // World-space UVs so shared asphalt/concrete maps tile across ribbons.
+    const uv = this.uv;
+    let uvZero = true;
+    for (let i = 0; i < uv.length; i++) { if (uv[i]) { uvZero = false; break; } }
+    if (uvZero) {
+      for (let i = 0; i < this.pos.length; i += 3) {
+        uv[i / 3 * 2] = this.pos[i] * 0.18;
+        uv[i / 3 * 2 + 1] = this.pos[i + 2] * 0.18;
+      }
+    }
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material);
     mesh.castShadow = true;
@@ -4838,6 +4896,8 @@ const roadMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 });
+try { applySurface(roadMat, 'asphalt', { repeat: 1, bumpScale: 0.035 }); } catch (e) { /* boot without canvas */ }
+roadMat.vertexColors = true;
 const waterMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.14, metalness: 0.4, side: THREE.DoubleSide,
 });
@@ -4938,22 +4998,25 @@ function centreDashes(paint, pts, colour, height, offset = 0) {
 }
 
 function grassTexture() {
-  const size = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  g.fillStyle = '#607a3e';
-  g.fillRect(0, 0, size, size);
-  for (let i = 0; i < 2600; i++) {
-    const t = Math.random();
-    g.fillStyle = t < 0.4 ? '#546e34' : (t < 0.75 ? '#677f3c' : '#788444');
-    g.fillRect(Math.random() * size, Math.random() * size, 1.7, 1.7);
+  try {
+    const rec = surfaceTexture('grass', 128);
+    rec.map.repeat.set(1, 1);
+    return rec.map;
+  } catch (e) {
+    const size = 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.fillStyle = '#607a3e';
+    g.fillRect(0, 0, size, size);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.anisotropy = 2;
+    return tex;
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
 }
 
 // ------------------------------------------------- world detail -------------
@@ -6053,7 +6116,9 @@ function tileTexture(atlas, tile) {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 2;
   // A flat base colour, so a missing atlas shows plain walls rather than black ones.
   const base = canvas.getContext('2d');
   base.fillStyle = '#c8c2b6';
@@ -6240,7 +6305,9 @@ function signTextTexture(text, kind) {
   g.fillText(text, 256, 51, 462);
   tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 2;
   signTextCache.set(key, tex);
   return tex;
 }
@@ -6406,9 +6473,11 @@ function buildWorld(data, rects) {
     }
   }
   groundGeo.computeVertexNormals();
-  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
+  const groundMat = new THREE.MeshStandardMaterial({
     map: grass, color: 0xffffff, roughness: 0.95,
-  }));
+  });
+  try { applySurface(groundMat, 'grass', { repeat: 1, bumpScale: 0.04 }); groundMat.map = grass; } catch (e) {}
+  const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.position.set(cx, 0, -cy);
   ground.receiveShadow = true;
   scene.add(ground);
@@ -6584,6 +6653,23 @@ function buildWorld(data, rects) {
     built: true, chunks: roadChunks.size, triangles: Math.round(roadTris),
     roads: data.roads.length, segments: roadSegments, gated: true,
   };
+  // Stream the 800 m road cells: far ribbons stay in memory for a cheap
+  // re-show, but they leave the draw list outside the unload radius.
+  for (const mesh of scene.children.filter(o => o.name === 'procedural-roads')) {
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    const sph = mesh.geometry.boundingSphere;
+    if (!sph) continue;
+    const mx = sph.center.x, my = -sph.center.z;
+    const key = 'road-' + Math.round(mx) + ',' + Math.round(my);
+    chunkStream.register(key, {
+      centre: [mx, my],
+      radius: Math.max(40, sph.radius),
+      activate() { mesh.visible = true; },
+      deactivate() { mesh.visible = false; },
+      setVisible(vis) { mesh.visible = vis; },
+    });
+    mesh.visible = false;
+  }
 
   const city = new Paint();
   const arch = new TileSet('trim_arch');
@@ -14147,10 +14233,20 @@ function frame(t) {
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera, player);
-    if (worldDressing) worldDressing.update(player, dt);
+    if (worldDressing) {
+      if (worldDressing.setCamera) worldDressing.setCamera(camera);
+      worldDressing.update(player, dt);
+    }
     if (overgrowth) overgrowth.update(dt, camera, player);
     if (zoneScatter) zoneScatter.update(player);
-    if (layoutVisual) layoutVisual.update(player.x, player.y);
+    if (layoutVisual) {
+      if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
+      layoutVisual.update(player.x, player.y);
+    }
+    try {
+      const st = chunkStream.update({ x: player.x, y: player.y, camera });
+      window.__rsw.chunkStats = st;
+    } catch (e) { /* streaming is visual-only */ }
     if (interiors) interiors.update(player.x, player.y);
     if (state.survival) {
       buildingEntry.update(player, player.type);
@@ -14188,6 +14284,10 @@ function frame(t) {
     // Sky horizon reads the live fog colour after grade + weather + flash.
     if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
     if (post) post.render(); else renderer.render(scene, camera);
+    if (window.__rsw && renderer.info && renderer.info.render) {
+      window.__rsw.worldCalls = window.__rsw.sceneCalls ?? renderer.info.render.calls;
+      window.__rsw.worldTris = window.__rsw.sceneTris ?? renderer.info.render.triangles;
+    }
   } catch (err) {
     // One bad frame must not kill the loop: rethrowing here skipped the
     // requestAnimationFrame below and froze the game permanently.
@@ -14310,8 +14410,11 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
     // 1205 corridor) parse before first frame; the rest trickle in and the
     // consumer is rebuilt whole, so nothing near spawn pops in late and
     // far buildings simply arrive with the rebuild.
+    const downtownBoot = [2279, -3050];
+    const nearDowntown = (anchor) => Array.isArray(anchor)
+      && Math.hypot(anchor[0] - downtownBoot[0], anchor[1] - downtownBoot[1]) <= 500;
     const gateIds = PHONE_BOOT
-      ? [...new Set(c.placements.filter(p => bootNear(p.anchor, 600)).map(p => p.modelId))]
+      ? [...new Set(c.placements.filter(p => bootNear(p.anchor, 600) || nearDowntown(p.anchor)).map(p => p.modelId))]
       : modelIds;
     const makeLayout = () => {
       layoutVisual = createLayoutVisualConsumer({
@@ -14320,9 +14423,10 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
         ...(COARSE_POINTER ? {
           viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
           inkRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M : LAYOUT_MOBILE_INK_RADIUS_M,
-          cellSizeM: 100,
+          cellSizeM: 80,
         } : {}),
       });
+      if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
       layoutVisual.update(player.x, player.y);
       window.__rsw.layoutVisual = layoutVisual;
     };
@@ -14480,7 +14584,34 @@ fetch('town.json')
       && o.name !== 'water-geometry'
       && o.name !== 'zone-scatter'
       && o.name !== 'world-dressing'
-      && o.name !== 'layout-visual-consumer');
+      && o.name !== 'layout-visual-consumer'
+      && o.name !== 'chunk-architecture'
+      && o.name !== 'layout-foundation-skirts'
+      && o.name !== 'layout-lod-shells'
+      && o.name !== 'procedural-town');
+    // Phone keeps the procedural town as the shipped map. Merge leftover
+    // unique meshes by material inside each 80 m cell so downtown does
+    // not submit one draw per curb, fence post and wall.
+    if (PHONE_BOOT && townMeshes.length) {
+      const townRoot = new THREE.Group();
+      townRoot.name = 'procedural-town';
+      for (const mesh of townMeshes) {
+        if (mesh.parent) mesh.parent.remove(mesh);
+        townRoot.add(mesh);
+      }
+      scene.add(townRoot);
+      try {
+        window.__rsw.staticBatch = batchStaticMeshes(townRoot, {
+          cellSize: CHUNK_SIZE_M, minCount: 2,
+        });
+      } catch (err) {
+        window.__rsw.staticBatchError = String((err && err.message) || err);
+      }
+      townRoot.traverse(obj => {
+        if (obj.isMesh || obj.isInstancedMesh) obj.matrixAutoUpdate = false;
+      });
+      townMeshes = [townRoot];
+    }
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
@@ -14518,6 +14649,11 @@ fetch('town.json')
       }
     } catch (err) {
       window.__rsw.worldDressingError = String((err && err.message) || err);
+    }
+    try {
+      chunkStream.update({ x: player.x, y: player.y, camera, budget: 64 });
+    } catch (err) {
+      window.__rsw.chunkStreamError = String((err && err.message) || err);
     }
     placePlayer();
     // The title screen opens at the town entrance, the survival start.
@@ -14559,6 +14695,13 @@ fetch('town.json')
         parkedCarsGroup = placeCars();
         placeStarterCar();
         initTraffic();
+        // Placement cars already draw the parked fleet. The cloned GLB
+        // copies are a second full set of meshes and were the bulk of
+        // phone draw calls whenever the Blender map stayed unloaded.
+        if (placement && placement.counts && placement.counts.carsSpawned > 0) {
+          if (parkedCarsGroup) parkedCarsGroup.visible = false;
+          if (parkedPadsMesh) parkedPadsMesh.visible = false;
+        }
       } catch (err) { hudSpeed.textContent = 'Cars: ' + err.message; }
       loadScreen.set('world', 0.4);
       try { await initPlayerVehicles(); } catch (e) {}

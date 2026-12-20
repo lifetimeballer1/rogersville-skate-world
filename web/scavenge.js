@@ -11,6 +11,7 @@
 // Coordinates are (x, y) metres, +y north; three.js uses (x, z, -y).
 
 import * as THREE from 'three';
+import { collapseStaticClone } from './static_batch.js';
 import { rollLoot } from './loot_places.js';
 import { LOOT_KINDS as SHARED_LOOT_KINDS, RARITY_LABEL, LEGACY_RESOURCE_ALIASES } from './ids.js';
 import { streamRng } from './prng.js';
@@ -417,7 +418,7 @@ export function createScavenge(options = {}) {
     const tpl = modelTemplates[kind];
     if (tpl && typeof tpl.clone === 'function') {
       for (const n of bucket) {
-        const clone = tpl.clone(true);
+        const clone = collapseStaticClone(tpl.clone(true));
         const z = groundZ(n.x, n.y) + placeOffset(n);
         clone.position.set(n.x, z + surfaceLift, -n.y);
         clone.rotation.y = (n.index * 1.7) % (Math.PI * 2);

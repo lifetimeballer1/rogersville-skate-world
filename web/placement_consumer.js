@@ -246,7 +246,9 @@ function makeSignTexture(layout) {
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.anisotropy = 2;
     return tex;
   } catch (e) {
     return null; // plain blades beat a dead town
@@ -302,7 +304,8 @@ export function createPlacementConsumer({
       mat(0x6f7377), signs.length);
     poleMesh.receiveShadow = true;
     poleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    poleMesh.frustumCulled = false;
+    poleMesh.frustumCulled = true;
+    poleMesh.matrixAutoUpdate = false;
     group.add(poleMesh);
   }
   // 2 faces x 2 triangles per blade.
@@ -324,7 +327,8 @@ export function createPlacementConsumer({
           map: signTex, roughness: 0.7, metalness: 0, side: THREE.DoubleSide,
         }))
       : mat(0x2e5d43, { side: THREE.DoubleSide }));
-    bladeMesh.frustumCulled = false;
+    bladeMesh.frustumCulled = true;
+    bladeMesh.matrixAutoUpdate = false;
     group.add(bladeMesh);
     // UVs are static (atlas layout fixed at build).
     bladeSpecs.forEach((b, i) => {
@@ -362,7 +366,8 @@ export function createPlacementConsumer({
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     }));
     mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
+    mesh.frustumCulled = true;
+    mesh.matrixAutoUpdate = false;
     group.add(mesh);
     driveMeshes.push({ mesh, segs, pos, surface });
   }
@@ -392,26 +397,30 @@ export function createPlacementConsumer({
     });
     byModel[car.model_id] = (byModel[car.model_id] || 0) + 1;
   }
+  const carSlots = [];
   const perModel = new Map();
   for (const entry of spawned) {
     const id = entry.car.model_id;
-    if (!perModel.has(id)) perModel.set(id, { entries: [], meshes: [] });
+    if (!perModel.has(id)) perModel.set(id, { modelId: id, entries: [], meshes: [] });
     perModel.get(id).entries.push(entry);
   }
   let carMeshes = 0;
-  for (const [modelId, slot] of perModel) {
+  for (const slot of perModel.values()) {
     slot.entries[0].model.parts.forEach((part, partIndex) => {
       track(part.geometry);
       const mesh = new THREE.InstancedMesh(part.geometry, part.material, slot.entries.length);
-      mesh.name = `placement-car-${modelId}-${partIndex}`;
+      mesh.name = `placement-car-${slot.modelId}-${partIndex}`;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.frustumCulled = false; // distance set is the culling
+      mesh.frustumCulled = true;
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       group.add(mesh);
       slot.meshes.push(mesh);
       carMeshes++;
     });
+    carSlots.push(slot);
   }
 
   const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4(),
@@ -435,10 +444,21 @@ export function createPlacementConsumer({
   }
 
   let focus = null, visibleCars = 0;
+  function writeSlot(slot, near) {
+    for (const mesh of slot.meshes) {
+      near.forEach((entry, i) => mesh.setMatrixAt(i, carMatrix(entry, m4)));
+      mesh.count = near.length;
+      mesh.visible = near.length > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (near.length && typeof mesh.computeBoundingSphere === 'function') {
+        mesh.computeBoundingSphere();
+      }
+    }
+  }
   function writeCars() {
     visibleCars = 0;
     const r2 = viewRadiusM * viewRadiusM;
-    for (const slot of perModel.values()) {
+    for (const slot of carSlots) {
       const near = focus
         ? slot.entries.filter(e => {
             const dx = e.car.anchor[0] - focus[0];
@@ -446,11 +466,7 @@ export function createPlacementConsumer({
             return dx * dx + dy * dy <= r2;
           })
         : slot.entries;
-      for (const mesh of slot.meshes) {
-        near.forEach((entry, i) => mesh.setMatrixAt(i, carMatrix(entry, m4)));
-        mesh.count = near.length;
-        mesh.instanceMatrix.needsUpdate = true;
-      }
+      writeSlot(slot, near);
       visibleCars += near.length;
     }
     return visibleCars;
@@ -459,7 +475,21 @@ export function createPlacementConsumer({
     if (!finite(x) || !finite(y)) return visibleCars;
     if (focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleCars;
     focus = [x, y];
-    return writeCars();
+    // Hysteresis: keep cars that were already in the hold ring until the
+    // player walks 70 m past the view radius.
+    visibleCars = 0;
+    const hold = viewRadiusM + 70;
+    const r2 = hold * hold;
+    for (const slot of carSlots) {
+      const near = slot.entries.filter(e => {
+        const dx = e.car.anchor[0] - focus[0];
+        const dy = e.car.anchor[1] - focus[1];
+        return dx * dx + dy * dy <= r2;
+      });
+      writeSlot(slot, near);
+      visibleCars += near.length;
+    }
+    return visibleCars;
   }
 
   const q = new THREE.Quaternion(), eul = new THREE.Euler(),
@@ -474,6 +504,7 @@ export function createPlacementConsumer({
         poleMesh.setMatrixAt(i, m4);
       });
       poleMesh.instanceMatrix.needsUpdate = true;
+      if (typeof poleMesh.computeBoundingSphere === 'function') poleMesh.computeBoundingSphere();
     }
     if (bladeMesh) {
       bladeSpecs.forEach((b, i) => {

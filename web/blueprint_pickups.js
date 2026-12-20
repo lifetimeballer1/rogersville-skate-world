@@ -1,6 +1,7 @@
 // Physical blueprint pickups: thematic spots, permanent learning.
 // Pure logic; game.js renders prompt/toast and persists flags.blueprints.
 import { BLUEPRINTS, learnBlueprint } from './start_route.js';
+import { collapseStaticClone } from './static_batch.js';
 export const PICKUP_RADIUS_M = 4;
 export const BLUEPRINT_PICKUPS = Object.freeze(BLUEPRINTS.filter(b=>b.at).map(b=>Object.freeze({
   id:b.id, name:b.name, foundAt:b.foundAt, x:b.at.x, y:b.at.y, radius:PICKUP_RADIUS_M,
@@ -37,7 +38,7 @@ export function createBlueprintPickupMarkers({ THREE, scene, template, groundHei
   const byId = new Map();
   if (template && typeof template.clone === 'function') {
     for (const p of BLUEPRINT_PICKUPS) {
-      const m = template.clone(true); m.name = 'blueprint-' + p.id;
+      const m = collapseStaticClone(template.clone(true)); m.name = 'blueprint-' + p.id;
       const gy = groundHeight ? groundHeight(p.x, p.y) : 0;
       m.position.set(p.x, Number.isFinite(gy) ? gy : 0, -p.y);
       m.visible = !taken.includes(p.id); group.add(m); byId.set(p.id, m);

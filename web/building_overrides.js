@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { buildingGroundingFromRect } from './terrain_grounding.js';
+import { collapseStaticClone } from './static_batch.js';
 
 export const BUILDING_PLACEMENT_URL = 'data/game/building_overrides.json';
 
@@ -200,7 +201,7 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
       if (placedIds.has(b.id)) continue;
       placedIds.add(b.id);
       try {
-        const model = b.template.clone(true);
+        const model = collapseStaticClone(b.template.clone(true));
         model.name = `building-model-${b.id}`;
         model.userData.rswBuildingOverride = b.id;
         const seat = buildingGroundingFromRect(

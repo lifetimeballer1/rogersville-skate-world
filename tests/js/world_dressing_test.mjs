@@ -387,7 +387,7 @@ for (const nm of ['world-dressing-tree-oak', 'world-dressing-lamp-body']) {
 }
 ok(meshes.every(m => m.frustumCulled === false || m.boundingSphere || m.count === 0),
   'frustum-culled meshes have bounding spheres');
-ok(TREE_CELL_M >= 150, 'tree/lamp cells stay coarse for draw calls');
+ok(TREE_CELL_M === 80, 'tree/lamp cells match the 80 m stream chunks');
 
 const vis0 = wd.update({ x: 26, y: -630 }, 0.016);
 ok(vis0 > 0, `trees / lamps visible at spawn (${vis0})`);

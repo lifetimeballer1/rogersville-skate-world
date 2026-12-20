@@ -154,8 +154,10 @@ const gate = preloadBudget('phone boot gate', bootGateIds, 10, 18);
 ok(gate.length <= 34, `phone boot gate ${gate.length} models over budget`);
 // Source guards: the diet must not silently regress to ensure-everything.
 ok(game.includes('maxConcurrent: 3'), 'phone GLB parse concurrency capped at 3');
-ok(game.includes("queueBootTrickle('blender-map'"), 'Blender map trickles on phone');
-ok(game.includes("queueBootTrickle('ground-grid'"), 'ground grid trickles on phone');
+ok(!game.includes("queueBootTrickle('blender-map'") && game.includes('blenderMapSkippedPhone'),
+  'phone skips the Blender map (crash budget)');
+ok(!game.includes("queueBootTrickle('ground-grid'") && game.includes('if (!PHONE_BOOT) loadGroundGrid()'),
+  'phone skips the ground grid');
 ok(game.includes("queueBootTrickle('far-overrides'"), 'far overrides trickle');
 ok(game.includes("queueBootTrickle('far-layout+interiors'"), 'far layout trickles');
 ok(game.includes("PHONE_BOOT ? ['skate', 'car']"), 'phone vehicles deferred');
