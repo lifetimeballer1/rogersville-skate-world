@@ -7,7 +7,7 @@ import {
   SCHEDULE_NPCS, SCHEDULE_CLIPS, TIME_SLOTS, WEATHER_KINDS, SCHEDULE_SITES,
   timeSlotFor, normalizeWeather, npcSchedule, allSchedules, ambientChatter,
   scheduleClipNames, assertScheduleClipsInPack, adapterScheduleCtx,
-  createTownSchedules,
+  createTownSchedules, NATHAN_SITE,
 } from '../../web/town_schedules.js';
 
 let n = 0;
@@ -144,6 +144,7 @@ ok(api.at('npc-nathan', { progress: 0.2 }).clip, 'api at');
 eq(api.chatter({ progress: 0.2 }).length, 6);
 
 ok(SCHEDULE_SITES.nathanTx.label.includes('Transmitter'), 'Nathan site');
+ok(Math.abs(SCHEDULE_SITES.nathanTx.x - (NATHAN_SITE.x - 2.2)) < 1e-6, 'Nathan stands 2.2 m off the transmitter post');
 ok(SCHEDULE_SITES.lastStop.label.includes('Last Stop'), 'Della site');
 ok(TIME_SLOTS.length === 5, 'five time slots');
 

@@ -1078,7 +1078,7 @@ body.build-mode #rsw-weapon-hud { display: none !important; }
   text-align: center; text-shadow: none; }
 #rsw-ammo[hidden] { display: none; }
 @media (max-width: 520px) {
-  #rsw-weapon-strip { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
+  #rsw-weapon-strip { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
   #rsw-attack-btn { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; }
 }
 @media (max-height: 520px) {

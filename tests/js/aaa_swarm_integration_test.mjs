@@ -51,6 +51,12 @@ ok(!game.includes('createOscillator') && !game.includes('noiseBurst'), 'no synth
 
 ok(hud.includes('rsw-cycle') && hud.includes('rsw-reload') && hud.includes('rsw-swing'),
   'touch HUD has cycle/reload/fire');
+ok(hud.includes("pointer: coarse"), 'touch HUD mounts only for coarse pointers');
+ok(game.includes('if (COARSE_POINTER)'), 'desktop play skips the mobile touch HUD');
+ok(game.includes("playClip(holdRig, 'Idle'"), 'firearm fire keeps Eli in Idle');
+ok(html.includes('bottom:calc(168px'), 'mobile weapon pills sit above the needs bars');
+ok(html.includes('@media (pointer:fine)'), 'desktop hides mobile touch overlays');
+ok(html.includes(':not(.rsw-touch) #sh-storage'), 'desktop hides the mobile backpack line');
 ok(hud.includes('playerCycleWeapon') && hud.includes('playerReload'), 'touch HUD calls live weapon actions');
 ok(hud.includes("gun ? 'Fire' : 'Swing'"), 'swing orb becomes Fire with a gun out');
 ok(html.includes('#rsw-cycle') && html.includes('#rsw-reload'), 'index pins cycle/reload for iPhone');

@@ -309,6 +309,9 @@ function afterDeadzone(v) {
 export function createTouchHud({ input, status } = {}) {
   if (!input) throw new Error('createTouchHud needs the game input object');
   if (document.getElementById('rsw-touch')) return null; // already mounted
+  // Fine-pointer desktops keep the keyboard bar; mounting here paints phone
+  // orbs over the survival HEALTH panel and clips them off the right edge.
+  if (window.matchMedia && !window.matchMedia('(pointer: coarse)').matches) return null;
 
   const style = document.createElement('style');
   style.id = 'rsw-touch-style';

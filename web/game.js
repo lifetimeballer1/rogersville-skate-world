@@ -2379,6 +2379,12 @@ function buildGlbRider(type, tpl, variant, vehicle) {
   }
   const pack = peekAnimPack();
   if (pack && pack.clips) bindAnimPack(mixer, actions, pack.clips);
+  // Start a live clip immediately so a freshly built rider never rests in bind T-pose.
+  const start = actions.Idle || actions.Walk || actions.SkateGlide || null;
+  if (start) {
+    start.reset().play();
+    mixer.update(0.016);
+  }
   const newRider = !!(tpl && tpl.scene && tpl.scene.userData && tpl.scene.userData.rswNewModel);
   return { rider, mixer, actions, riderClone, riderMotion, newRider };
 }
@@ -2689,14 +2695,28 @@ function applyAnimPackEverywhere() {
   if (!pack || !pack.clips) return;
   for (const type of Object.keys(rigs)) {
     const rig = rigs[type];
-    if (rig && rig.mixer && rig.actions) bindAnimPack(rig.mixer, rig.actions, pack.clips);
+    if (rig && rig.mixer && rig.actions) {
+      bindAnimPack(rig.mixer, rig.actions, pack.clips);
+      // bindAnimPack replaces action objects; restart the live clip so the
+      // rider does not freeze in bind pose after the pack lands.
+      const resume = rig.currentAnim || 'Idle';
+      rig.currentAnim = '';
+      playClip(rig, resume, { restart: true, fade: 0 });
+      rig.mixer.update(0.016);
+    }
   }
   for (const ped of pedestrians) {
-    if (ped && ped.mixer && ped.actions) bindAnimPack(ped.mixer, ped.actions, pack.clips);
+    if (ped && ped.mixer && ped.actions) {
+      bindAnimPack(ped.mixer, ped.actions, pack.clips);
+      const walk = ped.actions.Walk || ped.actions.Idle;
+      if (walk) { walk.reset().play(); ped.mixer.update(0.016); }
+    }
   }
   for (const fig of [earlyHunter, earlyNathan, earlyDella, earlyRed, earlySam, earlyPike, ...earlyCouncil, ...hallowFight.map((h) => h && h.fig)]) {
     if (fig && fig.userData && fig.userData.mixer && fig.userData.actions) {
       bindAnimPack(fig.userData.mixer, fig.userData.actions, pack.clips);
+      fig.userData.currentAnim = '';
+      playBoundClip(fig, fig.userData.idleClip || 'Idle', 0.016, THREE);
     } else if (fig) rebindStoryPack(fig);
   }
 }
@@ -2708,8 +2728,10 @@ function startAnimPackLoad(loader) {
     applyAnimPackEverywhere();
     window.__rsw.animPack = animPackReport();
   };
+  // Phone keeps the trickle label for the boot budget, and also starts the
+  // small pack immediately so spawn / firearm / NPC clips are live at once.
   if (PHONE_BOOT) queueBootTrickle('anim-pack', job);
-  else job();
+  job();
 }
 
 // Per-clip crossfade length: quick for tricks/falls, gentle for locomotion and
@@ -3204,7 +3226,13 @@ function playerSwing() {
     const swinging = !!(weapons && weapons.isHitStopping && weapons.isHitStopping());
     if (!gameJuice.tryMelee(now, swinging) && swinging) return false;
   }
-  playActionClip(gun ? 'MeleeSwing' : (input.block ? 'MeleeHeavy' : 'MeleeSwing'));
+  // A drawn firearm fires; it does not fall back to Point/MeleeSwing, which
+  // reads as a T-pose while the pistol is in hand.
+  if (!gun) playActionClip(input.block ? 'MeleeHeavy' : 'MeleeSwing');
+  else {
+    const holdRig = rigs[player.vehType || player.type];
+    if (holdRig) playClip(holdRig, 'Idle', { fade: 0.08 });
+  }
   if (weapons) weapons.attack();
   if (!gun) {
     gameJuice.kick('melee', Math.sin(player.h), Math.cos(player.h), 0.7);
@@ -3498,13 +3526,25 @@ function solveBikeRiderIK(rig) {
 // the bike's clip timeScale tracks the crank cadence in update(); the skate
 // clip follows gas/speed per the task (push under power at low speed, glide
 // rolling, idle standing).
+function firearmIsHeld() {
+  const def = weapons && weapons.activeDef ? weapons.activeDef() : null;
+  return !!(def && def.kind === 'gun');
+}
+
 function tickPlayerAnimations(dt) {
-  if (dt <= 0) return;
   // Freeze timers and mixers outside play: pause keeps the current pose, and an
   // active bail/emote/ollie never burns down behind the pause/over menu.
   if (state.mode !== 'play') return;
   const rig = rigs[player.vehType || player.type];
   if (!rig) return;
+  if (dt <= 0) {
+    // Hit-stop can zero sim dt. Keep the mixer posed so Eli never drops to bind T-pose.
+    if (rig.mixer) {
+      if (!rig.currentAnim) playClip(rig, firearmIsHeld() || player.type === 'walk' ? 'Idle' : 'SkateGlide', { fade: 0 });
+      rig.mixer.update(0.016);
+    }
+    return;
+  }
   tickRigSettle(rig, dt);
   if (!rig.mixer) return;
   if (player.type === 'walk') {
@@ -3611,7 +3651,11 @@ function tickPlayerAnimations(dt) {
     if (!moving) {
       if (speed < 0.05 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
       else rig.idleT = 0;
-      playClip(rig, locomotionClip({ speed, crouch, idleT: rig.idleT, gas: !!input.gas }));
+      // Holding a firearm keeps a live Idle (or crouch idle), never bind pose.
+      const idleClip = firearmIsHeld() && !crouch
+        ? 'Idle'
+        : locomotionClip({ speed, crouch, idleT: rig.idleT, gas: !!input.gas });
+      playClip(rig, idleClip);
     } else {
       rig.idleT = 0;
       const clip = locomotionClip({ speed: Math.max(speed, smoothed), crouch, gas: !!input.gas });
@@ -8129,11 +8173,14 @@ document.querySelectorAll('[data-cmp]').forEach(b => {
 // controls exactly as they were.
 let touchHud = null;
 try {
-  touchHud = createTouchHud({
-    input,
-    // The stick's speed ring reads the same numbers the speed line shows.
-    status: () => ({ mph: Math.abs(player.v) * 2.237, v: player.v }),
-  });
+  // Desktop / fine pointer keeps the keyboard bar. Touch orbs stay on phones.
+  if (COARSE_POINTER) {
+    touchHud = createTouchHud({
+      input,
+      // The stick's speed ring reads the same numbers the speed line shows.
+      status: () => ({ mph: Math.abs(player.v) * 2.237, v: player.v }),
+    });
+  }
   window.__rsw.touchHud = touchHud;
 } catch (err) {
   window.__rsw.touchHudError = err.message;
@@ -12093,12 +12140,13 @@ function ensureEarlyWorld(){
   const hunterShadow=createContactShadow(0.48,0.26); hunterShadow.position.y=0.01;
   hunterShadow.userData.keepStoryProp=true; earlyHunter.add(hunterShadow);
  }
- if(!earlyNathan){earlyNathan=makeFigure(0x2d4a5a,0xffffff);placeEarly(earlyNathan,NATHAN_SITE.x,NATHAN_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyNathan.visible=false;scene.add(earlyNathan);
+ if(!earlyNathan){earlyNathan=makeFigure(0x2d4a5a,0xffffff);placeEarly(earlyNathan,NATHAN_SITE.x-2.2,NATHAN_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyNathan.visible=false;scene.add(earlyNathan);
   earlyNathan.userData.storyModelId=MODEL_IDS.storyNpcs.nathan;
   trySkinStoryActor(earlyNathan, 'nathan');
-  // transmitter mast prop
+  // Landmark tower now owns the mast. Keep a hidden stub so old keep-prop
+  // lookups stay valid, but Nathan stands 2.2 m west of the post.
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.14,11,5),new THREE.MeshBasicMaterial({color:0x333a40}));
-  mast.position.set(2.2,5.5,0); mast.userData.keepStoryProp=true; earlyNathan.add(mast);
+  mast.position.set(2.2,5.5,0); mast.userData.keepStoryProp=true; mast.visible=false; earlyNathan.add(mast);
   const nathanShadow=createContactShadow(0.48,0.26); nathanShadow.position.y=0.01;
   nathanShadow.userData.keepStoryProp=true; earlyNathan.add(nathanShadow);}
  if(!earlyDella){earlyDella=makeFigure(0x6a2d3a,0xffffff);placeEarly(earlyDella,DELLA_SITE.x,DELLA_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyDella.visible=false;scene.add(earlyDella);
@@ -12398,7 +12446,7 @@ function tickTownLife(dt) {
     fig.visible = true;
     const stand = placeEarly(fig, row.site.x, row.site.y, player.x, player.y);
     fig.userData.idleClip = row.clip;
-    tickStoryFigure(fig, dt, false, row.clip);
+    tickStoryFigure(fig, dt > 0 ? dt : 0.016, false, row.clip || fig.userData.idleClip || 'Idle');
     if (row.chatter && Math.hypot(player.x - stand.x, player.y - stand.y) < 7
         && performance.now() - lastScheduleToastAt > 9000) {
       lastScheduleToastAt = performance.now();
