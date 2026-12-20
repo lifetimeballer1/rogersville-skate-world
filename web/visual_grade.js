@@ -7,6 +7,11 @@
 // desaturate + cooler shadows, darker dusk/night, blue-grey fog, zone tints
 // by light only. Visibility stays very good: fog far never collapses and
 // the composer clamps vignette/saturation so the HUD and road stay readable.
+//
+// Ink-and-watercolor cohesion (2026-12-20): the v4 cast is baked with warm
+// paper highlights and cool wash shadows. Day presets lean a little more
+// toward that Alabama watercolor (muted chroma, paper warmth) while dusk
+// and night keep the readability floors the earlier passes locked in.
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 const clamp01 = v => clamp(v, 0, 1);
@@ -26,24 +31,24 @@ export function blendHex(a, b, t) {
 export const GRADE_PRESETS = Object.freeze([
   Object.freeze({
     name: 'Dawn', icon: '\u{1F305}', p: 0,
-    sun: 0xffa870, sunI: 2.55, sunPos: [125, 36, 48],
-    hemiSky: 0x9fb0b8, hemiGround: 0x655d4e, hemiI: 0.54,
-    fog: 0xb6b8ae, fogNear: 85, fogFar: 620, sky: 0xd9b48f, exposure: 0.93,
-    post: Object.freeze({ saturation: 0.68, temperature: 0.06, contrast: 1.06, vignette: 0.22, bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004, lift: 0.006 }),
+    sun: 0xffa870, sunI: 2.70, sunPos: [118, 64, 52],
+    hemiSky: 0x9fb0b8, hemiGround: 0x756a58, hemiI: 0.92,
+    fog: 0xb8b6aa, fogNear: 85, fogFar: 620, sky: 0xdbb892, exposure: 0.95,
+    post: Object.freeze({ saturation: 0.66, temperature: 0.08, contrast: 1.04, vignette: 0.20, bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004, lift: 0.014 }),
   }),
   Object.freeze({
     name: 'Noon', icon: '\u2600\uFE0F', p: 0.25,
     sun: 0xffd2a0, sunI: 3.25, sunPos: [-105, 82, 44],
     hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48,
-    fog: 0xc8bea8, fogNear: 105, fogFar: 700, sky: 0xdcc8a4, exposure: 0.94,
-    post: Object.freeze({ saturation: 0.70, temperature: 0.04, contrast: 1.05, vignette: 0.16, bloomThreshold: 1.40, bloomStrength: 0.15, grain: 0.003, lift: 0.004 }),
+    fog: 0xc9bea6, fogNear: 105, fogFar: 700, sky: 0xddc9a6, exposure: 0.94,
+    post: Object.freeze({ saturation: 0.68, temperature: 0.06, contrast: 1.04, vignette: 0.15, bloomThreshold: 1.40, bloomStrength: 0.15, grain: 0.003, lift: 0.005 }),
   }),
   Object.freeze({
     name: 'Golden', icon: '\u{1F307}', p: 0.5,
     sun: 0xf59a52, sunI: 3.0, sunPos: [-135, 42, 58],
     hemiSky: 0xb7a58e, hemiGround: 0x6b5942, hemiI: 0.46,
-    fog: 0xc0a184, fogNear: 85, fogFar: 560, sky: 0xdca878, exposure: 0.95,
-    post: Object.freeze({ saturation: 0.72, temperature: 0.10, contrast: 1.07, vignette: 0.24, bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004, lift: 0.008 }),
+    fog: 0xc2a386, fogNear: 85, fogFar: 560, sky: 0xdeaa7a, exposure: 0.95,
+    post: Object.freeze({ saturation: 0.70, temperature: 0.12, contrast: 1.06, vignette: 0.23, bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004, lift: 0.009 }),
   }),
   Object.freeze({
     name: 'Dusk', icon: '\u{1F306}', p: 0.75,
@@ -55,7 +60,7 @@ export const GRADE_PRESETS = Object.freeze([
     sun: 0xd98a5f, sunI: 1.90, sunPos: [135, 26, 34],
     hemiSky: 0x8593a2, hemiGround: 0x706e58, hemiI: 1.22,
     fog: 0x7f8894, fogNear: 65, fogFar: 480, sky: 0xc47848, exposure: 0.99,
-    post: Object.freeze({ saturation: 0.62, temperature: 0.04, contrast: 1.03, vignette: 0.26, bloomThreshold: 1.15, bloomStrength: 0.22, grain: 0.006, lift: 0.024 }),
+    post: Object.freeze({ saturation: 0.60, temperature: 0.05, contrast: 1.03, vignette: 0.25, bloomThreshold: 1.15, bloomStrength: 0.22, grain: 0.006, lift: 0.024 }),
   }),
   Object.freeze({
     name: 'Night', icon: '\u{1F319}', p: 1,
@@ -68,18 +73,18 @@ export const GRADE_PRESETS = Object.freeze([
     sun: 0xb4c6da, sunI: 1.74, sunPos: [78, 60, -42],
     hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26,
     fog: 0x1c2c3e, fogNear: 70, fogFar: 470, sky: 0x0c1826, exposure: 0.97,
-    post: Object.freeze({ saturation: 0.45, temperature: -0.05, contrast: 1.05, vignette: 0.34, bloomThreshold: 1.00, bloomStrength: 0.26, grain: 0.008, lift: 0.023 }),
+    post: Object.freeze({ saturation: 0.44, temperature: -0.04, contrast: 1.05, vignette: 0.33, bloomThreshold: 1.00, bloomStrength: 0.26, grain: 0.008, lift: 0.023 }),
   }),
 ]);
 
 export const GRADE_BY_NAME = Object.freeze(
   Object.fromEntries(GRADE_PRESETS.map(g => [g.name, g])));
 
-// Cool blue-grey shadows, warm highlights: safety glows, shade does not.
+// Cool ink-wash shadows, warm paper highlights: safety glows, shade does not.
 // Arrays are visual_post shadowTint/highlightTint (added post-ACES).
 export const GRADE_TINTS = Object.freeze({
-  shadowTint: Object.freeze([-0.003, -0.001, 0.005]),
-  highlightTint: Object.freeze([0.020, 0.010, -0.004]),
+  shadowTint: Object.freeze([-0.005, -0.002, 0.007]),
+  highlightTint: Object.freeze([0.024, 0.013, -0.005]),
 });
 
 // Zone identity by light only (same models, different air). fogMix is how
@@ -181,7 +186,7 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
     if (dread.static) grain = Math.max(grain, clamp(dread.static.grain, 0, 0.014));
   }
   vignette -= f * 0.08;
-  post.saturation = clamp(saturation, 0.35, 0.85);
+  post.saturation = clamp(saturation, 0.35, 0.80);
   post.temperature = clamp(temperature, -0.30, 0.18);
   post.contrast = clamp(contrast, 1.0, 1.12); // pivot crushes shadows past this
   post.vignette = clamp(vignette, 0.08, 0.36); // HUD/road stay readable
