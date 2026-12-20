@@ -273,7 +273,7 @@ Any value outside the window = gates part 0 and verdict FAIL. No averaging. The 
 
 ### 4.1 Atlas PIL L reference (measured on repo atlases)
 
-Buildings that set the bar (pass the min 44 floor and sit in 100-110): bank-the-vault 107.14, town-hall 107.10, library-the-archive 105.55, storage-units-the-lockers 101.55, country-church 101.09.
+Buildings that set the bar (pass the min 44 floor and sit in 100-110): bank-the-vault 107.14, town-hall 107.10, library-the-archive 105.55, storage-units-the-lockers 101.55, country-church 104.46.
 Below the bar and not setting it: redrock 93.34, school-gym 89.97, sports-complex 95.72, survivor-camp 86.25 (these fail the 44 floor). Base-house reskin 144 = outlier, excluded.
 
 ### 4.2 Hatching rule (pinned)
@@ -437,6 +437,14 @@ Examples at the new bar:
 - **E5 line-up gate (owner ruling, 20 Dec 2026; supersedes the old per-building 120 x 100 rule):** the 120 x 100 px size gate applies to the audit target only, not to the companion buildings. The full standing clause is in Section 5.3: one camera and one distance for every named building; every named building fully in frame and unobstructed; no building's box overlapping another building's box; the audit target itself >= 120 px wide; every box logged with camera position, look, height, distance, angle, fov, presets and weather, day and night; lights match the game sky (day about `[-40, 78, -85]`; night about `[42, 60, 78]`, sky `0x0c1826`). A clipped or overlapping building is a real fail; a small companion building is not.
 - **E6 filenames:** underscore names `probe_town_hall.*` / `town_hall_*` are **P2**, not gates 0, when they resolve to the correct files (content PASS).
 - **Ledger closed:** (a) TH-15 ridge cap 0.44 m vs sheet 0.25 m is **P2, not P1** (+0.19 m; inside 2x size tolerance); (b) E6 underscore filenames are **P2**; (c) TH-03 pediment target is **3.60 m** (base 5.20, apex 8.80). Audit doc and ledger use 3.60; old 3.50 is corrected.
+
+### 8.3 Height ruling: country-church (20 Dec 2026)
+
+- **Master sheet:** `roger-church-variants-ref-sheet.webp` (Drive id `13Q4UxzGfYb4XaaIVlwf9QgYNfpXwDknW`, 2288 x 1088, 883,794 B, sha256 `1ddeaf95dd8a1c9e17e6e332dc5131153bb2c242a85ed9f713597fd9ab74048e`), **LEFT white clapboard panel only**. The middle brick and right flat-roof variants are alternatives; `roger-church-first-light-chapel-ref-sheet.webp` is a different building and is never mixed in.
+- **Sheet elevation pixels (front, LEFT panel):** ground y 766, eave y 668 (wall 98 px = 5.60 m; 17.5 px/m), gable apex y 578 (rise 90 px; 90 / 98 = 0.92 -> ridge 10.75 m), belfry y 575-541 (34 px = 1.94 m), spire base y 541 to apex y 480 (61 px = 3.49 m; 61 / 34 = 1.79 x belfry height), spire base 36 px vs belfry width 45 px (0.80), cross top y 467 (299 px above ground = 17.09 m; 301 px = 17.20 m; read error 1-2 px). Steeple above ridge = 6.40-6.46 m.
+- **G11 height window (sheet height lines +-10 %):** eave/wall top **5.04-6.16 m** (sheet 5.60); ridge **9.68-11.83 m** (sheet 10.75); belfry top **11.57-14.14 m** (sheet 12.86); cross/steeple top **15.43-18.86 m** (sheet 17.14; 15.48-18.92 if 17.20). The old 12.00 m top is dropped.
+- **G11 footprint window (unchanged):** W **13.5-16.5 m** (old 15 m +-10 %), D **19.8-24.2 m** (placement `[15, 22]` / old 22 m +-10 %); the placement row stays untouched. Model: footprint 15.000 x 21.000 m, origin centred x/z, min y 0; eave 5.60, ridge 10.75, belfry 11.00-12.95, cross top 17.26 (steeple above ridge 6.51 vs sheet 6.40-6.46) - all inside the windows.
+- **Sheet ledger corrections for country-church:** CC-07 spire is the sheet ratio 1.28 m base x 3.49 m tall (0.80 x belfry width, 1.79 x belfry height); CC-08 cross top is 17.26 m; CC-16 notice board sits at the -X end of the front wall (boards x -5.95..-4.05, roof x -6.20..-3.80), 0.05 m clear of `Window_Front_L`, no window behind. First re-audit FAIL 4/10 (PR #334) is superseded by the fix-pass-1 PASS 9/10 audit.
 
 ## 9. Skills and sources
 

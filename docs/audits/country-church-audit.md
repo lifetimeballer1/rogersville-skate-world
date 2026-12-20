@@ -1,203 +1,249 @@
-# country-church audit — PR #333 (new building bar)
+# country-church audit — PR #333, fix pass 1 shipping re-audit (new building bar)
 
 ## 1. Goal and scope
 
-- **Audit target:** PR #333, branch `model/country-church-new-bar`, head `c8e21cb9`, base `62177cc9` (the base with the town-hall merge and `docs/building-audit-bar.md`). PR not merged. One building only: `country-church`.
-- **Bar:** `docs/building-audit-bar.md` at base `62177cc9`, read as written for the town hall. Old 8 = new 5. PASS = 9-10 with zero must-fix. Regions in order: roof, doors, walls, ground. Five parts x 2 points. Hard gates G1-G15, evidence E1-E6.
-- **Master reference (owner ruling):** `roger-church-variants-ref-sheet.webp` (Drive id `13Q4UxzGfYb4XaaIVlwf9QgYNfpXwDknW`, 2288 x 1088, 883,794 B), **LEFT white clapboard variant only**: grey standing-seam gable roof, steeple on the ridge, 4 pointed windows on the +X long wall with the front one boarded, blue-grey double door, notice board. The middle brick and right flat-roof variants are alternatives and are not required. `roger-church-interior-ref-sheet.webp` is allowed only for the stained-glass face pattern seen from outside; no interior, pews or floor plan are required. `roger-church-first-light-chapel-ref-sheet.webp` is a different building and is ignored.
-- **What ran:** own GLB/atlas parse and sha256 compare; PIL L histogram; all 64 tile histograms; own E5 projection (numpy, 4 GLBs + camera from `lineup.html`); own night-roof rect measurement on the shot; `tools/check_model_spec.py` PASS 1/1; `models/country-church/build/precheck_layout.py` PRECHECK_OK; `tools/verify_rebuild.py` 10 PASS / 0 FAIL / 4 WARN; own review by eye of the QA crops, all 18 phone shots, the atlas and both line-ups; git diff checks (no `web/`, no `data/`).
-- **Files read:** `models/specs/country-church.md`, `models/country-church/build/{layout.py,paint_atlas.py,audit.log,build.log,audit_live.py}`, `renders/country-church/{probe-country-church.py,probe-country-church.log,shoot_lineup.py,shoot_lineup.log,lineup.html,render_shots.py}`, `models/README.md` row and rebuild note, `models/manifest.json` entry, PR #333 body.
+- **Audit target:** PR #333, branch `model/country-church-new-bar`, head `e7717d010e52ddb3ada9d2cc6a33a3a476a7533a`, base `feat/rogersville-skate-world` = `0f365e7069584edb0865125930e2712b1509ad00` (rebased; the old audited head was `c8e21cb9`). PR open, **not merged**. One building only: `country-church`.
+- **Prior record:** first audit of PR #333 = **FAIL 4/10** at `c8e21cb9` (PR #334, merged at `0f365e70`). This pass supersedes it and closes all five P1 items from that audit.
+- **Bar:** `docs/building-audit-bar.md` at base `0f365e70`, unchanged; old 8 = new 5. PASS = 9-10 with zero must-fix. Regions in order: roof, doors, walls, ground. Five parts x 2 points. Hard gates G1-G15, evidence E1-E6. This audit PR adds the country-church height ruling as Section 8.3 and corrects the Section 4.1 reference to the new atlas mean (104.46).
+- **Master reference (owner ruling):** `roger-church-variants-ref-sheet.webp` (Drive id `13Q4UxzGfYb4XaaIVlwf9QgYNfpXwDknW`, 2288 x 1088, 883,794 B, sha256 `1ddeaf95dd8a1c9e17e6e332dc5131153bb2c242a85ed9f713597fd9ab74048e`), **LEFT white clapboard panel only**. Middle brick and right flat-roof variants are alternatives, not this building. Interior sheet is allowed only for the stained-glass pattern seen from outside; no interior. `roger-church-first-light-chapel-ref-sheet.webp` is a different building and is not used.
+- **Audit PR:** docs only, based on `0f365e70`: `docs/audits/country-church-audit.md` (this file, replacing the 4/10 record) and `docs/building-audit-bar.md` (Section 4.1 atlas reference, new Section 8.3 height ruling). No model, `web/` or `data/` file is in this PR.
 
 ## 2. Verdict
 
-**FAIL — 4 / 10.**
+**PASS — 9 / 10, zero must-fix (zero P1, zero P2).**
 
-- Part scores: **gates 0, spec 0, style 2, paint 1, form 1**.
-- Region scores: **roof 7 / 10, doors 9 / 10, walls 8 / 10, ground 10 / 10**.
-- Must-fix: **2 P1 + 4 P2**, plus 9 P3.
-- Why FAIL: the evidence set fails. The probe reuses the town-hall worked camera set (Section 5.2 values) instead of resolving Section 5.1 arms for this building, so the two E2 side shots crop the wall, and the E6 log records wrong resolved parameters. G15 fails on the steeple spire (off the sheet by more than 2x tolerance). Part 0 in gates and spec; no PASS.
+- Part scores: **gates 1, spec 2, style 2, paint 2, form 2**.
+- Region scores: **roof 10 / 10, doors 10 / 10, walls 10 / 10, ground 10 / 10** (40 / 40).
+- Must-fix: **none**. P3 notes only (Section 6).
+- Why gates 1: G3 ink growth exactly 0.0450 m is the 1-band edge (2-band <= 0.035 m, cap > 0.045 m); every other gate is 2-band. E1-E6 and all five prior P1 items pass. A 1-band gate gives gates 1, total 9, and PASS under the bar.
+- Height ruling first (Section 4.1): the sheet elevation is master; the old 12.00 m top is dropped. Model eave 5.60, ridge 10.75, belfry 11.00-12.95 and cross top 17.26 sit inside the sheet-derived G11 windows. Footprint stays 15 x 21 m; the placement row `[15, 22]` is untouched.
 
 ### 2.1 Score table
 
 | Part | Score | Reason |
 |---|---|---|
-| gates | 0 / 2 | E2 left/right shots do not show the full wall (frame 13.4 m vs wall 15.4 m; a +X window is cut at the frame edge). E6 params wrong (W/D swapped, Lf=Lp=8.12, Lw=Lb=10.95, R4=32.16 hard-coded). E3 camera 11.40 m high vs H+2.60 = 14.63 m. E1-close 1.31 m off the steps vs 2.50 m. Root cause: arm constants copied from the town-hall probe. G1, G2, G4-G14 pass; G3 growth 0.0450 m is the 1-band edge. |
-| spec | 0 / 2 | Every must-have feature is present with the right count (11 pointed windows, 2 boarded; double door 0.98 x 2.40 per leaf; 3-riser stair 3.0 m; notice board 1.90 x 1.15; bounds 15.000 / 21.000 / 12.000 exact). But the steeple spire is off the sheet by more than 2x tolerance (P1-1), the roof pitch is off (P2-4) and the notice board blocks a front window (P2-3). Zero P1/P2 is not met. |
-| style | 2 / 2 | Sheet form language: clapboard walls, standing-seam gable roof, louvered belfry steeple, pointed-arch windows, blue-grey door, notice board, kudzu. Every tile has 3 flat bands + clean ordered hatch on the dark band only; zero dirty helpers on any tile; UV anisotropy median 1.020, max 1.505 (max on faces >= 0.5 m2: 1.261). |
-| paint | 1 / 2 | Atlas craft passes: one 1024 RGB atlas, 22,517 B, sha `a89b5408...`, byte-identical to the GLB image; PIL L min 50 / max 205 / mean 104.523 (0 px < 44); 64/64 tiles >= 3 colours; roof tiles min 71, means 119.7-121.7; night roof median 43.0, 97.2 % > 18. But the palette does not read as the white sheet: the wall tile is 43.8 % light (203,195,174) and 52.1 % mid (129,123,108), and the Col dark step (0.56,0.46,0.38, `build_country_church.py:42`) turns the white wall to (114,90,66) brown on the -X and back faces (QA east side and QA back wall read (90,70,50) / (55,42,29)). |
-| form | 1 / 2 | Reads as a country church at one glance by day; windows, door and stair read; night roof read holds (G9 2-band); E5 line-up verified. Not 2: the 3/4 landmark read is weak (squat spire 0.62 m, low roof pitch 0.54) and the -X side and back read brown, not white clapboard. |
+| gates | 1 / 2 | E1-E6 complete and correct (arms re-measured, obstruction ray log read, 16 shots + lineup checked, E5 re-projected). G1, G2, G4-G15 in 2-band. Not 2: G3 ink growth 0.0450 m is the 1-band edge (cap > 0.045 m), P3-1. |
+| spec | 2 / 2 | All 20 ledger rows (CC-01..CC-20) at count/size/place inside the sheet height windows; every P1/P2 from the 4/10 audit fixed: pitch 0.92, ridge 10.75, apex 10.47, eaves x +-5.6, slab 0.26; spire 1.28 x 3.49 m at y 13.17-16.66; notice board clear of `Window_Front_L` by 0.05 m with no window behind; bounds 15.000 x 21.000 x 17.260, origin centred, min y 0. |
+| style | 2 / 2 | Sheet form language: white clapboard walls, standing-seam gable roof, louvered-belfry steeple, pointed-arch windows, blue-grey door, notice board, kudzu. Every tile has 3 flat bands + clean ordered hatch on the dark band only; zero dirty helpers; UV anisotropy median 1.020, max 1.516 (precheck max 1.505; >= 0.5 m2 max 1.396), 0 faces > 2.0. |
+| paint | 2 / 2 | Atlas craft passes: one 1024 RGB atlas, 25,831 B, sha `16c4299c...`, byte-identical to the GLB embedded image; PIL L min 50 / max 200 / mean 104.459 (0 px < 44; Rec.709 49.04 / 200.46 / 104.69); 64/64 tiles >= 3 colours; roof tiles min 69, means 117.04-121.14 (area-weighted roof mean ~117.4); wall hue now neutral; night roof median 31.0, 75.1 % > 18 (G9 2-band). |
+| form | 2 / 2 | Reads as a country church at one glance by day and night; steeple silhouette with sheet ratio spire/base; pointed windows, door and stair read; all four sides finished neutral; E5 line-up verified at 161.4 x 191.4 px; night roof read holds. |
 
-## 3. Hard gates (G1-G15)
+## 3. What changed versus the old head `c8e21cb9`
+
+- GLB 703,876 -> **707,600 B**, sha `8c6ec4eabbcd648da8ccf0de256345da5d684b27edce35d6e108ad0ac38f90c8`; atlas 22,517 -> **25,831 B**, sha `16c4299c5526ef6c927901f3357f36185cfa616c6bace98bd3786bcf5fbee56b`; atlas PIL L mean 104.523 -> **104.459** (min 50, max 200).
+- Roof rebuilt to sheet pitch: eave 5.60, ridge 10.75, gable apex 10.47, eaves x +-5.6, slab 0.26 m (old ridge ~8.5 / low pitch).
+- Steeple rebuilt: base 1.90 x 1.70 x 1.90, belfry 1.60 x 1.95 x 1.60, skirt 2.15 x 0.22 x 2.15, octagonal spire **1.28 m base x 3.49 m tall** at y 13.17-16.66, cross top **17.26** (old spire 0.62 m).
+- Notice board moved from the front centre to the **-X end**: boards x -5.95..-4.05, roof x -6.20..-3.80, 0.05 m clear of `Window_Front_L` (x -3.75..-2.65); no window behind it.
+- Wall tint: neutral `COLOR_0` steps on wall/trim styles replace the old brown dark step; QA `-X`/back medians neutral.
+- Evidence arms: town-hall constants removed; real probe arms W 15.07, D 21.06, H 17.29, R3 28.63, R4 37.73, 16 shots at 390 x 844 day+night, per-shot obstruction ray log, line-up rerun with library moved x -18 -> -40 (line-up scene only).
+- README/spec/COORDINATION/docs and build scripts updated; `models/manifest.json` bytes 707600; no `web/`, no `data/`.
+
+## 4. Height ruling and prior P1 closure (own measurements)
+
+### 4.1 Height ruling from the master sheet (done first)
+
+Own pixel measurement on the downloaded master sheet (`sha256 1ddeaf95...`), LEFT white clapboard front elevation only. Ground line y 766; eave y 668 -> wall **98 px = 5.60 m** (17.5 px/m); gable apex y 578 -> rise 90 px -> **90 / 98 = 0.92**, ridge 5.60 + 5.15 = **10.75 m**; belfry y 575-541 = 34 px = 1.94 m (model 1.95); spire y 541-480 = 61 px = 3.49 m (61 / 34 = **1.79 x belfry height**); spire base 36 px vs belfry width 45 px = **0.80**; cross top y 467 = 299 px above ground = **17.09 m** (1-2 px read error; worker's 301 px = 17.20 m; model 17.26); steeple above ridge = **6.40-6.46 m** vs model **6.51 m** (+0.05..+0.11 m, inside 0.15 m).
+
+G11 window (sheet height lines +-10 %): eave/wall top **5.04-6.16 m** (sheet 5.60); ridge **9.68-11.83 m** (sheet 10.75); belfry top **11.57-14.14 m** (sheet 12.86); cross/steeple top **15.43-18.86 m** (sheet 17.14; 15.48-18.92 if using 17.20). Model: eave **5.60**, ridge **10.75**, belfry **11.00-12.95**, cross top **17.26** — all inside. Footprint window unchanged: W **13.5-16.5 m** (old 15 m +-10 %), D **19.8-24.2 m** (placement `[15, 22]` / old 22 m +-10 %); model **15.000 x 21.000**, origin centred x/z, min y 0. The old 12.00 m top is dropped; placement row `[15, 22]` is untouched.
+
+### 4.2 P1-1 spire — FIXED
+
+Shipped geometry: octagonal spire **1.28 m base** (0.80 x belfry width 1.60) and **3.49 m tall** (1.79 x belfry height 1.95), y **13.17-16.66**; cross top **17.26**. Sheet pixels above give 61 / 34 = 1.79 and 36 / 45 = 0.80; steeple above ridge 6.51 vs sheet 6.40-6.46. Verified in layout/spec, shipped GLB bounds and QA/phone shots.
+
+### 4.3 P1-2 roof pitch — FIXED
+
+Shipped geometry: rise **5.15** on wall **5.60** = **0.92**; ridge **10.75**; gable apex **10.47**; eaves x **+-5.6**; roof slab **0.26 m**; roof z -8..9. Verified by layout/spec/GLB bounds and QA roof/3/4 shots; matches sheet 90 px / 98 px.
+
+### 4.4 P1-3 notice board — FIXED
+
+Shipped geometry: boards x **-5.95..-4.05**, roof x **-6.20..-3.80**, which is **0.05 m clear** of `Window_Front_L` (x -3.75..-2.65). Window list: only the two front windows at x -3.2 and +3.2 sit in the front wall; no window is behind the board. Board z -9.02..-8.90; roof back at z -7.44 is 0.06 m into the wall; posts stand on grade y 0..1.95 at z -9.03. QA front and day/night street shots show the board clear of the window.
+
+### 4.5 P1-4 wall tint — FIXED; ruling (a) on dark noon walls
+
+Own GLB check: paint mesh `COLOR_0` has neutral steps (sRGB about (255,255,255), (207,207,202), (163,168,173)) on wall/trim styles; warm steps remain on other parts; ink mesh has no `COLOR_0`. Atlas `Wall_Front/Back` = 52.1 % mid (126,120,105), 43.8 % light (198,190,170), 3.1 % shadow (166,159,140), 1 % ink (60,47,37); `Wall_L/R` 51.0 / 45.3 % mid/light; `Gable_F/B` 43.6 / 41.2 / 13.2 %. Worker QA light-band medians: front (192,183,160), +X (185,176,154), **-X (98,97,87)** (was (90,70,50)), **back (96,95,86)** (was (55,42,29)), gable (96,95,86). My own QA reads: front/3-4 walls cream-white; east and back walls neutral grey (r-g ~1-2, no brown shift). By eye, day street and night street walls read white/cream clapboard; the line-ups read white.
+
+**Ruling (a):** the in-game noon +X and back walls read dark (median luma ~17) because the fixed game Noon preset leaves the north/back face unlit (east face unlit at Night). The finish is neutral in the atlas and `COLOR_0`, and the QA day side/back renders show neutral grey. This is a **page-lighting note under G13, not a model fail**. Evidence shots stay real with no lift.
+
+### 4.6 P1-5 evidence arms — FIXED; ruling (b) on the line-up library shift
+
+Own recomputation from the probe log formulas (C = (2503.601, -9.229, 2430.600), f = (-0.9996, 0, -0.0279), l = (0.0279, 0, -0.9996), W 15.07, D 21.06, H 17.29, Ww 10.00, Dw 15.40, he 5.60, Lf 8.04, Lp 9.30, Lw 7.50, Lb 8.50, c_w -0.50) matches every logged camera and target:
+
+| View | Camera / look | Arm check |
+|---|---|---|
+| E1 street | pos (2471.46, -7.63, 2429.70), look (2503.60, -0.58, 2430.60) | 24.11 off front eave (1.60W), 32.15 anchor, 12.36 deg up, frame 20.09 m |
+| E1-close | pos (2491.81, -7.63, 2430.27), look (2496.10, -6.43, 2430.39) | 11.80 anchor, 2.50 m off frontmost step, 15.59 deg up |
+| E2 left | pos (2504.93, -7.63, 2400.99), look (2504.24, -6.43, 2425.62) | 24.64 m off wall, 29.64 anchor, frame 15.40 m, 2.79 deg up |
+| E2 right | pos (2503.27, -7.63, 2460.24), look (2503.96, -6.43, 2435.61) | 24.64 m off wall, frame 15.40 m |
+| E2 back | pos (2536.20, -7.63, 2431.51), look (2512.10, -6.43, 2430.84) | 24.11 off back wall, 32.61 anchor, frame 20.38 m, 2.85 deg up |
+| E3 roof | pos (2523.27, 10.66, 2451.40), look (2503.60, 3.74, 2430.60) | 19.89 m high (H+2.60), R3 28.63, 13.59 deg down |
+| E3 roof-left | pos (2524.40, 10.66, 2410.93), same look | 19.89 high, R3 28.63 |
+| E4 34 | pos (2471.47, -7.63, 2410.83), look (2503.60, -0.58, 2430.60) | R4 37.73, 30 deg off front, 10.58 deg up |
+
+- 16 shots at 390 x 844 (8 day + 8 night) plus 2 line-ups, all opened by eye; every required target in frame; per-shot obstruction ray log 20/20, 12/12, 20/20, 20/20, 22/22, 19/19, 19/19, 29/29, all clear; no prop-hiding code.
+- Log: GLB fetched 707,600 B sha matches local, 0 page errors, `source new:country-church`, `modelSize [15.0655, 17.2860, 21.0627]`, `warnings []`; night roof rect `[139,468,257,531]` overlay is roof plane only.
+- E5 own numpy projection of the four GLBs from camera (0, 23, -132), look (0, 6.4, 0), fov 36, distance 133.04, 7.17 deg down: church `[114.3, 311.3, 275.7, 502.7]` = **161.4 x 191.4 px** (>= 120 wide); storage 95.7 x 26.6; library 63.7 x 28.0; fire 95.4 x 63.8; all 6 pair overlaps **0.0 px2**; all boxes in frame; day/night lights match the sky and weather logged.
+
+**Ruling (b):** the E5 line-up scene moves the library from x -18 to x -40 (-27.5/0 storage, -40/225 library, 25/120 fire, 0/0 church) so its box clears the taller church box. This is **allowed**: it is line-up scene only, the world placement is untouched, every box is logged at one camera/distance, all six overlaps are 0.0 px2, all buildings are in frame, and the target is 161.4 x 191.4 px.
+
+### 4.7 Lf convention note
+
+`Lf = 8.04` follows the 4/10 audit's front roof-eave convention: `Gable_Trim` spans z -8.14..-7.94 (centre -8.04). The outer rake face is z -8.14, so E1 street sits 0.10 m closer than an outer-face formula (32.15 vs 32.25 m, 0.3 %); target is fully framed. Recorded as P3-4, not a gate fail.
+
+## 5. Hard gates (G1-G15)
 
 | # | Measured | Band | Result |
 |---|---|---|---|
 | G1 | materials 2: `ink`, `mat_country-church` (GLB JSON) | exactly 2 | PASS |
 | G2 | 2 meshes, 1 primitive each = 2 draws (`CountryChurch_ink`, `CountryChurch_Paint`) | 2 | PASS |
-| G3 | ink baseColorFactor (0.023153, 0.011612, 0.006995) = sRGB (42,28,20); metallic 0; roughness default 1.0; specular 0; culling on (no `doubleSided`); ink mesh has no `COLOR_0`; hull manifest 64/64, 0 violations; growth max 0.0450 m (clamp 647, grounded 83, dropped 2390, `build.log`) | growth <= 0.035 (cap 0.045) | PASS contract / **1-band edge, P3-3** |
+| G3 | ink baseColorFactor (0.023153, 0.011612, 0.006995) = sRGB (42,28,20); metallic 0; roughness default 1.0; specular 0; culling on; ink mesh has no `COLOR_0`; hull 64/64, 0 violations; growth max 0.0450 m (clamp 627, grounded 83 ink verts, dropped 2390; ink max y 17.286; `build.log`/`audit.log`) | growth <= 0.035 (cap 0.045) | PASS contract / **1-band edge, P3-1** |
 | G4 | paint tris 4,566 | 3,000-5,500 | PASS |
 | G5 | total tris 9,132 (4,566 + 4,566) | <= 16,000 | PASS |
-| G6 | GLB 703,876 B (687.4 KB), glTF 2.0, extensionsUsed only `KHR_materials_specular`, no Draco/meshopt | < 1,228,800 B | PASS |
-| G7 | 1024 x 1024 RGB PNG 22,517 B sha `a89b5408ab121c2d56fca339b4a127bb613b205fb246b0c9d403599c2702ba9f`; embedded image 22,517 B sha `a89b5408...` **byte-identical to the committed PNG**; 64/64 tiles >= 3 colours (4 each); hatch on dark band only; no dirty helpers | one 1024 atlas, identical; 0 broad tiles < 3 tones | PASS |
-| G8 | PIL L min 50, max 205, mean 104.523, 0 px < 44; Rec.709 49.04 / 204.67 / 104.76 | min >= 44, mean 100-110 | PASS |
-| G9 | roof tiles min 71: Roof_L/R 71 / 120.0, Ridge_Cap 71 / 119.7, Steeple_Spire 71 / 121.7, Sign_Roof_F/B 71 / 120.3; main area-weighted mean 120.0. Night roof-plane rect [150,367,244,388] on `country-church_night_roof_390x844.png`: own measure median 43.0, 97.2 % > 18, p10 26.0 | tile min >= 60, mean >= 95; night median >= 22, >= 55 % > 18 | PASS |
-| G10 | no letter or digit on any side, roof or atlas; notice sheet blank | sign art only (none) | PASS |
-| G11 | paint bounds x -7.50..7.50, y 0.00..12.00, z -10.50..10.50 = 15.000 x 21.000 x 12.000 exact; origin centre (0,6,0); min y 0; old model 15 x 22 x 12 (+-10 % window) | inside window, centred | PASS |
-| G12 | GLB = building parts only; kudzu inside the rect (Kudzu_Front x 4.9..7.5 z -8.3..-5.5; Kudzu_Rear x -7.5..-4.9 z 8.2..10.5); thinnest hull 0.10 m >= 0.064; audit R04 64/64 connected, 0 floating | no ground outside rect | PASS |
-| G13 | four sides finished in atlas + QA renders (front, back, west, east, roof, 3/4 x2, night): clapboard, plinth, sills, ink, openings on all four sides. QA east side and back read brown (P2-2 paint), not bare | no bare side | PASS |
-| G14 | `models/manifest.json` bytes 703876 = GLB; `buildingOverrides.report()` entry active, warnings []; all 28 old node names covered by the mapping table in the spec | names + manifest | PASS |
-| G15 | ledger CC-01..CC-20 (Section 5): CC-07 spire off > 2x tolerance (P1-1), CC-02 roof pitch (P2-4), CC-16 notice board blocks front-right window (P2-3) | all rows at count/size/place | **FAIL** |
+| G6 | GLB 707,600 B, glTF 2.0, extensionsUsed only `KHR_materials_specular`, no Draco/meshopt | < 1,228,800 B | PASS |
+| G7 | 1024 x 1024 RGB PNG 25,831 B sha `16c4299c...`; embedded image 25,831 B same sha, **byte-identical to the committed PNG**; 64/64 tiles >= 3 colours; hatch on dark band only; no dirty helpers | one 1024 atlas, identical; 0 broad tiles < 3 tones | PASS |
+| G8 | PIL L min 50 / max 200 / mean **104.459**; 0 px < 44; Rec.709 min 49.04 / max 200.46 / mean 104.69; darkest tile mean 105 Sign_Post_A/B; brightest 152.6 Gable_F/B | min >= 44, mean 100-110 | PASS 2-band |
+| G9 | night roof rect [139,468,257,531] own measure: median **31.0** sRGB, mean 27.06, p10 14.0, p90 31.0, **75.1 % > 18**; rect overlay is roof plane only | median >= 22, >= 55 % > 18 | PASS 2-band |
+| G10 | 64 tile names; no letters, digits, dollar, logo, URL, plate, clock face, speedometer or fictional brand; UV anisotropy median 1.020, min 1.000, max 1.516, p99 1.45, > 2.0 = 0 (precheck max 1.505, >= 0.5 m2 max 1.396) | G10 clean; G15 UV 2-band | PASS |
+| G11 | footprint 15.000 x 21.000 (window 13.5-16.5 x 19.8-24.2); eave 5.60 in 5.04-6.16; ridge 10.75 in 9.68-11.83; belfry 11.00-12.95 in 11.57-14.14 (top 12.95); cross 17.26 in 15.43-18.86; origin (0, 8.63, 0), min y 0 | inside all windows; origin centre +-0.002, min y 0 +-0.002 | PASS |
+| G12 | footprint rect x +-7.5, z +-10.5; no terrain, road, sidewalk, apron or grass outside; kudzu on building/inside rect; skips 0; 64 hull parts, thinnest 0.12 m (>= 0.064); audit R04 64/64 connected, 0 floating (gap <= 0.020); R08 min z +0.0000; 0 zero-area faces | no baked pad; skips 0; 0 floating | PASS |
+| G13 | four sides finished: white clapboard + plinth on all four; 4 side windows +X, 3 openings -X, 2 rear, 2 front, door, belfry louvers on 4 faces, gable louver; neutral side finish; ink ~0.7-0.75 px at 1.6:1; QA + E2 cover all sides; noon +X/back dark is page lighting (ruling a) | every side finished | PASS 2-band |
+| G14 | 67 nodes: 1 root, 2 mesh nodes, 64 preserved empties `CountryChurch_<Part>`; `models/manifest.json` bytes 707600; probe report has no warnings, modelPack loaded, 0 errors | all names kept, manifest new bytes, no warnings | PASS |
+| G15 | sheet ledger CC-01..CC-20 (Section 7) all must-have rows at count/size/place; conflicts CC-07/CC-08 (height ruling) logged | 0 missing, 0 wrong count, 0 off > 2x tolerance | PASS 2-band |
 
-## 4. Evidence (E1-E6)
+## 6. Must-fix and P3
 
-| Shot | File exists | Measured camera (own check) | Required (Section 5.1) | Result |
-|---|---|---|---|---|
-| E1 street | `country-church_{day,night}_street_390x844.png`, 390x844, real probe, HUD visible, front fully in frame, night base line reads (wall L 12-23 vs ground L 50-55) | pos [2463.34, -7.63, 2429.48] = 40.28 m from C | Lf + 1.60 W = 8.04 + 24.11 = 32.15 m from C | arm off (8.1 m far); target shown |
-| E1-close | `country-church_{day,night}_front_close_390x844.png`, door, panes, surround, threshold shown | 10.61 m from C = 1.31 m off the frontmost step plane (z -9.30); log claims 2.50 m off steps | Lp + 2.50 = 9.30 + 2.50 = 11.80 m from C | **arm off** (1.19 m too close); target shown |
-| E2 left (+X wall) | `country-church_day_left_390x844.png`: front-most +X window cut at the frame edge; `night_left` crops the wall both sides | 26.47 m from C = 21.47 m off the +X wall plane; frame at wall 13.4 m | Ww/2 + 1.60 Dw = 5.0 + 24.64 = 29.64 m from Wc = 24.64 m off wall; frame 15.4 m (nave 16.0 m) | **FAIL: full wall not shown** |
-| E2 right (-X wall) | `country-church_day_right_390x844.png`: wall runs off both frame edges | 26.47 m from C = 21.47 m off the -X wall plane | 24.64 m off wall, frame 15.4 m | **FAIL: full wall not shown** |
-| E2 back | `country-church_{day,night}_back_390x844.png`: full back wall in frame (unlit at Noon per G13 note) | 40.28 m from C = 31.78 m off back wall | Lb + 1.60 W = 8.5 + 24.11 = 32.61 m from C = 24.11 m off wall | arm off (farther); target shown |
-| E3 roof | `country-church_{day,night}_roof_390x844.png` + `_roof_left_`; roof planes, ridge, steeple, sign roof in frame; G9 rect valid | camera y = 11.40 m above ground, 38.18 m horizontal (27/27 m), look 5.1 m | y = H + 2.60 = 14.63 m; R3 = 1.90 W = 28.63 m (W 15.07) or 40.01 m (D 21.06); look g + 0.75 H = 9.02 m | **arm off** (3.2 m below required height; below steeple top 12.0) |
-| E4 3/4 | `country-church_{day,night}_34_390x844.png`: front + +X side in frame | 39.37 m at 30 deg off front; logged R4 = 32.16 | R4 = 1.60 (W cos30 + D sin30) = 1.60 (13.05 + 10.53) = 37.73 m | arm off 1.6 m; R4 field wrong |
-| E5 line-up | `country-church_lineup_{day,night}_390x844.png` + `shoot_lineup.log`; day/night, weather clear, box log complete | own projection (4 GLB bounds, cam (0,23,-132), look (0,6.4,0), fov 36, dist 133.04): church [114.7, 359.3, 275.3, 502.7] 160.5 x 143.4 px; storage 95.7 x 26.6; library 60.9 x 28.0; fire 95.4 x 63.8; all 6 overlaps 0.0 px2; all in frame; target >= 120 px wide | owner ruling (Section 5.3): fixed camera, all named buildings in frame, no overlap, target >= 120 px wide, boxes logged, lights match sky (day [-40,78,-85], night [42,60,78], sky 0x0c1826) | PASS (same one-camera reading as town hall R2; companions behind at 252-357 m) |
-| E6 probe | 16 SHOT lines + embedded E5 record; real `/index.html` 390x844, no prop hiding (grep), fetched GLB 703,876 B sha `1b66fd7e...` = local, errors 0, report no warning, `modelSource new:country-church`, obstruction entries all none | logged params: W 21.90, D 16.24, Ww 10.0, Dw 15.4, Lf 8.12, Lp 8.12, Lw 10.95, Lb 10.95, R4 32.16, R3 41.61 | true values: W 15.07 (front width), D 21.06 (depth), Ww 10.0, Dw 15.4, Lf 8.04 (roof eave plane), Lp 9.30 (step plane; 10.50 sign roof), Lw 7.5, Lb 8.5, R4 37.73 | **FAIL: fields wrong (W/D swapped, Lp/Lw/Lb/R4 wrong)** |
+### 6.1 Must-fix
 
-- **Root cause of the evidence failure:** `renders/country-church/probe-country-church.py` is the town-hall probe with the town-hall Section 5.2 arm set left in it: docstring lines 30-33 (`C=(2318,-12.302,2554), ... W=20.10, D=14.40, Ww=19.20, Dw=9.70, ... Lf=3.85, Lp=7.20, Lw=3.15, Lb=6.55`), line 474-475 (W = extent along the front axis = 21.90, D = side extent = 16.24 — swapped for this building), line 479 (`Lf, Lp, Lw, Lb = D/2, D/2, W/2, W/2`), line 480 (`R4 = 32.16`), line 493 (`rf, rb, rw = D/2 + 32.16, D/2 + 32.16, W/2 + 15.52`), lines 505-510 (`27.0, 27.0, 11.40`, look 5.1; `34.1, 19.69`). The log repeats them: `probe-country-church.log` line 12 (`"arms": "Section 5.2 arms ..."`), line 21 (left "15.52 m off left bounds"), line 25 (right), line 17 (front-close "2.50 m off frontmost bounds (steps)" — actually 1.31 m off the steps).
-- **Claim check (worker claims vs own measurement):** 64 hull parts, 4,566 + 4,566 = 9,132 tris, 2 materials / 2 draws, 1024 atlas — confirmed. Atlas 22,517 B sha `a89b5408...`, PIL L 50 / 205 / 104.523, roof tiles min 71 (claim 70) — confirmed. GLB 703,876 B sha `1b66fd7e...` — confirmed; **embedded image is byte-identical to the committed PNG (sha `a89b5408...`, 22,517 B)**. Ink class 0.030, growth 0.0450, clamp 12.030 — confirmed (`build.log`, ink max y 12.026). Nave x +-5.0 z -7.5..8.5, wall top 5.60, ridge 8.60, steeple top 12.00 at z -5.8, 11 pointed windows, door 0.98 x 2.40 per leaf, 3-riser stair, notice board 1.90 x 1.15, bounds 15.000 / 21.000 / 12.000 — confirmed. E6 16 shots + lineup, no prop hiding, rays clear, G9 43.0 / 97.2 % — confirmed. E5 camera and boxes — confirmed by own projection (160.5 x 143.4 vs 160.6 x 143.4). "Section 5.1 arms resolved from this placement row" — **not true**: hard-coded town-hall values (Section 4 above).
+- **P1: none.** All five 4/10 audit P1 items are closed (Section 4).
+- **P2: none.**
 
-## 5. Sheet ledger (CC-01..CC-20)
+### 6.2 P3 notes (not must-fix)
 
-Sheet is a drawn concept sheet with no dimension lines; vertical proportions are stylised (the front door is drawn almost to the eave), so person-scale items keep absolute metres and ratios are taken inside one panel. Front-elevation panel pixels: ground y 766, eave y 668 (wall 98 px), gable apex y 578 (gable rise 90 px), belfry y 575-541 (34 px), spire y 541-480 (61 px), cross y 480-465 (15 px), spire base 36 px vs belfry width 45 px.
+1. **P3-1 G3 ink edge:** growth max 0.0450 m is exactly the 1-band edge (2-band <= 0.035 m, cap > 0.045 m); gates 1.
+2. **P3-2 corner boards:** the sheet front elevation shows corner boards; the 64-part model has none (vertical corner trim still reads by ink/edges). Detail only.
+3. **P3-3 belfry louvers:** one louver per face is painted flat on the belfry tile; no recess/slat geometry. Reads at phone scale.
+4. **P3-4 Lf convention:** E1 street uses Lf 8.04 (rake-trim centre) vs outer rake face z -8.14; camera 0.10 m closer than outer-face formula (32.15 vs 32.25 m); no crop. See Section 4.7.
+5. **P3-5 README table cell:** `models/README.md` batch-2 table puts the GLB sha `8c6ec4ea...` in the "Worst ink gap" column instead of a gap value; the country-church section text and spec numbers are true. README also calls the current audit FAIL 4/10 (historical for fix pass 1; superseded by this PASS audit).
+6. **P3-6 atlas fill:** 57.3 % of the 1024 atlas is unused background (601,216 px of 1,048,576; improved from 649,532 px / 61.9 %). No gate.
+7. **P3-7 notice board corner:** roof x -6.20..-3.80 extends 1.20 m past the -X wall corner x -5.0 (board x -5.95..-4.05) and is 2.40 m wide x 3.06 m deep (z -10.50..-7.44); its front eave sets the model front bound z -10.50 and its back slope embeds 0.06 m into the wall at z -7.44. Board z -9.02..-8.90 on posts at z -9.03; clears the window by 0.05 m. Composition only.
 
-| ID | Feature | Sheet value | Model value | Result |
-|---|---|---|---|---|
-| CC-01 | Nave walls, white clapboard on stone plinth | 10 x 16 m walls, white | Wall_Front/Back/L/R 10.0 x 5.60 x 0.30 / 15.4, plinth 0.55 h; atlas light (203,195,174) but 52.1 % of the tile is mid (129,123,108); -X and back read (90,70,50)/(55,42,29) brown from Col dark | P2-2 |
-| CC-02 | Grey standing-seam gable roof | gable rise / wall = 90 / 98 = 0.92 | Roof_L/R 5.60 x 3.26 x 17.0, ridge 8.60, gable rise 3.00 / 5.60 = 0.54 | P2-4 |
-| CC-03 | Ridge cap | ridge strip | Ridge_Cap 0.34 x 0.14 x 17.0 at 8.67 | OK |
-| CC-04 | Steeple base on the ridge | square, near front gable | Steeple_Base 1.90 x 1.70 x 1.90 at (0, 9.05, -5.8) | OK |
-| CC-05 | Belfry with one pointed-arch louver per face | 1 tall louver per face | Steeple_Belfry 1.60 x 1.05 x 1.60 at 10.425; 1 louver per face painted on the belfry tile (QA side/back/3-4) | OK (P3-2 paint-only) |
-| CC-06 | Flared skirt / cornice | overhanging cornice | Steeple_Skirt 2.15 x 0.22 x 2.15 at 11.06 | OK |
-| CC-07 | Tall octagonal spire | spire / belfry height = 61 / 34 = 1.79; spire base / belfry width = 36 / 45 = 0.80 | Steeple_Spire 1.70 base x 0.62 tall (y 11.17-11.79) / belfry 1.05 = 0.59; base 1.70 / 1.60 = 1.06; steeple above ridge 3.40 m (0.61 x wall) vs sheet 113 px (1.15 x wall) | **P1-1** |
-| CC-08 | Cross finial | cross on spire top | Steeple_Cross_V 0.12 x 0.21 + H 0.40 x 0.10, top 12.00 | OK |
-| CC-09 | Front gable attic louver | small louver near apex | Gable_Louver_F 0.62 x 0.75 at (0, 7.10, -7.57) | OK |
-| CC-10 | Blue-grey double door | 2 leaves, glazed upper, brass handles | Door_Leaf_L/R 0.98 x 2.40, 2x3 panes per leaf, brass handles, white surround 0.22, threshold | OK |
-| CC-11 | 3-riser stone stair | 3 steps, wide | Step_Lower/Upper/Landing 3.0 w, 0.15 / 0.30 / 0.45 tops, z -9.30..-7.50 | OK |
-| CC-12 | Front pointed windows x2 | 2, stained glass | Window_Front_L/R 1.10 x 2.90 at x +-3.20, sills 1.36 x 0.14 | OK |
-| CC-13 | +X long wall pointed windows x4, front one boarded | 4, front-most boarded with horizontal planks | Window_PosX_1..4 at z -5.0 / -1.2 / 2.6 / 6.4; PosX_1 boarded (5 planks) | OK |
-| CC-14 | -X long wall pointed windows | sheet silent; keep old 3 | Window_NegX_1..3 at z -4.0 / 0.5 / 5.0 | OK |
-| CC-15 | Rear pointed windows | sheet silent; keep old 2 | Window_Rear_1 (boarded, as old model) + Rear_2 at x -2.4 / 1.0 | OK |
-| CC-16 | Notice board with roof, 2 posts, blank sheet | 1.9 x 1.15 board; standalone prop | Sign_Board 1.90 x 1.15 at x -2.35, z -8.96; roof 2.40 x 0.38 at y 2.11 (top 2.30), z -10.50..-8.37; posts at x -1.60 / -3.10. Front-right window x -3.75..-2.65, glass bottom 1.55 -> overlap 0.65 m = 59 % of the 1.10 m window; hides the lower 0.45 m + sill | P2-3 |
-| CC-17 | Kudzu masses | climbing kudzu at corners | Kudzu_Front 2.60 x 3.20 x 2.80 at (6.20, 1.60, -6.90); Kudzu_Rear 2.60 x 3.00 x 2.30 at (-6.20, 1.50, 9.35) — read as faceted domes | OK (P3-7) |
-| CC-18 | Bounds and origin | inside old 15 x 22 x 12 +-10 % | 15.000 x 21.000 x 12.000 exact; centre (0,6,0); min y 0 | OK |
-| CC-19 | Corner boards / water table | white corner boards (front elevation, old model) | none in the 64 parts; corners are plain wall edges + ink | P3-1 |
-| CC-20 | No lettering; interior sheet used only for glass | blank notice sheet | no letters; stained-glass lattice + cross motif from the interior sheet; first-light chapel not used | OK |
+## 7. Sheet ledger (left white clapboard only)
 
-## 6. Region tables (5 checks x 2 pts)
-
-### 6.1 Roof — 7 / 10 (region fails)
-
-| # | Check | Score | Measured |
+| Row | Sheet / target | Model (shipped) | Result |
 |---|---|---|---|
-| 1 | Gable roof + standing seams + ridge + rake trim match sheet | 1 | seams, ridge cap and rake trim read; pitch 0.54 vs sheet 0.92 (P2-4) |
-| 2 | Steeple base, belfry, skirt, spire, cross match sheet | 0 | spire 0.62 m, spire/belfry 0.59 vs 1.79; base wider than belfry (P1-1); belfry 1 louver per face OK |
-| 3 | Attic gable louver present and placed | 2 | Gable_Louver_F 0.62 x 0.75 at (0, 7.10, -7.57) |
-| 4 | Roof tile and night roof-plane pass G9 at 2-band | 2 | tiles min 71, means 119.7-121.7; night rect [150,367,244,388] median 43.0, 97.2 % > 18; rect verified roof-only |
-| 5 | Roof shot reads clean | 2 | QA roof + 3/4: no hole, no z-fight, no floating part; steeple, crossing and notice roof read |
+| CC-01 | nave 10.0 x 16.0 x 5.60, white clapboard 3 bands | walls 10.0 x 16.0 x 5.60; neutral Col steps; QA medians front (192,183,160), +X (185,176,154), -X (98,97,87), back (97,96,86), gable (96,95,86) | OK (P1-4 fixed) |
+| CC-02 | gable roof pitch 90/98 = 0.92, ridge 10.75, eave 5.60, apex 10.47 | Roof_L/R 17.0 m long (z -8..9), half-span 5.6, slab 0.26, ridge 10.75, eave 5.60; gable apex 10.47 | OK (P1-2 fixed) |
+| CC-03 | ridge cap | `Ridge_Cap` 0.34 x 0.14 x 17.0, y 10.75..10.89 | OK |
+| CC-04 | steeple base | `Steeple_Base` 1.90 x 1.70 x 1.90, y 9.30..11.00 | OK |
+| CC-05 | belfry 1.60 x 1.95 with louvers | `Steeple_Belfry` 1.60 x 1.95 x 1.60, y 11.00..12.95; 1 louver per face painted on tile | OK (P3-3) |
+| CC-06 | belfry skirt | `Steeple_Skirt` 2.15 x 0.22 x 2.15, y 12.95..13.17 | OK |
+| CC-07 | spire 1.79 x belfry height, base 0.80 x belfry width | `Steeple_Spire` octagonal 1.28 base x 3.49 tall, y 13.17..16.66; ratios 1.79 / 0.80 | OK (P1-1 fixed) |
+| CC-08 | cross on spire top; steeple above ridge 6.40-6.46 | cross y 16.66..17.26 (top 17.26; sheet 17.09-17.20); steeple above ridge 6.51 (+0.05..0.11) | OK |
+| CC-09 | gable attic louver | `Gable_Louver_F` 0.62 x 0.75 at (0, 9.25, -7.57), y 8.875-9.625; 0.85 below apex 10.47 | OK |
+| CC-10 | double door, blue-grey, 2 x 3 panes, brass handles | 2 leaves 0.98 x 2.40, blue ramp, 2 x 3 panes each, 2 brass handles, trim | OK |
+| CC-11 | 3-riser stair, 3.0 m wide | 3 steps y 0..0.15/0.30/0.45, x +-1.5, z -9.30..-7.50 | OK |
+| CC-12 | front pointed windows | 2 windows 1.10 x 2.90 at x -3.20 / +3.20; sills; stained glass | OK |
+| CC-13 | +X long wall 4 windows, front one boarded | 4 at z -5.0, -1.2, 2.6, 6.4; `Window_PosX_1` boarded (5 horizontal planks) | OK |
+| CC-14 | -X long wall 3 old openings | 3 pointed, no glass | OK |
+| CC-15 | rear 2 pointed windows, one boarded | 2 at x -2.40 / +1.00; `Window_Rear_1` boarded (3 diagonal planks) | OK |
+| CC-16 | notice board on front wall, clear of window | board 1.90 x 1.15 at x -5.95..-4.05, y 0.845..1.995, z -9.02..-8.90; roof x -6.20..-3.80, z -10.50..-7.44; 0.05 clear of `Window_Front_L` (-3.75..-2.65); no window behind; blank sheet; 2 posts at x -4.25/-5.75, z -9.03, y 0..1.95 | OK (P1-3 fixed; P3-7) |
+| CC-17 | kudzu on +X front corner and -X rear | kudzu hulled lump on front +X corner; rear -X; leaf pattern painted | OK |
+| CC-18 | bounds, origin, footprint, height windows | paint 15.000 x 21.000 x 17.260, centre (0, 8.63, 0), min y 0; inside G11 windows (Section 4.1) | OK |
+| CC-19 | corner boards (sheet front elevation) | absent | OK / P3-2 |
+| CC-20 | no lettering; stained-glass pattern; no first-light-chapel | no lettering; pointed windows carry cross motif; no interior; first-light-chapel content absent | OK |
 
-### 6.2 Doors — 9 / 10
+## 8. Regions (40 / 40)
 
-| # | Check | Score | Measured |
-|---|---|---|---|
-| 1 | Front double door: blue-grey, 0.98 x 2.40 per leaf, 2x3 glazing, brass handles, white surround | 2 | atlas door tile + QA front + E1-close |
-| 2 | 3-riser stone stair and threshold on the ground | 2 | 3 steps, 3.0 m wide, tops 0.15 / 0.30 / 0.45, landing to wall |
-| 3 | Entry detail shot E1-close | 1 | door, panes, threshold shown; arm 1.31 m off the steps vs 2.50 m |
-| 4 | No other doors on the sheet (side/rear silent, old model had none) | 2 | none built |
-| 5 | Door shape/count vs sheet | 2 | 2 leaves, 2x3 upper panes, lower panel, 2 handles, no lettering |
+### 8.1 Roof — 10 / 10
 
-### 6.3 Walls — 8 / 10
+| Check | Score | Reason |
+|---|---|---|
+| 1 gable roof, standing seams, ridge/rake trim match the sheet | 2 | ridge 10.75, pitch 0.92, seams, ridge cap 0.34, rake/eave trim; sheet match |
+| 2 steeple: base, belfry, skirt, spire, cross match the sheet | 2 | 1.90 base, 1.60 belfry with 1 louver/face, 2.15 skirt, 1.28 x 3.49 spire, cross 17.26; ratios 1.79 / 0.80 |
+| 3 attic gable louver present and placed | 2 | 0.62 x 0.75 at (0, 9.25, -7.57) |
+| 4 roof tile and night G9 at 2-band | 2 | roof tiles min 69, means 117.04-121.14; night rect [139,468,257,531] median 31.0, 75.1 % > 18 |
+| 5 roof shot clean (E3) | 2 | full roof planes from 19.89 m high, R3 28.63; obstruction log clear; seams clean |
 
-| # | Check | Score | Measured |
-|---|---|---|---|
-| 1 | White clapboard field: 3 bands, clean hatch, zero dirty helpers | 1 | tile clean, 3 bands + ordered hatch, no dirty helper; white reads grey-brown: tile 52.1 % mid (129,123,108) + 43.8 % light; Col dark (0.56,0.46,0.38) -> (114,90,66) brown on -X and back (P2-2) |
-| 2 | Plinth, sills, corner boards | 2 | plinth 4 sides 0.55 h proud; 11 sills; corner boards absent (P3-1) |
-| 3 | 11 pointed windows, 2 boarded, stained glass, sills | 2 | +X 4 (front boarded), -X 3, front 2, rear 2 (one boarded, as old model) |
-| 4 | Notice board 1.90 x 1.15, roof, 2 posts, blank sheet | 1 | present; placed in front of the front-right window, hides its lower 0.45 m and sill (P2-3) |
-| 5 | G10 no lettering; UV anisotropy; four sides finished | 2 | no lettering; anisotropy median 1.020, max 1.505; four sides finished in atlas + QA |
+### 8.2 Doors — 10 / 10
 
-### 6.4 Ground — 10 / 10
+| Check | Score | Reason |
+|---|---|---|
+| 1 front double door, blue-grey, 2 x 3 panes, brass handles, trim | 2 | 0.98 x 2.40 per leaf; blue ramp; 2 x 3 panes each; 2 brass handles; white surround (L/R/head); stone threshold |
+| 2 stair / threshold correct count, size, land | 2 | 3 risers y 0..0.45, 3.0 m wide, z -9.30..-7.50; threshold top 0.55; inside footprint |
+| 3 E1-close frame at 2.50 m shows all of the entry | 2 | camera 2.50 m off steps; doorway bottom not cut; door, stair, surround, handles in frame |
+| 4 no other doors on the sheet | 2 | zero extra doors; only the double front door |
+| 5 door shape/count against the sheet | 2 | 2 matching leaves, 2 x 3 upper panes, lower panel, 2 handles, no lettering |
 
-| # | Check | Score | Measured |
-|---|---|---|---|
-| 1 | Base at y 0, no floating part | 2 | audit R04 64/64 connected, 0 floating, gap tol 0.020 m |
-| 2 | No baked ground pad, apron, road or weeds outside the rect | 2 | GLB = building parts only; kudzu inside x +-7.5, z +-10.5 |
-| 3 | Steps and thresholds inside the footprint, on the ground | 2 | Step_Lower z -9.30..-8.75; sign roof front z -10.50 = bound |
-| 4 | Footprint and origin pass G11 | 2 | 15.000 x 21.000 x 12.000; centre (0,6,0); min y 0 |
-| 5 | Night street base line reads | 2 | wall L 12-23 vs ground L 50-55 at y 495/499; no ink blob at the ground |
+### 8.3 Walls — 10 / 10
 
-## 7. Must-fix list
+| Check | Score | Reason |
+|---|---|---|
+| 1 white clapboard field: 3 bands, ordered hatch, no dirty helpers, neutral hue | 2 | 4-colour rows per tile, hatch on dark only, neutral Col; QA/line-up read white/cream |
+| 2 plinth, sill, corner boards | 2 | stone plinth strips 0.55 high, 0.14 proud on all four sides; 11 white sills; corner boards absent (P3-2) |
+| 3 11 pointed windows, 2 boarded, stained-glass pattern, sills | 2 | 2 front + 4 +X + 3 -X + 2 rear = 11 pointed; 2 boarded (`PosX_1` 5 horizontal planks, `Rear_1` 3 diagonal planks); cross motif; sills |
+| 4 notice board count 1, size 1.90 x 1.15, place on front wall clear of window | 2 | 1 board at -X end, 0.05 m clear of `Window_Front_L`; roof, sheet, posts; blank sheet |
+| 5 G10 clean (no lettering) and UV in 2-band | 2 | no letters/digits/logo; UV median 1.020, max 1.516, 0 > 2.0 |
 
-### P1 (for the worker)
+### 8.4 Ground — 10 / 10
 
-1. **[roof] steeple spire is a low cap, not the sheet's tall spire — CC-07 —** sheet front elevation: spire 61 px vs belfry 34 px (ratio 1.79), spire base 36 px vs belfry width 45 px (0.80); model `Steeple_Spire` 1.70 base x 0.62 tall (`layout.py:141-143`) vs belfry 1.05 (ratio 0.59), base 1.70 vs belfry 1.60 (1.06); steeple above ridge 3.40 m (0.61 x wall) vs sheet 113 px (1.15 x wall). Fix: tall octagonal spire about 1.7x the belfry height and about 0.8x its width, on the ridge at z -5.8, cross top 12.00.
-2. **[gates / evidence] probe camera arms are the town-hall worked set, not resolved for this building — E2, E3, E6 —** `probe-country-church.py:30-33` (docstring still lists C=(2318,-12.302,2554), W=20.10, D=14.40, Dw=9.70, Lf=3.85, Lp=7.20), `:474-475` (W/D swapped: logs W 21.90, D 16.24 for a building whose front width is 15.07 and depth 21.06), `:479` (`Lf=Lp=8.12, Lw=Lb=10.95`; true 8.04 / 9.30 / 7.5 / 8.5), `:480` (`R4=32.16`; true 37.73), `:493` (`+32.16`, `+15.52`), `:505-510` (roof 27/27 m at 11.40 m; 34 at 34.1/19.69). Result: E2 left/right at 21.47 m off the wall (frame 13.4 m) crop the 15.4 m wall — `country-church_day_left_390x844.png` cuts the front-most +X window at the frame edge and `day_right` runs off both edges; E3 at 11.40 m is 3.2 m below H+2.60 = 14.63 m; E1-close is 1.31 m off the steps, not 2.50 m. Fix: resolve each arm from Section 5.1 in the probe (W 15.07, D 21.06, Ww 10.0, Dw 15.4, Lf 8.04, Lp 9.30, Lw 7.5, Lb 8.5, c_w -0.5, R3 1.90 W, R4 37.73, roof y 14.63), retake the 16 shots, log the true params. Log line 12 ("Section 5.2 arms") and the SHOT lines 13 (street), 17 (front_close), 21 (left), 25 (right), 29 (back), 33 (roof), 38 (roof_left), 42 (34) carry the same wrong values.
+| Check | Score | Reason |
+|---|---|---|
+| 1 base y 0, no floating | 2 | audit R08 min z +0.0000; R04 64/64 connected, 0 floating (gap <= 0.020); grounded 83 ink verts clamped at y 0; audit.log 11/11 PASS |
+| 2 no baked ground pad / apron / grass outside footprint | 2 | no terrain/road/sidewalk/apron/grass; kudzu only on building/inside rect; skips 0 |
+| 3 steps/thresholds inside footprint, on ground | 2 | stair z -9.30..-7.50, x +-1.5, y 0..0.45; threshold top 0.55; board posts y 0..1.95 at z -9.03, roof back z -7.44 meets wall |
+| 4 footprint / origin pass G11 under the new height ruling | 2 | 15.000 x 21.000; origin (0, 8.63, 0), min y 0; all heights inside sheet windows |
+| 5 night street base line reads | 2 | plinth, step toe, post footings and kudzu base visible; no light strip, halo, floating edge or bake |
 
-### P2
+## 9. Evidence E1-E6
 
-3. **[walls] notice board blocks the front-right window — CC-16 —** board 1.90 m wide at x -3.30..-1.40, z -9.02..-8.90 (`layout.py:254`), top 2.00 m, roof 1.92..2.30 m, z -10.50..-8.37 (`Sign_Roof_F/B`); front-right window x -3.75..-2.65, glass bottom 1.55 m; x overlap 0.65 m (59 % of the window), hiding its lower 0.45 m and sill in the QA front, day street and night street shots. Fix: move the board clear of the window span (right of the door or past the corner) and keep the front-right window unobstructed.
-4. **[roof] roof pitch is shallower than the sheet — CC-02 —** gable rise 3.00 m on 5.60 m wall = 0.54 (ridge 8.60) vs sheet front elevation gable rise 90 px / wall 98 px = 0.92. Fix: steepen the roof toward the sheet and re-fit the steeple under the 12.00 top.
-5. **[walls] white clapboard reads brown on the -X side and the back — CC-01 —** wall tile 43.8 % light (203,195,174), 52.1 % mid (129,123,108); Col dark step (0.56,0.46,0.38), `build_country_church.py:42`, gives (203,195,174) x dark = (114,90,66); QA east side (-X wall) reads (90,70,50) / (55,42,29) and QA back wall the same, while QA west (+X) reads (186,178,155) and QA front (201,192,167); day street front median (135,114,94); day right (-X) wall (48,26,11). Fix: neutral grey Col steps for the white clapboard/trim (for example mid (0.80,0.80,0.78), dark (0.62,0.64,0.66)) and a lighter board split (about 65-70 % light band, thin lap shadow), so the four sides read white clapboard.
-6. **[gates / logs] E6 resolved fields wrong in the log — E6 —** `probe-country-church.log:12`: W 21.90, D 16.24 (true 15.07 / 21.06), Lf 8.12, Lp 8.12 (true 8.04 / 9.30), Lw 10.95, Lb 10.95 (true 7.5 / 8.5), R4 32.16 (true 37.73). Fix with P1-2 (same rerun).
+| Gate | Evidence | Result |
+|---|---|---|
+| E1 day + night street | `probe-country-church.log` SHOT lines; `country_church_day_street_390x844.png`, `..._night_street_390x844.png`; 24.11 m off front eave (1.60W), 32.15 anchor, 12.36 deg up, frame 20.09 m | PASS |
+| E1-close day + night | `country_church_day_front_close_390x844.png`, night; 2.50 m off steps, 11.80 anchor | PASS |
+| E2 day + night left (+X sheet) | `country_church_{day,night}_left_390x844.png`; 24.64 m off wall (1.60 x 15.40), frame 15.40 m | PASS |
+| E2 day + night right (-X) | `country_church_{day,night}_right_390x844.png`; 24.64 m off wall | PASS |
+| E2 day + night back | `country_church_{day,night}_back_390x844.png`; 24.11 m off back, frame 20.38 m | PASS |
+| E3 day + night roof | `country_church_{day,night}_roof_390x844.png`; 19.89 m high, R3 28.63; rect [139,468,257,531] roof only | PASS |
+| E3 roof_left | `country_church_{day,night}_roof_left_390x844.png`; 19.89 m high, R3 28.63 | PASS |
+| E4 day + night 3/4 | `country_church_{day,night}_34_390x844.png`; R4 37.73 | PASS |
+| E5 day + night line-up | `country_church_lineup_{day,night}-390x844.png`; camera (0,23,-132), look (0,6.4,0), fov 36, distance 133.04; church 161.4 x 191.4 px; 4 boxes in frame; 6 overlaps 0.0 px2 | PASS |
+| E6 real game probe | 707,600 B sha match, 0 errors, 16 SHOTs, obstruction log clear, report warnings [], modelSize [15.0655, 17.2860, 21.0627] | PASS |
 
-### P3
+## 10. PR file set and consistency
 
-1. Corner boards absent (sheet front elevation and old model had protruding white corner boards; the 64 parts have no vertical corner trim).
-2. Belfry louvers are painted flat on the belfry tile (`layout.py:136-137`), no recess or slats in geometry; reads in QA side and 3/4.
-3. G3 ink growth 0.0450 m sits at the 1-band edge (2-band <= 0.035; clamp 647, grounded 83, dropped 2390).
-4. Probe log and `probe-country-church.py:567` `rect_note` name a "chimney base (x 150-190, y 396-436)" and a "roof vent (x 211-236, y 382-406)" that do not exist; `ROOF_RECT` fallback comment at line 65 is the town-hall rect. The measured rect [150,367,244,388] is correct.
-5. Stale town-hall comments: `lineup.html` ECHELON comment (camera 21.95/-129.02/6.20, dist 129.98, "213.8 x 107.0 px"), `shoot_lineup.py` docstring (look 6.20, dist 129.98) vs the code and log (0,23,-132 / 0,6.4,0 / 133.04 / 160.6 x 143.4).
-6. `models/specs/country-church.md` keeps a stale first GLB sha `5a58795c3877de1a88ca0278efbf88f314dc79b8d75cd9ee138c627eb4f833ce` beside the live `1b66fd7e...`; the committed GLB is `1b66fd7e...`. Remove the old hash.
-7. Kudzu masses are faceted green domes (Kudzu_Front 2.60 x 3.20 x 2.80; Kudzu_Rear 2.60 x 3.00 x 2.30), not kudzu climbing the corner as on the sheet.
-8. `render_shots.py` `which == "night"` returns before the night render (`render_shots.py:103-107`): a night-only resume would render nothing. No effect on the 8 committed QA renders.
-9. 62 % of the 1024 atlas is unused background (87,85,81): 649,532 of 1,048,576 px. Not a gate fail; could pack tighter.
+`git diff 0f365e70 e7717d01 --name-only`: **49 files**, all under `models/country-church/`, `models/specs/country-church.md`, `models/README.md`, `models/manifest.json`, `renders/country-church/` and `COORDINATION.md`.
 
-## 8. Incident trace (live Blender crash / restart)
+- No `web/`, no `data/game/building_overrides.json` (0 diff bytes), no placement/layout edits, no other model touched; only `country-church.glb` changed among GLBs.
+- `models/manifest.json` country-church bytes **707600**; sha in README/probe matches shipped GLB.
+- No `first-light-chapel` content (only "not used" notes); no old hashes; no old town-hall arm constants in probe/line-up.
+- `tools/check_model_spec.py models/specs/country-church.md` PASS 1/1; `models/country-church/build/precheck_layout.py` PRECHECK_OK; `tools/verify_rebuild.py` 10 PASS / 0 FAIL / 4 WARN; `audit.log` 11/11 PASS.
+- Spec and README numbers match measured: 9,132 tris, 64 tiles, 64 parts, 627 clamped / 83 grounded / 2390 dropped / 0.0450 max growth, paint 25,831 B mean 104.46, roof means/min, 17.26 top, 15 x 21, sha/bytes. One doc cell: README batch-2 "Worst ink gap" holds the GLB sha (P3-5).
 
-Checked the committed logs and files for traces of the crash and the live rebuild. Found:
+## 11. Commands run, files read, not run
 
-- **Build state is consistent:** `build.log` ends with the live export 703,876 B sha `1b66fd7e...` and `country-church.blend` 201,798 B; the committed GLB, manifest bytes, spec, README row and probe log all carry `1b66fd7e...` / 703,876 B; `audit.log` reports the same GLB bytes and 64 body + 1 ink meshes; `build.log` shows three `own scene reset: CountryChurch` entries (lines 2, 91, 186) with live scenes `['CountryChurch', 'FireStation', 'TownHall']` kept. No missing files: 8 QA renders, 18 phone shots (16 probe + 2 line-up) exist and match the log.
-- **Stale first GLB hash:** the spec keeps the pre-rebuild hash `5a58795c...` (same byte size 703,876) beside the live `1b66fd7e...` (P3-6).
-- **Probe script is the town-hall probe with town-hall constants:** docstring lines 30-33 (town-hall camera set), line 65 (town-hall roof rect comment with chimney and roof vent), line 567 `rect_note` (chimney/roof vent), log line 3 and 12 ("Section 5.2 arms"). This is the root cause of P1-2/P2-6 (P3-4).
-- **Line-up scripts are the town-hall line-up with stale comments:** `lineup.html` ECHELON comment (21.95/-129.02/6.20, 213.8 x 107.0 px) and `shoot_lineup.py` docstring (look 6.20, dist 129.98) do not match the code/log (0,23,-132, look 0,6.4,0, 133.04, 160.6 x 143.4) (P3-5).
-- **`render_shots.py` night-only resume bug:** `which == "night"` returns before the night shot (P3-8). The committed QA night render exists.
-- No wrong scene order: QA renders come from the `CountryChurch` scene (`render_shots.py` `bpy.data.scenes.get("CountryChurch")`), and `audit_live.py` appends the saved blend and audits the copy.
+- **Ran:** sha256sum + stat on GLB/PNG/BLEND; GLB JSON/bin parse (tris, draws, materials, nodes, bounds, accessor min/max, `COLOR_0`, UV anisotropy); embedded-image byte compare; PIL L and Rec.709 histograms; all 64 tile histograms; own night-roof rect measure; own E5 numpy projection; own sheet pixel scan; `check_model_spec.py`; `precheck_layout.py`; `verify_rebuild.py`; git diff/file-set checks; stale-constant and first-light greps.
+- **Read:** `models/specs/country-church.md`, `models/country-church/build/{layout.py,paint_atlas.py,geometry.py,build_country_church.py,audit.log,build.log,precheck_layout.py}`, `renders/country-church/{probe-country-church.py,probe-country-church.log,shoot_lineup.py,shoot_lineup.log,lineup.html,render_shots.py}`, `models/README.md` country-church section and batch table, `models/manifest.json`, `docs/building-audit-bar.md`, old audit doc, PR #333 body/commits.
+- **Opened by eye:** master sheet full + left-front and steeple crops; 16 phone shots (8 day + 8 night); 2 line-ups; 8 QA renders; atlas; night roof rect overlay. (18 phone PNGs total: 16 probe + 2 line-up.)
+- **Not run:** `audit_live.py` in Blender (no Blender in cloud; `audit.log` read as supplied evidence and cross-checked against shipped bytes); probe and line-up scenes not re-executed live (logs read, E5 re-projected independently, all shots opened). No interior sheet re-download (not needed).
 
-## 9. Comparison with town hall and fire station (third new-bar building)
+## 12. Skills used
 
-- **Palette:** in the E5 day line-up the church (cream/grey/olive) sits beside fire-station (cream/red), storage (tan/green) and library (cream/red). Scale and tone sit together; the church is the least saturated new-bar building. Its own two brown sides (P2-5) break the white sheet read, not the line-up.
-- **Ink weight:** 64 hull shells, 9,132 tris; ink lines are clean and ordered (clapboard rows, seams, window tracery). Growth 0.0450 m matches the town hall edge. At 390x844 the clapboard ink rows are heavier than the town hall's panels; walls read striped rather than white (P2-5).
-- **Light drift:** line-up and phone presets match the game sky (day `[-40,78,-85]` sky `#dcc8a4`; night `[42,60,78]` sky `#0c1826`). Day street vs town-hall day street: the town hall reads bright warm brick; the church front reads muted tan (median 135,114,94). Night roof read holds at 2-band (43.0).
+- `gamedev-craft-audit` — read-only re-audit: hard-gate table, five-part scoring, four region tables, evidence inventory, ranked P1/P2/P3, release verdict.
+- `pstack-agent-direction` — own measurements with evidence, adversarial checks (height ruling first, shipped bytes vs report, sheet pixels, E5 projection, wall hue, Lf), root cause on failures, decision log, plain writing.
+- `gamedev-craft-visual-readability` — phone-scale day/night read, shadow-side colour, roof night tone, silhouette/steeple read.
 
-## 10. Run / read / not run
+## 13. Decision log
 
-- **Ran:** GLB header/JSON parse (materials, meshes, primitives, accessors, embedded image sha vs PNG, node list, old GLB node list); atlas PIL L, Rec.709, unique colours, 64 tile histograms via `layout.tile_rects()`; sha256 of GLB and PNG; own E5 projection (numpy) over the 4 committed GLBs; own night-roof rect measure; pixel samples on QA and phone shots; `python3 tools/check_model_spec.py models/specs/country-church.md` -> PASS 1/1; `python3 models/country-church/build/precheck_layout.py` -> PRECHECK_OK; `python3 tools/verify_rebuild.py` -> 10 PASS / 0 FAIL / 4 WARN; `git diff 62177cc9 c8e21cb9 -- web data` -> empty (49 files, no web/data); own read of PR #333 body via the GitHub API.
-- **Read:** all files in Section 1; images read by eye: QA front, back, west side, east side, roof, 3/4, 3/4 east, night; phone shots street/front_close/left/right/back/roof/roof_left/34 day and night; both line-ups; atlas and 2x quadrant crops; reference sheet at full size and crops (front elevation, steeple, strip).
-- **Not run:** live Blender `audit_live.py` (no Blender in this cloud environment; `audit.log` read as supplied evidence); probe and line-up not re-executed (no live game server / browser run this pass; logs read and E5 re-projected analytically); no re-download of the interior sheet image (boss ruling allows the stained-glass pattern; atlas/QA checked).
-
-## 11. Skills
-
-- `gamedev-craft-audit` (loaded): read-only review, evidence inventory, strongest evidence, ranked findings with measured numbers and pass conditions, untested paths marked.
-- `gamedev-craft-visual-readability` (loaded): phone-scale read at 390x844, day and night, white-clapboard recognition against the sheet, value read of the side walls.
-- `create-game-assets` (loaded): asset QA (GLB/atlas hashes, embedded image check, tile histograms, UV anisotropy, provenance of the reference sheet), native-scale inspection.
-- pstack way (`pstack-agent-direction`): plan before code, prove by running (own projection, own PIL/tile/rect measures), root-cause the evidence failure (copied town-hall probe constants), adversarial checks (old node mapping, embedded image byte compare, edge-pixel crop check), plain writing with a decision log.
-
-## 12. Decision log
-
-- **D1 (sheet panel scale):** the variants sheet has no dimension lines and vertical proportions are stylised (front door drawn almost to the eave). Person-scale features keep absolute metres (door 2.40, window 1.10 x 2.90, stair 3.0); roof pitch, belfry and spire are judged by ratios inside the front elevation panel (gable rise / wall = 0.92; spire / belfry = 1.79; spire base / belfry width = 0.80).
-- **D2 (E5 one distance):** same reading as the town-hall ruling R2: one fixed camera and one logged distance for the frame, not equal camera-to-building distance (companions behind at 252-357 m vs the church at 133 m). The target is 160.5 x 143.4 px, all four boxes in frame, zero overlap.
-- **D3 (COLOR_0):** `CountryChurch_Paint` carries `COLOR_0` (uint16 VEC4) like `TownHall_Paint`; the ink mesh `CountryChurch_ink` has no `COLOR_0`. G3 is the ink gate; PASS, consistent with the town-hall audit.
-- **D4 (G3 growth):** max 0.0450 m is inside the hard cap 0.045 and at the 1-band edge; recorded as P3-3; not the reason for FAIL.
-- **D5 (Col dark step):** the class Col 3-step technique is accepted (town hall), but on white clapboard the dark step (0.56,0.46,0.38) is a brown hue shift measured on two sides; scored once in paint (1) and noted in walls check 1 (P2-5), not double-counted as a gate fail.
-- **D6 (rear boarded window):** sheet silent on the rear; old model had `Window_Rear_1` boarded and 2 rear windows; the new model keeps that. Recorded, no item.
-- **D7 (stained glass):** interior sheet allowed only for the window pattern; the coloured lattice with cross motif is accepted; no interior demanded.
-- **D8 (alt variants):** brick and flat-roof variants not required; first-light chapel ignored.
-- **D9 (corner boards):** sheet front elevation and old model show white corner boards; absence is a trim detail, P3, not a must-fix.
-- **D10 (verdict):** gates 0 (evidence failure), spec 0 (spire off > 2x tolerance), style 2, paint 1, form 1 = 4/10; FAIL.
+- **D1 height ruling (first):** master sheet LEFT white clapboard only; ground 766, eave 668, apex 578, belfry 541, spire 480, cross 467; wall 98 px = 5.60 m; G11 height windows eave 5.04-6.16, ridge 9.68-11.83, belfry top 11.57-14.14, cross top 15.43-18.86; old 12.00 m top dropped; footprint 15 x 21 m, placement `[15, 22]` untouched.
+- **D2 P1-1 spire fixed:** 1.28 base (0.80 x 1.60), 3.49 tall (1.79 x 1.95), y 13.17-16.66; sheet ratios 0.80 / 1.79.
+- **D3 P1-2 pitch fixed:** rise 5.15 / wall 5.60 = 0.92; ridge 10.75; apex 10.47; eaves x +-5.6; slab 0.26.
+- **D4 P1-3 board fixed:** boards x -5.95..-4.05, roof x -6.20..-3.80, 0.05 m clear of `Window_Front_L`; no window behind; roof back z -7.44 attaches to wall.
+- **D5 P1-4 tint fixed; ruling (a):** neutral Col steps in GLB `COLOR_0`; QA -X/back neutral grey. In-game noon +X/back dark (median luma ~17) is fixed-page lighting under G13 bar note, not a fail.
+- **D6 P1-5 evidence fixed; ruling (b):** all 8 arms recomputed, 16 shots + lineup checked, obstruction log clear. Library x -18 -> -40 in E5 line-up scene only is allowed; world placement untouched; own projection church 161.4 x 191.4 px; 6 overlaps 0.0 px2.
+- **D7 Lf convention:** 8.04 (rake-trim centre) vs outer rake face -8.14; E1 street 0.10 m closer (32.15 vs 32.25); no crop; P3-4.
+- **D8 COLOR_0:** paint only; ink mesh none; matches town-hall convention. Ink growth 0.0450 is 1-band edge -> gates 1, P3-1.
+- **D9 rear boarded window:** kept from sheet-ambiguous rear; counts with 2 boarded windows.
+- **D10 stained glass:** interior sheet used only for cross-motif paint; no interior.
+- **D11 alternatives:** middle brick and right flat-roof variants ignored; `first-light-chapel` ignored.
+- **D12 README:** country-church section numbers true; batch-2 "Worst ink gap" holds GLB sha (P3-5); README "audit FAIL 4/10" is historical for fix pass 1.
+- **D13 score:** gates 1 (G3 edge), spec 2, style 2, paint 2, form 2 = **9/10 PASS**, zero must-fix; regions 10/10/10/10.
+- **Waivers/skips:** none.
