@@ -22,6 +22,7 @@ export const AUDIO_PREF_KEY = 'rsw.audio.v1';
 export const MAX_VOICES = 14;
 export const MASTER_HEADROOM = 0.82;
 export const DEFAULT_VOLUME = 0.86;
+export const DEFAULT_MUSIC = 0.5;
 
 export const FOLEY_FILES = Object.freeze([
   'skateboard_roll.mp3',
@@ -76,6 +77,18 @@ const LOOP_SPECS = Object.freeze([
   Object.freeze({ key: 'radio', file: 'radio_static.mp3', bus: 'sfx', rate: 1 }),
 ]);
 
+export const EMBEDDED_LOOP_FILES = Object.freeze(
+  new Set(['wind_loop.mp3', 'skateboard_roll.mp3']));
+
+function base64ToBuffer(b64) {
+  const bin = typeof atob === 'function'
+    ? atob(b64)
+    : Buffer.from(b64, 'base64').toString('binary');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : a));
 
@@ -86,7 +99,7 @@ function safeStorage(storage) {
 }
 
 export function loadAudioPrefs(storage) {
-  const fallback = { v: 1, muted: false, volume: DEFAULT_VOLUME };
+  const fallback = { v: 1, muted: false, volume: DEFAULT_VOLUME, music: DEFAULT_MUSIC };
   const store = safeStorage(storage);
   if (!store || typeof store.getItem !== 'function') return { ...fallback };
   try {
@@ -99,6 +112,8 @@ export function loadAudioPrefs(storage) {
       muted: !!parsed.muted,
       volume: Number.isFinite(Number(parsed.volume))
         ? clamp(Number(parsed.volume), 0, 1) : DEFAULT_VOLUME,
+      music: Number.isFinite(Number(parsed.music))
+        ? clamp(Number(parsed.music), 0, 1) : DEFAULT_MUSIC,
     };
   } catch (e) {
     return { ...fallback };
@@ -111,6 +126,8 @@ export function saveAudioPrefs(prefs, storage) {
     v: 1,
     muted: !!(prefs && prefs.muted),
     volume: clamp(prefs && prefs.volume, 0, 1),
+    music: prefs && Number.isFinite(Number(prefs.music))
+      ? clamp(Number(prefs.music), 0, 1) : DEFAULT_MUSIC,
   };
   if (!store || typeof store.setItem !== 'function') return next;
   try { store.setItem(AUDIO_PREF_KEY, JSON.stringify(next)); } catch (e) { /* private mode */ }
@@ -143,13 +160,13 @@ export function ambienceMix({
   const wind = clamp01(weatherWind);
   const wet = clamp01(rain);
   const room = indoor ? 0.42 : 1;
-  let night = 0.10;
-  if (phase === 'dawn') night = 0.16;
-  else if (phase === 'day') night = 0.12;
-  else if (phase === 'dusk') night = 0.28 + 0.06 * d;
-  else night = 0.40 + 0.10 * d;
+  let night = 0.34;
+  if (phase === 'dawn') night = 0.44;
+  else if (phase === 'day') night = 0.34;
+  else if (phase === 'dusk') night = 0.58 + 0.10 * d;
+  else night = 0.72 + 0.14 * d;
   night *= room * (1 - 0.25 * wet);
-  const day = (phase === 'day' || phase === 'dawn' ? 0.08 + 0.04 * wind : 0.04) * room;
+  const day = (phase === 'day' || phase === 'dawn' ? 0.20 + 0.06 * wind : 0.10) * room;
   return { night, day, indoorTone: indoor ? 0.04 : 0, phase };
 }
 
@@ -198,7 +215,7 @@ export function skateRollMix({
   if (!playing || muted || !rolling) return { gain: 0, rate: 1 };
   const v = clamp01(Math.abs(speed) / 8);
   return {
-    gain: (0.16 + 0.42 * Math.pow(v, 0.85)) * (indoor ? 0.55 : 1),
+    gain: (0.30 + 0.52 * Math.pow(v, 0.85)) * (indoor ? 0.55 : 1),
     rate: 0.92 + 0.16 * v,
   };
 }
@@ -250,15 +267,34 @@ export function windMix({
   const v = clamp01(Math.abs(speed) / 10);
   const weather = clamp01(weatherWind);
   const room = indoor ? 0.35 : 1;
-  return { gain: (0.04 + 0.10 * v + 0.08 * weather) * room };
+  return { gain: (0.15 + 0.24 * v + 0.18 * weather) * room };
 }
 
 export function radioMix({
   playing = true, muted = false, onFoot = false, indoor = false,
 } = {}) {
   if (!playing || muted) return { gain: 0 };
-  return { gain: (onFoot ? 0.07 : 0.04) * (indoor ? 0.7 : 1) };
+  return { gain: (onFoot ? 0.16 : 0.10) * (indoor ? 0.7 : 1) };
 }
+
+// Generative pad soundtrack level: present at dawn/dusk, thins under dread
+// so Hollow/raid cues cut through. `music` is the player's Music slider.
+export function musicMix({
+  phase = 'day', dread = 0, playing = true, muted = false, music = DEFAULT_MUSIC,
+} = {}) {
+  if (!playing || muted) return { gain: 0, phase };
+  const base = phase === 'dawn' ? 0.55 : phase === 'dusk' ? 0.60
+    : phase === 'night' ? 0.42 : 0.46;
+  return { gain: base * clamp01(music) * (1 - 0.5 * clamp01(dread)), phase };
+}
+
+// Slow chord cycle (Hz): Am9 - Fmaj7 - Cmaj9 - G6, four voices each.
+export const MUSIC_CHORDS = Object.freeze([
+  Object.freeze([110.00, 164.81, 246.94, 329.63]),
+  Object.freeze([87.31, 174.61, 220.00, 329.63]),
+  Object.freeze([130.81, 196.00, 246.94, 293.66]),
+  Object.freeze([98.00, 196.00, 246.94, 329.63]),
+]);
 
 const HERO_KINDS = new Set([
   'ollie', 'land', 'bail', 'hurt', 'hit', 'shot', 'kill', 'hollow-aggro',
@@ -320,6 +356,7 @@ export function createGameAudio(opts = {}) {
   const prefs0 = loadAudioPrefs(opts.storage);
   let muted = prefs0.muted;
   let volume = prefs0.volume;
+  let musicVolume = prefs0.music;
   let ctx = opts.ctx || null;
   let ready = false;
   let voices = 0;
@@ -349,7 +386,7 @@ export function createGameAudio(opts = {}) {
   };
 
   const graphState = () => ({
-    ready, muted, volume, voices, unlocked,
+    ready, muted, volume, musicVolume, voices, unlocked,
     ctxState: ctx ? ctx.state : 'none',
     phase: lastPhase,
     foleyLoaded: loadState.loaded,
@@ -360,7 +397,7 @@ export function createGameAudio(opts = {}) {
   });
 
   function persist() {
-    saveAudioPrefs({ muted, volume }, opts.storage);
+    saveAudioPrefs({ muted, volume, music: musicVolume }, opts.storage);
   }
 
   function applyMaster() {
@@ -386,6 +423,7 @@ export function createGameAudio(opts = {}) {
       const sfx = ctx.createGain(); sfx.gain.value = 1;
       const ambience = ctx.createGain(); ambience.gain.value = 1;
       const ui = ctx.createGain(); ui.gain.value = 1;
+      const music = ctx.createGain(); music.gain.value = 0;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -16;
       comp.knee.value = 18;
@@ -401,10 +439,12 @@ export function createGameAudio(opts = {}) {
       sfx.connect(master);
       ambience.connect(master);
       ui.connect(master);
+      music.connect(master);
       master.connect(comp);
       comp.connect(limiter);
       limiter.connect(ctx.destination);
-      buses = { master, sfx, ambience, ui, comp, limiter };
+      buses = { master, sfx, ambience, ui, music, comp, limiter };
+      startPad();
       ready = true;
       loadFoley();
       return true;
@@ -412,6 +452,43 @@ export function createGameAudio(opts = {}) {
       ready = false;
       buses = null;
       return false;
+    }
+  }
+
+  let padVoices = null;
+  let chordIdx = 0;
+  let chordT = 0;
+  function startPad() {
+    if (padVoices || !ctx || !buses) return;
+    try {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = 0.4;
+      lp.connect(buses.music);
+      padVoices = MUSIC_CHORDS[0].map((freq, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = i === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+        osc.detune.value = (i - 1.5) * 4;
+        const g = ctx.createGain();
+        g.gain.value = i === 0 ? 0.055 : 0.034;
+        osc.connect(g); g.connect(lp); osc.start();
+        return osc;
+      });
+    } catch (e) { padVoices = null; }
+  }
+  function tickPad(dt, mixGain) {
+    if (!padVoices || !buses) return;
+    setParam(buses.music.gain, mixGain * 0.55, 1.2);
+    chordT += clamp(dt, 0, 0.1);
+    if (chordT >= 14) {
+      chordT = 0;
+      chordIdx = (chordIdx + 1) % MUSIC_CHORDS.length;
+      padVoices.forEach((osc, i) => {
+        try {
+          osc.frequency.setTargetAtTime(
+            MUSIC_CHORDS[chordIdx][i], ctx.currentTime, 2.8);
+        } catch (e) { /* optional */ }
+      });
     }
   }
 
@@ -492,15 +569,25 @@ export function createGameAudio(opts = {}) {
       loadState.loaded += 1;
       return;
     }
-    const fetchFn = opts.fetch || (typeof fetch === 'function' ? fetch : null);
-    if (!fetchFn || !ctx) {
+    if (!ctx) {
       loadState.failed += 1;
       return;
     }
     try {
-      const res = await fetchFn(foleyUrl(file, opts.assetBase));
-      if (!res || !res.ok) throw new Error('fetch failed');
-      const raw = await res.arrayBuffer();
+      let raw;
+      if (EMBEDDED_LOOP_FILES.has(file)) {
+        // Regenerated seamless wind/skate loops ship embedded (connector
+        // cannot push binary MP3s); never fetch the stale on-disk loops,
+        // whose tonal wind swell was the constant bloop.
+        const { EMBEDDED_LOOPS } = await import('./audio_loops_data.js');
+        raw = base64ToBuffer(EMBEDDED_LOOPS[file]);
+      } else {
+        const fetchFn = opts.fetch || (typeof fetch === 'function' ? fetch : null);
+        if (!fetchFn) throw new Error('no fetch');
+        const res = await fetchFn(foleyUrl(file, opts.assetBase));
+        if (!res || !res.ok) throw new Error('fetch failed');
+        raw = await res.arrayBuffer();
+      }
       const decoded = opts.decode
         ? await opts.decode(ctx, raw)
         : await decodeBuffer(ctx, raw);
@@ -747,6 +834,9 @@ export function createGameAudio(opts = {}) {
       });
       if (loops.wind) setParam(loops.wind.gain.gain, wind.gain, 0.8);
 
+      tickPad(dt, musicMix({
+        phase, dread: input.dread, playing: live, muted, music: musicVolume,
+      }).gain);
       const radio = radioMix({
         playing: live, muted, onFoot: !!input.onFoot, indoor,
       });
@@ -800,6 +890,13 @@ export function createGameAudio(opts = {}) {
 
   function unlock() {
     try {
+      // iOS Safari routes WebAudio through the ring/silent switch unless
+      // the page declares a playback audio session (Safari 17+).
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) { /* optional */ }
+    try {
       if (!ensureGraph()) return false;
       resumeContext(ctx);
       if (!unlocked) {
@@ -841,6 +938,12 @@ export function createGameAudio(opts = {}) {
     return volume;
   }
 
+  function setMusicVolume(value) {
+    musicVolume = clamp(Number(value), 0, 1);
+    persist();
+    return musicVolume;
+  }
+
   function bindLifecycle(target) {
     const win = target || (typeof window !== 'undefined' ? window : null);
     const doc = (typeof document !== 'undefined' ? document : null);
@@ -867,11 +970,12 @@ export function createGameAudio(opts = {}) {
   }
 
   return {
-    unlock, resume, play, update, setMuted, toggleMute, setVolume,
+    unlock, resume, play, update, setMuted, toggleMute, setVolume, setMusicVolume,
     bindLifecycle, graphState, playDreadEvent, loadFoley, keepLoops,
     isMuted: () => muted,
     volume: () => volume,
-    prefs: () => ({ muted, volume }),
+    musicVolume: () => musicVolume,
+    prefs: () => ({ muted, volume, music: musicVolume }),
     foley: () => ({ ...loadState, files: FOLEY_FILES.slice() }),
     loops: loopSnapshot,
     get ctx() { return ctx; },
@@ -881,5 +985,6 @@ export function createGameAudio(opts = {}) {
     sfxBus: () => (buses ? buses.sfx : null),
     ambienceBus: () => (buses ? buses.ambience : null),
     masterBus: () => (buses ? buses.master : null),
+    musicBus: () => (buses ? buses.music : null),
   };
 }

@@ -8,7 +8,7 @@ change, using real recordings instead of synth beeps.
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
-| `skateboard_roll.mp3` | Skateboard sliding / rolling in the park | [Mixkit 2101](https://mixkit.co/free-sound-effects/discover/skateboard-sliding-in-the-park-2101/) | Mixkit Free License |
+| `skateboard_roll.mp3` | Skateboard rolling, crossfade-looped head segment (full take pulsed loud/quiet every 5 s) | [Mixkit 2101](https://mixkit.co/free-sound-effects/discover/skateboard-sliding-in-the-park-2101/) | Mixkit Free License |
 | `footsteps.mp3` | Hiking boot footsteps on gravel | [Freesound 521588, Fission9](https://freesound.org/people/Fission9/sounds/521588/) (public HQ preview MP3) | CC0 1.0 |
 | `door_creak.mp3` | Creaky door open (latch + creak) | [Mixkit 195](https://mixkit.co/free-sound-effects/discover/creaky-door-open-195/) | Mixkit Free License |
 | `loot_rummage.mp3` | Searching / rummaging in a plastic container | [Mixkit 852](https://mixkit.co/free-sound-effects/discover/search-in-a-plastic-container-852/) | Mixkit Free License |
@@ -24,7 +24,7 @@ change, using real recordings instead of synth beeps.
 | `traffic_pass.mp3` | Fast car drive-by | [Mixkit 1538](https://mixkit.co/free-sound-effects/car/) | Mixkit Free License |
 | `bike_roll.mp3` | Bike wheel spinning | [Mixkit 1613](https://mixkit.co/free-sound-effects/bike/) | Mixkit Free License |
 | `bike_chain.mp3` | Bicycle pedal / chain tick | [Mixkit 1611](https://mixkit.co/free-sound-effects/bike/) | Mixkit Free License |
-| `wind_loop.mp3` | Winter wind loop | [Mixkit 1175](https://mixkit.co/free-sound-effects/wind/) | Mixkit Free License |
+| `wind_loop.mp3` | Seamless generated wind bed (filtered noise, no tonal swell) | Generated in-repo 2026-12-20, replaces Mixkit 1175 loop whose tonal ~500 Hz swell + 1.5 s silence gap repeated as a bloop | Original |
 | `radio_static.mp3` | Radio static | [Mixkit 2561](https://mixkit.co/free-sound-effects/radio/) | Mixkit Free License |
 | `skate_ollie.mp3` | Skateboard drop / pop | [Mixkit 3095](https://mixkit.co/free-sound-effects/skateboard/) | Mixkit Free License |
 | `skate_land.mp3` | Skateboard idle movement / landing | [Mixkit 3094](https://mixkit.co/free-sound-effects/skateboard/) | Mixkit Free License |
