@@ -138,7 +138,9 @@ export const CREDITS = [
     "license": "CC BY 4.0",
     "url": "https://www.scottbuckley.com.au/library/blood/",
     "used": true
-  }
+  },
+  { "title": "'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "license": "CC BY 4.0", "url": "https://www.scottbuckley.com.au/library/sleep/", "used": true },
+  { "title": "'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "license": "CC BY 4.0", "url": "https://www.scottbuckley.com.au/library/cobalt/", "used": true }
 ];
 
 export const HARD_RULES = [

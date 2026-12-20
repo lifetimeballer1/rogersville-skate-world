@@ -224,6 +224,24 @@
       "url": "https://www.scottbuckley.com.au/library/blood/",
       "terms": "Soundtrack streamed in-game as web/audio/blood_scott_buckley.mp3 (re-encoded 96 kbps, loudness-normalized for phone speakers). Free for any project including commercial as long as credited; attribution format above, shown in in-game credits.",
       "fetched": "2026-12-20"
+    },
+    {
+      "id": "scott_buckley_sleep",
+      "title": "'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+      "kind": "audio",
+      "license": "CC BY 4.0",
+      "url": "https://www.scottbuckley.com.au/library/sleep/",
+      "terms": "Soundtrack rotation embedded base64, re-encoded 96 kbps loudness-normalized. Credit shown in-game.",
+      "fetched": "2026-12-20"
+    },
+    {
+      "id": "scott_buckley_cobalt",
+      "title": "'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+      "kind": "audio",
+      "license": "CC BY 4.0",
+      "url": "https://www.scottbuckley.com.au/library/cobalt/",
+      "terms": "Soundtrack rotation embedded base64, re-encoded 96 kbps loudness-normalized. Credit shown in-game.",
+      "fetched": "2026-12-20"
     }
   ]
 }

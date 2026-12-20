@@ -1,0 +1,1 @@
+export async function loadCobaltBase64(){ const mods=await Promise.all([import('./cobalt_data_0.js?v=audio3'),import('./cobalt_data_1.js?v=audio3'),import('./cobalt_data_2.js?v=audio3'),import('./cobalt_data_3.js?v=audio3'),import('./cobalt_data_4.js?v=audio3'),import('./cobalt_data_5.js?v=audio3')]); return mods.map(m=>m.PART).join(''); }

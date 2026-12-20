@@ -179,3 +179,6 @@ this repository.
 - **Accessed:** 2026-12-20
 
 _Last generated: 2026-12-19._
+
+'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au

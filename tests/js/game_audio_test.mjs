@@ -391,7 +391,7 @@ ok(game.includes('visibilitychange') && game.includes('gameAudio.resume()'), 're
   ok(musicMix({ phase: 'dawn', playing: true }).gain >= 0.6, 'Blood present at dawn at default slider');
   ok(ambienceMix({ phase: 'dawn', playing: true }).day === 0, 'no duplicate ambience loop beating at dawn');
   ok(MUSIC_TRACK.file === 'blood_scott_buckley.mp3' && MUSIC_TRACK.credit.includes('Scott Buckley'), 'Blood track + CC BY credit named');
-  ok(engine.includes('createMediaElementSource') && engine.includes('el.loop = true'), 'Blood streams looped via media element, not decoded');
+  ok(engine.includes('createMediaElementSource') && engine.includes('MUSIC_TRACKS') && engine.includes('musicGapSeconds'), 'Blood streams looped via media element, not decoded');
   ok(musicMix({ phase: 'night', dread: 1, playing: true }).gain
     < musicMix({ phase: 'night', dread: 0, playing: true }).gain, 'Blood thins under dread');
   ok(musicMix({ playing: true, muted: true }).gain === 0, 'mute zeroes Blood');

@@ -292,6 +292,14 @@ export function musicMix({
 // Streamed with an <audio> element (loop), never decoded into a buffer and
 // never preloaded before the unlock gesture, so the 5:48 track costs no
 // boot memory on phones. Re-encoded 96 kbps / -16 LUFS for phone speakers.
+export const MUSIC_TRACKS = Object.freeze([
+  Object.freeze({ file:'blood_scott_buckley.mp3', title:'Blood', artist:'Scott Buckley', credit:"'Blood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", url:'https://www.scottbuckley.com.au/library/blood/', loader:'loadBloodBase64', module:'./blood_data.js?v=audio3' }),
+  Object.freeze({ file:'sleep_scott_buckley.mp3', title:'Sleep', artist:'Scott Buckley', credit:"'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", url:'https://www.scottbuckley.com.au/library/sleep/', loader:'loadSleepBase64', module:'./sleep_data.js?v=audio3' }),
+  Object.freeze({ file:'cobalt_scott_buckley.mp3', title:'Cobalt', artist:'Scott Buckley', credit:"'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", url:'https://www.scottbuckley.com.au/library/cobalt/', loader:'loadCobaltBase64', module:'./cobalt_data.js?v=audio3' }),
+]);
+export const MUSIC_GAP_SECONDS = Object.freeze({ min: 45, max: 120 });
+export function nextMusicIndex(current, rand = Math.random) { let n = Math.floor(rand() * MUSIC_TRACKS.length); if (n === current) n = (n + 1) % MUSIC_TRACKS.length; return n; }
+export function musicGapSeconds(rand = Math.random) { return MUSIC_GAP_SECONDS.min + rand() * (MUSIC_GAP_SECONDS.max - MUSIC_GAP_SECONDS.min); }
 export const MUSIC_TRACK = Object.freeze({
   file: 'blood_scott_buckley.mp3',
   title: 'Blood',
@@ -472,18 +480,29 @@ export function createGameAudio(opts = {}) {
 
   let musicEl = null;
   let musicSrc = null;
+  let musicIndex = -1;
+  let musicGapUntil = 0;
+  async function loadTrackUrl(track) {
+    const mod = await import(track.module);
+    const b64 = await mod[track.loader]();
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+  }
   async function startMusic() {
     if (musicEl || !ctx || !buses) return;
-    if (!opts.musicUrl) { try { const { loadBloodBase64 } = await import('./blood_data.js?v=audio3'); const BLOOD_MP3_BASE64 = await loadBloodBase64(); const bin = atob(BLOOD_MP3_BASE64); const bytes = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); opts.musicUrl = URL.createObjectURL(new Blob([bytes], {type:'audio/mpeg'})); } catch(e) {} if (musicEl || !ctx || !buses) return; }
     try {
-      const AudioCtor = opts.Audio
-        || (typeof Audio !== 'undefined' ? Audio : null);
+      const AudioCtor = opts.Audio || (typeof Audio !== 'undefined' ? Audio : null);
       if (!AudioCtor) return;
+      musicIndex = nextMusicIndex(-1, opts.random || Math.random);
       const el = new AudioCtor();
-      el.src = opts.musicUrl || foleyUrl(MUSIC_TRACK.file, opts.assetBase);
-      el.loop = true;
-      el.preload = 'auto'; // created only after unlock gesture; streams, not decoded
-      el.crossOrigin = 'anonymous';
+      el.src = opts.musicUrl || await loadTrackUrl(MUSIC_TRACKS[musicIndex]);
+      el.loop = false; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+      el.addEventListener('ended', async () => {
+        musicGapUntil = Date.now() + musicGapSeconds(opts.random || Math.random) * 1000;
+        musicIndex = nextMusicIndex(musicIndex, opts.random || Math.random);
+        try { el.src = await loadTrackUrl(MUSIC_TRACKS[musicIndex]); } catch (e) {}
+      });
       musicSrc = ctx.createMediaElementSource(el);
       musicSrc.connect(buses.music);
       musicEl = el;
@@ -494,7 +513,7 @@ export function createGameAudio(opts = {}) {
     setParam(buses.music.gain, mixGain, 1.2);
     if (!musicEl) return;
     try {
-      if (live && mixGain > 0) {
+      if (live && mixGain > 0 && Date.now() >= musicGapUntil) {
         if (musicEl.paused) {
           const p = musicEl.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});

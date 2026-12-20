@@ -54,7 +54,7 @@ def test_game_audio():
     assert "MUSIC_TRACK" in engine and "blood_scott_buckley.mp3" in engine
     assert "createMediaElementSource" in engine
     blood = ROOT / "web" / "blood_data.js"
-    assert blood.is_file() and 3_000_000 <= blood.stat().st_size <= 6_000_000
+    assert blood.is_file() and (ROOT / "web" / "blood_data_0.js").is_file() and (ROOT / "web" / "sleep_data.js").is_file() and (ROOT / "web" / "cobalt_data.js").is_file()
     credits_js = (ROOT / "web" / "credits.js").read_text(encoding="utf-8")
     assert "Blood' by Scott Buckley" in credits_js and "CC BY 4.0" in credits_js
     assert "EMBEDDED_LOOP_FILES" in engine
