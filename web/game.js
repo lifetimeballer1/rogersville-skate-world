@@ -113,6 +113,11 @@ import {
 } from './storage_wiring.js';
 import { encumbrance as packEncumbrance, itemsTotal, crateBankItems } from './storage_system.js';
 import { initLoadScreen } from './load_screen.js';
+import {
+  createChunkStreamer, radiiForDevice, CHUNK_SIZE_M,
+} from './chunk_stream.js';
+import { applySurface, surfaceTexture } from './surface_textures.js';
+import { createMapChunkLayer } from './map_chunks.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -539,6 +544,18 @@ const COARSE_POINTER = window.matchMedia('(pointer: coarse)').matches;
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
+const chunkRadii = radiiForDevice(window.matchMedia('(pointer: coarse)').matches);
+const chunkStream = createChunkStreamer({
+  cellSize: CHUNK_SIZE_M,
+  loadRadiusM: chunkRadii.load,
+  unloadRadiusM: chunkRadii.unload,
+  lodHighM: chunkRadii.high,
+  lodMidM: chunkRadii.mid,
+  lodLowM: chunkRadii.low,
+  frameBudget: window.matchMedia('(pointer: coarse)').matches ? 3 : 6,
+});
+window.__rsw.chunkStream = chunkStream;
+let mapChunkLayer = null;
 
 // New models from the repo's models/ folder. Every slot falls back to its old
 // asset when the new GLB is absent or fails to load. The world items (loot,
@@ -4506,6 +4523,14 @@ function loadBlenderMap() {
       fadeEl.style.opacity = '0';
       setTimeout(() => fadeEl.remove(), 420);
     }
+    try {
+      mapChunkLayer = createMapChunkLayer(map, { cellSize: CHUNK_SIZE_M });
+      mapChunkLayer.registerWith(chunkStream);
+      chunkStream.update({ x: player.x, y: player.y, camera, budget: 256 });
+      window.__rsw.mapChunks = mapChunkLayer;
+    } catch (err) {
+      modelPack.warn('map-chunks', String((err && err.message) || err));
+    }
     resolve(true);
   }, ev => {
     if (ev.total) {
@@ -4644,7 +4669,17 @@ class Paint {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    // World-space UVs so shared asphalt/concrete maps tile across ribbons.
+    const uv = this.uv;
+    let uvZero = true;
+    for (let i = 0; i < uv.length; i++) { if (uv[i]) { uvZero = false; break; } }
+    if (uvZero) {
+      for (let i = 0; i < this.pos.length; i += 3) {
+        uv[i / 3 * 2] = this.pos[i] * 0.18;
+        uv[i / 3 * 2 + 1] = this.pos[i + 2] * 0.18;
+      }
+    }
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material);
     mesh.castShadow = true;
@@ -4663,6 +4698,8 @@ const roadMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 });
+try { applySurface(roadMat, 'asphalt', { repeat: 1, bumpScale: 0.035 }); } catch (e) { /* boot without canvas */ }
+roadMat.vertexColors = true;
 const waterMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.14, metalness: 0.4, side: THREE.DoubleSide,
 });
@@ -4763,22 +4800,23 @@ function centreDashes(paint, pts, colour, height, offset = 0) {
 }
 
 function grassTexture() {
-  const size = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  g.fillStyle = '#607a3e';
-  g.fillRect(0, 0, size, size);
-  for (let i = 0; i < 2600; i++) {
-    const t = Math.random();
-    g.fillStyle = t < 0.4 ? '#546e34' : (t < 0.75 ? '#677f3c' : '#788444');
-    g.fillRect(Math.random() * size, Math.random() * size, 1.7, 1.7);
+  try {
+    const rec = surfaceTexture('grass', 128);
+    rec.map.repeat.set(1, 1);
+    return rec.map;
+  } catch (e) {
+    const size = 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.fillStyle = '#607a3e';
+    g.fillRect(0, 0, size, size);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
 }
 
 // ------------------------------------------------- world detail -------------
@@ -6142,9 +6180,11 @@ function buildWorld(data, rects) {
     }
   }
   groundGeo.computeVertexNormals();
-  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
+  const groundMat = new THREE.MeshStandardMaterial({
     map: grass, color: 0xffffff, roughness: 0.95,
-  }));
+  });
+  try { applySurface(groundMat, 'grass', { repeat: 1, bumpScale: 0.04 }); groundMat.map = grass; } catch (e) {}
+  const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.position.set(cx, 0, -cy);
   ground.receiveShadow = true;
   scene.add(ground);
@@ -6320,6 +6360,23 @@ function buildWorld(data, rects) {
     built: true, chunks: roadChunks.size, triangles: Math.round(roadTris),
     roads: data.roads.length, segments: roadSegments, gated: true,
   };
+  // Stream the 800 m road cells: far ribbons stay in memory for a cheap
+  // re-show, but they leave the draw list outside the unload radius.
+  for (const mesh of scene.children.filter(o => o.name === 'procedural-roads')) {
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    const sph = mesh.geometry.boundingSphere;
+    if (!sph) continue;
+    const mx = sph.center.x, my = -sph.center.z;
+    const key = 'road-' + Math.round(mx) + ',' + Math.round(my);
+    chunkStream.register(key, {
+      centre: [mx, my],
+      radius: Math.max(40, sph.radius),
+      activate() { mesh.visible = true; },
+      deactivate() { mesh.visible = false; },
+      setVisible(vis) { mesh.visible = vis; },
+    });
+    mesh.visible = false;
+  }
 
   const city = new Paint();
   const arch = new TileSet('trim_arch');
@@ -13883,10 +13940,20 @@ function frame(t) {
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera, player);
-    if (worldDressing) worldDressing.update(player, dt);
+    if (worldDressing) {
+      if (worldDressing.setCamera) worldDressing.setCamera(camera);
+      worldDressing.update(player, dt);
+    }
     if (overgrowth) overgrowth.update(dt, camera, player);
     if (zoneScatter) zoneScatter.update(player);
-    if (layoutVisual) layoutVisual.update(player.x, player.y);
+    if (layoutVisual) {
+      if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
+      layoutVisual.update(player.x, player.y);
+    }
+    try {
+      const st = chunkStream.update({ x: player.x, y: player.y, camera });
+      window.__rsw.chunkStats = st;
+    } catch (e) { /* streaming is visual-only */ }
     if (interiors) interiors.update(player.x, player.y);
     if (state.survival) {
       buildingEntry.update(player, player.type);
@@ -13924,6 +13991,10 @@ function frame(t) {
     // Sky horizon reads the live fog colour after grade + weather + flash.
     if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
     if (post) post.render(); else renderer.render(scene, camera);
+    if (window.__rsw && renderer.info && renderer.info.render) {
+      window.__rsw.worldCalls = window.__rsw.sceneCalls ?? renderer.info.render.calls;
+      window.__rsw.worldTris = window.__rsw.sceneTris ?? renderer.info.render.triangles;
+    }
   } catch (err) {
     // One bad frame must not kill the loop: rethrowing here skipped the
     // requestAnimationFrame below and froze the game permanently.
@@ -14046,8 +14117,11 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
     // 1205 corridor) parse before first frame; the rest trickle in and the
     // consumer is rebuilt whole, so nothing near spawn pops in late and
     // far buildings simply arrive with the rebuild.
+    const downtownBoot = [2279, -3050];
+    const nearDowntown = (anchor) => Array.isArray(anchor)
+      && Math.hypot(anchor[0] - downtownBoot[0], anchor[1] - downtownBoot[1]) <= 500;
     const gateIds = PHONE_BOOT
-      ? [...new Set(c.placements.filter(p => bootNear(p.anchor, 600)).map(p => p.modelId))]
+      ? [...new Set(c.placements.filter(p => bootNear(p.anchor, 600) || nearDowntown(p.anchor)).map(p => p.modelId))]
       : modelIds;
     const makeLayout = () => {
       layoutVisual = createLayoutVisualConsumer({
@@ -14059,6 +14133,7 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
           cellSizeM: 100,
         } : {}),
       });
+      if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
       layoutVisual.update(player.x, player.y);
       window.__rsw.layoutVisual = layoutVisual;
     };
@@ -14216,7 +14291,10 @@ fetch('town.json')
       && o.name !== 'water-geometry'
       && o.name !== 'zone-scatter'
       && o.name !== 'world-dressing'
-      && o.name !== 'layout-visual-consumer');
+      && o.name !== 'layout-visual-consumer'
+      && o.name !== 'chunk-architecture'
+      && o.name !== 'layout-foundation-skirts'
+      && o.name !== 'layout-lod-shells');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
@@ -14254,6 +14332,11 @@ fetch('town.json')
       }
     } catch (err) {
       window.__rsw.worldDressingError = String((err && err.message) || err);
+    }
+    try {
+      chunkStream.update({ x: player.x, y: player.y, camera, budget: 64 });
+    } catch (err) {
+      window.__rsw.chunkStreamError = String((err && err.message) || err);
     }
     placePlayer();
     // The title screen opens at the town entrance, the survival start.

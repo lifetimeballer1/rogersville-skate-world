@@ -44,6 +44,8 @@
 import * as THREE from './three.module.js';
 import { zoneFor, SPAWN_1295, HOME_1205 } from './zone_scatter.js';
 import { lampGrounding } from './terrain_grounding.js';
+import { frustumPlanesFromCamera, sphereInFrustum, HYSTERESIS_M, KEEP_NEAR_M } from './chunk_stream.js';
+import { applySurface } from './surface_textures.js';
 
 export const GUARDS = Object.freeze({
   roadClearM: 8,            // AGENTS.md / zone scatter doc
@@ -1212,10 +1214,12 @@ export function buildTreeGeometry(kind) {
   };
   const s = new Soup();
   if (kind === 'oak') {
-    addLimb(s, [0, 0, 0], [0.05, 2.6, 0], 0.36, 0.24, 6, pal.bark, pal.barkDark, pal.ink, 0.05);
-    addLimb(s, [0.05, 2.4, 0], [-1.15, 3.9, 0.35], 0.2, 0.11, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
-    addLimb(s, [0.05, 2.4, 0], [1.2, 4.0, -0.3], 0.2, 0.11, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
-    // Chunky crown: one broad core, four shoulder lobes, two crown tufts.
+    addLimb(s, [0, 0, 0], [0.05, 2.6, 0], 0.4, 0.22, 8, pal.bark, pal.barkDark, pal.ink, 0.05);
+    addLimb(s, [0.05, 2.4, 0], [-1.15, 3.9, 0.35], 0.2, 0.1, 6, pal.bark, pal.barkDark, pal.ink, 0.04);
+    addLimb(s, [0.05, 2.4, 0], [1.2, 4.0, -0.3], 0.2, 0.1, 6, pal.bark, pal.barkDark, pal.ink, 0.04);
+    addLimb(s, [0.02, 3.1, 0], [0.15, 5.4, 0.9], 0.12, 0.06, 5, pal.bark, pal.barkDark, pal.ink, 0.03);
+    addLimb(s, [0.04, 3.3, 0], [-0.2, 5.6, -0.85], 0.11, 0.06, 5, pal.bark, pal.barkDark, pal.ink, 0.03);
+    // Layered multi-cluster crown: core, shoulders, crown tufts, under-skirt.
     addBlob(s, 0, 5.7, 0, 2.35, 1.95, 2.2, 0.3, 0.1, pal, 0.12);
     addBlob(s, -1.9, 4.9, 0.7, 1.65, 1.35, 1.6, 0.9, 0.15, pal, 0.12);
     addBlob(s, 1.85, 5.1, -0.55, 1.75, 1.4, 1.65, 1.7, -0.1, pal, 0.12);
@@ -1223,19 +1227,23 @@ export function buildTreeGeometry(kind) {
     addBlob(s, -0.4, 6.6, -1.1, 1.5, 1.25, 1.45, 0.6, 0.05, pal, 0.12);
     addBlob(s, -1.25, 6.35, -0.75, 1.35, 1.1, 1.3, 1.2, 0.28, pal, 0.12);
     addBlob(s, 1.35, 6.25, 0.85, 1.35, 1.05, 1.25, 2.1, -0.22, pal, 0.12);
+    addBlob(s, 0.1, 4.35, -1.45, 1.2, 0.9, 1.15, 0.4, 0.1, pal, 0.1);
+    addBlob(s, -0.55, 7.15, 0.35, 1.05, 0.85, 1.0, 1.8, -0.12, pal, 0.1);
   } else if (kind === 'gnarl-oak') {
-    addLimb(s, [0, 0, 0], [-0.4, 2.1, 0.15], 0.4, 0.24, 6, pal.bark, pal.barkDark, pal.ink, 0.05);
-    addLimb(s, [-0.4, 2.0, 0.15], [0.35, 4.1, -0.1], 0.24, 0.15, 6, pal.bark, pal.barkDark, pal.ink, 0.04);
-    addLimb(s, [0.2, 3.3, 0], [-1.7, 4.5, 0.5], 0.16, 0.09, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
-    addLimb(s, [0.35, 3.8, -0.1], [1.9, 4.7, -0.4], 0.16, 0.09, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
+    addLimb(s, [0, 0, 0], [-0.4, 2.1, 0.15], 0.44, 0.22, 8, pal.bark, pal.barkDark, pal.ink, 0.05);
+    addLimb(s, [-0.4, 2.0, 0.15], [0.35, 4.1, -0.1], 0.24, 0.14, 6, pal.bark, pal.barkDark, pal.ink, 0.04);
+    addLimb(s, [0.2, 3.3, 0], [-1.7, 4.5, 0.5], 0.16, 0.08, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
+    addLimb(s, [0.35, 3.8, -0.1], [1.9, 4.7, -0.4], 0.16, 0.08, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
+    addLimb(s, [-0.1, 2.8, 0.1], [0.9, 3.6, 1.1], 0.1, 0.05, 5, pal.bark, pal.barkDark, pal.ink, 0.03);
     addBlob(s, 0.3, 5.2, -0.2, 2.25, 1.65, 1.9, 0.2, 0.1, pal, 0.12);
     addBlob(s, -1.8, 4.7, 0.55, 1.55, 1.2, 1.45, 1.1, 0.18, pal, 0.12);
     addBlob(s, 1.95, 4.9, -0.45, 1.6, 1.25, 1.45, 1.9, -0.12, pal, 0.12);
     addBlob(s, 0.15, 6.15, 0.55, 1.35, 1.05, 1.3, 2.6, 0.08, pal, 0.12);
     addBlob(s, -1.1, 5.9, -0.95, 1.25, 1.0, 1.2, 2.9, 0.24, pal, 0.12);
     addBlob(s, 1.15, 6.0, 0.85, 1.2, 0.95, 1.15, 0.5, -0.18, pal, 0.12);
+    addBlob(s, 0.55, 4.45, 1.25, 1.15, 0.9, 1.1, 1.4, 0.16, pal, 0.1);
   } else if (kind === 'tall-pine') {
-    addLimb(s, [0, 0, 0], [0, 8.6, 0], 0.3, 0.12, 6, pal.bark, pal.barkDark, pal.ink, 0.05);
+    addLimb(s, [0, 0, 0], [0, 8.6, 0], 0.32, 0.1, 8, pal.bark, pal.barkDark, pal.ink, 0.05);
     const layers = [
       [4.45, 2.35, 2.55, pal.dark],
       [5.6, 2.05, 2.5, pal.dark],
@@ -1244,18 +1252,18 @@ export function buildTreeGeometry(kind) {
       [8.9, 1.12, 2.15, pal.mid],
       [9.85, 0.75, 1.95, pal.light],
     ];
-    for (const [y, r, h, col] of layers) addConeLayer(s, 0, y, 0, r, h, 7, col, pal, 0.11);
+    for (const [y, r, h, col] of layers) addConeLayer(s, 0, y, 0, r, h, 8, col, pal, 0.11);
   } else {
     // cluster-pine: three slim trunks with layered cones.
     const trunks = [[-0.75, 0, 0.25, 5.8], [0.55, 0, -0.35, 6.6], [0.1, 0, 0.85, 5.2]];
     const cols = [pal.dark, pal.mid, pal.light];
     for (let ti = 0; ti < trunks.length; ti++) {
       const [tx, , tz, th] = trunks[ti];
-      addLimb(s, [tx, 0, tz], [tx * 0.9, th, tz * 0.9], 0.18, 0.08, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
-      for (let k = 0; k < 3; k++) {
-        const base = th * (0.36 + k * 0.22);
+      addLimb(s, [tx, 0, tz], [tx * 0.9, th, tz * 0.9], 0.2, 0.07, 6, pal.bark, pal.barkDark, pal.ink, 0.04);
+      for (let k = 0; k < 4; k++) {
+        const base = th * (0.30 + k * 0.18);
         addConeLayer(s, tx * 0.95, base, tz * 0.95,
-          1.55 - k * 0.35, 1.9 - k * 0.15, 7, cols[Math.min(2, k + (ti === 0 ? 0 : 1))], pal, 0.11);
+          1.6 - k * 0.28, 1.85 - k * 0.12, 8, cols[Math.min(2, k + (ti === 0 ? 0 : 1))], pal, 0.11);
       }
     }
   }
@@ -1267,12 +1275,13 @@ export function buildLampGeometry() {
   const steel = rgb(LAMP_PALETTE.steel), dark = rgb(LAMP_PALETTE.steelDark);
   const ink = rgb(LAMP_PALETTE.ink), deadLens = rgb(LAMP_PALETTE.lensDead);
   const s = new Soup();
-  addBox(s, 0, 0.22, 0, 0.36, 0.44, 0.36, dark, ink, 0.05);
-  addLimb(s, [0, 0.3, 0], [0, 6.0, 0], 0.12, 0.075, 6, steel, dark, ink, 0.045);
+  addBox(s, 0, 0.22, 0, 0.4, 0.44, 0.4, dark, ink, 0.05);
+  addLimb(s, [0, 0.3, 0], [0, 6.0, 0], 0.13, 0.07, 8, steel, dark, ink, 0.045);
   // swan-neck arm + head over the road (+X local)
-  addLimb(s, [0.02, 5.82, 0], [0.72, 6.16, 0], 0.065, 0.06, 5, steel, dark, ink, 0.04);
-  addLimb(s, [0.72, 6.16, 0], [1.48, 6.08, 0], 0.06, 0.06, 5, steel, dark, ink, 0.04);
-  addBox(s, 1.55, 6.0, 0, 0.7, 0.2, 0.36, steel, ink, 0.045);
+  addLimb(s, [0.02, 5.82, 0], [0.72, 6.16, 0], 0.065, 0.055, 6, steel, dark, ink, 0.04);
+  addLimb(s, [0.72, 6.16, 0], [1.48, 6.08, 0], 0.055, 0.05, 6, steel, dark, ink, 0.04);
+  addBox(s, 1.55, 6.0, 0, 0.74, 0.22, 0.38, steel, ink, 0.045);
+  addBox(s, 1.55, 6.14, 0, 0.5, 0.06, 0.28, dark, ink, 0.03);
   // dead lens baked into the body (dark glass)
   addBox(s, 1.56, 5.885, 0, 0.46, 0.07, 0.25, deadLens, null, 0);
   return s.geometry();
@@ -1415,6 +1424,8 @@ export function createWorldDressing({
     vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true,
     side: THREE.FrontSide, fog: true,
   });
+  try { applySurface(treeMat, 'bark', { repeat: 2, bumpScale: 0.02 }); } catch (e) { /* node tests have no canvas */ }
+  treeMat.vertexColors = true;
   const lampMat = new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.82, metalness: 0.15, flatShading: true,
     side: THREE.FrontSide, fog: true,
@@ -1682,18 +1693,26 @@ export function createWorldDressing({
     evictGrassTiles(Math.floor(cx / GRASS_CELL_M), Math.floor(cy / GRASS_CELL_M));
   }
 
+  let cameraRef = null;
+  const cellWasVisible = new Map();
   function applyFocus() {
     visibleInstances = 0; visibleCells = 0; visibleTriangles = 0;
+    const planes = cameraRef ? frustumPlanesFromCamera(cameraRef) : null;
     for (const cell of cells.values()) {
       if (cell.isGlow) {
         const vis = night > 0.02 && visible;
         for (const m of cell.meshes) m.mesh.visible = vis;
         continue;
       }
-      const dist = focus
-        ? Math.hypot((cell.cx + 0.5) * cell.size - focus[0], (cell.cy + 0.5) * cell.size - focus[1])
-        : 0;
-      const inView = visible && (!focus || dist <= viewRadiusM + cellHalfDiag);
+      const cx = (cell.cx + 0.5) * cell.size, cy = (cell.cy + 0.5) * cell.size;
+      const dist = focus ? Math.hypot(cx - focus[0], cy - focus[1]) : 0;
+      const was = cellWasVisible.get(cell) === true;
+      const limit = was ? viewRadiusM + HYSTERESIS_M + cellHalfDiag : viewRadiusM + cellHalfDiag;
+      const inRange = visible && (!focus || dist <= limit);
+      const near = !focus || dist <= KEEP_NEAR_M + cellHalfDiag;
+      const inFrustum = near || !planes || sphereInFrustum(planes, cx, 6, -cy, cellHalfDiag + 10);
+      const inView = inRange && inFrustum;
+      cellWasVisible.set(cell, inRange);
       for (const m of cell.meshes) m.mesh.visible = inView;
       if (inView) {
         visibleCells += 1;
@@ -1726,6 +1745,10 @@ export function createWorldDressing({
     if (Number.isFinite(grassFocus.x)) rebuildGrass(grassFocus.x, grassFocus.y);
     applyFocus();
     return visibleInstances;
+  }
+
+  function setCamera(camera) {
+    cameraRef = camera || null;
   }
 
   function update(player, dt) {
@@ -1861,7 +1884,7 @@ export function createWorldDressing({
   }
 
   return {
-    group, model, update, setNight, setPreset, setQuality, setViewRadius,
+    group, model, update, setCamera, setNight, setPreset, setQuality, setViewRadius,
     setVisible, reseat, litLamps: litLampList, debug, dispose,
     seatAudit(limit = 40) {
       const out = [];

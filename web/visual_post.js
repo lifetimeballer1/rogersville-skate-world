@@ -710,6 +710,10 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     if (!enabled || quality === QUALITY_OFF) {
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
+      if (typeof window !== 'undefined' && window.__rsw && renderer.info) {
+        window.__rsw.sceneCalls = renderer.info.render.calls;
+        window.__rsw.sceneTris = renderer.info.render.triangles;
+      }
       return;
     }
 
@@ -718,7 +722,15 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       resizeTargets(width, height);
     }
     syncSize();
-    if (!probeFramebuffer()) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+    if (!probeFramebuffer()) {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      if (typeof window !== 'undefined' && window.__rsw && renderer.info) {
+        window.__rsw.sceneCalls = renderer.info.render.calls;
+        window.__rsw.sceneTris = renderer.info.render.triangles;
+      }
+      return;
+    }
 
     const prevTarget = renderer.getRenderTarget();
     const prevToneMapping = renderer.toneMapping;
@@ -731,6 +743,10 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       renderer.autoClear = true;
       renderer.setRenderTarget(sceneRT);
       renderer.render(scene, camera);
+      if (typeof window !== 'undefined' && window.__rsw && renderer.info) {
+        window.__rsw.sceneCalls = renderer.info.render.calls;
+        window.__rsw.sceneTris = renderer.info.render.triangles;
+      }
 
       // Depth prepass (Q2 only): half-res, depth only, no fog/background.
       if (quality >= QUALITY_HIGH && depthRT) {
