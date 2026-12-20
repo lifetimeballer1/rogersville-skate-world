@@ -92,7 +92,7 @@ eq(layer.group.children.filter(o => o.name && o.name.startsWith('landmark-') && 
   'one mesh per site');
 const nathan = layer.group.getObjectByName('landmark-nathan');
 ok(nathan && Math.abs(nathan.position.x - 2351.7) < 1e-6, 'nathan seated at canon x');
-ok(nathan && Math.abs(nathan.position.z + (-2535.1)) < 1e-6, 'nathan seated at canon y');
+ok(nathan && Math.abs(nathan.position.z + NATHAN_SITE.y) < 1e-6, 'nathan seated at canon y');
 ok(nathan && Math.abs(nathan.position.y - 1.5) < 1e-6, 'nathan uses ground height');
 layer.setNight(1);
 layer.update({ x: 154, y: -683 }, 0.016);

@@ -1016,7 +1016,7 @@
  body.survival-mode #rsw-survival-hud .sh-thirst{background-color:#5d8fa8}
  body.survival-mode #rsw-survival-hud .sh-nv{position:absolute;right:9px;font:800 13px Georgia,serif;color:#fff6e0;text-shadow:0 1px 2px rgba(0,0,0,.65)}
  /* --- stick: brush ring --- */
- body.rsw-touch.survival-mode #rsw-stick{left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(176px + env(safe-area-inset-bottom,0px));width:104px;height:104px;background:radial-gradient(circle,transparent 0 52%,rgba(244,234,211,.28) 53% 66%,rgba(244,234,211,.75) 67% 82%,rgba(244,234,211,.25) 83% 92%,transparent 93%);border:3px solid rgba(46,36,25,.8);box-shadow:0 0 0 5px rgba(244,234,211,.35),0 5px 8px rgba(30,20,10,.4);backdrop-filter:none}
+ body.rsw-touch.survival-mode #rsw-stick{left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(222px + env(safe-area-inset-bottom,0px));width:104px;height:104px;background:radial-gradient(circle,transparent 0 52%,rgba(244,234,211,.28) 53% 66%,rgba(244,234,211,.75) 67% 82%,rgba(244,234,211,.25) 83% 92%,transparent 93%);border:3px solid rgba(46,36,25,.8);box-shadow:0 0 0 5px rgba(244,234,211,.35),0 5px 8px rgba(30,20,10,.4);backdrop-filter:none}
  body.rsw-touch.survival-mode #rsw-knob{width:54px;height:54px;margin:-27px 0 0 -27px;background:radial-gradient(circle at 50% 34%,#fffaf0,#e4d4ae);border:2.5px solid var(--ink2);box-shadow:0 4px 6px rgba(30,20,10,.45),inset 0 0 0 3px rgba(255,255,255,.55)}
  body.rsw-touch.survival-mode #rsw-knob::after{background:var(--rust)}
  body.rsw-touch.survival-mode #rsw-stick svg{opacity:.35}
@@ -1037,16 +1037,28 @@
  body.rsw-touch.survival-mode #rsw-dodge{right:calc(126px + env(safe-area-inset-right,0px));bottom:calc(82px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:10px}
  body.rsw-touch.survival-mode #rsw-crouch{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(194px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:10px}
  body.rsw-touch.survival-mode #rsw-radio{right:calc(70px + env(safe-area-inset-right,0px));bottom:calc(194px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-cycle{right:calc(126px + env(safe-area-inset-right,0px));bottom:calc(138px + env(safe-area-inset-bottom,0px));width:44px;height:44px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-reload{display:none;right:calc(126px + env(safe-area-inset-right,0px));bottom:calc(194px + env(safe-area-inset-bottom,0px));width:44px;height:44px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-attack-btn{display:none!important}
  body.survival-mode #rsw-attack-btn{right:calc(82px + env(safe-area-inset-right,0px))!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:56px!important;height:56px!important;border-radius:50%!important;background:radial-gradient(circle at 50% 32%,#fffaf0,#eadfc4)!important;border:3px solid var(--rust)!important;color:var(--ink2)!important;font-size:0!important;box-shadow:0 0 0 3px var(--paper),0 4px 0 rgba(46,36,25,.55)!important;display:flex;align-items:center;justify-content:center}
  body.survival-mode #rsw-attack-btn svg{width:30px;height:30px}
  body.rsw-touch.survival-mode #use-btn{right:calc(10px + env(safe-area-inset-right,0px))!important;bottom:calc(138px + env(safe-area-inset-bottom,0px))!important;width:auto!important;min-width:88px!important;max-width:calc(100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:auto!important;min-height:40px!important;padding:5px 12px!important;border-radius:20px!important;background:linear-gradient(170deg,#fffaf0,#e7d8b4)!important;border:2.5px solid var(--rust)!important;color:var(--ink2)!important;font:800 12.5px/1.15 Georgia,serif;letter-spacing:.02em;white-space:normal;overflow-wrap:anywhere;text-align:center;box-sizing:border-box;box-shadow:0 3px 0 rgba(46,36,25,.55),inset 0 0 0 2px rgba(255,255,255,.5)}
  /* --- hotbar tiles --- */
- body.survival-mode #rsw-weapon-strip{left:calc(10px + env(safe-area-inset-left,0px))!important;bottom:calc(126px + env(safe-area-inset-bottom,0px))!important;flex-direction:row!important;gap:4px;max-width:80px;overflow:hidden}
+ body.survival-mode #rsw-weapon-strip{left:calc(10px + env(safe-area-inset-left,0px))!important;bottom:calc(168px + env(safe-area-inset-bottom,0px))!important;flex-direction:row!important;gap:4px;max-width:92px;overflow:visible}
  body.survival-mode #rsw-weapon-strip .rsw-slot{min-width:38px;padding:0 4px;min-height:46px;border-radius:5px 10px 5px 9px;background:linear-gradient(170deg,#f8f0da,#e7d8b4);border:2px solid var(--ink2);color:var(--ink2);font:800 10px Georgia,serif;box-shadow:0 3px 0 rgba(46,36,25,.5)}
  body.survival-mode #rsw-weapon-strip .rsw-slot.on{background:linear-gradient(170deg,#f3d9b8,#e0aa72);border-color:var(--rust);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--rust)}
  body.survival-mode #rsw-survival-hud .sh-prompt{bottom:calc(340px + env(safe-area-inset-bottom,0px));left:calc(8px + env(safe-area-inset-left,0px));transform:none;max-width:min(56vw,224px);background:linear-gradient(170deg,#f8f0da,#e7d8b4)!important;border:0!important;color:var(--ink2)!important;font:800 13px Georgia,serif;clip-path:polygon(2% 14%,7% 0,94% 3%,100% 34%,97% 92%,90% 100%,5% 96%,0 64%)}
  body.survival-mode #toast{top:calc(196px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));transform:none;max-width:min(56vw,224px);background:linear-gradient(170deg,#f8f0da,#e7d8b4);border:0;color:var(--ink2);font-family:Georgia,serif;clip-path:polygon(2% 14%,7% 0,94% 3%,100% 34%,97% 92%,90% 100%,5% 96%,0 64%)}
 }
+@media (pointer:fine){
+ #rsw-touch,#rsw-cycle,#rsw-reload,#rsw-swing,#rsw-use,#rsw-dodge,#rsw-crouch,#rsw-radio{display:none!important}
+ body.survival-mode #sh-storage{display:none!important}
+ body.survival-mode #rsw-weapon-strip{left:calc(12px + env(safe-area-inset-left,0px))!important;bottom:calc(168px + env(safe-area-inset-bottom,0px))!important;flex-direction:column!important;max-width:none;overflow:visible}
+}
+body.survival-mode:not(.rsw-touch) #sh-storage,
+body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage{display:none!important}
+body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-needs{bottom:calc(128px + env(safe-area-inset-bottom,0px))!important}
+body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-area-inset-left,0px))!important;bottom:calc(214px + env(safe-area-inset-bottom,0px))!important;flex-direction:column!important;max-width:none;overflow:visible}
 @media (max-width:380px){
  body.survival-mode #rsw-weapon-strip{left:calc(10px + env(safe-area-inset-left,0px))!important;max-width:74px}
  body.survival-mode #rsw-weapon-strip .rsw-slot{min-width:36px;padding:0 2px;font-size:9px}

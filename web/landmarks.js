@@ -14,23 +14,24 @@
 // position (x, height, -y). groundHeight(x, y) is optional.
 
 import * as THREE from './three.module.js';
+import { NATHAN_SITE, DELLA_SITE, HOME_SITE, HELP_SITE } from './story_state.js';
 
 export const LANDMARK_SITES = Object.freeze({
   nathan: Object.freeze({
     id: 'nathan', name: 'Rogersville Transmitter Tower',
-    x: 2351.7, y: -2535.1, radius: 18, height: 32,
+    x: NATHAN_SITE.x, y: NATHAN_SITE.y, radius: 18, height: 32,
   }),
   della: Object.freeze({
     id: 'della', name: 'The Last Stop Bar exterior',
-    x: 2289.7, y: -2567.1, radius: 10, height: 5.2,
+    x: DELLA_SITE.x, y: DELLA_SITE.y, radius: 10, height: 5.2,
   }),
   home: Object.freeze({
     id: 'home', name: '1205 Turner Lindsey',
-    x: 154, y: -683, radius: 12, height: 2.4,
+    x: HOME_SITE.x, y: HOME_SITE.y, radius: 12, height: 2.4,
   }),
   help: Object.freeze({
     id: 'help', name: 'Highway 72 / Outskirts Roadblock',
-    x: 420, y: -980, radius: 14, height: 3.4,
+    x: HELP_SITE.x, y: HELP_SITE.y, radius: 14, height: 3.4,
   }),
 });
 
@@ -491,7 +492,7 @@ export function createLandmarks({
   }
 
   const glowAnchors = [
-    { id: 'nathan', x: 2351.7, y: -2535.1, lift: 30.7, sx: 1.4, sy: 1.4, blink: true },
+    { id: 'nathan', x: NATHAN_SITE.x, y: NATHAN_SITE.y, lift: 30.7, sx: 1.4, sy: 1.4, blink: true },
     { id: 'della', x: 2287.55, y: -2565.55, lift: 1.55, sx: 0.7, sy: 0.9, blink: false },
     { id: 'della', x: 2291.85, y: -2565.55, lift: 1.55, sx: 0.7, sy: 0.9, blink: false },
     { id: 'della', x: 2289.7, y: -2565.48, lift: 2.55, sx: 1.8, sy: 0.35, blink: false },

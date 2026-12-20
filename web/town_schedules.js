@@ -29,7 +29,8 @@ export const TIME_SLOTS = Object.freeze(['dawn', 'day', 'golden', 'dusk', 'night
 export const WEATHER_KINDS = Object.freeze(['clear', 'mist', 'rain', 'storm']);
 
 export const SCHEDULE_SITES = Object.freeze({
-  nathanTx: Object.freeze({ id: 'nathan-tx', label: 'Transmitter', x: NATHAN_SITE.x, y: NATHAN_SITE.y }),
+  // Stand 2.2 m west of the landmark mast so Nathan is beside the console, not inside the post.
+  nathanTx: Object.freeze({ id: 'nathan-tx', label: 'Transmitter', x: NATHAN_SITE.x - 2.2, y: NATHAN_SITE.y }),
   lastStop: Object.freeze({ id: 'last-stop', label: 'Last Stop', x: DELLA_SITE.x, y: DELLA_SITE.y }),
   pantry: Object.freeze({ id: 'pantry', label: 'Town pantry', x: TOWN_SITE.x - 8, y: TOWN_SITE.y + 10 }),
   townHall: Object.freeze({ id: 'town-hall', label: 'Town Hall', x: TOWN_SITE.x, y: TOWN_SITE.y }),

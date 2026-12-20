@@ -185,6 +185,7 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
   line-height: 1.35; color: #d9e2d5;
   border-top: 1px solid rgba(247, 241, 228, .16);
 }
+body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none !important; }
 #rsw-survival-hud .sh-storage-cue { color: #ffb59d; }
 #rsw-survival-hud .sh-prompt {
   position: absolute; left: 50%; bottom: calc(178px + env(safe-area-inset-bottom, 0px));

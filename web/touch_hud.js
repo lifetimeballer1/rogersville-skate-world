@@ -259,6 +259,9 @@ body.rsw-touch.survival-mode #rsw-swing { right: calc(70px + env(safe-area-inset
 body.rsw-touch.survival-mode #rsw-dodge { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
 body.rsw-touch.survival-mode #rsw-crouch { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
 body.rsw-touch.survival-mode #rsw-radio { right: calc(70px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-cycle { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-reload { display: none; right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-attack-btn { display: none !important; }
 
 /* Walk is the small mode switch above the two action orbs; it lights when
    the rider is on foot. */
@@ -306,6 +309,9 @@ function afterDeadzone(v) {
 export function createTouchHud({ input, status } = {}) {
   if (!input) throw new Error('createTouchHud needs the game input object');
   if (document.getElementById('rsw-touch')) return null; // already mounted
+  // Fine-pointer desktops keep the keyboard bar; mounting here paints phone
+  // orbs over the survival HEALTH panel and clips them off the right edge.
+  if (window.matchMedia && !window.matchMedia('(pointer: coarse)').matches) return null;
 
   const style = document.createElement('style');
   style.id = 'rsw-touch-style';
@@ -334,6 +340,8 @@ export function createTouchHud({ input, status } = {}) {
         <button id="rsw-crouch" class="rsw-orb rsw-slice c-control" aria-label="Crouch and sneak">Sneak</button>
         <button id="rsw-dodge" class="rsw-orb rsw-slice c-control" aria-label="Dodge">Dodge</button>
         <button id="rsw-swing" class="rsw-orb rsw-slice c-control" aria-label="Swing">Swing</button>
+        <button id="rsw-cycle" class="rsw-orb rsw-slice c-control" aria-label="Cycle weapon">Cycle</button>
+        <button id="rsw-reload" class="rsw-orb rsw-slice c-control" aria-label="Reload firearm">Reload</button>
       </div>
       <button id="rsw-walk" class="rsw-orb rsw-small c-control" aria-label="Walk on foot" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><circle cx="15" cy="4" r="2" fill="#2e2419"/><path d="M13 8l-3 5 3 3 1 5M10 13l-4 2M13 16l4 2 1 4M13 8l4 3 3 1"/></svg></button>
       <button id="rsw-ollie" class="rsw-orb c-control" aria-label="Ollie"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V6M6 11l6-6 6 6"/><path d="M4 21h16" stroke="#b5502a"/></svg></button>
@@ -353,6 +361,8 @@ export function createTouchHud({ input, status } = {}) {
   const dodgeBtn = stage.querySelector('#rsw-dodge');
   const swingBtn = stage.querySelector('#rsw-swing');
   const radioBtn = stage.querySelector('#rsw-radio');
+  const cycleBtn = stage.querySelector('#rsw-cycle');
+  const reloadBtn = stage.querySelector('#rsw-reload');
 
   document.body.classList.add('rsw-touch');
 
@@ -521,6 +531,14 @@ export function createTouchHud({ input, status } = {}) {
     const rsw = window.__rsw;
     if (rsw && typeof rsw.openStoryPanel === 'function') rsw.openStoryPanel();
   });
+  tapOrb(cycleBtn, () => {
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.playerCycleWeapon === 'function') rsw.playerCycleWeapon(1);
+  });
+  tapOrb(reloadBtn, () => {
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.playerReload === 'function') rsw.playerReload();
+  });
   // The old pad's Walk button goes with the pad, so the mode switch lives
   // here: a tap toggles on foot and the button lights while walking.
   walkBtn.addEventListener('click', () => {
@@ -571,6 +589,14 @@ export function createTouchHud({ input, status } = {}) {
       walkBtn.setAttribute('aria-pressed', String(rsw.onFoot));
     }
     if (crouchBtn) crouchBtn.classList.toggle('rsw-on', !!input.crouch);
+    const weapons = rsw && rsw.weapons;
+    const def = weapons && weapons.activeDef ? weapons.activeDef() : null;
+    const gun = !!(def && def.kind === 'gun');
+    if (swingBtn) {
+      swingBtn.textContent = gun ? 'Fire' : 'Swing';
+      swingBtn.setAttribute('aria-label', gun ? 'Fire firearm' : 'Swing');
+    }
+    if (reloadBtn) reloadBtn.style.display = gun ? 'flex' : 'none';
   }
 
   const tickId = setInterval(tick, 125);

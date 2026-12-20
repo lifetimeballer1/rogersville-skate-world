@@ -167,15 +167,18 @@ export function attachFirearmToHandR(firearmRoot, handBone) {
   }
 }
 
+const HAND_R_NAMES = Object.freeze(['hand.R', 'handR', 'Hand.R', 'HandR']);
 export function findHandR(rig) {
   if (!rig) return null;
-  const roots = [rig.rider, rig.lean, rig.root, rig.armature, rig];
+  const roots = [rig.rider, rig.riderClone, rig.lean, rig.root, rig.armature, rig];
   for (const root of roots) {
     if (!root) continue;
-    if (root.name === 'hand.R') return root;
+    if (HAND_R_NAMES.includes(root.name)) return root;
     if (typeof root.getObjectByName === 'function') {
-      const bone = root.getObjectByName('hand.R');
-      if (bone) return bone;
+      for (const name of HAND_R_NAMES) {
+        const bone = root.getObjectByName(name);
+        if (bone) return bone;
+      }
     }
   }
   return null;
@@ -1075,7 +1078,7 @@ body.build-mode #rsw-weapon-hud { display: none !important; }
   text-align: center; text-shadow: none; }
 #rsw-ammo[hidden] { display: none; }
 @media (max-width: 520px) {
-  #rsw-weapon-strip { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
+  #rsw-weapon-strip { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
   #rsw-attack-btn { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; }
 }
 @media (max-height: 520px) {
