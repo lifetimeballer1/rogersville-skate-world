@@ -618,7 +618,7 @@ export function resolveBoom(px, py, desiredAz, wantDist, bbs, opts = {}) {
 
 export function chaseHeight(allowedBack, wantBack, pitch, camH, closeLift = 1.15) {
   const closeIn = clamp(1 - allowedBack / Math.max(wantBack, 0.001), 0, 1);
-  const up = (0.85 + allowedBack * (0.2 + pitch * 0.6)) * (camH || 1) + closeIn * closeLift;
+  const up = (1.15 + allowedBack * (0.30 + pitch * 0.55)) * (camH || 1) + closeIn * closeLift;
   return Math.max(0.65, up);
 }
 
@@ -660,6 +660,7 @@ export function createChaseCameraSolver() {
     const base = Number(input.base) || 0;
     const lookAhead = Number.isFinite(input.look) ? input.look : 1.05;
     const camH = Number.isFinite(input.camH) ? input.camH : 1;
+    const shoulderIn = Number.isFinite(input.shoulder) ? input.shoulder : 0;
     const nextMode = interior ? (interior.doorway ? 'doorway' : 'interior') : 'chase';
     const prevMode = state.mode;
     state.snapped = false;
@@ -687,6 +688,16 @@ export function createChaseCameraSolver() {
         });
       wantX = boom.x;
       wantY = boom.y;
+      // Camera B shoulder offset: body sits off-centre so the road ahead
+      // stays visible. Scaled down as walls pull the boom in, dropped when
+      // the boom swung to an open side or the offset would cross a shell.
+      const shoulderAmt = boom.shoulder ? 0
+        : shoulderIn * clamp(boom.dist / Math.max(wantBack, 0.001), 0, 1);
+      if (shoulderAmt) {
+        const rx = Math.cos(boom.az), ry = -Math.sin(boom.az);
+        const sx = wantX + rx * shoulderAmt, sy = wantY + ry * shoulderAmt;
+        if (!cameraCrossesShell(sx, sy, px, py, bbs, 0.02)) { wantX = sx; wantY = sy; }
+      }
       wantAz = boom.az;
       allowedBack = boom.dist;
       swung = !!boom.shoulder;
@@ -700,9 +711,10 @@ export function createChaseCameraSolver() {
         wantCamH += (1.35 - wallClear) * 0.9;
       }
       const fx = Math.sin(heading), fy = Math.cos(heading);
-      const lookOff = swung ? 0 : Math.min(wantDist * 0.35, allowedBack * 0.45);
-      wantLookX = px + fx * lookOff;
-      wantLookY = py + fy * lookOff;
+      const lookOff = swung ? 0 : Math.min(wantDist * 0.42, allowedBack * 0.55);
+      const lookShoulder = (boom.shoulder ? 0 : shoulderIn * clamp(allowedBack / Math.max(wantBack, 0.001), 0, 1)) * 0.35;
+      wantLookX = px + fx * lookOff + Math.cos(boom.az) * lookShoulder;
+      wantLookY = py + fy * lookOff - Math.sin(boom.az) * lookShoulder;
       // Close wall shots look at the rider's chest so the head stays in frame.
       const closeLook = allowedBack < 2.4 ? Math.max(lookAhead, 1.18) : lookAhead;
       wantLookH = base + closeLook;
@@ -743,7 +755,10 @@ export function createChaseCameraSolver() {
           state.camX = lerp(state.camX, wantX, kBoom);
           state.camY = lerp(state.camY, wantY, kBoom);
         } else {
-          const damped = boomAt(px, py, state.az, state.dist);
+          const damped0 = boomAt(px, py, state.az, state.dist);
+          const dampShoulder = shoulderIn * clamp(state.dist / Math.max(wantBack, 0.001), 0, 1);
+          const damped = { x: damped0.x + Math.cos(state.az) * dampShoulder,
+                           y: damped0.y - Math.sin(state.az) * dampShoulder };
           const swept = sweepBoom(px, py, damped.x, damped.y, bbs, CAM_WALL_MARGIN_M);
           const cleared = playerSharesVolume(px, py, swept.x, swept.y, bbs)
             ? { x: swept.x, y: swept.y }

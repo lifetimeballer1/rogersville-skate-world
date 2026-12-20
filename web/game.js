@@ -431,33 +431,33 @@ const VEH = {
   // On foot is a real mode, not a ride: no vehicle, no gravity roll, no tricks.
   // accel/drag meet at ~2.1 m/s (a brisk walk); turn works even at a standstill.
   walk:   { name: 'On foot',    maxV: 2.1, accel: 7.4, brake: 12.0, drag: 3.52, turn: 3.6,
-            len: 0.5, w: 0.5, cam: 3.7, fov: 70, look: 0.42 },
+            len: 0.5, w: 0.5, cam: 6.4, fov: 72, look: 1.18, shoulder: 0.55 },
   skate:  { name: 'Skateboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
-            len: 0.88, w: 0.26, cam: 4.2, fov: 68, look: 0.42 },
+            len: 0.88, w: 0.26, cam: 7.2, fov: 70, look: 1.12, shoulder: 0.55 },
   bike:   { name: 'Bicycle',    maxV: 11, accel: 4.2, brake: 8.0,  drag: 0.35, turn: 1.9,
-            len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
+            len: 1.72, w: 0.70, cam: 8.0, fov: 66, look: 1.05, shoulder: 0.45 },
   car:    { name: 'Sedan',      maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
-            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+            len: 4.90, w: 1.85, cam: 11.6, fov: 60, look: 1.0, shoulder: 0.35 },
   pickup: { name: 'Pickup',     maxV: 21, accel: 4.8, brake: 12.0, drag: 0.17, turn: 1.38,
-            len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
+            len: 5.90, w: 2.02, cam: 12.6, fov: 60, look: 1.0, shoulder: 0.35 },
   suv:    { name: 'SUV',        maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
-            len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
+            len: 5.20, w: 2.05, cam: 12.0, camH: 0.82, fov: 60, look: 1.0, shoulder: 0.35 },
   // Variants copy their base type's params verbatim (same GLB rig nodes).
   police: { name: 'Police',     maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
-            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+            len: 4.90, w: 1.85, cam: 11.6, fov: 60, look: 1.0, shoulder: 0.35 },
   taxi:   { name: 'Taxi',       maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
-            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+            len: 4.90, w: 1.85, cam: 11.6, fov: 60, look: 1.0, shoulder: 0.35 },
   farm:   { name: 'Farm Pickup', maxV: 21, accel: 4.8, brake: 12.0, drag: 0.17, turn: 1.38,
-            len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
+            len: 5.90, w: 2.02, cam: 12.6, fov: 60, look: 1.0, shoulder: 0.35 },
   trail:  { name: 'Trail SUV',  maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
-            len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
+            len: 5.20, w: 2.05, cam: 12.0, camH: 0.82, fov: 60, look: 1.0, shoulder: 0.35 },
   // New types: copy nearest base, adjusted only where GLB dims force it.
   longboard: { name: 'Longboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
-               len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
+               len: 1.00, w: 0.27, cam: 7.2, fov: 70, look: 1.12, shoulder: 0.55 },
   ebike:     { name: 'E-Bike',    maxV: 12, accel: 4.9, brake: 8.0,  drag: 0.35, turn: 1.9,
-               len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
+               len: 1.72, w: 0.70, cam: 8.0, fov: 66, look: 1.05, shoulder: 0.45 },
   atv:       { name: 'ATV',       maxV: 18, accel: 3.6, brake: 12.0, drag: 0.18, turn: 1.42,
-               len: 2.10, w: 1.15, cam: 8.0, camH: 0.72, fov: 58 },
+               len: 2.10, w: 1.15, cam: 10.2, camH: 0.85, fov: 60, look: 1.0, shoulder: 0.35 },
 };
 
 // Every selectable type maps to a rig category: player.type stays the category
@@ -7520,7 +7520,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Drag to look round the player, wheel/pinch to zoom (also in photo mode).
-const camLook = { yaw: 0, pitch: 0.12, zoom: 1 };
+const camLook = { yaw: 0, pitch: 0.18, zoom: 1 };
 let dragAt = null;
 let buildTap = null;
 const activePointers = new Map();
@@ -7548,7 +7548,7 @@ canvas.addEventListener('pointermove', e => {
   if (activePointers.size === 2) {
     const [a, b] = [...activePointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinchD > 0 && d > 0) camLook.zoom = clamp(camLook.zoom * pinchD / d, 0.65, 1.9);
+    if (pinchD > 0 && d > 0) camLook.zoom = clamp(camLook.zoom * pinchD / d, 0.7, 1.6);
     pinchD = d;
     return;
   }
@@ -7612,7 +7612,7 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  camLook.zoom = clamp(camLook.zoom * (1 + e.deltaY * 0.0012), 0.65, 1.9);
+  camLook.zoom = clamp(camLook.zoom * (1 + e.deltaY * 0.0012), 0.7, 1.6);
 }, { passive: false });
 
 // ------------------------------------------------- photo mode + time of day --
@@ -10648,7 +10648,7 @@ applyTimeOfDay('Noon', true);
 
 // Headless probes: live state/manual/challenge handles (getters stay live
 // across manual=null swaps). chalAdd/chalSet can force a completion.
-Object.assign(window.__rsw, { state, trick, trafficCars, grindSpots, camLook });
+Object.assign(window.__rsw, { state, trick, trafficCars, grindSpots, camLook, veh: VEH, camProbe: () => ({ pos: camera.position.toArray(), target: camTarget.toArray(), fov: camera.fov, aspect: camera.aspect, allowedSm: chaseCam.state.dist }) });
 Object.defineProperty(window.__rsw, 'manual', { get: () => manual, configurable: true });
 Object.defineProperty(window.__rsw, 'grind', { get: () => grind, configurable: true });
 window.__rsw.chalRun = () => chalRun;
@@ -13485,7 +13485,8 @@ function updateCamera(dt) {
   const V = VEH[player.vehType || player.type];
   // Speed pull-back: chase distance grows ~16% toward max speed (was absent;
   // only FOV widened). Uses |v| so it also eases out in reverse.
-  const spdPull = 1 + 0.16 * clamp(Math.abs(player.v) / Math.max(1, V.maxV), 0, 1);
+  const pullAmt = (player.type === 'walk' || player.type === 'skate' || player.type === 'bike') ? 0.28 : 0.22;
+  const spdPull = 1 + pullAmt * clamp(Math.abs(player.v) / Math.max(1, V.maxV), 0, 1);
   const dist = V.cam * camLook.zoom * spdPull;
   const px = player.x, py = player.y;
 
@@ -13505,7 +13506,7 @@ function updateCamera(dt) {
   const prevCamY = chaseCam.state.camY;
   const pose = chaseCam.step(dt, {
     x: px, y: py, h: player.h, yaw: camLook.yaw, pitch: camLook.pitch,
-    dist, camH: V.camH || 1, look: V.look || 1.05, base,
+    dist, camH: V.camH || 1, look: V.look || 1.05, shoulder: V.shoulder || 0, base,
     bbs: cameraCollisionBoxes(px, py),
     interior: interiorCam, roofCam,
   });
@@ -13576,7 +13577,8 @@ function updateCamera(dt) {
   camera.lookAt(camTarget);
   // Speed FOV: +5 skate / +10 bike+cars at full speed, smoothly lerped.
   const spd01 = clamp(player.v / Math.max(1, V.maxV), 0, 1);
-  const wantFov = V.fov + spd01 * (player.type === 'skate' ? 5 : player.type === 'walk' ? 3 : 10);
+  const portraitBonus = camera.aspect < 1 ? clamp((1 - camera.aspect) * 18, 0, 11) : 0;
+  const wantFov = Math.min(84, V.fov + portraitBonus + spd01 * (player.type === 'skate' ? 5 : player.type === 'walk' ? 3 : 10));
   if (Math.abs(camera.fov - wantFov) > 0.05) {
     camera.fov += (wantFov - camera.fov) * (1 - Math.exp(-dt * 4));
     camera.updateProjectionMatrix();

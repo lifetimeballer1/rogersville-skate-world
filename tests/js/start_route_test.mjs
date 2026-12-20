@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { START_1295, HOME_1205, FIRST_CACHE, ROUTE_1295_TO_1205_M, learnBlueprint, canCraft, blueprintHint } from '../../web/start_route.js';
+import { START_1295, HOME_1205, FIRST_CACHE, FENCE_BLUEPRINT_AT, ROUTE_1295_TO_1205_M, learnBlueprint, canCraft, blueprintHint } from '../../web/start_route.js';
 assert.ok(ROUTE_1295_TO_1205_M > 100 && ROUTE_1295_TO_1205_M < 180, 'short ride home');
 assert.ok(Math.hypot(FIRST_CACHE.x-START_1295.x, FIRST_CACHE.y-START_1295.y) <= 30, 'cache near spawn');
 assert.equal(canCraft('campfire', []), true);
@@ -44,3 +44,13 @@ const many = dawnYield(Array.from({ length: 9 }, () => ({ type: 'garden_plot', h
 assert.equal(many.food, 6); assert.equal(many.water, 6);
 assert.match(many.line, /Dawn yield: \+6 food \(garden\) · \+6 water \(collector\)/);
 console.log('blueprints_real PASS');
+
+// Fence toolbox beside the road, not under the player's feet at spawn:
+// outside the 4 m pickup radius, still a short walk from 1295.
+{
+  const d = Math.hypot(FENCE_BLUEPRINT_AT.x - START_1295.x, FENCE_BLUEPRINT_AT.y - START_1295.y);
+  assert.ok(d > 6 && d < 14, 'fence toolbox off spawn feet, near 1295: ' + d);
+  const fence = BLUEPRINTS.find((b) => b.id === 'fence_gate');
+  assert.equal(fence.at, FENCE_BLUEPRINT_AT);
+}
+console.log('fence_toolbox_offset PASS');
