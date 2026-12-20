@@ -71,10 +71,33 @@ def look_at(cam, target):
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
+def apply_idle():
+    scene = bpy.context.scene
+    arm = next((o for o in scene.objects if o.type == "ARMATURE"), None)
+    if arm is None:
+        return
+    act = None
+    for a in bpy.data.actions:
+        if a.name == "Idle" or a.name.startswith("Idle_"):
+            act = a
+            break
+    if act is None:
+        return
+    ad = arm.animation_data_create()
+    for track in list(ad.nla_tracks):
+        track.mute = True
+    ad.action = act
+    if hasattr(ad, "action_slot") and getattr(act, "slots", None) and len(act.slots):
+        ad.action_slot = act.slots[0]
+    start, end = act.frame_range
+    scene.frame_set(int(start + min(8, max(0, end - start))))
+    bpy.context.view_layer.update()
+
+
 def import_glb(path):
     bpy.ops.import_scene.gltf(filepath=path)
-    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-    # hide ink? keep it for outline look
+    apply_idle()
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.data.materials]
     return meshes
 
 

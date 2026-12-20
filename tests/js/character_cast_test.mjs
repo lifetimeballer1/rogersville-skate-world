@@ -65,6 +65,7 @@ for (const id of ['rider-b-flannel', 'rider-c-hoodie', 'rider-d-workwear', 'ride
 for (const id of ['raider-night', 'raider-night-b', 'raider-night-c']) {
   const g = glbInfo(id);
   ok(g.tris <= 12000, `${id} tris ${g.tris} <= 12000`);
+  ok(g.tris >= 6000, `${id} tris ${g.tris} >= 6000 sculpted budget`);
   ok(g.texW <= 1024 && g.texH <= 1024, `${id} atlas`);
   ok(g.bytes <= 1.5 * 1048576, `${id} GLB`);
   eq(g.bones, BONES, `${id} bones`);
@@ -79,6 +80,7 @@ eq(npcIds.length, 11, 'eleven Game Bible NPCs registered');
 for (const id of npcIds) {
   const g = glbInfo(id);
   ok(g.tris <= 10000, `${id} tris ${g.tris} <= 10000`);
+  ok(g.tris >= 5000, `${id} tris ${g.tris} >= 5000 sculpted budget`);
   ok(g.texW <= 512 && g.texH <= 512, `${id} atlas ${g.texW}x${g.texH}`);
   ok(g.bytes <= 1.0 * 1048576, `${id} GLB ${g.bytes} <= 1MB`);
   eq(g.bones, BONES, `${id} bones`);

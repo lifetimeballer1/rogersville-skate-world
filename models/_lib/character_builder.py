@@ -226,6 +226,8 @@ def make_mesh_obj(name, bm, tile, bone, arm, mat, coll, hull=True):
     obj = bpy.data.objects.new(name, mesh)
     coll.objects.link(obj)
     mesh.materials.append(mat)
+    for p in mesh.polygons:
+        p.use_smooth = True
     # UVs
     bm2 = bmesh.new()
     bm2.from_mesh(mesh)
@@ -247,6 +249,7 @@ def make_mesh_obj(name, bm, tile, bone, arm, mat, coll, hull=True):
 def bm_box(cx, cy, cz, sx, sy, sz):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
     for v in bm.verts:
         v.co.x = cx + v.co.x * sx
         v.co.y = cy + v.co.y * sy
@@ -254,24 +257,65 @@ def bm_box(cx, cy, cz, sx, sy, sz):
     return bm
 
 
-def bm_cyl(cx, cy, cz, rx, ry, hz, segs=8, axis="Z"):
+def bm_loft(rings, segs=14, axis="Z", cap=True):
+    """rings: list of (t, cu, cv, ru, rv) along axis. Elliptical organic loft."""
     bm = bmesh.new()
-    bmesh.ops.create_cone(
-        bm, cap_ends=True, cap_tris=False, segments=segs,
-        radius1=1.0, radius2=1.0, depth=1.0,
-    )
-    for v in bm.verts:
-        x, y, z = v.co.x * rx, v.co.y * ry, v.co.z * hz
-        if axis == "X":
-            v.co = Vector((cx + z, cy + x, cz + y))
-        elif axis == "Y":
-            v.co = Vector((cx + x, cy + z, cz + y))
-        else:
-            v.co = Vector((cx + x, cy + y, cz + z))
+    rows = []
+    for t, cu, cv, ru, rv in rings:
+        row = []
+        for i in range(segs):
+            a = 2.0 * math.pi * i / segs
+            du, dv = ru * math.cos(a), rv * math.sin(a)
+            if axis == "Z":
+                co = Vector((cu + du, cv + dv, t))
+            elif axis == "X":
+                co = Vector((t, cu + du, cv + dv))
+            else:
+                co = Vector((cu + du, t, cv + dv))
+            row.append(bm.verts.new(co))
+        rows.append(row)
+    bm.verts.ensure_lookup_table()
+    for r in range(len(rows) - 1):
+        for i in range(segs):
+            j = (i + 1) % segs
+            bm.faces.new((rows[r][i], rows[r][j], rows[r + 1][j], rows[r + 1][i]))
+    if cap:
+        c0 = bm.verts.new(sum((v.co for v in rows[0]), Vector()) / segs)
+        c1 = bm.verts.new(sum((v.co for v in rows[-1]), Vector()) / segs)
+        for i in range(segs):
+            j = (i + 1) % segs
+            bm.faces.new((c0, rows[0][j], rows[0][i]))
+            bm.faces.new((c1, rows[-1][i], rows[-1][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
 
-def bm_sphere(cx, cy, cz, rx, ry, rz, u=8, v=6):
+def bm_cyl(cx, cy, cz, rx, ry, hz, segs=12, axis="Z"):
+    half = hz * 0.5
+    if axis == "X":
+        rings = [
+            (cx - half, cy, cz, rx, ry),
+            (cx - half * 0.35, cy, cz, rx * 1.04, ry * 1.04),
+            (cx + half * 0.35, cy, cz, rx * 0.96, ry * 0.96),
+            (cx + half, cy, cz, rx * 0.88, ry * 0.88),
+        ]
+    elif axis == "Y":
+        rings = [
+            (cy - half, cx, cz, rx, ry),
+            (cy, cx, cz, rx, ry),
+            (cy + half, cx, cz, rx, ry),
+        ]
+    else:
+        rings = [
+            (cz - half, cx, cy, rx * 0.92, ry * 0.92),
+            (cz - half * 0.25, cx, cy, rx, ry),
+            (cz + half * 0.25, cx, cy, rx * 1.02, ry * 1.02),
+            (cz + half, cx, cy, rx * 0.90, ry * 0.90),
+        ]
+    return bm_loft(rings, segs=segs, axis=axis)
+
+
+def bm_sphere(cx, cy, cz, rx, ry, rz, u=16, v=12):
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0)
     for vt in bm.verts:
@@ -279,6 +323,84 @@ def bm_sphere(cx, cy, cz, rx, ry, rz, u=8, v=6):
         vt.co.y = cy + vt.co.y * ry
         vt.co.z = cz + vt.co.z * rz
     return bm
+
+
+def bm_torso(cx, cy, z0, z1, chest_w, waist_w, hip_w, depth, segs=16):
+    rings = []
+    zs = [z0, z0 + (z1 - z0) * 0.22, z0 + (z1 - z0) * 0.48, z0 + (z1 - z0) * 0.74, z1]
+    widths = [hip_w, waist_w, waist_w * 1.04, chest_w, chest_w * 0.92]
+    depths = [depth * 0.92, depth * 0.86, depth, depth * 1.04, depth * 0.88]
+    for z, w, d in zip(zs, widths, depths):
+        rings.append((z, cx, cy, w * 0.5, d * 0.5))
+    return bm_loft(rings, segs=segs, axis="Z")
+
+
+def bm_limb(p0, p1, r0, r1, segs=12):
+    p0, p1 = Vector(p0), Vector(p1)
+    axis = p1 - p0
+    length = axis.length or 1e-6
+    direction = axis.normalized()
+    helper = Vector((0, 0, 1)) if abs(direction.z) < 0.9 else Vector((0, 1, 0))
+    u = direction.cross(helper).normalized()
+    v = direction.cross(u).normalized()
+    bm = bmesh.new()
+    rings_n = 5
+    rows = []
+    for k in range(rings_n):
+        t = k / (rings_n - 1)
+        c = p0.lerp(p1, t)
+        r = r0 + (r1 - r0) * t
+        # slight muscle bulge in the middle
+        r *= 1.0 + 0.08 * math.sin(math.pi * t)
+        row = []
+        for i in range(segs):
+            a = 2.0 * math.pi * i / segs
+            row.append(bm.verts.new(c + u * (math.cos(a) * r) + v * (math.sin(a) * r * 0.92)))
+        rows.append(row)
+    for r in range(rings_n - 1):
+        for i in range(segs):
+            j = (i + 1) % segs
+            bm.faces.new((rows[r][i], rows[r][j], rows[r + 1][j], rows[r + 1][i]))
+    c0 = bm.verts.new(p0)
+    c1 = bm.verts.new(p1)
+    for i in range(segs):
+        j = (i + 1) % segs
+        bm.faces.new((c0, rows[0][j], rows[0][i]))
+        bm.faces.new((c1, rows[-1][i], rows[-1][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def bm_boot(cx, cy, cz, sx, sy, sz, boot=True):
+    # Organic shoe/boot: sole sits on z=0.
+    z0 = 0.0
+    rings = [
+        (z0, cx, cy - sy * 0.15, sx * 0.42, sy * 0.38),
+        (z0 + sz * 0.35, cx, cy, sx * 0.50, sy * 0.48),
+        (z0 + sz * 0.70, cx, cy + sy * 0.12, sx * 0.46, sy * 0.42),
+        (z0 + sz, cx, cy + sy * 0.22, sx * 0.36, sy * 0.28),
+    ]
+    if boot:
+        rings.append((z0 + sz * 1.35, cx, cy - sy * 0.02, sx * 0.40, sy * 0.34))
+    return bm_loft(rings, segs=12, axis="Z")
+
+
+def bm_hand(cx, cy, cz, sx, female=False):
+    sign = 1 if cx >= 0 else -1
+    palm = bm_sphere(cx, cy, cz, sx * 0.055, sx * 0.032, sx * 0.038, 10, 8)
+    fingers = bm_sphere(cx + sign * sx * 0.055, cy + sx * 0.004, cz, sx * 0.038, sx * 0.024, sx * 0.030, 8, 6)
+    thumb = bm_sphere(cx + sign * sx * 0.01, cy + sx * 0.028, cz - sx * 0.02, sx * 0.018, sx * 0.016, sx * 0.022, 8, 6)
+    me = bpy.data.meshes.new("_tmp_f")
+    fingers.to_mesh(me)
+    fingers.free()
+    palm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new("_tmp_t")
+    thumb.to_mesh(me)
+    thumb.free()
+    palm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    return palm
 
 
 def add_part(parts, name, bm, tile, bone, arm, mat, coll, hull=True):
@@ -293,218 +415,224 @@ def build_body(spec, arm, mat, coll, scale):
     h = spec["height"]
     child = look.get("age") == "child"
     female = look.get("sex") == "f"
+    broad = spec["id"] in ("npc-vernon-pike", "raider-night-c")
     parts = []
     hip_z = 0.92 * s
     chest_z = 1.28 * s
-    head_z = (1.62 * s) if not child else (h - 0.16)
+    head_z = (1.62 * s) if not child else (h - 0.15)
     shoulder_z = 1.38 * s
-    arm_x = 0.52 * s
 
-    # Head + hair
-    hr = 0.105 * s * (1.12 if child else 1.0)
-    add_part(parts, "Head", bm_sphere(0, 0.01 * s, head_z, hr, hr * 0.95, hr * 1.05, 8, 6),
+    # Anatomical head with sculpted features.
+    hr = 0.108 * s * (1.14 if child else 1.0)
+    add_part(parts, "Head", bm_sphere(0, 0.012 * s, head_z, hr * 0.92, hr * 0.98, hr * 1.08, 10, 8),
              "face", "head", arm, mat, coll)
+    add_part(parts, "Nose", bm_sphere(0, hr * 0.92, head_z - hr * 0.08, hr * 0.16, hr * 0.22, hr * 0.18, 8, 6),
+             "skin", "head", arm, mat, coll, hull=False)
+    add_part(parts, "Ear_L", bm_sphere(-hr * 0.88, 0.0, head_z, hr * 0.16, hr * 0.22, hr * 0.28, 8, 6),
+             "skin", "head", arm, mat, coll, hull=False)
+    add_part(parts, "Ear_R", bm_sphere(hr * 0.88, 0.0, head_z, hr * 0.16, hr * 0.22, hr * 0.28, 8, 6),
+             "skin", "head", arm, mat, coll, hull=False)
+    add_part(parts, "Brow", bm_box(0, hr * 0.78, head_z + hr * 0.22, hr * 1.15, hr * 0.16, hr * 0.12),
+             "hair", "head", arm, mat, coll, hull=False)
     hair = look.get("hair") or "short"
     if hair != "none":
-        hz = head_z + hr * 0.35
-        add_part(parts, "Hair", bm_sphere(0, -0.01 * s, hz, hr * 1.05, hr * 1.0, hr * 0.7, 8, 5),
+        hz = head_z + hr * 0.28
+        add_part(parts, "Hair", bm_sphere(0, -0.012 * s, hz, hr * 1.02, hr * 1.04, hr * 0.78, 12, 8),
                  "hair", "head", arm, mat, coll)
         if hair in ("pony", "bun", "tied"):
-            add_part(parts, "HairTail", bm_sphere(0, -hr * 0.9, head_z - 0.02, hr * 0.35, hr * 0.45, hr * 0.4, 6, 4),
+            add_part(parts, "HairTail", bm_sphere(0, -hr * 0.95, head_z - 0.03 * s, hr * 0.38, hr * 0.50, hr * 0.42, 10, 8),
+                     "hair", "head", arm, mat, coll)
+        if hair == "messy":
+            add_part(parts, "HairTuft", bm_sphere(0.04 * s, -0.02 * s, head_z + hr * 0.85, hr * 0.42, hr * 0.38, hr * 0.28, 8, 6),
                      "hair", "head", arm, mat, coll)
 
-    add_part(parts, "Neck", bm_cyl(0, 0, 1.48 * s, 0.050 * s, 0.050 * s, 0.12 * s, 8),
+    add_part(parts, "Neck", bm_limb((0, 0, 1.42 * s), (0, 0.01 * s, 1.54 * s), 0.048 * s, 0.042 * s, 12),
              "skin", "neck", arm, mat, coll)
 
-    # Torso layers
-    tw = 0.17 * s * (0.92 if female else 1.0)
-    td = 0.10 * s
+    # Proportions: feminine narrower shoulders / softer hips; Vernon broader.
+    chest_w = (0.34 if female else 0.38) * s * (1.12 if broad else 1.0)
+    waist_w = (0.28 if female else 0.32) * s * (1.08 if broad else 1.0)
+    hip_w = (0.34 if female else 0.32) * s
+    depth = 0.20 * s * (1.08 if broad else 1.0)
     jacket = look.get("jacket")
-    shirt_tile = "shirt"
-    add_part(parts, "Torso_Shirt", bm_box(0, 0.0, chest_z - 0.02 * s, tw * 1.85, td * 1.7, 0.50 * s),
-             shirt_tile, "chest", arm, mat, coll)
+    add_part(parts, "Torso_Shirt",
+             bm_torso(0, 0.0, 1.02 * s, 1.46 * s, chest_w * 0.92, waist_w * 0.92, hip_w * 0.90, depth * 0.90, 10),
+             "shirt", "chest", arm, mat, coll)
 
     if jacket and jacket not in ("tank",):
-        jw = tw * 2.15
-        jd = td * 2.25
-        jh = 0.46 * s
-        chest_j = chest_z
+        z0, z1 = 1.00 * s, 1.48 * s
+        jw, ww, hw, dd = chest_w * 1.08, waist_w * 1.08, hip_w * 1.05, depth * 1.12
         if look.get("duster") or jacket == "duster":
-            jh = 0.82 * s
-            chest_j = chest_z - 0.18 * s
+            z0 = 0.62 * s
+            z1 = 1.48 * s
         elif look.get("cloak") or jacket == "cloak":
-            jw *= 1.25
-            jd *= 1.35
-            jh = 0.74 * s
-            chest_j = chest_z - 0.12 * s
+            z0 = 0.78 * s
+            jw *= 1.18
+            dd *= 1.22
+        add_part(parts, "Jacket_Body",
+                 bm_torso(0, 0.01 * s, z0, z1, jw, ww, hw, dd, 10),
+                 "jacket", "chest", arm, mat, coll)
+        add_part(parts, "Collar",
+                 bm_loft([(1.46 * s, 0, 0.01 * s, jw * 0.38, dd * 0.42),
+                          (1.52 * s, 0, 0.02 * s, jw * 0.34, dd * 0.38)], segs=14),
+                 "jacket", "chest", arm, mat, coll)
         if jacket == "open":
-            # Open courier jacket: two side panels leave the cream tee visible.
-            add_part(parts, "Jacket_Body",
-                     bm_box(0, -0.02 * s, chest_j, jw, jd * 0.72, jh),
-                     "jacket", "chest", arm, mat, coll)
             add_part(parts, "Jacket_Panel_L",
-                     bm_box(-0.11 * s, 0.10 * s, chest_j, 0.12 * s, 0.06 * s, jh * 0.92),
+                     bm_torso(-0.08 * s, 0.08 * s, 1.08 * s, 1.42 * s, 0.12 * s, 0.11 * s, 0.11 * s, 0.06 * s, 10),
                      "jacket", "chest", arm, mat, coll)
             add_part(parts, "Jacket_Panel_R",
-                     bm_box(0.11 * s, 0.10 * s, chest_j, 0.12 * s, 0.06 * s, jh * 0.92),
-                     "jacket", "chest", arm, mat, coll)
-            add_part(parts, "Jacket_Rust_Panel_L",
-                     bm_box(-0.11 * s, 0.135 * s, chest_z - 0.02 * s, 0.08 * s, 0.03 * s, 0.16 * s),
-                     "accent", "chest", arm, mat, coll)
-            add_part(parts, "Jacket_Rust_Panel_R",
-                     bm_box(0.11 * s, 0.135 * s, chest_z - 0.02 * s, 0.08 * s, 0.03 * s, 0.16 * s),
-                     "accent", "chest", arm, mat, coll)
-            add_part(parts, "Jacket_Shoulder_L",
-                     bm_box(-0.14 * s, 0.02 * s, chest_z + 0.16 * s, 0.12 * s, 0.16 * s, 0.06 * s),
-                     "accent", "chest", arm, mat, coll)
-            add_part(parts, "Jacket_Shoulder_R",
-                     bm_box(0.14 * s, 0.02 * s, chest_z + 0.16 * s, 0.12 * s, 0.16 * s, 0.06 * s),
-                     "accent", "chest", arm, mat, coll)
-        else:
-            add_part(parts, "Jacket_Body", bm_box(0, 0.01 * s, chest_j, jw, jd, jh),
+                     bm_torso(0.08 * s, 0.08 * s, 1.08 * s, 1.42 * s, 0.12 * s, 0.11 * s, 0.11 * s, 0.06 * s, 10),
                      "jacket", "chest", arm, mat, coll)
         if look.get("brand"):
             add_part(parts, "Brand_Back",
-                     bm_box(0, -0.13 * s, chest_z - 0.02 * s, 0.14 * s, 0.025 * s, 0.14 * s),
+                     bm_box(0, -dd * 0.52, chest_z - 0.02 * s, 0.14 * s, 0.02 * s, 0.14 * s),
                      "brand", "chest", arm, mat, coll)
 
     if look.get("apron"):
-        add_part(parts, "Apron", bm_box(0, 0.12 * s, 1.10 * s, 0.28 * s, 0.04 * s, 0.42 * s),
+        add_part(parts, "Apron",
+                 bm_torso(0, 0.11 * s, 0.86 * s, 1.28 * s, 0.26 * s, 0.24 * s, 0.26 * s, 0.05 * s, 12),
                  "extra", "spine", arm, mat, coll)
     if look.get("hivis"):
-        add_part(parts, "HiVis", bm_box(0, 0.02 * s, chest_z, tw * 2.2, td * 2.3, 0.28 * s),
+        add_part(parts, "HiVis",
+                 bm_torso(0, 0.02 * s, 1.12 * s, 1.44 * s, chest_w * 1.12, waist_w * 1.10, hip_w, depth * 1.16, 14),
                  "accent", "chest", arm, mat, coll)
-        add_part(parts, "TollSeal", bm_box(0.08 * s, 0.13 * s, chest_z + 0.04 * s, 0.07 * s, 0.02 * s, 0.07 * s),
+        add_part(parts, "TollSeal", bm_box(0.08 * s, depth * 0.62, chest_z + 0.04 * s, 0.07 * s, 0.02 * s, 0.07 * s),
                  "seal", "chest", arm, mat, coll)
     if look.get("scarf"):
-        add_part(parts, "Scarf", bm_cyl(0, 0.02 * s, 1.46 * s, 0.09 * s, 0.08 * s, 0.08 * s, 8),
+        add_part(parts, "Scarf", bm_cyl(0, 0.02 * s, 1.46 * s, 0.095 * s, 0.085 * s, 0.09 * s, 14),
                  "accent", "neck", arm, mat, coll)
-        add_part(parts, "ScarfTail", bm_box(0.04 * s, 0.10 * s, 1.32 * s, 0.06 * s, 0.03 * s, 0.18 * s),
+        add_part(parts, "ScarfTail",
+                 bm_limb((0.03 * s, 0.09 * s, 1.42 * s), (0.05 * s, 0.11 * s, 1.22 * s), 0.028 * s, 0.022 * s, 10),
                  "accent", "chest", arm, mat, coll)
     if look.get("cloak"):
-        add_part(parts, "Cloak", bm_box(0, -0.04 * s, 1.15 * s, 0.46 * s, 0.28 * s, 0.72 * s),
+        add_part(parts, "Cloak",
+                 bm_torso(0, -0.03 * s, 0.78 * s, 1.50 * s, chest_w * 1.28, waist_w * 1.30, hip_w * 1.25, depth * 1.35, 12),
                  "jacket", "chest", arm, mat, coll)
 
-    # Hood / cap / mask / goggles
     if look.get("hood"):
-        add_part(parts, "Hood", bm_sphere(0, -0.02 * s, head_z + 0.02 * s, hr * 1.25, hr * 1.3, hr * 1.2, 8, 5),
+        add_part(parts, "Hood", bm_sphere(0, -0.02 * s, head_z + 0.02 * s, hr * 1.28, hr * 1.34, hr * 1.22, 12, 8),
                  "cap", "head", arm, mat, coll)
+        add_part(parts, "Hood_Drape",
+                 bm_torso(0, -0.02 * s, 1.38 * s, 1.56 * s, chest_w * 0.95, chest_w * 0.80, chest_w * 0.70, depth * 1.05, 12),
+                 "cap", "chest", arm, mat, coll)
     cap = look.get("cap")
     if cap:
-        add_part(parts, "Cap_Crown", bm_sphere(0, 0.0, head_z + hr * 0.55, hr * 1.05, hr * 1.05, hr * 0.55, 8, 4),
+        add_part(parts, "Cap_Crown", bm_sphere(0, 0.0, head_z + hr * 0.52, hr * 1.02, hr * 1.04, hr * 0.52, 12, 8),
                  "cap", "head", arm, mat, coll)
         if cap in ("trucker", "ball", "visor"):
-            add_part(parts, "Cap_Brim", bm_box(0, 0.12 * s, head_z + hr * 0.25, 0.16 * s, 0.10 * s, 0.02 * s),
+            add_part(parts, "Cap_Brim", bm_box(0, 0.13 * s, head_z + hr * 0.22, 0.17 * s, 0.11 * s, 0.018 * s),
                      "cap", "head", arm, mat, coll)
-        if cap == "trucker":
-            add_part(parts, "Cap_Patch", bm_box(0, 0.09 * s, head_z + hr * 0.55, 0.06 * s, 0.02 * s, 0.04 * s),
-                     "extra", "head", arm, mat, coll)
     if look.get("mask"):
-        add_part(parts, "Mask", bm_box(0, 0.08 * s, head_z - 0.02 * s, 0.14 * s, 0.04 * s, 0.08 * s),
+        add_part(parts, "Mask", bm_box(0, hr * 0.72, head_z - 0.02 * s, 0.15 * s, 0.04 * s, 0.08 * s),
                  "glove", "head", arm, mat, coll)
     if look.get("goggles"):
-        add_part(parts, "Goggles", bm_box(0, 0.09 * s, head_z + 0.03 * s, 0.16 * s, 0.04 * s, 0.04 * s),
+        add_part(parts, "Goggles", bm_box(0, hr * 0.80, head_z + 0.03 * s, 0.16 * s, 0.035 * s, 0.04 * s),
                  "metal", "head", arm, mat, coll, hull=False)
     if look.get("headset"):
-        add_part(parts, "Headset", bm_cyl(0, 0, head_z + hr * 0.7, hr * 1.15, hr * 1.15, 0.02 * s, 8),
+        add_part(parts, "Headset", bm_cyl(0, 0, head_z + hr * 0.72, hr * 1.12, hr * 1.12, 0.018 * s, 12),
                  "metal", "head", arm, mat, coll, hull=False)
-        add_part(parts, "Headset_L", bm_box(-hr * 1.05, 0, head_z, 0.03 * s, 0.05 * s, 0.06 * s),
+        add_part(parts, "Headset_L", bm_sphere(-hr * 1.02, 0, head_z, 0.028 * s, 0.04 * s, 0.045 * s, 8, 6),
                  "metal", "head", arm, mat, coll, hull=False)
-        add_part(parts, "Headset_R", bm_box(hr * 1.05, 0, head_z, 0.03 * s, 0.05 * s, 0.06 * s),
+        add_part(parts, "Headset_R", bm_sphere(hr * 1.02, 0, head_z, 0.028 * s, 0.04 * s, 0.045 * s, 8, 6),
                  "metal", "head", arm, mat, coll, hull=False)
 
-    # Arms in T-pose
     sleeve = "jacket" if jacket and jacket != "tank" else "shirt"
+    sh_x = 0.20 * s * (1.10 if broad else (0.92 if female else 1.0))
     for side, sx in (("L", -1), ("R", 1)):
+        add_part(parts, f"Shoulder_{side}",
+                 bm_sphere(sx * sh_x, 0, shoulder_z, 0.062 * s, 0.058 * s, 0.058 * s, 10, 8),
+                 sleeve, f"shoulder.{side}", arm, mat, coll)
         add_part(parts, f"Sleeve_Upper_{side}",
-                 bm_cyl(sx * 0.34 * s, 0, shoulder_z, 0.058 * s, 0.058 * s, 0.34 * s, 8, axis="X"),
+                 bm_limb((sx * 0.22 * s, 0, shoulder_z), (sx * 0.52 * s, 0, shoulder_z), 0.052 * s, 0.044 * s, 8),
                  sleeve, f"upper_arm.{side}", arm, mat, coll)
         add_part(parts, f"Sleeve_Fore_{side}",
-                 bm_cyl(sx * 0.62 * s, 0, shoulder_z, 0.050 * s, 0.050 * s, 0.30 * s, 8, axis="X"),
+                 bm_limb((sx * 0.52 * s, 0, shoulder_z), (sx * 0.76 * s, 0, shoulder_z), 0.044 * s, 0.036 * s, 8),
                  sleeve, f"lower_arm.{side}", arm, mat, coll)
         glove = look.get("gloves")
         gtile = "glove" if glove else "skin"
         add_part(parts, f"Hand_{side}",
-                 bm_box(sx * 0.82 * s, 0, shoulder_z, 0.12 * s, 0.055 * s, 0.075 * s),
+                 bm_hand(sx * 0.80 * s, 0.0, shoulder_z, s, female=female),
                  gtile, f"hand.{side}", arm, mat, coll)
-        if glove == "fingerless":
-            add_part(parts, f"Fingers_{side}",
-                     bm_box(sx * 0.88 * s, 0.01 * s, shoulder_z, 0.05 * s, 0.04 * s, 0.05 * s),
-                     "skin", f"hand.{side}", arm, mat, coll, hull=False)
 
-    # Legs
     pants = look.get("pants")
     short = pants == "shorts"
     for side, sx in (("L", -1), ("R", 1)):
-        thigh_h = 0.44 * s if not short else 0.26 * s
-        thigh_z = 0.72 * s if not short else 0.80 * s
         add_part(parts, f"Thigh_{side}",
-                 bm_cyl(sx * 0.095 * s, 0, thigh_z, 0.072 * s, 0.078 * s, thigh_h, 8),
+                 bm_limb((sx * 0.095 * s, 0, 0.94 * s), (sx * 0.095 * s, 0.01 * s, 0.52 * s), 0.078 * s, 0.062 * s, 8),
                  "pants" if not short else "skin", f"upper_leg.{side}", arm, mat, coll)
         if short:
             add_part(parts, f"Shorts_{side}",
-                     bm_cyl(sx * 0.095 * s, 0, 0.78 * s, 0.078 * s, 0.082 * s, 0.20 * s, 8),
+                     bm_limb((sx * 0.095 * s, 0, 0.92 * s), (sx * 0.095 * s, 0, 0.74 * s), 0.082 * s, 0.074 * s, 10),
                      "pants", f"upper_leg.{side}", arm, mat, coll)
-            add_part(parts, f"Shin_{side}",
-                     bm_cyl(sx * 0.095 * s, 0, 0.30 * s, 0.052 * s, 0.056 * s, 0.42 * s, 8),
-                     "skin", f"lower_leg.{side}", arm, mat, coll)
-        else:
-            add_part(parts, f"Shin_{side}",
-                     bm_cyl(sx * 0.095 * s, 0, 0.30 * s, 0.058 * s, 0.062 * s, 0.44 * s, 8),
-                     "pants", f"lower_leg.{side}", arm, mat, coll)
+        add_part(parts, f"Shin_{side}",
+                 bm_limb((sx * 0.095 * s, 0.01 * s, 0.52 * s), (sx * 0.095 * s, 0.01 * s, 0.12 * s), 0.058 * s, 0.046 * s, 8),
+                 "pants" if not short else "skin", f"lower_leg.{side}", arm, mat, coll)
         if look.get("pads"):
             add_part(parts, f"Knee_{side}",
-                     bm_box(sx * 0.095 * s, 0.07 * s, 0.50 * s, 0.10 * s, 0.06 * s, 0.10 * s),
+                     bm_sphere(sx * 0.095 * s, 0.055 * s, 0.50 * s, 0.055 * s, 0.040 * s, 0.055 * s, 10, 8),
                      "pack", f"lower_leg.{side}", arm, mat, coll)
         shoe = look.get("shoes")
         add_part(parts, f"Shoe_{side}",
-                 bm_box(sx * 0.095 * s, 0.05 * s, 0.055 * s, 0.11 * s, 0.26 * s, 0.11 * s),
+                 bm_boot(sx * 0.095 * s, 0.04 * s, 0.055 * s, 0.11 * s, 0.24 * s, 0.10 * s, boot=(shoe != "sneaker")),
                  "shoe", f"foot.{side}", arm, mat, coll)
         if look.get("wraps") or shoe == "wrap":
             add_part(parts, f"Wrap_{side}",
-                     bm_cyl(sx * 0.095 * s, 0, 0.16 * s, 0.062 * s, 0.068 * s, 0.14 * s, 8),
+                     bm_cyl(sx * 0.095 * s, 0.01 * s, 0.16 * s, 0.058 * s, 0.060 * s, 0.14 * s, 12),
                      "extra", f"lower_leg.{side}", arm, mat, coll)
 
-    add_part(parts, "Pelvis", bm_box(0, 0, hip_z + 0.02 * s, 0.32 * s, 0.20 * s, 0.26 * s),
+    add_part(parts, "Pelvis",
+             bm_torso(0, 0, 0.84 * s, 1.06 * s, hip_w * 1.02, waist_w, hip_w * 1.05, depth * 0.95, 12),
              "pants", "hips", arm, mat, coll)
 
-    # Gear
     if look.get("pack"):
-        add_part(parts, "Pack_Body", bm_box(0, -0.20 * s, 1.26 * s, 0.30 * s, 0.18 * s, 0.38 * s),
+        add_part(parts, "Pack_Body",
+                 bm_torso(0, -0.20 * s, 1.08 * s, 1.44 * s, 0.28 * s, 0.26 * s, 0.27 * s, 0.16 * s, 12),
                  "pack", "chest", arm, mat, coll)
-        add_part(parts, "Pack_Pocket", bm_box(0, -0.30 * s, 1.20 * s, 0.20 * s, 0.05 * s, 0.14 * s),
+        add_part(parts, "Pack_Pocket",
+                 bm_box(0, -0.30 * s, 1.20 * s, 0.18 * s, 0.05 * s, 0.13 * s),
                  "pack", "chest", arm, mat, coll)
         if look.get("pack") in ("courier", "bedroll"):
             add_part(parts, "Blanket_Roll",
-                     bm_cyl(0, -0.22 * s, 1.04 * s, 0.055 * s, 0.055 * s, 0.34 * s, 8, axis="X"),
+                     bm_limb((-0.16 * s, -0.22 * s, 1.04 * s), (0.16 * s, -0.22 * s, 1.04 * s), 0.05 * s, 0.05 * s, 12),
                      "shirt", "chest", arm, mat, coll)
-        add_part(parts, "Pack_Strap_L", bm_box(-0.10 * s, 0.02 * s, 1.38 * s, 0.04 * s, 0.28 * s, 0.035 * s),
+        add_part(parts, "Pack_Strap_L",
+                 bm_limb((-0.10 * s, 0.10 * s, 1.44 * s), (-0.11 * s, -0.12 * s, 1.18 * s), 0.018 * s, 0.016 * s, 8),
                  "accent", "chest", arm, mat, coll)
-        add_part(parts, "Pack_Strap_R", bm_box(0.10 * s, 0.02 * s, 1.38 * s, 0.04 * s, 0.28 * s, 0.035 * s),
+        add_part(parts, "Pack_Strap_R",
+                 bm_limb((0.10 * s, 0.10 * s, 1.44 * s), (0.11 * s, -0.12 * s, 1.18 * s), 0.018 * s, 0.016 * s, 8),
                  "accent", "chest", arm, mat, coll)
     if look.get("radio"):
         add_part(parts, "Radio_Body", bm_box(-0.13 * s, 0.12 * s, 1.34 * s, 0.06 * s, 0.04 * s, 0.12 * s),
                  "metal", "chest", arm, mat, coll)
-        add_part(parts, "Radio_Antenna", bm_box(-0.15 * s, 0.12 * s, 1.46 * s, 0.02 * s, 0.02 * s, 0.12 * s),
+        add_part(parts, "Radio_Antenna",
+                 bm_limb((-0.15 * s, 0.12 * s, 1.40 * s), (-0.15 * s, 0.12 * s, 1.54 * s), 0.008 * s, 0.006 * s, 6),
                  "metal", "chest", arm, mat, coll, hull=False)
     if look.get("satchel"):
-        add_part(parts, "Satchel", bm_box(0.16 * s, 0.02 * s, 1.05 * s, 0.10 * s, 0.16 * s, 0.18 * s),
+        add_part(parts, "Satchel",
+                 bm_torso(0.16 * s, 0.02 * s, 0.96 * s, 1.16 * s, 0.12 * s, 0.11 * s, 0.12 * s, 0.14 * s, 10),
                  "pack", "hips", arm, mat, coll)
     if look.get("toolbelt"):
-        add_part(parts, "ToolBelt", bm_cyl(0, 0, 0.98 * s, 0.17 * s, 0.12 * s, 0.05 * s, 8),
+        add_part(parts, "ToolBelt", bm_cyl(0, 0, 0.98 * s, 0.17 * s, 0.12 * s, 0.05 * s, 14),
                  "extra", "hips", arm, mat, coll)
         add_part(parts, "BeltPouch_L", bm_box(-0.14 * s, 0.08 * s, 0.94 * s, 0.07 * s, 0.05 * s, 0.08 * s),
                  "pack", "hips", arm, mat, coll)
         add_part(parts, "BeltPouch_R", bm_box(0.14 * s, 0.08 * s, 0.94 * s, 0.07 * s, 0.05 * s, 0.08 * s),
                  "pack", "hips", arm, mat, coll)
     if look.get("bandolier"):
-        add_part(parts, "Bandolier", bm_box(0.02 * s, 0.12 * s, 1.28 * s, 0.06 * s, 0.04 * s, 0.36 * s),
+        add_part(parts, "Bandolier",
+                 bm_limb((-0.10 * s, 0.10 * s, 1.42 * s), (0.12 * s, 0.10 * s, 1.12 * s), 0.022 * s, 0.020 * s, 8),
                  "extra", "chest", arm, mat, coll)
     weapon = look.get("weapon")
     if weapon:
-        add_part(parts, "Weapon", bm_box(0.82 * s, 0.02 * s, 1.20 * s, 0.04 * s, 0.04 * s, 0.42 * s),
+        add_part(parts, "Weapon",
+                 bm_limb((0.84 * s, 0.02 * s, 1.38 * s), (0.84 * s, 0.02 * s, 0.96 * s), 0.016 * s, 0.014 * s, 8),
                  "extra", "hand.R", arm, mat, coll)
 
+    # Shirt sits under the jacket; keep it out of the ink hull to save tris.
+    if jacket and jacket not in ("tank",):
+        for p in parts:
+            if p.name == "Torso_Shirt":
+                p["hull"] = 0
     return parts
 
 
@@ -518,11 +646,23 @@ def join_objects(objs, name):
     joined = bpy.context.view_layer.objects.active
     joined.name = name
     joined.data.name = name
+    # Weld coincident verts so the phone GLB stays inside the file cap.
+    bm = bmesh.new()
+    bm.from_mesh(joined.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
+    bm.to_mesh(joined.data)
+    bm.free()
+    joined.data.update()
     return joined
 
 
 def build_ink(body_objs, prefix, arm, ink_mat, coll):
-    hull_src = [o for o in body_objs if o.get("hull", 1)]
+    skip = ("Nose", "Ear_", "Brow", "Headset", "Goggles", "Radio_Antenna",
+            "Pack_Strap", "Collar", "BeltPouch", "Cap_Brim", "TollSeal",
+            "Hand_", "HairTuft", "ScarfTail", "Radio_Body", "Weapon",
+            "Knee_", "Wrap_", "Bandolier", "ToolBelt", "Blanket_Roll",
+            "Pack_Pocket", "Hood_Drape", "Apron", "Mask", "Shorts_", "Pack_Body")
+    hull_src = [o for o in body_objs if o.get("hull", 1) and not any(o.name.startswith(s) or s in o.name for s in skip)]
     if not hull_src:
         hull_src = list(body_objs)
     copies = []
@@ -808,7 +948,7 @@ def export_glb(path, objects):
     kw = dict(
         filepath=path, export_format="GLB", use_selection=True,
         export_yup=True, export_apply=True, export_animations=True,
-        export_animation_mode="ACTIONS", export_force_sampling=True,
+        export_animation_mode="ACTIONS", export_force_sampling=False,
         export_skins=True, export_extras=True,
         export_draco_mesh_compression_enable=False,
         export_texcoords=True, export_normals=True,
