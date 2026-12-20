@@ -348,6 +348,61 @@
       "bytes": 547736
     },
     {
+      "id": "npc-curtis-hale",
+      "file": "npc-curtis-hale/npc-curtis-hale.glb",
+      "bytes": 723308
+    },
+    {
+      "id": "npc-della",
+      "file": "npc-della/npc-della.glb",
+      "bytes": 680080
+    },
+    {
+      "id": "npc-hunter",
+      "file": "npc-hunter/npc-hunter.glb",
+      "bytes": 753232
+    },
+    {
+      "id": "npc-leon-ward",
+      "file": "npc-leon-ward/npc-leon-ward.glb",
+      "bytes": 709520
+    },
+    {
+      "id": "npc-may-doss",
+      "file": "npc-may-doss/npc-may-doss.glb",
+      "bytes": 701596
+    },
+    {
+      "id": "npc-nathan",
+      "file": "npc-nathan/npc-nathan.glb",
+      "bytes": 685684
+    },
+    {
+      "id": "npc-red-hollis",
+      "file": "npc-red-hollis/npc-red-hollis.glb",
+      "bytes": 762268
+    },
+    {
+      "id": "npc-sam",
+      "file": "npc-sam/npc-sam.glb",
+      "bytes": 695624
+    },
+    {
+      "id": "npc-shepherd",
+      "file": "npc-shepherd/npc-shepherd.glb",
+      "bytes": 728116
+    },
+    {
+      "id": "npc-tollman",
+      "file": "npc-tollman/npc-tollman.glb",
+      "bytes": 755056
+    },
+    {
+      "id": "npc-vernon-pike",
+      "file": "npc-vernon-pike/npc-vernon-pike.glb",
+      "bytes": 720596
+    },
+    {
       "id": "orchard-coop-stand",
       "file": "orchard-coop-stand/orchard-coop-stand.glb",
       "bytes": 416236
@@ -435,17 +490,17 @@
     {
       "id": "raider-night",
       "file": "raider-night/raider-night.glb",
-      "bytes": 636532
+      "bytes": 1212800
     },
     {
       "id": "raider-night-b",
       "file": "raider-night-b/raider-night-b.glb",
-      "bytes": 558472
+      "bytes": 1225008
     },
     {
       "id": "raider-night-c",
       "file": "raider-night-c/raider-night-c.glb",
-      "bytes": 564880
+      "bytes": 1226208
     },
     {
       "id": "ranch-house",
@@ -460,27 +515,27 @@
     {
       "id": "rider-a-slate",
       "file": "rider-a-slate/rider-a-slate.glb",
-      "bytes": 1377152
+      "bytes": 1365756
     },
     {
       "id": "rider-b-flannel",
       "file": "rider-b-flannel/rider-b-flannel.glb",
-      "bytes": 1467020
+      "bytes": 1203656
     },
     {
       "id": "rider-c-hoodie",
       "file": "rider-c-hoodie/rider-c-hoodie.glb",
-      "bytes": 875596
+      "bytes": 1171200
     },
     {
       "id": "rider-d-workwear",
       "file": "rider-d-workwear/rider-d-workwear.glb",
-      "bytes": 1203024
+      "bytes": 1171932
     },
     {
       "id": "rider-e-summer",
       "file": "rider-e-summer/rider-e-summer.glb",
-      "bytes": 1169056
+      "bytes": 1166960
     },
     {
       "id": "school-gym-the-gym",

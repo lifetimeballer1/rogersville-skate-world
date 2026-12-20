@@ -4021,7 +4021,7 @@ function updateTraffic(dt) {
 // A social layer (character_social.js) pauses them for waves and greetings.
 const PED_N = 8, PED_SPEED = 1.4, PED_TS = 1.77, PED_OFFSET = 3.2;
 const PED_KINDS = ['B', 'C', 'D', 'E', 'A', 'B', 'C', 'D'];
-const PED_NAMES = ['June', 'Cole', 'Maya', 'Eli', 'Rosa', 'Beau', 'Ada', 'Sam'];
+const PED_NAMES = ['Nell', 'Cole', 'Maya', 'Hank', 'Rosa', 'Beau', 'Ada', 'Willa'];
 const PED_ONE_SHOT = new Set(['EmoteWave', 'Point', 'Victory']);
 const pedTemplates = {}; // 'A'..'E' -> gltf (all rider variants; loaded in initPlayerVehicles)
 const pedestrians = [];
@@ -11585,7 +11585,84 @@ function makeFigure(color,eyeColor){
  part(.17,.68,.17,-.15,.68,1); part(.17,.68,.17,.15,.68,1);
  if(eyeColor){const em=new THREE.MeshBasicMaterial({color:eyeColor});
   for(const ex of[-.08,.08]){const e=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.02),em);e.position.set(ex,1.76,.18);g.add(e);}}
- g.userData.limbs=limbs; return g;
+ g.userData.limbs=limbs; g.userData.storyFallback=true; return g;
+}
+let storyCastRequested=false, lateStoryCastRequested=false;
+function storyClip(tpl, moving){
+ const clips=tpl && tpl.animations || [];
+ const want=moving?'Walk':'Idle';
+ return clips.find(c=>c.name===want) || clips.find(c=>c.name==='Idle') || clips[0] || null;
+}
+function upgradeStoryFigure(fig, modelId, moving){
+ if(!fig || fig.userData.storyUpgraded) return false;
+ const tpl=modelPack.peek(modelId);
+ if(!tpl || !tpl.scene) return false;
+ const keep=fig.children.filter(c=>c.userData && c.userData.keepStoryProp);
+ while(fig.children.length) fig.remove(fig.children[0]);
+ const holder=new THREE.Group();
+ holder.rotation.y=Math.PI; // GLB faces -Z; story figures use the old +Z box facing
+ const clone=cloneSkinnedScene(tpl.scene);
+ try{ enhanceModelLook(clone, { pedestrian:true }); }catch(e){}
+ holder.add(clone); fig.add(holder);
+ for(const k of keep) fig.add(k);
+ const mixer=new THREE.AnimationMixer(clone);
+ const clip=storyClip(tpl, moving);
+ if(clip){ const a=mixer.clipAction(clip); a.play(); fig.userData.storyAction=a; }
+ fig.userData.mixer=mixer; fig.userData.storyTpl=tpl; fig.userData.storyUpgraded=true;
+ fig.userData.storyFallback=false; fig.userData.limbs=null;
+ fig.userData.storyModelId=modelId;
+ return true;
+}
+function tickStoryFigure(fig, dt, moving){
+ if(!fig) return;
+ if(fig.userData.mixer){
+  const tpl=fig.userData.storyTpl;
+  const clip=storyClip(tpl, moving);
+  if(clip && (!fig.userData.storyAction || fig.userData.storyAction.getClip()!==clip)){
+   if(fig.userData.storyAction) fig.userData.storyAction.fadeOut(0.12);
+   const a=fig.userData.mixer.clipAction(clip); a.reset().fadeIn(0.12).play();
+   fig.userData.storyAction=a;
+  }
+  fig.userData.mixer.update(dt);
+ }else if(fig.userData.limbs){
+  fig.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin((fig.userData.walkPhase||0)+(i%2?Math.PI:0))*.65:0;});
+ }
+}
+function requestStoryCast(){
+ if(storyCastRequested) return;
+ storyCastRequested=true;
+ const early=MODEL_IDS.earlyStoryNpcs || [];
+ modelPack.ensure(early).then(()=>{
+  upgradeStoryFigure(earlyHunter, MODEL_IDS.storyNpcs.hunter, false);
+  upgradeStoryFigure(earlyNathan, MODEL_IDS.storyNpcs.nathan, false);
+  upgradeStoryFigure(earlyDella, MODEL_IDS.storyNpcs.della, false);
+  const councilIds=[MODEL_IDS.storyNpcs.mayDoss, MODEL_IDS.storyNpcs.curtisHale, MODEL_IDS.storyNpcs.leonWard];
+  earlyCouncil.forEach((f,i)=>upgradeStoryFigure(f, councilIds[i], false));
+ }).catch(()=>{});
+ if(!PHONE_BOOT) requestLateStoryCast();
+}
+function requestLateStoryCast(){
+ if(lateStoryCastRequested) return;
+ lateStoryCastRequested=true;
+ modelPack.ensure(MODEL_IDS.lateStoryNpcs || []).catch(()=>{});
+}
+function makeHallowFigure(){
+ const hollowTpl=modelPack.peek(MODEL_IDS.hollow);
+ if(hollowTpl && hollowTpl.scene){
+  const g=new THREE.Group();
+  const holder=new THREE.Group(); holder.rotation.y=Math.PI;
+  const clone=cloneSkinnedScene(hollowTpl.scene);
+  try{ enhanceModelLook(clone, { pedestrian:true }); }catch(e){}
+  holder.add(clone); g.add(holder);
+  const mixer=new THREE.AnimationMixer(clone);
+  const clip=storyClip(hollowTpl, true);
+  if(clip) mixer.clipAction(clip).play();
+  g.userData.mixer=mixer; g.userData.storyTpl=hollowTpl; g.userData.limbs=null;
+  g.userData.rswSharedModel=true;
+  return g;
+ }
+ if(PHONE_BOOT) modelPack.load(MODEL_IDS.hollow).catch(()=>{});
+ return makeFigure(0x14181c,0xdfeaff);
 }
 function placeEarly(obj,x,y,faceX,faceY,bob=0){
  const gz=groundHeight(x,y); obj.position.set(x,(Number.isFinite(gz)?gz:0)+bob,-y);
@@ -11663,17 +11740,22 @@ function ensureEarlyWorld(){
  }
  if(!earlyHunter){
   earlyHunter=makeFigure(0x3a2d20,0xffe9a8); earlyHunter.visible=false; scene.add(earlyHunter);
+  earlyHunter.userData.storyModelId=MODEL_IDS.storyNpcs.hunter;
   trySkinStoryActor(earlyHunter, 'hunter');
  }
  if(!earlyNathan){earlyNathan=makeFigure(0x2d4a5a,0xffffff);placeEarly(earlyNathan,NATHAN_SITE.x,NATHAN_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyNathan.visible=false;scene.add(earlyNathan);
+  earlyNathan.userData.storyModelId=MODEL_IDS.storyNpcs.nathan;
   trySkinStoryActor(earlyNathan, 'nathan');
   // transmitter mast prop
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.14,11,5),new THREE.MeshBasicMaterial({color:0x333a40}));
-  mast.position.set(2.2,5.5,0);earlyNathan.add(mast);}
+  mast.position.set(2.2,5.5,0); mast.userData.keepStoryProp=true; earlyNathan.add(mast);}
  if(!earlyDella){earlyDella=makeFigure(0x6a2d3a,0xffffff);placeEarly(earlyDella,DELLA_SITE.x,DELLA_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyDella.visible=false;scene.add(earlyDella);
+  earlyDella.userData.storyModelId=MODEL_IDS.storyNpcs.della;
   trySkinStoryActor(earlyDella, 'della');}
  if(!earlyCouncil.length){for(let i=0;i<3;i++){const f=makeFigure([0x445533,0x554433,0x334455][i],0xffffff);
    placeEarly(f,TOWN_SITE.x-3+i*3,TOWN_SITE.y+4,TOWN_SITE.x,TOWN_SITE.y-10);f.visible=false;scene.add(f);earlyCouncil.push(f);}}
+ requestStoryCast();
+ if(!PHONE_BOOT || ['home','early-done'].includes(storyState.early)) requestLateStoryCast();
  if(!earlyGenerator){earlyGenerator=new THREE.Group();
   const box=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.3,1.2),new THREE.MeshBasicMaterial({color:0x7a6420}));box.position.y=.65;earlyGenerator.add(box);
   const cut=new THREE.Mesh(new THREE.BoxGeometry(.08,1.6,.08),new THREE.MeshBasicMaterial({color:0xff5533}));cut.position.set(1.1,1.2,0);cut.rotation.z=.7;earlyGenerator.add(cut);
@@ -11710,7 +11792,7 @@ function applyEarlyEvent(r){
  if(survival.hud)survival.hud.toast(r.line,6);
  if(r.event==='hunter-coming'){hunterPos.x=HELP_SITE.x+55;hunterPos.y=HELP_SITE.y+18;}
  if(r.event==='caught'){hunterPos.x=HELP_SITE.x+2.4;hunterPos.y=HELP_SITE.y;}
- if(r.event==='defend'&&!hallowFight.length){for(let i=0;i<3;i++){const f=makeFigure(0x14181c,0xdfeaff);scene.add(f);
+ if(r.event==='defend'&&!hallowFight.length){for(let i=0;i<3;i++){const f=makeHallowFigure();scene.add(f);
    hallowFight.push({fig:f,x:DELLA_SITE.x+22+i*5,y:DELLA_SITE.y-12+i*7,hp:2,walk:i*2,hitT:0});}}
  if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
  if(r.event==='power'&&typeof actionFlash==='function')actionFlash('rgba(255,233,168,.5)',500);
@@ -11734,8 +11816,8 @@ function openNpcDialogue(npcId){
      if(r.event){ storyState=r.state; persistStory();
        raidSay(r.reply,7); if(survival.hud)survival.hud.toast(r.reply,7);
        // Reuse event side-effects (hunter recoil, defend spawn, flashes)
-       if(r.event==='defend'&&!hallowFight.length){for(let j=0;j<3;j++){const f=makeFigure(0x14181c,0xdfeaff);scene.add(f);
-         hallowFight.push({fig:f,x:DELLA_SITE.x+22+j*5,y:DELLA_SITE.y-12+j*7,hp:2,walk:j*2,hitT:0});}}
+      if(r.event==='defend'&&!hallowFight.length){for(let j=0;j<3;j++){const f=makeHallowFigure();scene.add(f);
+        hallowFight.push({fig:f,x:DELLA_SITE.x+22+j*5,y:DELLA_SITE.y-12+j*7,hp:2,walk:j*2,hitT:0});}}
        if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
        if(npcId==='hunter-beat'){hunterPos.beatT=1.2;if(typeof actionFlash==='function')actionFlash('rgba(255,190,90,.45)',350);}
        renderStoryPanel();
@@ -11796,7 +11878,8 @@ function tickEarlyStory(dt=0.016){
   const face=stage==='hunter-coming'?HELP_SITE:player;
   placeEarly(earlyHunter,hunterPos.x,hunterPos.y,face.x,face.y,bob);
   earlyHunter.rotation.z=hunterPos.beatT>0?Math.sin(hunterPos.beatT*18)*.18:0;
-  if (earlyHunter.userData.limbs) earlyHunter.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(hunterPos.walk+(i%2?Math.PI:0))*.65:0;});
+  earlyHunter.userData.walkPhase=hunterPos.walk;
+  tickStoryFigure(earlyHunter, dt, moving);
   const hunterClip = (stage==='caught'||stage==='town'||stage==='silent') ? 'TiedCapturedIdle'
     : moving ? 'Walk' : 'GuardIdle';
   playStoryActorClip(earlyHunter, hunterClip, dt);
@@ -11808,6 +11891,9 @@ function tickEarlyStory(dt=0.016){
  earlyNathan.visible=['week','nathan','della','defend','council','power-out','power'].includes(st2);
  earlyDella.visible=['nathan','della','defend','council','power-out','power'].includes(st2);
  earlyCouncil.forEach(f=>f.visible=['defend','council','power-out','power'].includes(st2));
+ tickStoryFigure(earlyNathan, dt, false);
+ tickStoryFigure(earlyDella, dt, false);
+ earlyCouncil.forEach(f=>tickStoryFigure(f, dt, false));
  earlyGenerator.visible=['power-out','power'].includes(st2);
  earlyTownLights.visible=['council','power'].includes(st2); // dark during power-out
  if(st2==='defend'){
@@ -11818,7 +11904,9 @@ function tickEarlyStory(dt=0.016){
      h.hitT=Math.max(0,h.hitT-dt);h.fig.visible=true;
      placeEarly(h.fig,h.x,h.y,player.x,player.y,Math.abs(Math.sin(h.walk))*.07);
      h.fig.rotation.z=h.hitT>0?Math.sin(h.hitT*20)*.22:0;
-     h.fig.userData.limbs.forEach((m,i)=>m.rotation.x=Math.sin(h.walk+(i%2?Math.PI:0))*.6);}
+     h.fig.userData.walkPhase=h.walk;
+     tickStoryFigure(h.fig, dt, true);
+     if(h.fig.userData.storyFallback) upgradeStoryFigure(h.fig, MODEL_IDS.hollow, true);}
    // Townspeople fight beside Eli: periodic swing damages nearest Hallow.
    if(townSwingT<=0){townSwingT=2.4;const h=hallowFight.find(e=>e.hp>0&&Math.hypot(e.x-TOWN_SITE.x,e.y-TOWN_SITE.y)<16);
      if(h){h.hp--;h.hitT=.5;if(h.hp<=0)h.fig.visible=false;
