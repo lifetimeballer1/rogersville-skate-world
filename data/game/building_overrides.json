@@ -242,6 +242,17 @@
       "yOffset": -0.03
     },
     {
+      "id": "school-gym-the-gym",
+      "name": "Lauderdale County school gym",
+      "anchor": [2782.9, -2121.8],
+      "yaw": 197.3,
+      "footprint": [9, 21.2],
+      "clear": [0, 0],
+      "pad": 0,
+      "old": null,
+      "collide": true
+    },
+    {
       "id": "self-storage",
       "name": "Cypress Mini Storage",
       "anchor": [2245.2, -3044.8],
