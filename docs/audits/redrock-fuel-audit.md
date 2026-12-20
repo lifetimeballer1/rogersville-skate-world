@@ -239,3 +239,412 @@ The runner left every sign plate blank; no letters or digits exist (G10 clean). 
 - **D9 Q14 extra ruling:** keep 3.50 m arm; door close intent; runner used 2.50 m formula (camera 3.375 m off as-built step, look 14.26 deg up); re-shoot and log intent; M23.
 - **D10 paint lane:** no lettering exists; all allowed art missing is owner P2, not runner must-fix; Section 8.
 - **D11 score:** gates 0, spec 0, style 0, paint 1, form 1 = **2/10 FAIL**; regions roof 2, doors 1, walls 2, ground 2; 27 P1 must-fix.
+## 14. Re-audit (Section 8 pass) — PR #337 head `26e91040` under the new bar
+
+Re-audit of the rebuild on `model/redrock-fuel-new-bar`, head `26e91040` (worktree `26e91048`), against base `345c6b12` (first audit + ledger Q1-Q16 closed). Judged on the shipped GLB (`models/redrock-fuel/redrock-fuel.glb`, 667,788 B, SHA-256 `0fae71f451eb2d332ffaf76782df288b2f89d3016004349ceae01c55d48fe998`; atlas 17,406 B, SHA-256 `fbb06751a958f0e019d835cc8b71ff1e4e60edd4a67e254bbb9b9b5c6f9b321a`, embedded image identical) and the files in the PR. PR #337 stays open and unmerged. Docs only: this section is appended on `audit/redrock-fuel-reaudit` off `345c6b12`; the #336 ledger is not edited.
+
+### 14.1 Verdict
+
+**ISSUES — FAIL, 5 / 10 overall. 5 P1 must-fix items. Zero regions at 9-10 with zero must-fix. PR #337 does not pass.**
+
+| Part | Score | Reason |
+|---|---:|---|
+| gates | 0 / 2 | G1-G9, G11-G14 pass on my own read (G12 hull min 0.064 m; G13 four sides finished; G14 README row 1713 + manifest 667788 = GLB). **G10/Q9 and G15 fail**: the atlas paints a mountain emblem on the pylon OPEN board, which the Q9 ruling does not allow there (RF-33 "word `OPEN` only", RF-43 "emblems only on allowed parts"); no lettering or digits are painted, so G10 lettering itself is clean. **E5 fails**: in the 390x844 lineup shot town-hall is fully off-frame and fire-station is cropped; the committed log layout line is stale and names fire-station twice. **E6 fails**: the probe log omits the Q14 door-close intent. E1-E4 pass (arms re-derived below). |
+| spec | 1 / 2 | 43 of 45 RF rows pass on my own GLB read; count/size/place match everywhere. RF-01/RF-10/RF-14/RF-30/RF-45 conflicts are accepted as P3 (14.2). RF-33 fails (OPEN board carries a mountain emblem + dark band, no `OPEN`), RF-43 fails (emblem on a panel off the allow-list). Wordmark/price/OPEN/poster/ICE/plaque art is owner paint lane (P2). |
+| style | 2 / 2 | Sheet form is now right: mono-pitch store with standing seams, wedge store body, canopy fascia/soffit/crest, 2 columns on plinths, 2 islands / 2 pumps, pylon stack, clapboard + brick wainscot, colours. |
+| paint | 1 / 2 | Atlas gates pass (1024, identical, L 49 / 210 / mean 104.43, 0 px < 44, all 73 tiles >= 3 L levels, roof tiles 85-159, glass flat art no hatch, no dirty helpers). Off-allow-list emblem on the OPEN board; allowed wordmarks/price/OPEN/poster/ICE/plaque are blank (owner P2 paint lane). |
+| form | 1 / 2 | Reads clearly as the Redrock station at phone scale day and night (street, left, back, roof, 3/4, QA views). The E5 phone lineup does not show 4 of 4 buildings; E1-close day and E2 east wall are near-black in the real Noon/Night presets. |
+| **total** | **5 / 10** | **FAIL / ISSUES** |
+
+| Region | Score |
+|---|---:|
+| roof | **9 / 10** |
+| doors | **8 / 10** |
+| walls | **8 / 10** |
+| ground | **8 / 10** |
+
+### 14.2 Five ISSUES — rulings (one line each)
+
+1. **Apron top +0.064 m vs y 0 — ACCEPT (P3).** It is the only value that satisfies RF-01 (24 x 16 slab inside the footprint), RF-45 (min y 0, no gaps) and G12 (hull min dim >= 0.064 m) together; the 0.064 m delta is inside the 0.15 m tolerance, all grounded parts sit at y 0 (embedded 0.064, no float) and paint bounds stay 24.00 x 16.00 x 7.80 min y 0.
+2. **Store back wall z 7.70, depth 6.70 (-4.3 %) — ACCEPT (P3).** Inside the +-10 % depth test; the 0.30 m shift is 1.43x the 0.21 m place tolerance (inside 2x) and it closes the RF-10 (z 1..8) vs RF-23 (gutter/downspouts z 8.05) vs G11/G12 (z <= 8.00) conflict, keeping all back kit inside z <= 8.00 (gutter z 7.70-7.90, downspouts z 7.90 +- 0.045, shoes to 7.98).
+3. **Pylon base plate 0.07 m vs 0.05 — ACCEPT (P3).** Delta 0.02 m is inside the 0.15 m tolerance and 0.07 m is required to clear the G12 hull minimum 0.064 m; base 0.45 x 0.07 x 0.45 on the apron, pole 0.16 from y 0 to 7.70.
+4. **Display windows 1.90 x 1.80 vs ledger 2.00 h — ACCEPT (P3).** RF-14 itself fixes sill 0.80 and head 2.60, so 2.60 - 0.80 = 1.80; 1.80 sits inside the RF-14 test range 1.8-2.2 and matches sill/head (a ledger self-conflict, ruled in favour of sill/head).
+5. **Lettering, wordmarks, emblem art deferred to the paint lane — ACCEPT for lettering/wordmarks (owner P2), MUST-FIX for the emblem actually painted.** No text or digit exists (0 letters/digits, G10 lettering clean) and blank boards/wordmark/price/OPEN/poster/ICE/plaque stay owner P2; but the atlas does paint mountain emblems: allowed on `Pylon_Sign` (brand) and pump headers, and **not allowed on `Pylon_Sign_Low` (OPEN board)** — remove that one (P1 W3).
+
+### 14.3 Direct answers to the runner claims (own measurements)
+
+| Claim | Finding |
+|---|---|
+| `check_rf_ledger.py`: 45 PASS / 0 FAIL | The log says 45/0, but the script is written to pass: RF-24 and RF-43 are hard-coded `True` (lines 316, 414); RF-10 accepts depth 6.3-7.7 (line 189); RF-14 accepts h 1.8-2.2; RF-30 accepts base 0.05-0.08; RF-45 checks a hand-picked 10-name floating list (line 431); RF-01 allows apron top 0.06-0.25. It cannot see the OPEN-board emblem (RF-43 is `True`). Not proof; my own read below is. |
+| Geometry list (bounds 24.00 x 16.00 x 7.80 min y 0; canopy 18x9 top 5.20, fascia 0.40, soffit 4.80, 4 LEDs dia 0.30, crest 2.60x0.60 y 5.20-5.80, 2 columns 0.35 at x +-5.2 z -7.10 on 0.55 plinths; store eave 3.10 z 1.0 to 4.60 z 7.70; step 1.60x0.60x0.15; 2 leaves 0.90x2.20, handles 0.30, mid-rail 0.95, head 2.60; 2 display windows 1.90x1.80 x +-2.9 sill 0.80 head 2.60 proud 0.08; east 2.20x1.70 3 vertical panes; 2 west 0.70x0.80 sill 1.90; back 1.20x1.60 2x3 sill 1.90 head 3.50 x +3.2; 3 lanterns +5.2/-1.6/+4.2; gutter 12.0 + 2 downspouts 0.09 with shoes; wainscot 0.80 4 sides; 2 islands 1.00x2.40x0.15 at +-7.0,-4.2; 2 pumps 0.60x1.40x1.40 top 1.55 + 4 hoses + 4 nozzles; 4 bollards dia 0.15 h 0.90 yellow at +-7.0 z -5.3/-3.1; pylon top 7.80, 3 boards 2.60/2.00/1.15; base 0.45x0.07; pole 0.16; apron 24.00x0.064x16.00; no dumpster/fence/pickup/utility/interior/terrain; 28 old names as empties, 0 old meshes; 93 nodes = root + 2 mesh + 90 empties; 73 parts) | **All verified in the GLB.** Every one of the 73 geometry AABBs matches root `extras.part_aabbs` through the UV-tile mapping (0 mismatch); smallest hull dims: Apron 0.064, handles/base/hoses 0.07, lantern arms 0.08. Paint 4,282 + ink 4,282 = 8,564 tris, 2 materials, 2 primitives = 2 draws; ink max displacement 0.0350 (build log), ink AABB +0.0247 x/z, top 7.819. |
+| Caps: atlas PIL L 49/210/104.43; GLB 667,788 B sha `0fae71f4...` | **Verified.** Atlas min 49 / max 210 / mean 104.425, 0 px < 44, 73/73 tiles >= 3 L levels; roof tiles 85/159 (mean ~120); glass tiles 7-10 L levels, hatch gone (M27 closed). |
+| Checkers: precheck OK, check_model_spec PASS 1/1, audit_live 11/11, verify_rebuild 10 PASS / 0 FAIL / 4 WARN | **precheck PRECHECK_OK, check_model_spec PASS 1/1, verify_rebuild 10/0/4 re-run and seen.** `audit_live` 11/11 read from `build/audit.log` only (not re-run: needs the Blender MCP, not available in this sandbox). |
+| E1-close at 3.50 m off step plane, look g+1.55, 0.70 deg down, frame 2.56 m | **Verified from the ledger rows and the log.** pos [2479.84, g+1.60, 2669.02] = C + f*3.10; Lp -0.40 -> 3.50 m off step plane; 4.10 m to wall Lw -1.00; look [2475.82, g+1.55, 2668.20]; +0.70 deg down; frame 2.56 m. |
+| E2 left/right 25.60 m off x +-9 plane, frame 16.0 m | **Verified.** Wc = C + f*(-4.35); left [2465.58, -12.84, 2701.42], right [2479.50, -12.84, 2633.63] = Wc +- l*34.60; wall plane at Wc +- l*9.0 -> 25.60 m; frame 16.00 m = Dw; look g+2.60. (0.15 m anchor shift vs ledger 6.2 follows the accepted 0.30 m back-wall shift.) E2 back C - f*46.18 = 38.48 m off back wall Lb 7.70; look g+2.30. **Log error (P3):** log prints "frame 28.86 m" (0.625 x 46.18 from the anchor) where the frame at the back wall is 0.625 x 38.48 = 24.05 m. |
+| E4: one instanced tree blocks 3/33 rays (pylon corner) | **Verified.** `instanced:geometry:680`, 3/33 rays, nearest 18.36 m; accepted under bar 5.1, QA 3/4 exists. |
+| G9 night roof rect [136, 427, 305, 461] median 33.0, 67.8 % > 18 | **Verified.** My pixel read of `redrock-fuel_night_roof_390x844.png` in the same rect: median luma 32.7 (RGB median 26/34/36), 68.0 % > 18. |
+| E5 lineup: fire-station + town-hall + country-church + redrock-fuel, redrock 250 x 98 px, 0 px2 overlap, both presets | **Cast is right in code, evidence fails.** `lineup.html` ECHELON (line 39) = fire-station (-28, 62), town-hall (-73, 112), country-church (-8, 164), matching `shoot_lineup.py` line 90. But the committed `shoot_lineup.log` line 5 still prints the old layout "fire-station (-27.50, 125.00), town-hall (-40.00, 225.00), fire-station (25.00, 120.00)" (not regenerated), and its own boxes show the failure in the 390x844 shot: town-hall [519.1, 332.6, 650.9, 385.3] is entirely outside x <= 390; fire-station [320.2, 333.3, 447.6, 417.3] runs 57.6 px past the right edge; only redrock [70.0, 399.8, 320.0, 497.8] (250 x 98) and country-church [197.0, 283.2, 266.0, 363.9] are in frame. `shoot_lineup.py` checks overlap and redrock width only, no in-frame condition. Night boxes identical to day (world-AABB projection). **M25 open.** |
+| M26: day front_close median 37.0, night 44.0, east 125.0; two QA daylit renders added | **Numbers are whole-frame luma medians (ground/sky/HUD included), not surface readability.** My surface read: day front_close door region (x 100-290, y 250-560) median RGB 4/4/2, mean 7.2/6.3/3.7, 4.3 % > 18; day right/east wall (x 130-270, y 405-465) median 2/1/0, mean 4.7/3.2/2.4, 2.2 % > 18; night right/east wall median 15/10/6, mean 14.4/10.5/7.1, 9.8 % > 18. Night front_close is readable (median 32/35/33, 75.1 % > 18 in my rect). QA `side_daylit.png` and `entry_daylit.png` show the east wall/window/wainscot and door pair/handles/glass/wainscot clearly (whole-frame median 206 / 152), but they are custom-sun QA renders, not the ruled-arm shots. **M26 open** (two parts: D1, W2). |
+| 16 shots Noon + Night, fetched GLB sha match, errors 0, warnings [], modelSource new:redrock-fuel, removedBy 0/0, collider added | **Verified in `probe-redrock-fuel.log`** (16 `SHOT` lines, 8 Noon + 8 Night, 390x844, obstruction log present, errors 0, fetched sha equals local). Note the night probe shots carry light weather (0.03-0.07), not zero. |
+
+### 14.4 Must-fix closure M01-M27 (own measurements)
+
+| ID | Status | Measured in the shipped GLB / evidence |
+|---|---|---|
+| M01 | **CLOSED** | Store wedge: eave 3.10 at z 1.0 rising to 4.60 at z 7.70 (rise 1.50); roof underside follows the slope (front 3.03, back 4.53), no box protruding; standing seams on both roof tiles. |
+| M02 | **CLOSED** | Store floor at y 0 (old 0.90 plinth gone); wainscot 0.80 high on 4 sides, stops at door x +-0.90, proud 0.08; clapboard from 0.80 to eave on all sides. |
+| M03 | **CLOSED** | Apron 24.00 x 16.00 x 0.064 at y 0-0.064; min y 0; all grounded parts bottom y 0; no part below 0 or floating (smallest hull dim 0.064; no part with 0.02 < y0 < 0.10). ISSUE 1 accepted. |
+| M04 | **CLOSED** | Step 1.60 x 0.60 x 0.15, x -0.80..0.80, z 0.40..1.00, top 0.15, y0 0; door leaves bottom y 0.15 on the step, no gap. |
+| M05 | **CLOSED** | 2 leaves 0.90 x 2.20 (x +-0.45, y 0.15-2.35, gap 0 at x 0), 2 mid-rails 0.95, 2 handles 0.30 at x +-0.12, 2 geometric leaves. |
+| M06 | **CLOSED** | Glazing head 2.60, door head 2.60, display-window boxes proud 0.08, wainscot proud 0.08; storefront system x -3.85..+3.85 (7.70 wide, inside 7.0-8.0); old 4.80 sign band gone; header 2.60-3.03 clapboard. |
+| M07 | **CLOSED** | 2 display windows 1.90 w x 1.80 h at x +-2.90, y 0.80-2.60, proud 0.08; black frames with vertical mullions; flat-art shelves. ISSUE 4 accepted (1.80 = 2.60 - 0.80, inside test 1.8-2.2). |
+| M08 | **CLOSED** | East window (x -6.08..-6.00, local -X = sheet-right when facing front) 2.20 w x 1.70 h, sill 0.90, head 2.60, centre z 3.20; atlas `Store_Window_E` tile shows 3 vertical panes. |
+| M09 | **CLOSED** | West wall (x +6.00 plane) 2 windows 0.70 x 0.80, sill 1.90, centres z 2.80 and 5.80; cream casing + 2x2 panes. |
+| M10 | **CLOSED** | Back window 1.20 x 1.60 at x +3.20, sill 1.90, head 3.50, casing `Store_Window_B_Sill` 1.36 wide; 2 x 3 panes (atlas tile); on back wall z 7.74. ISSUE 2 accepted (wall at 7.70). |
+| M11 | **CLOSED** | 3 lanterns: F1 x +5.2 y 2.77, F2 x -1.6 y 2.77, B x +4.2 y 3.36; shade 0.30, arm/drop geometry, unlit trim; F1 is on the wall right of the door bay under the canopy. |
+| M12 | **CLOSED** | Back gutter 12.0 at y 4.38-4.52, z 7.70-7.90; 2 downspouts 0.09 dia at x +-5.85, z 7.90, y 0-4.44 + shoes to ground (z 7.98 max, inside 8.00). (z 7.90 vs target 8.05 = 0.15, at tolerance; inside the accepted depth shift.) |
+| M13 | **CLOSED** | 4 LEDs dia 0.30 at x +-4.5, z -6.2 / -2.2, y 4.64-4.72 flush under soffit (4.72); unlit, no emissive. |
+| M14 | **CLOSED** | 2 columns 0.35 x 4.50 x 0.35 at x +-5.20, z -7.10, y 0.30-4.80 on 2 plinths 0.55 x 0.55 x 0.30 (y 0-0.30); painted tile red lower third, dark band, cream shaft. |
+| M15 | **CLOSED** | Crest 2.60 x 0.60 x 0.30 at x 0, y 5.20-5.80, z -7.90..-7.60, rust-brown geometry with ink edge. (P3 look: single-peak plate reads as a hump; the sheet emblem is multi-peak and its tile art is unpainted.) |
+| M16 | **CLOSED** | 2 islands 1.00 x 0.15 x 2.40 at x +-7.0, z -4.2, y 0-0.15, hazard stripe band painted on the sides. |
+| M17 | **CLOSED** | 2 pumps `Pump_00`/`Pump_10` 0.60 w x 1.40 d x 1.40 h at +-7.0, -4.2, y 0.15-1.55; `Pump_01`/`Pump_11` empties; painted cream body, red lower band, header, blank dial; no digits. |
+| M18 | **CLOSED** | 4 hoses (2 per pump) dia 0.07 (radius 0.035) + 4 nozzles, attached y 0.86-1.48. (P3: straight vertical tubes, no loop, dia 0.07 vs ~0.04 target; within the RF-27 radius window 0.015-0.06 at its upper edge.) |
+| M19 | **CLOSED** | 4 bollards dia 0.15 h 0.90 at x +-7.0, z -5.3 and -3.1, y 0-0.90, safety yellow with dark base ring. |
+| M20 | **CLOSED** | Pylon 1.80 w, top 7.80, x +10.84, z -6.60 (0.20 m vs ledger -6.8, P3), double-sided; brand 1.80 x 2.60 y 5.20-7.80, price 1.80 x 2.00 y 3.20-5.20, OPEN 1.80 x 1.15 y 2.05-3.20, gaps 0.20/0.15; pole 0.16 y 0-7.70; base 0.45 x 0.07 x 0.45. ISSUE 3 accepted. Art: brand emblem OK, OPEN-board emblem off-list -> **W3**. |
+| M21 | **CLOSED** | 73 parts, no dumpster/fence geometry; names `FillCaps`, `Sandbags_A/B` are empties. |
+| M22 | **CLOSED** | README line 1713 `canopy 5.2, store front 3.1 / back 4.6, pylon 7.8`; spec specular 0.20; manifest 667788 = GLB bytes; probe fetched sha equals local. (P3 doc typo: README new section says `Store_Body ... y 0..4.47` where spec line 115 says 4.530 and the GLB back height is 4.53.) |
+| M23 | **OPEN (partial) — W1** | E1-close arm is exact (3.10 from anchor, 3.50 off step, 4.10 to wall, look g+1.55, +0.70 deg, frame 2.56 m), but the Q14 door-close intent is NOT logged in `probe-redrock-fuel.log`: grep for intent / door pair / poster / wainscot / Q14 / handles in the log returns nothing; the only trace is a code comment (probe.py line 38) and a short README phrase "(door pair, handles, threshold, poster area)". Ledger 6.4/7.1 requires numbers **plus this intent** in E6. Also probe.py module docstring lines 22-27 still state the old Ww 12.00 / Dw 7.00 / store z +1..+8. |
+| M24 | **CLOSED** | Probe resolved Ww 18.00, Dw 16.00, he 5.20, Lf 8.00, Lp -0.40, Lw -1.00, Lb 7.70, c_w -4.35, R3 45.70, R4 46.16 (log line 11); E2 left/right = Wc +- l*34.60, 25.60 m off x +-9 plane, frame 16.00 m; E2 back look g+2.30, 38.48 m off back wall. Only P3 log error: back frame printed 28.86 instead of 24.05. |
+| M25 | **OPEN — G1** | Cast names are right in `lineup.html`/`shoot_lineup.py` but the 390x844 evidence does not show 4 of 4: town-hall box x 519.1-650.9 (off-frame), fire-station x 320.2-447.6 (57.6 px cropped), redrock 250 x 98 px, country-church 197.0-266.0 in frame; 0 overlap; committed log line 5 stale with old coordinates and "fire-station" twice; no in-frame check in `shoot_lineup.py`. |
+| M26 | **OPEN — D1 + W2** | See 14.3: day E1-close door region median RGB 4/4/2 (mean 7.2/6.3/3.7, 4.3 % > 18); day E2 right/east wall median 2/1/0 (2.2 % > 18); night right/east wall median 15/10/6 (9.8 % > 18). Runner's 37/44/125 are whole-frame medians. QA daylit renders are clear but are not the ruled-arm evidence. |
+| M27 | **CLOSED** | Glass tiles flat art, 7-10 L levels, no hatch; door leaves, display, east, west and back tiles all show 3-tone shelves/bottles/panes, no hatch, no baked glow, no interior mesh. |
+
+**Closure count: 24 of 27 closed; M23 (partial), M25, M26 still open. Plus one new P1 (W3, OPEN-board emblem).**
+
+### 14.5 Hard gates and evidence (own read)
+
+| Gate | Result | Measured |
+|---|---|---|
+| G1-G9 | PASS | Bounds 24.00 x 16.00 x 7.80 paint (ink +0.0247 / +0.019 x/z, top 7.819 = loaded 24.05 x 16.05 x 7.82, inside windows); 2 mats / 2 draws; 8,564 tris; atlas 1024, L 49/210/104.43; roof tiles min 85 mean ~120; G9 night roof median 32.7 / 68.0 % > 18; G7 glass flat art no hatch; G8 ink 0.030. |
+| G10 | **FAIL via Q9** | 0 letters/digits painted (lettering clean), but a mountain emblem is painted on the OPEN board, which Q9 allows only on fascia/crest/brand board/pump headers ("Nothing else, anywhere"). |
+| G11 | PASS | Footprint 24.00 x 16.00 inside 21.6-26.4 / 14.4-17.6; front eave 3.10 inside 2.79-3.41; back high edge 4.60 inside 4.14-5.06; pylon top 7.80 inside 7.02-8.58; origin centre, min y 0. |
+| G12 | PASS | No terrain/road/apron outside the 24 x 16 rect; 0 weeds; hull min dim 0.064 (>= 0.064); gaps 0 (door on step, column on plinth, pylon base on apron). |
+| G13 | PASS | All four sides finished: clapboard + wainscot 4 sides, 6 windows, 3 lanterns, gutter/2 downspouts, back lantern. QA daylit side/entry/west/east/back/3q/front/roof views all show finished faces. |
+| G14 | PASS | 28 old names as empties, 0 old meshes, 73 parts mapped; README row 1713 correct; manifest 667788 = GLB; probe fetched sha equals local; no override warnings. |
+| G15 | **FAIL** | RF-33 and RF-43 do not pass on their test ("word `OPEN` only"; "emblems only on allowed parts"); the other 43 rows pass at count/size/place with the 5 accepted ISSUES. |
+| E1 / E1-close | PASS (arm) / surface FAIL (D1) | Arms exact; street, left, back, roof, roof_left, 3/4 read; day E1-close entry dark. |
+| E2 | PASS (arm) / surface FAIL (W2) | Arms exact; left/back day read; right/east wall dark day and night. |
+| E3 | PASS | R3 45.70, camera g+10.42, look g+5.87 (0.75H), 37/37 rays clear both roof shots. |
+| E4 | PASS | R4 46.16, 30 deg off front, 3/33 rays blocked by one instanced tree at 18.36 m, named in log; QA 3/4 proves the corner. |
+| E5 | **FAIL (G1)** | 2 of 4 boxes not in the 390x844 frame; log stale; no in-frame check. |
+| E6 | **FAIL (W1)** | Q14 door-close intent not in probe log; 16 shots, sha, errors 0, warnings [] otherwise OK. |
+
+### 14.6 Sheet match (own read against `roger-fuel-station-redrock-ref-sheet.webp`, Drive id `1EwgqRch0mRpKuC1lzgG75i2TrfsGqJsJ`)
+
+| Feature | Sheet | Shipped GLB | Match |
+|---|---|---|---|
+| Massing | Canopy over forecourt, small wedge store behind, pylon front-left | Canopy 18 x 9 top 5.20, store wedge 12 x 6.70 behind, pylon at x +10.84 z -6.60 | Yes |
+| Roof slopes | Store mono-pitch low at front, high at back; canopy flat with standing seams | Eave 3.10 at z 1.0 -> 4.60 at z 7.70 (rise 1.50); standing seams on both roof tiles; crest on front crown | Yes |
+| Pumps / islands | 2 islands, 2 pumps, 4 hoses, 4 bollards | 2 islands 1.00 x 2.40 at +-7.0,-4.2; 2 pumps 0.60 x 1.40 x 1.40 top 1.55; 4 hoses + 4 nozzles; 4 yellow bollards at +-7.0, -5.3/-3.1 | Yes |
+| Pylon layout | 3-board stack: brand (emblem + wordmark), price (2 lines), OPEN; top 7.80 | Brand 2.60, price 2.00, OPEN 1.15, stack 2.05-7.80, both faces, pole 0.16, base 0.45 | Yes (OPEN board emblem wrong, W3) |
+| Window layout | 2 front display + 1 large east (3 vertical panes) + 2 small high west + 1 back (2x3) | 2 front 1.90 x 1.80 +-2.9; east 2.20 x 1.70 3 panes; west 2 x 0.70 x 0.80 z 2.8/5.8; back 1.20 x 1.60 2x3 x +3.2 | Yes |
+| Kit | No dumpster, fence, pickup, utility pole, interior, terrain | None of these in 73 parts or 90 empties; no terrain; apron only inside footprint | Yes (no invented kit) |
+
+### 14.7 Region tables (5 checks x 2 pts)
+
+**Roof — 9 / 10.** Form and slope: 2/2 (mono-pitch 3.10 -> 4.60, rise 1.50, overhangs 0.25 front/sides, underside follows slope). Roof surfaces: 2/2 (standing seams painted both roofs, grey metal, atlas 85-159, G9 night 32.7 / 68.0 %). Crest: 2/2 (2.60 x 0.60, x 0, y 5.20-5.80, rust-brown plate, ink edge). Gutter/downspouts: 2/2 (12.0 back gutter, 2 x 0.09 downspouts with shoes). Soffit kit: 1/2 (4 LEDs dia 0.30 flush, soffit 4.72-4.80, fascia 18 x 0.40 top 5.20; minus for crest reading as a single hump and zero rear roof overhang). No P1.
+
+**Doors — 8 / 10.** Leaves/handles: 2/2 (2 x 0.90 x 2.20, y 0.15-2.35 on step, mid-rail 0.95, 2 handles 0.30, gap 0). Step/threshold: 2/2 (1.60 x 0.60 x 0.15, z 0.40-1.00, top 0.15, door bottom 0.15). Glazing/frames: 2/2 (head 2.60, frames proud 0.08, mid-rail geometric, flat glass art 3 tones). Entry evidence: 0/2 (day E1-close door region median RGB 4/4/2, 4.3 % > 18 — near-black; night readable; QA `entry_daylit` clear). Wainscot/glass tile: 2/2 (brick wainscot stops at door +-0.90; door leaf tile carries flat glass art and a pale centre panel; poster stays owner P2).
+
+**Walls — 8 / 10.** Storefront: 2/2 (7.70 wide, 2 display windows 1.90 x 1.80 sill 0.80 head 2.60, charcoal frames, proud 0.08). Side/back windows: 2/2 (east 2.20 x 1.70 3 panes; west 2 x 0.70 x 0.80; back 1.20 x 1.60 2x3 + cream sill). Cladding: 2/2 (clapboard 3 tones 0.80 -> eave, wainscot 0.80 on 4 sides proud 0.08, cream header). Fittings: 2/2 (3 lanterns front +5.2/-1.6, back +4.2; gutter + 2 downspouts + shoes; store depth 6.70 / back wall 7.70 accepted). Wall evidence and sign art: 0/2 (E2 right/east wall median RGB 2/1/0 day, 15/10/6 night, near-black in the ruled arms; OPEN-board emblem off-list = W3; P2 paint-lane text/art still blank).
+
+**Ground — 8 / 10.** Apron/contact: 2/2 (24.00 x 16.00 x 0.064 top, min y 0, 0 floating, 0 below, hull min 0.064). Islands/pumps/hoses/bollards: 2/2 (2 islands 1.00 x 0.15 x 2.40; 2 pumps 0.60 x 1.40 x 1.40 top 1.55; 4 hoses + 4 nozzles; 4 bollards dia 0.15 h 0.90 yellow; positions exact; hazard bands). Pylon geometry: 2/2 (top 7.80, 3-board stack 2.60/2.00/1.15, pole 0.16 y 0-7.70, base 0.45 x 0.07, z -6.60, double-sided). Clean footprint: 2/2 (no dumpster/fence/pickup/utility/weeds/FillCaps/Sandbags geometry, 28 old names empties, 73 parts, UV/AABB 0 mismatch). Polish: 0/2 (hoses straight vertical dia 0.07 no loop; pylon 0.20 m behind ledger z -6.8; OPEN board art off-list W3).
+
+### 14.8 P1 fix list for this pass (region order roof, doors, walls, ground)
+
+| # | Region | ID | Problem, measured | Target | Source of target | File to fix |
+|---|---|---|---|---|---|---|
+| 1 | **Roof** | none | No P1. Crest reading as a single hump and rear overhang 0 are P3 (14.9). | - | - | - |
+| 2 | **Doors** | **D1** (M26) | Day E1-close entry is near-black: door region median RGB 4/4/2, mean 7.2/6.3/3.7, 4.3 % > 18 (runner logged whole-frame median 37, 64.6 %). Night E1-close is readable (median 32/35/33, 75.1 % > 18). | E1-close day OR night must show the Q14 door-close detail readably (door pair, handles, wainscot, threshold), **or** the owner must rule that QA `qa_entry_daylit.png` replaces the ruled-arm day frame as surface proof (bar G13 shadow-side rule). If QA replaces it: cite the QA surface pixels in README, do not cite whole-frame medians as surface proof. | Q14, M26, bar 5.1/G13 | `renders/redrock-fuel/probe-redrock-fuel.py` (line 52 note + front_close block lines 536-584), `probe-redrock-fuel.log`, `models/README.md` line 1922 |
+| 3 | **Walls** | **W1** (M23/E6) | Q14 door-close intent missing from `probe-redrock-fuel.log` (grep: no poster/wainscot/door pair/Q14/intent); probe.py docstring lines 22-27 still print old Ww 12.00 / Dw 7.00 / store z +1..+8. | E6 log must carry the resolved arm numbers **and** the intent sentence: "door close shot on purpose: door pair (1.80 m, 2 leaves) with handles, door poster, threshold, brick wainscot; display windows and front-left lantern are covered by E1 front and E2/E4, not E1-close". Docstring shows resolved Ww 18.00, Dw 16.00, Lb 7.70. | ledger 6.2, 6.4, 7.1; Q14 | `renders/redrock-fuel/probe-redrock-fuel.py` lines 22-27 and the camera-params log write; regenerate `probe-redrock-fuel.log`; `models/README.md` line 1921 |
+| 4 | **Walls** | **W2** (M26) | E2 right/east wall near-black: day region (x 130-270, y 405-465) median RGB 2/1/0, mean 4.7/3.2/2.4, 2.2 % > 18; night median 15/10/6, mean 14.4/10.5/7.1, 9.8 % > 18 (runner logged whole-frame median 125.0 day). QA `qa_side_daylit.png` shows the wall/window/wainscot finished. | E2 right day+night must show the east wall surface readably (window, wainscot, clapboard), **or** the owner must rule QA `qa_side_daylit.png` is the G13 surface proof for the shaded side; README line 1922 then quotes the QA render and marks the ruled-arm frames as page-lighting notes. | M26, bar G13, E2 | `renders/redrock-fuel/probe-redrock-fuel.py` line 52 note + README line 1922; or new QA render reference in `probe-redrock-fuel.log` |
+| 5 | **Walls** | **W3** (new) | Atlas paints a mountain emblem (+ dark band) on the pylon OPEN board: `Pylon_Sign_Low` tile = cream field with emblem and dark bottom band; no `OPEN`. Q9 allows the emblem only on fascia, crest, pylon brand board and pump headers. | OPEN board face = cream field only, word `OPEN` only (owner paint lane will set the word); no emblem, no dark band. Brand board (`Pylon_Sign`) emblem and pump-header emblems stay. | RF-33 test "word `OPEN` only", RF-43 "emblems only on allowed parts", Q9 "Nothing else, anywhere" | `models/redrock-fuel/build/paint_atlas.py` (`Pylon_Sign_Low` tile draw; `emblem_tile` call path around lines 205/370/415), rebuild atlas + GLB, re-run G8/G9 means and `check_rf_ledger.py` |
+| 6 | **Ground** | none | No P1 (pylon z -6.60 vs -6.8 = 0.20 m and straight dia 0.07 hoses are P3; pylon geometry, stack, base, apron, islands, pumps, bollards, hoses count all pass). | - | - | - |
+| 7 | **Form / evidence (E5)** | **G1** (M25) | 390x844 lineup shot: town-hall box [519.1, 332.6, 650.9, 385.3] fully off-frame; fire-station [320.2, 333.3, 447.6, 417.3] cropped 57.6 px at x 390; only redrock [70.0, 399.8, 320.0, 497.8] 250 x 98 and country-church [197.0, 283.2, 266.0, 363.9] in frame. Committed `shoot_lineup.log` line 5 layout is stale ("fire-station (-27.50, 125.00), town-hall (-40.00, 225.00), fire-station (25.00, 120.00)") vs `lineup.html` line 39 / `shoot_lineup.py` line 90. No in-frame check exists. | All four buildings (redrock-fuel, fire-station, town-hall, country-church) fully inside the 390x844 frame (0 <= x0 and x1 <= 390, 0 <= y0 and y1 <= 844), unobstructed, 0 px2 overlap, redrock >= 120 px wide, on one fixed camera, day + night. Log prints the layout actually loaded and an explicit in-frame PASS/FAIL per building. | Q15, M25 | `renders/redrock-fuel/lineup.html` (ECHELON line 39 and/or portrait camera `posP/lookP/dirP` lines 44-46), `renders/redrock-fuel/shoot_lineup.py` (layout log line 90, add in-frame check near lines 105-125), regenerate `renders/redrock-fuel/shoot_lineup.log`, re-shoot `redrock-fuel_lineup_{day,night}_390x844.png` and embed the new record in the probe log |
+
+### 14.9 P2 paint-lane items for the owner (not runner must-fix) and P3 notes
+
+- **P2 owner paint lane:** `REDROCK FUEL` wordmark on canopy fascia and pylon brand board; `UNLEADED 2.89^9` / `DIESEL 3.19^9` on the price board; `OPEN` on the OPEN board (after W3 clears the emblem); pump header wordmarks; `COLD DRINKS / SNACKS / ICE` poster on right door glass (y 1.25-2.05, 0.55 x 0.80); `ICE` leaning board (x -1.6, y 0.15-0.65); `NO LOITERING` plaque (x -4.8, y 1.5); canopy-fascia emblem; crest plate paint (multi-peak silhouette) — the geometry plate is rust-brown only.
+- **P3 notes:** (a) README new section says `Store_Body ... y 0..4.47`, spec line 115 says 4.530; (b) probe.py docstring lines 22-27 stale (old Ww/Dw); (c) probe log E2 back frame prints 28.86 m (anchor distance) where the wall frame is 24.05 m; (d) pylon z -6.60 vs ledger -6.8 (0.20 m, inside 2x but outside 0.15); (e) hoses straight vertical tubes dia 0.07, no loop; (f) roof rear overhang 0 (rear gutter flush); (g) crest single-peak hump; (h) night probe shots carry light weather 0.03-0.07 while the lineup log says clear; (i) `check_rf_ledger.py` leniencies (RF-24/RF-43 hard-coded True; RF-10 d 6.3-7.7; RF-14 h 1.8-2.2; RF-30 base 0.05-0.08; RF-45 10-name floating list; RF-01 apron top 0.06-0.25) — the script should print the measured value and the accepted ISSUE on every softened row, not PASS silently.
+
+### 14.10 Checks run and not run
+
+Run (own, in `.pr337` at 26e91040): GLB parse (nodes, extras, materials, primitives, triangle counts, AABB vs UV-tile mapping, 73 parts); atlas PIL L/tile/value-band/glass-tile/pane-count checks; PNG pixel measurements on the 16 probe shots and 11 QA shots; arm re-derivation from ledger 6.1/6.2/7.1 against the probe log; `precheck_layout.py` -> PRECHECK_OK; `check_model_spec.py models/specs/redrock-fuel.md` -> PASS 1/1; `verify_rebuild.py` -> 10 PASS / 0 FAIL / 4 WARN; ref sheet fetch (808,128 B, SHA-256 `6f27ba15...`) and visual comparison; `check_rf_ledger.py` code read (not used as proof). Not run: Blender/`audit_live.py` (no Blender MCP here; read `build/audit.log` 11/11), live browser probe/lineup (Playwright not run here; judged the committed logs and PNGs), any `npx`/web build.
+
+### 14.11 Skills used and where they changed judgement
+
+Loaded and used: **`create-game-assets`** and **`pstack-agent-direction`**.
+- `create-game-assets` (atlas/tile contract, provenance, silhouette read): it made me measure every tile and the flat-art glass tiles one by one instead of accepting "no lettering" as a clean G10 — that is how the off-allow-list mountain emblem on `Pylon_Sign_Low` was found, and why I held the paint-lane boundary for blank boards (owner P2) while failing the runner's own extra art (P1 W3). It also had me check pane counts in the atlas tiles (east 3 panes, back 2x3) rather than trusting the part sizes, and kept the crest/roof-tile value read on the two-band roof test.
+- `pstack-agent-direction` (proof by running, no log on trust, root cause, decision log): it changed the verdict from "trust the 45/0 log and README numbers" to re-deriving the E1/E2 arms from ledger 6.1/6.2/7.1 and re-measuring the renders, which exposed that M26's 37/44/125 are whole-frame medians and that M25's own log boxes put town-hall off-frame and fire-station cropped; root-cause reading of RF-10 vs RF-23 vs G11/G12 led to accepting the 6.70/7.70 store depth as P3 rather than failing it; and the adversarial check of `check_rf_ledger.py` showed the softened tests, so its 45/0 is reported as "true by its own tests, not proof".
+
+### 14.12 Decision log
+
+| # | Decision | Reason |
+|---|---|---|
+| D1 | FAIL 5/10, PR #337 stays open | 5 P1 open (M23 partial, M25, M26, new W3); 24/27 closed |
+| D2 | ISSUE 1 apron +0.064 accepted | only value satisfying RF-01 + RF-45 + G12 together; inside 0.15 |
+| D3 | ISSUE 2 store depth 6.70 / back wall 7.70 accepted | inside +-10 %; closes RF-10/RF-23/G11/G12; 0.30 = 1.43x place tol |
+| D4 | ISSUE 3 base 0.07 accepted | delta 0.02; G12 hull min 0.064 |
+| D5 | ISSUE 4 display 1.90 x 1.80 accepted | 2.60 - 0.80 = 1.80; ledger 2.00 h self-conflicts; inside 1.8-2.2 |
+| D6 | ISSUE 5 lettering deferred accepted (P2 owner); emblem on OPEN board NOT accepted | no letters/digits; but emblem on OPEN board is off Q9 ("Nothing else, anywhere") -> W3 |
+| D7 | M26 kept open as D1 + W2 despite QA daylit renders | the ruled-arm day/night surfaces are still near-black; QA is clear but is not the ruled-arm evidence; fix allows an explicit owner G13 ruling |
+| D8 | E4 tree 3/33 accepted (unchanged) | frozen dressing named in log; bar 5.1; QA 3/4 proof |
+| D9 | score bands: gates 0/2 (G10/Q9 + G15 + E5 + E6 fail), spec 1/2 (RF-33/RF-43 fail, rest pass with P3), style 2/2, paint 1/2 (numeric gates pass, off-list emblem), form 1/2 (E5) | old 8 = new 5; PASS needs 9-10 and zero must-fix |
+## 15. Harsh re-audit (P1 fix pass 2) — PR #337 head `37747979` under the new bar
+
+Re-audit of the P1 fix pass on PR #337 (`model/redrock-fuel-new-bar`), head `37747979` (`Fix redrock-fuel pass 2 P1: OPEN board art, surface readability, Q14 intent, E5 in-frame, strict ledger`), base `26e91040`, judged on the shipped GLB (`redrock-fuel.glb`, 667,400 B, SHA-256 `9bcd6c2c1ecba78f385ea7ac9d07c5b1969ef3fcb26da0e59b329f8bde8c86ec`) and atlas (`redrock-fuel-paint.png`, 17,020 B, SHA-256 `000a19cd3d959073332f469cfc90e0500a2888dce182aaab76ac3674ca671760`, embedded image identical). PR #337 stays open and unmerged. Docs only; the Q1-Q16 ledger is not edited. Base `78af11ca` carries the Section 14 commit message but not its content; Section 14 is carried into this docs PR from `29e5ba8`, then Section 15 is appended.
+
+### 15.1 Verdict
+
+**ISSUES — FAIL, 5 / 10 overall. 1 P1 must-fix (W4 / G7). Four of the five prior P1s are closed; one new P1 is open. PR #337 does not pass.**
+
+| Part | Score | Reason |
+|---|---:|---|
+| gates | 0 / 2 | **G7 fails:** broad wall field tile `Store_Body` (clapboard, 112 x 64 px) has only 2 non-ink fill tones (L 236 and L 255); light and mid bands both clipped to L 255. **G15 fails:** must-have RF-18 "tile 3 bands" is not met. G1-G6, G8-G14 pass; E1-E6 complete (E5 in-frame, E6 Q14 intent, E1-close/E2 readable). |
+| spec | 1 / 2 | 44 of 45 RF rows pass on my own GLB/atlas read; count/size/place match; accepted P3 items unchanged; RF-18 fails its "3 tones" test. Owner paint-lane art remains P2 (not runner must-fix). |
+| style | 1 / 2 | Form language right, hatch clean, no dirty helpers, UV median 1.000; 2 tiles are below the 3-tone rule (`Store_Body` broad wall field; `Store_Door_Threshold` step) -> style 1 per 2.5. |
+| paint | 1 / 2 | One 1024 sRGB atlas identical to embedded; PIL L min 59 / max 255 / mean 108.32; roof G9 pass; glass flat art clean; no off-list emblem; **but** `Store_Body` lost its light/mid separation (clipped) and the step tile has 2 tones, so "3 value bands on every material tile" is not met. |
+| form | 2 / 2 | Reads as Redrock Fuel at 390 x 844 day and night; four finished sides; E5 line-up now shows all four buildings in frame with 0 overlap; E1-close and E2 east wall read; no floating part, hole or z-fight. |
+| **total** | **5 / 10** | **FAIL / ISSUES** |
+
+| Region | Score |
+|---|---:|
+| roof | **9 / 10** |
+| doors | **9 / 10** |
+| walls | **9 / 10** |
+| ground | **9 / 10** |
+
+### 15.2 Prior 5 P1s — closure on the shipped artifacts
+
+| Prior P1 | Status | My measurement |
+|---|---|---|
+| **W3** OPEN-board emblem | **CLOSED** | `signopen_tile` paints `Pylon_Sign_Low` as blank cream 3-band plate with thin rust border only. Tile L levels 6 (59 ink, 98/132 rust, 175/222/253 cream), no emblem, no dark band. Brand board `Pylon_Sign` and pump header keep the emblem; E-shots and day/night line-up show the bottom board blank. |
+| **W2 + D1** near-black door/east wall | **CLOSED** | Paint `COLOR_0` all (1,1,1,1); shadow-side tiles lifted. Day E1-close door ROI [56,298,334,638]: median RGB 35/36/27, 84.5 % > 18, 1.8 % <= 10; night 95/97/101, 99.1 %, 0.6 %. Day E2 right/east wall [122,382,268,480]: 42/43/39, 93.4 % > 18, 3.2 % <= 10; night 108/119/122, 98.0 %, 1.6 %. Phone-scale crops show door pair, handles, glass shelves, mid-rail, wainscot, east window 3 panes, clapboard, roof slope and downspout. |
+| **W1** Q14 intent | **CLOSED** | E6 line 13 and both front_close SHOT lines (26, 30) carry the Q14 door-close intent sentence; stale `Ww 12.00 / Dw 7.00` hits = 0; docstring/resolved params show `Ww 18.00`, `Dw 16.00`, `Lb 7.70`. E1-close re-derived: C + f*3.10 = 3.50 m off step plane Lp -0.40, 4.10 m to wall Lw -1.00, look g+1.55, 0.70 deg down, frame 2.56 m. E2 left/right = Wc +- l*34.60, 25.60 m off wall, frame 16.00 m. |
+| **E5** line-up | **CLOSED** | Log layout matches `lineup.html` ECHELON: fire-station (4.00, 94.00), town-hall (-19.00, 120.00), country-church (24.50, 111.00). Day + night boxes all inside 390 x 844: redrock 250.0 x 98.0, fire-station 101.8 x 71.5, town-hall 109.9 x 50.9, country-church 93.2 x 99.3 px; 0 px2 overlap on all 6 pairs; errors 0. `shoot_lineup.py` adds an in-frame/overlap/width check and exits 1 on fail. Line-up images show all four buildings readable. **Width ruling in 15.4.** |
+| **Strict ledger** | **CONFIRMED strict on geometry** | Re-ran `check_rf_ledger.py`: exit 1, **39 PASS / 4 FAIL / 2 NOT-APPLICABLE-CHECKER**. No hard-coded `True`; RF-24/RF-43 are N/A (text/paint only); RF-10 tests z +1..+8 / D 7.00 +-0.05; RF-30 tests base 0.05 +-0.01; RF-45 checks all 22 grounded parts + apron top; RF-14 tests ruled 1.80 +-0.02. The 4 FAILs are exactly RF-01 (apron top +0.064), RF-10 (z1 7.70 / D 6.70), RF-30 (pylon base 0.07), RF-45 (apron top +0.064) = the owner-accepted P3 rows. Caveat: RF-42 still does not test 3 bands per tile (15.3). |
+
+### 15.3 New P1 — W4 / G7: clapboard wall tile clipped to 2 tones
+
+The lift plus atlas mean normalization (mean 108.32, padding L 50) pushed the light and mid bands of `Store_Body` to 255 and merged them.
+
+- **`Store_Body`** (clapboard wall field tile, rect (100,394)-(212,458), 112 x 64 px): non-ink L **236** (`[245,236,216]`, 2,864 px) and L **255** (`[255,255,255]`, 2,576 px + `[255,255,252]`, 1,568 px = 4,144 px); ink L 59 (`[69,57,47]`, 160 px). The top light band and the middle band are both L 255; only the lower dark band is L 236. The enlarged tile reads as a white upper field plus one cream lower band, not 3 flat value bands.
+- **`Store_Door_Threshold`** (step tile, rect (855,417)-(967,459), 112 x 42 px): non-ink L **229** (`[236,228,214]`, 2,242 px) and L **255** (`[255,255,252]` 1,568 px + `[255,255,255]` 784 px = 2,352 px); ink L 59 (110 px). Also 2 fill tones. Step/pad tile <3 tones is a P2 gap, not the gate fail, but fix it in the same pass.
+- **Why this fails the bar:** G7 0 = fail on "broad tile with < 3 tones"; "broad" = a wall, roof, door or ground field tile (>= 96 px side or a full field); `Store_Body` is the 112 x 64 clapboard wall field tile. Section 8.1: "a G7 fail only on a broad field tile." RF-18 must-have requires "tile 3 bands"; G15 therefore fails. README line 159's "3 value bands per tile" is false. The "73/73 tiles >= 3 L levels" check counts the ink hatch (L 59) as one level; only 71/73 tiles have >= 3 non-ink fill tones.
+- **Checker gap:** RF-42 prints "3 bands per tile, no blobs/cracks/hatch" but its condition tests only atlas global min >= 44 and mean 95-115; RF-18 tests only that `Store_Body` exists with top > 3.0 m. Neither is proof of per-tile 3 bands. This is a P3 checker-text issue, not the P1 itself; the P1 is the clipped tile.
+
+### 15.4 Direct answers to the runner claims and the owner width question
+
+| Claim / question | Finding |
+|---|---|
+| W3: OPEN board blank; emblem only brand board + pump header | **Verified.** Tile source and atlas colors show blank cream 3-band + thin rust border; E-shots and line-up read blank. Brand `Pylon_Sign` and pump header keep the emblem. **Closed.** |
+| W2/D1: measured surface medians and "reads like passing buildings" | **Numbers verified; readable at phone scale.** On the ruled side arm, redrock day east wall 42/43/39 with 93.4 % > 18 and 3.2 % <= 10; passing fire-station day right 93.9 % > 18 / 2.2 % <= 10 and town-hall day right 62.6 % > 18 / 20.2 % <= 10; redrock night east wall 98.0 % > 18 vs fire-station night 6.0 % and town-hall night 1.8 %. Day E1-close 84.5 % > 18 / 1.8 % <= 10 is darker in median than the sun-facing day front_close of town-hall (91/77/47, 97.8 % > 18, 1.7 % <= 10) and country-church (83/77/58, 95.5 % > 18, 3.8 % <= 10), but its low-luma share matches/betters them and every Q14 detail reads. Whole-frame luma is reference only (redrock day right 126 vs FS 69 / TH 92 / CC 101; night redrock brighter); QA daylit renders not used as proof. **M26 / D1 + W2 closed.** |
+| W1: Q14 intent in log; stale hits 0 | **Verified.** Intent sentence present in E6 line 13 and SHOT lines 26/30; stale Ww/Dw hits 0; docstring and log show Ww 18.00 / Dw 16.00. **Closed.** |
+| E5: cast, boxes, in-frame check, 0 overlap | **Verified.** Four boxes inside 390 x 844 day + night; 0 overlap all 6 pairs; redrock 250.0 x 98.0 >= 120; log layout matches `lineup.html`; hard check exits 1 on fail. **Closed.** |
+| **Owner ruling: "all four buildings >= 120 px wide in frame"** | **Not the ruled requirement; no P1 for width.** Bar Section 5.3 and the 20 Dec standing clause (Section 8.2) and ledger Q15 say the 120 x 100 px size gate applies to the **audit target only**. Companions must be fully in frame and unobstructed, no box overlap, one camera/distance, every box logged, lights match. Redrock at 250.0 px meets 120; fire-station 101.8, town-hall 109.9 and country-church 93.2 px are allowed companions. Four buildings at 120 px need 480 px of frame that does not exist in 390 px. Changing the rule needs a new bar ruling first; do not fail E5 or the runner on this clause. |
+| Strict ledger: 39 / 4 / 2 and 4 FAILs accepted P3 | **Verified.** Exit 1; FAILs RF-01, RF-10, RF-30, RF-45 exactly match accepted P3 rows (apron top +0.064, back wall 7.70 / depth 6.70, pylon base 0.07). RF-24/RF-43 are N/A. No hard-coded `True`. Caveat: RF-42/RF-18 do not test per-tile 3 bands. |
+| Build numbers | **Verified.** GLB 667,400 B sha `9bcd6c2c...` matches; paint 4,282 + ink 4,282 = 8,564 tris; 2 materials, 2 draws; ink max displacement 0.0350 m; atlas 17,020 B sha `000a19cd...`, PIL L min 59 / max 255 / mean 108.32; embedded PNG identical; 16 probe shots, errors 0, warnings []; `audit_live` 11/11 read from `build/audit.log`; `verify_rebuild` 10 PASS / 0 FAIL / 4 WARN; G9 night roof rect [136,427,305,461] my pixel read median 44.0, 95.6 % > 18. **Max 255 is the clipping evidence for W4.** |
+| README / probe doc nits | **P3.** README new section says `Store_Body ... y 0..4.47` where spec line 115 and GLB give 4.530/4.53; E2 back SHOT logs "frame 28.86 m" (anchor distance) where wall frame is 0.625 x 38.48 = 24.05 m. Both non-blocking. |
+
+### 15.5 Hard gates and evidence (own read)
+
+| Gate | Result | Measured |
+|---|---|---|
+| G1-G6 | PASS | 2 materials (`ink`, `mat_redrock-fuel`), 2 draws; 8,564 tris; ink 0.030 m growth max 0.0350, 0 hull violations, no `COLOR_0`, culling on, roughness 1.0; paint 4,282 (3,000-5,500); GLB 667,400 B plain, 1 image. |
+| **G7** | **FAIL** | Broad wall field tile `Store_Body` (112 x 64) has 2 fill tones (L 236 / 255); light and mid both L 255. `Store_Door_Threshold` also 2 tones (P2). All other tiles clean, ordered hatch, no dirty helpers; OPEN tile blank; glass flat art no hatch. |
+| G8 | PASS | Atlas 1024 sRGB, PIL L min 59 (0 px < 44), max 255, mean 108.32 (100-110). The max 255 reflects clipping, not a G8 fail. |
+| G9 | PASS | Roof tiles min 105, mean 149.4 / 148.05; night roof rect [136,427,305,461] median 44.0, 95.6 % > 18. |
+| G10 | PASS | 0 letters/digits; no off-list emblem; OPEN board blank cream/rust; emblem only on brand board and pump header; owner paint-lane text deferred (P2). |
+| G11 | PASS | Bounds 24.00 x 16.00 x 7.80; front eave 3.10, back high edge 4.60, pylon top 7.80; origin centre, min y 0. |
+| G12 | PASS | No terrain/road/weeds outside 24 x 16; hull min dim 0.064; gaps 0. |
+| G13 | PASS | Four sides finished; E2 east wall now readable day + night; QA day views unaffected. |
+| G14 | PASS | 28 old names as empties, 0 old meshes, 73 parts; manifest 667400 = GLB; README SHA/row match; probe fetched sha matches; no override warnings (probe payload `warnings: []`). |
+| **G15** | **FAIL** | RF-18 must-have "tile 3 bands" fails on `Store_Body`; other RF rows pass at count/size/place with accepted P3 rows RF-01, RF-10, RF-14, RF-30, RF-45 and owner P2 art. |
+| E1 / E1-close | PASS | Arm exact; day/night surface readable (15.2); Q14 intent logged. |
+| E2 | PASS | Arms exact; left/right/back day + night captured; east wall readable day/night; E2 back frame log P3. |
+| E3 | PASS | R3 45.70, camera g+10.42, look g+5.87; 37/37 rays clear; G9 rect passes. |
+| E4 | PASS | 3/33 tree-blocked rays logged at 18.36 m; accepted under bar 5.1; QA 3/4 proof. |
+| E5 | PASS | 4/4 in frame day + night, 0 overlap, redrock 250.0 px, hard check exits 1 on fail; width clause ruled in 15.4. |
+| E6 | PASS | 16 shots; resolved params Ww 18 / Dw 16 / Lb 7.70; Q14 intent in log; errors 0; warnings []; modelSource `new:redrock-fuel`; fetched GLB sha = local. Night shots carry light weather 0.05-0.07 (P3, unchanged). |
+
+### 15.6 Sheet match and region tables
+
+**Sheet match:** unchanged from 14.6 (massing, roof slopes, pumps/islands, window layout, no dumpster/fence/pickup/utility/interior/terrain all match the sheet). Pylon stack matches; OPEN board now blank cream/rust with word left to owner paint lane. No new mismatch.
+
+**Roof — 9 / 10.** Form/slope 2/2 (mono-pitch 3.10 -> 4.60, rise 1.50). Roof surfaces 2/2 (standing seams, G9 night 44.0 / 95.6 %). Crest 2/2 (2.60 x 0.60, y 5.20-5.80). Gutter/downspouts 2/2 (12.0 gutter, 2 x 0.09 downspouts with shoes). Soffit kit 1/2 (4 LEDs, fascia/soffit exact; P3 crest single hump, zero rear overhang). No P1.
+
+**Doors — 9 / 10.** Leaves/handles 2/2 (2 x 0.90 x 2.20, mid-rail 0.95, 2 handles 0.30, gap 0). Step/threshold 1/2 (geometry 1.60 x 0.60 x 0.15 exact; `Store_Door_Threshold` tile has 2 fill tones L 229 / 255, P2). Glazing/frames 2/2 (head 2.60, frames proud 0.08, flat glass art). Entry evidence 2/2 (day 35/36/27, 84.5 % > 18, 1.8 % <= 10; night 95/97/101, 99.1 %, 0.6 %; Q14 details read). Wainscot/glass tile 2/2 (door glass flat art; poster owner P2). No P1.
+
+**Walls — 9 / 10.** Storefront 2/2 (7.70 wide, 2 display windows 1.90 x 1.80, sill 0.80 head 2.60, proud 0.08). Side/back windows 2/2 (east 2.20 x 1.70 3 panes; west 2 x 0.70 x 0.80; back 1.20 x 1.60 2x3). Cladding 1/2 (geometry/size exact; 0.80 wainscot 4 sides; **`Store_Body` broad wall tile clipped to 2 fill tones = G7 fail / P1 W4**). Fittings 2/2 (3 lanterns, gutter, 2 downspouts, accepted 6.70/7.70 depth). Wall evidence and sign art 2/2 (E2 day 42/43/39, 93.4 % > 18, 3.2 % <= 10; night 108/119/122, 98.0 %, 1.6 %; OPEN board blank; brand/pump emblem allowed; P2 paint-lane text blank). **P1 W4.**
+
+**Ground — 9 / 10.** Apron/contact 2/2 (24.00 x 16.00 x 0.064, min y 0, 0 floating, 0 below, hull min 0.064). Islands/pumps/hoses/bollards 2/2 (2 islands, 2 pumps, 4 hoses + 4 nozzles, 4 yellow bollards; positions exact). Pylon geometry 2/2 (top 7.80, 3-board stack 2.60/2.00/1.15, pole 0.16, base 0.07 accepted, double-sided). Clean footprint 2/2 (no dumpster/fence/pickup/utility/weeds/FillCaps/Sandbags; 73 parts). Polish 1/2 (P3 hoses straight vertical dia 0.07 no loop; pylon z -6.60 vs ledger -6.8; W3 emblem gone). No P1.
+
+### 15.7 Must-fix list (region order roof, doors, walls, ground)
+
+| # | Region | ID | Problem, measured | Target | Source | File to fix |
+|---|---|---|---|---|---|---|
+| 1 | **Roof** | none | No P1. Crest single-hump and zero rear overhang are P3. | - | - | - |
+| 2 | **Doors** | none P1 (P2 tile) | `Store_Door_Threshold` step tile has only 2 fill tones (L 229, 255 + ink) - 112 x 42 px. | 3 distinct fill bands on the step tile. | G7 step/pad note; RF-16; 2.5 | `models/redrock-fuel/build/paint_atlas.py` (`step_tile` palette / lift) |
+| 3 | **Walls** | **W4 (new, P1)** | `Store_Body` clapboard wall field tile (112 x 64, rect (100,394)-(212,458)) has 2 non-ink fill tones: L 236 (`[245,236,216]`) and L 255 (`[255,255,255]` + `[255,255,252]`); light and mid bands both clipped to 255. G7 broad field tile <3 tones; RF-18 "tile 3 bands" fail; G15 fail; README line 159 false. | Restore 3 distinct flat fill bands (light / mid / dark, each separated by >= 8 L) on `Store_Body` after normalization; keep PIL L min >= 44, mean 100-110, roof G9, neutral `Col`, and ruled-arm readability (day E1-close >= 84 % > 18, day E2 >= 93 % > 18, night >= 98 % > 18). Rebuild atlas + GLB; update README/checker text to match. | G7 (broad tile <3 tones); RF-18 "3 tones"; G15; bar 2.5/2.6; Section 8.1 | `models/redrock-fuel/build/paint_atlas.py` (`CLAP` palette, shadow-side lift, global mean normalization / padding); `models/README.md` line 159; `models/redrock-fuel/build/check_rf_ledger.py` (RF-18 / RF-42 per-tile 3 fill-tone test) |
+| 4 | **Ground** | none | No P1; P3 hoses and pylon z. | - | - | - |
+
+**P1 count: 1 (W4).** P2 runner items to fold into the same pass: `Store_Door_Threshold` 2 tones; README line 159 "3 value bands per tile" false; checker RF-18/RF-42 must test per-tile 3 fill tones instead of printing an unverified claim. P2 owner paint-lane art (wordmark, prices, OPEN, poster, ICE, plaque, crest paint) stays owner-side, not runner must-fix. P3 notes: E2 back frame 28.86 vs 24.05; README `Store_Body y 0..4.47` vs 4.530; hoses straight dia 0.07; pylon z -6.60 vs -6.8; crest single hump / zero rear overhang; night probe light weather 0.05-0.07.
+
+### 15.8 Checks run and not run
+
+Run (own, in `.audit_pass2/pass2` at 37747979): GLB parse (nodes, extras, materials, primitives, tris, AABB, embedded PNG); atlas PIL L/tile unique-value and RGB-count read; enlarged tile crops; PNG pixel measurements on E1-close/E2 right day + night and G9 roof; passing-building ROI comparison; `precheck_layout.py` -> PRECHECK_OK; `check_model_spec.py models/specs/redrock-fuel.md` -> PASS 1/1; `verify_rebuild.py` -> 10 PASS / 0 FAIL / 4 WARN; `check_rf_ledger.py` -> exit 1, 39 PASS / 4 FAIL / 2 N/A; source read of `check_rf_ledger.py`, `paint_atlas.py`, `shoot_lineup.py`, `lineup.html`; probe log + lineup log + README/spec read. Not run: Blender/`audit_live.py` (no Blender MCP; read `build/audit.log` 11/11), live browser probe/lineup (Playwright not run; judged committed logs/PNGs), any `npx`/web build.
+
+### 15.9 Skills used and where they changed findings
+
+- **`gamedev-craft-audit`** — hard-gate table, 5-part scoring, region tables, verdict and evidence template. It made G7 a hard-gate fail (broad wall field tile <3 tones), set gates 0 / spec 1 / style 1 / paint 1 / form 2 = 5/10, and kept the strict-ledger and E5 checks evidence-based instead of accepting the runner's pass claims.
+- **`gamedev-craft-visual-readability`** — phone-scale day/night surface read and comparison against the three passing buildings. It confirmed the ruled arms now read (day E1-close 84.5 % > 18 / 1.8 % <= 10; day E2 93.4 % / 3.2 %; night 98.0 % / 1.6 %) and closed W2/D1/M26, while rejecting whole-frame medians and QA daylit renders as surface proof; it also noted day front_close is darker in median than sun-facing passing entries and judged G9 night roof.
+- **`create-game-assets`** — atlas and tile-by-tile audit, value-band and allow-list checks. It changed the verdict: inspecting every tile instead of trusting "73/73 >= 3 L levels" found `Store_Body` clipped to 2 fill tones (light/mid both L 255) and `Store_Door_Threshold` at 2 tones; it also verified the OPEN board is blank, the brand/pump emblems stay on the allow-list, glass flat art is clean, and held the owner paint-lane boundary.
+
+### 15.10 Decision log
+
+| # | Decision | Reason |
+|---|---|---|
+| D1 | **FAIL 5/10, 1 P1 (W4/G7); PR #337 stays open** | 4 of 5 prior P1s closed; new G7 broad-tile 2-tone clip fails gates and G15 |
+| D2 | E5 width ruling: target-only 120 px, no P1 | Bar 5.3 + 8.2 standing clause + Q15; redrock 250.0 passes; companions 101.8 / 109.9 / 93.2 allowed; all-four >= 120 would need a new bar ruling and cannot fit 390 px |
+| D3 | W2/D1/M26 closed; E1-close/E2 readable | Ruled-arm ROI medians and >18 / <=10 shares match or exceed passing side walls; phone-scale detail reads; QA not used as proof |
+| D4 | W3 closed; owner paint-lane art stays P2 | OPEN tile blank cream 3-band + rust border; emblem only brand board + pump header; no text/digits |
+| D5 | W1 closed | Q14 intent in E6 + SHOT lines; arm exact; stale hits 0 |
+| D6 | Strict ledger verified 39/4/2; 4 FAILs accepted P3 | No hard-coded True; RF-10/30/45/14 test the ledger as written; RF-24/RF-43 N/A; RF-42/RF-18 do not test 3 bands per tile |
+| D7 | G7 fail on `Store_Body`; gates 0, style 1, paint 1, walls 9 | 112 x 64 clapboard wall field tile has only L 236 / L 255 fill tones; light/mid clipped to 255 |
+| D8 | P2/P3 carry | Threshold tile 2 tones (P2); README/checker text (P2/P3); doc nits, hoses, pylon z, crest, weather (P3); owner paint lane P2 not runner must-fix |
+
+## 16. Harsh re-audit (P1 fix pass 3) — PR #337 head `8b2862c2` under the new bar
+
+Re-audit of the P1-only fix pass on PR #337 (`model/redrock-fuel-new-bar`), head `8b2862c2` (`Fix pass 3 (P1): restore Store_Body 3-band clapboard fill after normalization`), judged on the fresh GLB, atlas, logs and shots in `8b2862c2`. Prior head `37747979` and its numbers are superseded. PR #337 stays open and unmerged. Docs only; ledger `docs/audits/redrock-fuel-ledger.md` is untouched.
+
+Base note: `feat/rogersville-skate-world` at `ecc4bc3a` has `docs/audits/redrock-fuel-audit.md` through Section 13 only. PR #341 merged with no file change (`2d86cad3`; its head `b43f8ac3` was already the base file), so Sections 14 and 15 are not on `feat`. This docs PR carries Section 14 (from `29e5ba8`) and Section 15 (from `94f84f30`) into the file and appends Section 16.
+
+### 16.1 Verdict
+
+**PASS — 9 / 10 overall, zero runner must-fix (zero P1, zero runner P2). PR #337 can merge under the bar.** W4 is closed; all prior P1s remain closed; no new P1 was found. Owner paint-lane lettering/wordmark art stays deferred P2 (owner lane, not a runner must-fix and not a PR #337 merge blocker).
+
+| Part | Score | Reason |
+|---|---:|---|
+| gates | 2 / 2 | All 15 gates measured in the 2-band; evidence E1-E6 complete. G7 passes 73/73 tiles at >= 3 non-ink fill tones; G15 passes RF-18 and RF-42; PIL L min 59 / max 255 / mean 108.32; G9 night roof median 44.0, 95.6 % > 18. |
+| spec | 1 / 2 | On my GLB/atlas read every must-have feature is present at the ruled count/size/place; checker 39 PASS / 4 FAIL / 2 N/A, and the 4 FAILs are the owner-accepted P3 rows (RF-01, RF-10, RF-30, RF-45). Spec 1 under bar 2.4 (P3 only): RF-10 back wall z 7.70 / D 6.70 is 0.30 m off place, inside the 2x tolerance 0.42; RF-01/RF-45 apron top +0.064, RF-30 base 0.07 and RF-14 ruled 1.80 h accepted. Zero runner P1/P2. |
+| style | 2 / 2 | Sheet form language right; every tile has 3 flat fill bands and clean ordered hatch on the dark band only; zero dirty helpers; UV anisotropy median 1.000, max 1.704 (<= 2.0; faces >= 0.5 m2 max 1.001). |
+| paint | 2 / 2 | One 1024 sRGB atlas, byte-identical to the embedded PNG; PIL L min 59 / max 255 / mean 108.32 (0 px < 44); 73/73 tiles >= 3 non-ink fill tones >= 8 L apart; Store_Body L 255/247/236; threshold L 251/240/225; glass flat art has 5-9 L levels and no hatch; OPEN board blank; no off-list emblem; G9 2-band. |
+| form | 2 / 2 | Reads as Redrock Fuel at 390 x 844 day and night; four finished sides; E1-close/E2 readable; E5 four buildings in frame day + night with 0 overlap; W4 tile reads as clapboard on the phone shots (16.2). |
+| **total** | **9 / 10** | **PASS** |
+
+| Region | Score |
+|---|---:|
+| roof | **9 / 10** |
+| doors | **10 / 10** |
+| walls | **9 / 10** |
+| ground | **9 / 10** |
+
+### 16.2 Runner claims — own measurements and rulings
+
+**1. W4 `Store_Body` 3 fill tones — VERIFIED; reads as clapboard at phone scale, no new P1.** Rect (100,394)-(212,458), 112 x 64 = 7,168 px: L **255** `[255,255,255]` 4,144 px (57.8 %), L **247** `[252,246,240]` 1,120 px (15.6 %), L **236** `[245,236,216]` 1,844 px (25.7 %), ink L **59** `[69,57,47]` 60 px (0.8 %). Tile mean 247.2; 7 lap grooves kept. The runner's table matches my read exactly. The 8x tile alone is high-key (one pale field with 7 lap lines and a darker lower band), but on the committed phone shots it does not read flat or washed out: `day_left` and `day_back` read cream clapboard with clear horizontal laps and tonal steps; `day_right` (east, shaded) reads grey-green lap lines; `night_right` reads pale blue lap lines; `day_street` storefront reads lap lines in shade. **W4 closed, no new P1.** P3: the light band sits at the 255 ceiling with only 8 L to mid and 11 L to dark; if a future polish pass wants headroom, use about L 242-248 / 226-234 / 208-216 and recheck the east wall, but this is not required now.
+
+**2. Checker tightening — VERIFIED on code and on both GLBs.** `fill_tones` loops all 73 rects in `layout.tile_rects()`, drops L < 70 (ink and anything darker), drops values below `max(4, int(0.01 * tile px))`, merges values < 8 L apart, and requires >= 3 bands. RF-18 uses `Store_Body` tones plus `bb(Store_Body).y1 > 3.0`; RF-42 requires all 73 tiles ok and atlas PIL L min >= 44 / mean 95-115; no hard-coded `True`; RF-24/RF-43 are N/A. I ran the **new checker** on the **old `37747979` GLB/PNG** (new scripts/README): exit 1, **71/73**, FAIL `Store_Body` (L 236 2,864 px, L 255 4,144 px, ink 160 px) and `Store_Door_Threshold` (L 229 2,242 px, L 255 2,352 px, ink 110 px); **RF-18 FAIL, RF-42 FAIL**. I ran it on the new `8b2862c2` build: **73/73**, RF-18/RF-42 PASS, ledger **39 PASS / 4 FAIL / 2 N/A** (RF-01/10/30/45 accepted P3), exit 1; the generated log matches committed `rf_ledger_check.log` except the file-path line. Caveat: the old commit's own checker on the old GLB still passes, because the old checker had no fill-tone test; the 71/73 failure is real only when the new checker is run against the old GLB.
+
+**3. Spec / README text — MATCHES the checker in substance.** `models/specs/redrock-fuel.md` line 159 and the README redrock paragraph (lines 1913/1918) state the enforced rule: fill pixels only, ink L ~59 excluded, fills L >= 70, bands >= 8 L apart, band >= max(4, 1 % tile px), 73/73, `Store_Body` L 255/247/236; no redrock text still offers plain "3 value bands per tile" as the only test. `models/README.md` line 159 itself is the vehicle table (`bike`), not this rule. P3 precision nits: the code floors the 1 % threshold with `int()` (71 px on the 7,168 px tile, not 71.68; 30 px on a 3,072 px tile, not 30.72); the checker counts distinct L levels, not band flatness, hue, hatch or dirty helpers; `make_spec.py` still writes "clean 3-band paint" (now true).
+
+**4. New build numbers — all verified except "365 objects".** GLB **667,352 B**, sha256 `a3a7c00d08a7e530bf8e420b1ca83ee0b487a57c92cbd0cc2b46614c109f5f71`; blend **203,457 B**; atlas **16,971 B**, sha256 `f4ba3e59286d4e92409c752e8ef38170c0ec79a2836fb2558f7dc653327a3bbe`; embedded PNG byte-identical (16,971 B, same sha); PIL L min **59** / max **255** / mean **108.315** (108.32), 0 px < 44; paint **4,282** + ink **4,282** = **8,564** tris; **2** materials (`ink`, `mat_redrock-fuel`), **2** draw calls (2 mesh nodes, 1 primitive each); `COLOR_0` all **1,1,1,1**; ink max disp **0.0350 m** (build log); **73** parts (root extras). Nodes/objects: GLB has **93 nodes** (root + 2 meshes + 90 empties) and the blend has **165 objects**; no artifact shows **365 objects** — the claim is unsupported (likely a typo for 165), P3, no model impact. Geometry is unchanged from `37747979`: `part_aabbs` identical, GLB JSON differs only in `bufferViews`/`buffers` (image length), and only bufferView 9 (the atlas image) differs in bytes. G9 night roof rect [136,427,305,461], PIL L median **44.0**, **95.6 % > 18**, p10 26, p90 66 — runner matches.
+
+**5. Ruled arms — re-measured on the committed PNGs (max-channel definition).** Day E1-close door rect [56,298,334,638], 94,520 px: median RGB **35/36/27**, **84.4 % > 18**, **1.8 % <= 10** (runner 84.4 / 1.8 matches). Day E2 east wall rect [122,382,268,480], 14,308 px: **42/43/40**, **94.2 % > 18**, 3.0 % <= 10 (runner 94.2 matches). Night E1-close door rect [55,298,335,639], 95,480 px: **95/97/101**, **99.1 % > 18**, 0.7 % <= 10 (runner 99.1 matches). Night E2 east wall: **106/118/124**, **98.0 % > 18**, 1.6 % <= 10 (runner 98.0 matches). Extra own read: day E2 west wall 183/155/120, 100.0 % > 18, 0.0 % <= 10; night E2 west wall 42/53/65, 99.4 % > 18, 0.2 % <= 10.
+
+**6. `Store_Door_Threshold` repaint — VERIFIED, no hurt.** Tile rect (855,417)-(967,459), 112 x 42: L **251** `[255,251,242]` 784 px, L **240** `[248,239,222]` 1,568 px, L **225** `[234,224,206]` 2,242 px, ink L 59 110 px; mean 230.5; bands 11/15 L apart. Only two tiles changed from `37747979` (pixel diff: `Store_Body` 2,688 px, `Store_Door_Threshold` 4,594 px); geometry binary identical. Entry readability is unchanged (day 84.4 / 1.8 vs 84.5 / 1.8; night 99.1 / 0.7 vs 99.1 / 0.6); the P2 tile gap is closed and doors score 10.
+
+**7. Probe ROI half-pixel boundaries and the 2.3 % border read — reported rect is honest; the border read does not matter.** `_roi_stats` uses `int(round(float(q)))` on projected corners. The day E1-close corners sit on half-pixel edges; Python banker's rounding gives [56,298,334,638] (94,520 px) by day and [55,298,335,639] (95,480 px) for the same camera at night, and a rerun can snap either way. The committed rect is the script's own rounded rect, and the alternate snap is disclosed in the README; not a P1. On the committed day PNG the snapped [55,298,335,639] reads **84.2 % > 18** and **2.1 % <= 10** by max-channel (2.55 % by PIL L); the runner's 2.3 % is not reproducible from committed bytes (it would need the rerun PNG), but the magnitude is the same ~2 %. The extra <= 10 pixels are the two border columns of ink/edge, not door surface; > 18 stays 84.2 % and the bar has no <= 10 threshold. **Ruling: honest rect, border read immaterial.** P3: snap outward consistently (floor x0/y0, ceil x1/y1) or log the fractional rect; README's "gate ... <= 10 no worse than 1.8 %" is a runner-authored self-gate, not a bar gate — restate the measured 1.8-2.3 % range.
+
+**8. Line-up / width ruling — unchanged.** `lineup.html` and `shoot_lineup.log` are byte-identical to `37747979`; the four PNGs were retaken because the redrock paint changed, with the same boxes. Layout: redrock (0,0), fire-station (4,94), town-hall (-19,120), country-church (24.5,111). Day and night: redrock **250.0 x 98.0**, fire-station 101.8 x 71.5, town-hall 109.9 x 50.9, country-church 93.2 x 99.3 px; all 4 inside 390 x 844; 0 px2 overlap on all 6 pairs; errors 0. Width ruling stands: bar 5.3 + 8.2 standing clause + Q15 apply the 120 px gate to the **audit target only**; redrock 250.0 passes, companions 101.8 / 109.9 / 93.2 are allowed. All four at >= 120 px would need a new bar ruling first and cannot fit 390 px. No width P1.
+
+### 16.3 Prior P1 closure and no regression
+
+| Prior P1 | Status at `8b2862c2` | Own check |
+|---|---|---|
+| W3 OPEN-board emblem | **CLOSED** | `Pylon_Sign_Low` still blank cream 5 fill tones + rust border (L 98/132/175/222/253 + ink 59), no emblem/dark band; brand board and pump header keep the emblem. |
+| W2 + D1 near-black surface | **CLOSED** | `COLOR_0` all (1,1,1,1); ruled-arm reads in 16.2.5; entry/east wall/west wall read day + night. |
+| W1 Q14 intent | **CLOSED** | Q14 sentence in E6 line and both front_close SHOT lines; resolved params Ww 18.00 / Dw 16.00 / Lp -0.40 / Lw -1.00 / Lb 7.70; stale Ww 12 / Dw 7 hits 0. |
+| E5 line-up | **CLOSED** | 4/4 in frame day + night, 0 overlap, redrock 250.0 >= 120, hard check exits 1; log/layout unchanged; width ruling 16.2.8. |
+| Strict ledger | **CLOSED** | 39 PASS / 4 FAIL / 2 N/A; no hard-coded True; RF-18/RF-42 now per-tile fill-tone tests; 4 FAILs are accepted P3 RF-01/10/30/45. |
+| W4 3-tone wall | **CLOSED** | 16.2.1; checker 73/73; threshold P2 closed (16.2.6). |
+
+Regression checks: `precheck_layout.py` -> `PRECHECK_OK`; `check_model_spec.py models/specs/redrock-fuel.md` -> PASS 1/1; `verify_rebuild.py` -> 10 PASS / 0 FAIL / 4 optional WARN; `build/audit.log` -> 11/11 PASS; probe log -> 16 shots, errors 0, warnings [], fetched GLB sha = local; atlas embedded identical; only two tiles and the atlas image changed.
+
+### 16.4 Hard gates and evidence (own read)
+
+| Gate | Result | Measured |
+|---|---|---|
+| G1-G6 | PASS | 2 materials (`ink`, `mat_redrock-fuel`), 2 draws; 8,564 tris (4,282 + 4,282); ink 0.030 growth max 0.0350, 0 hull violations, culling on, roughness 1.0; paint 4,282 (3,000-5,500); GLB 667,352 B plain, 1 embedded image. |
+| G7 | PASS | 73/73 tiles >= 3 non-ink fill tones >= 8 L apart; `Store_Body` L 255/247/236; threshold L 251/240/225; glass flat art no hatch; OPEN blank; no dirty helpers; no off-list emblem. |
+| G8 | PASS | 1024 sRGB; PIL L min 59 (0 px < 44), max 255, mean 108.32 (100-110). |
+| G9 | PASS | Roof tiles min 105, mean 149.4 / 148.0; night roof rect [136,427,305,461] median 44.0, 95.6 % > 18. |
+| G10 | PASS | 0 letters/digits; no off-list emblem; OPEN board blank cream/rust; brand board + pump header emblem allowed; owner paint-lane text deferred (P2, not runner). |
+| G11 | PASS | Bounds 24.00 x 16.00 x 7.80; front eave 3.10, back high edge 4.60, pylon top 7.80; origin centre, min y 0. |
+| G12 | PASS | No terrain/road/weeds outside 24 x 16; hull min dim 0.064; gaps 0. |
+| G13 | PASS | Four sides finished; E2 east wall readable day + night; QA views unaffected. |
+| G14 | PASS | 28 old names as empties, 0 old meshes, 73 parts; manifest 667352 = GLB; README SHA/row match; probe fetched sha matches; warnings []. |
+| G15 | PASS | RF-18 and RF-42 pass; 39/4/2 with the 4 owner-accepted P3 rows; all must-have rows at count/size/place. |
+| E1 / E1-close | PASS | Arm exact; day/night readable (16.2.5); Q14 intent logged. |
+| E2 | PASS | Arms exact; left/right/back day + night; east 94.2 / 98.0 % > 18; west 100.0 / 99.4 %; back frame log P3. |
+| E3 | PASS | R3 45.70, camera g+10.42, look g+5.87; 37/37 rays clear; G9 rect passes. |
+| E4 | PASS | 3/33 tree-blocked rays logged at 18.36 m; accepted under bar 5.1; QA 3/4 proof. |
+| E5 | PASS | 4/4 in frame day + night, 0 overlap, redrock 250.0 px, hard check exits 1 on fail; width clause 16.2.8. |
+| E6 | PASS | 16 shots; resolved params Ww 18 / Dw 16 / Lb 7.70; Q14 intent; errors 0; warnings []; modelSource `new:redrock-fuel`; fetched GLB sha = local. Night weather 0.05-0.07 (P3, unchanged). |
+
+### 16.5 Sheet match and region tables
+
+**Sheet match:** unchanged from 14.6/15.6 (massing, roof slopes, pumps/islands, window layout, no dumpster/fence/pickup/utility/interior/terrain; pylon stack; OPEN board blank). No new mismatch.
+
+**Roof — 9 / 10.** Form/slope 2/2 (mono-pitch 3.10 -> 4.60, rise 1.50). Roof surfaces 2/2 (standing seams, G9 44.0 / 95.6 %). Crest 2/2 (2.60 x 0.60, y 5.20-5.80). Gutter/downspouts 2/2 (12.0 gutter, 2 x 0.09 downspouts with shoes). Soffit kit 1/2 (4 LEDs, fascia/soffit exact; P3 crest single hump, zero rear overhang). No P1.
+
+**Doors — 10 / 10.** Leaves/handles 2/2 (2 x 0.90 x 2.20, mid-rail 0.95, 2 handles 0.30, gap 0). Step/threshold 2/2 (geometry 1.60 x 0.60 x 0.15 exact; tile now 3 fill tones L 251/240/225; readability unchanged). Glazing/frames 2/2 (head 2.60, frames proud 0.08, flat glass art). Entry evidence 2/2 (day 84.4 % > 18 / 1.8 % <= 10; night 99.1 % > 18 / 0.7 % <= 10; Q14 details read). Wainscot/glass tile 2/2 (door glass flat art; poster owner P2). No P1, no runner P2.
+
+**Walls — 9 / 10.** Storefront 2/2 (7.70 wide, 2 display windows 1.90 x 1.80, sill 0.80 head 2.60, proud 0.08). Side/back windows 2/2 (east 2.20 x 1.70 3 panes; west 2 x 0.70 x 0.80; back 1.20 x 1.60 2x3). Cladding 1/2 (geometry/size exact; 0.80 wainscot 4 sides; `Store_Body` now 3 fill tones and reads as clapboard on the phone shots; P3 the light band is at L 255 with only 8 L to mid -> headroom note 16.2.1). Fittings 2/2 (3 lanterns, gutter, 2 downspouts, accepted 6.70/7.70 depth). Wall evidence/sign art 2/2 (E2 day 94.2 % > 18, 3.0 % <= 10; night 98.0 % > 18, 1.6 % <= 10; OPEN blank; brand/pump emblem allowed; owner paint-lane text blank). No P1.
+
+**Ground — 9 / 10.** Apron/contact 2/2 (24.00 x 16.00 x 0.064, min y 0, 0 floating, 0 below, hull min 0.064). Islands/pumps/hoses/bollards 2/2 (2 islands, 2 pumps, 4 hoses + 4 nozzles, 4 yellow bollards; positions exact). Pylon geometry 2/2 (top 7.80, 3-board stack 2.60/2.00/1.15, pole 0.16, base 0.07 accepted, double-sided). Clean footprint 2/2 (no dumpster/fence/pickup/utility/weeds/FillCaps/Sandbags; 73 parts). Polish 1/2 (P3 hoses straight vertical dia 0.07 no loop; pylon z -6.60 vs ledger -6.8). No P1.
+
+### 16.6 Must-fix list (region order roof, doors, walls, ground)
+
+| # | Region | ID | Problem, measured | Target | Source | File to fix |
+|---|---|---|---|---|---|---|
+| 1 | **Roof** | none | No P1. Crest single-hump and zero rear overhang are P3. | - | - | - |
+| 2 | **Doors** | none | No P1; threshold P2 tile closed (3 tones L 251/240/225). | - | - | - |
+| 3 | **Walls** | none | No P1; W4 closed (`Store_Body` 3 fill tones; reads clapboard on phone shots). P3 light-band headroom at L 255. | - | - | - |
+| 4 | **Ground** | none | No P1; P3 hoses and pylon z. | - | - | - |
+
+**P1 list: empty. Runner P2 list: empty.** P3 notes only: (a) `Store_Body` light band at L 255, 8 L to mid — optional future ramp L 242-248 / 226-234 / 208-216; (b) ROI rounding at half-pixel edges — snap outward or log fractional rect; README self-gate <= 1.8 % reword to measured range; (c) README/spec `Store_Body` y 0..4.47 vs GLB 4.53; (d) E2 back SHOT frame 28.86 m (anchor) vs 24.05 m (wall); (e) "365 objects" unsupported (actual 165 blend objects / 93 GLB nodes); (f) checker 1 % floor and L-level-only test noted in 16.2.2/16.2.3; (g) night weather 0.05-0.07; (h) owner paint-lane lettering/wordmark/poster/ICE/plaque remains deferred P2 (owner lane).
+
+### 16.7 Checks run and not run
+
+- **Run:** parsed fresh `8b2862c2` GLB/atlas/blend (bytes, sha256, PIL L, embedded image, nodes/parts, tris, materials, `COLOR_0`, bufferView diff vs `37747979`); measured `Store_Body` and `Store_Door_Threshold` tile pixels; ran `precheck_layout.py` (PRECHECK_OK), `check_model_spec.py models/specs/redrock-fuel.md` (PASS 1/1), `verify_rebuild.py` (10 PASS / 0 FAIL / 4 WARN), `check_rf_ledger.py` on new GLB (73/73, 39/4/2) and the new checker on the old `37747979` GLB/PNG (71/73, RF-18/RF-42 FAIL); read `paint_atlas.py`, `check_rf_ledger.py`, `make_spec.py`, README/spec lines, `build.log`, `audit.log` (11/11), `probe-redrock-fuel.log`, `shoot_lineup.log`; pixel-measured ruled arms and G9 on the committed PNGs; viewed phone shots, line-up day/night and night roof; compared atlas old/new tile diff and GLB geometry.
+- **Not run:** live Blender/`audit_live.py` (no Blender here; read `build/audit.log` 11/11), live Playwright probe/line-up (read the committed logs/PNGs; did not rerun the browser), any `npx`/web build. No model edit, no bar edit, no merge.
+
+### 16.8 Skills used and where they changed findings
+
+- **`gamedev-craft-audit`** — follow-up audit on the same path: marked each prior P1 closed/unchanged, checked new build evidence before scoring, and applied the bar's PASS rule. It kept W4 from failing on the runner's table alone (own tile + phone-shot read), held spec at 1 for the owner-accepted P3 row inside 2x tolerance, and produced PASS 9/10 with zero runner must-fix instead of an inflated 10.
+- **`gamedev-craft-visual-readability`** — phone-scale day/night read and the user's "flat or washed out" test. It changed the W4 ruling: the tile is high-key but the sunlit/shaded/night phone shots read as clapboard, so no new P1; it also ruled the day E1-close half-pixel border read immaterial (84.2 % > 18 remains readable) and confirmed the ruled arms day/night.
+- **`create-game-assets`** — atlas/tile contract and per-tile checks. It verified the exact three fill-tone counts on both changed tiles, the embedded atlas identity, the 73/73 checker result, and the old-vs-new tile diff; it also caught that the old commit's own checker passes on the old GLB (the 71/73 proof needs the new checker) and that the L 255 light band has only 8 L headroom (P3).
+
+### 16.9 Decision log
+
+| # | Decision | Reason |
+|---|---|---|
+| D1 | **PASS 9/10, zero runner must-fix; PR #337 can merge** | W4 closed, prior P1s closed, no new P1; gates 2, spec 1 (P3 only), style 2, paint 2, form 2 |
+| D2 | W4 `Store_Body` closed; no new P1 | Exact 3 fill tones L 255/247/236 with 7 lap grooves; reads clapboard on day/night phone shots, not flat/washed out; L 255 headroom is P3; walls 9 |
+| D3 | Checker tightening is real; old GLB fails 71/73 with new checker | Code read + run; old commit's own checker lacked the test, so proof uses the new checker on old GLB |
+| D4 | Spec/README text matches checker in substance | Spec line 159 + README 1913/1918; P3 nits: 1 % floor, L-levels only, README line 159 is the bike table |
+| D5 | New numbers match except "365 objects" | 73 parts, 93 GLB nodes, 165 blend objects; 365 unsupported (P3 claim note) |
+| D6 | Threshold tile fixed, no hurt | L 251/240/225; only two tiles changed; geometry binary identical; entry readability unchanged; doors 10 |
+| D7 | ROI rect honest; 2.3 % border read immaterial | int(round()) at half-pixel edges; snapped rect reads 84.2 % > 18 and 2.1 % <= 10 on committed bytes (runner 2.3 % needs rerun PNG); bar has no <= 10 gate |
+| D8 | E5 width ruling stands; line-up unchanged | 120 px target-only under bar 5.3/8.2 + Q15; redrock 250.0 passes; companions allowed; log/layout byte-identical |
+| D9 | Docs PR carries Sections 14-15 and appends 16 | Base `ecc4bc3a` stops at Section 13; PR #341 merged with no file change |
