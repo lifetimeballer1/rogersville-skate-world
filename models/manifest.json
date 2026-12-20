@@ -3,6 +3,11 @@
   "rule": "<id>/<id>.glb, canonical id from concept_art/models.json",
   "models": [
     {
+      "id": "anim-pack-19",
+      "file": "anim-pack-19/anim-pack-19.glb",
+      "bytes": 483944
+    },
+    {
       "id": "apartment-block",
       "file": "apartment-block/apartment-block.glb",
       "bytes": 953472
@@ -52,7 +57,7 @@
     {
       "id": "base-campfire",
       "file": "base-campfire/base-campfire.glb",
-      "bytes": 173420
+      "bytes": 179484
     },
     {
       "id": "base-door",
@@ -106,7 +111,7 @@
     {
       "id": "base-house",
       "file": "base-house/base-house.glb",
-      "bytes": 492468
+      "bytes": 503788
     },
     {
       "id": "base-roof",
@@ -355,7 +360,7 @@
     {
       "id": "pickup",
       "file": "pickup/pickup.glb",
-      "bytes": 399840
+      "bytes": 415124
     },
     {
       "id": "pinewood-outlet",
@@ -365,7 +370,7 @@
     {
       "id": "police-cruiser",
       "file": "police-cruiser/police-cruiser.glb",
-      "bytes": 922912
+      "bytes": 968312
     },
     {
       "id": "prop-board-stack",
@@ -485,7 +490,7 @@
     {
       "id": "sedan",
       "file": "sedan/sedan.glb",
-      "bytes": 311528
+      "bytes": 328560
     },
     {
       "id": "self-storage",
@@ -550,7 +555,7 @@
     {
       "id": "workbench-crafting",
       "file": "workbench-crafting/workbench-crafting.glb",
-      "bytes": 256316
+      "bytes": 257684
     }
   ]
 }

@@ -14,6 +14,8 @@
 import { normalizeReport, raidHitDamage } from './siege.js';
 import { raiderMaxHp, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
+import { bindAnimPack, peekAnimPack } from './anim_pack.js';
+import { resolveClipName } from './anim_manifest.js';
 
 export const RAIDER_HIT_DAMAGE = 3;
 export const RAIDER_HIT_INTERVAL = 2.5;
@@ -252,6 +254,8 @@ export function createNightRaid(opts = {}) {
         for (const clip of clips) {
           if (clip && clip.name) actions[clip.name] = mixer.clipAction(clip);
         }
+        const pack = peekAnimPack();
+        if (pack && pack.clips) bindAnimPack(mixer, actions, pack.clips);
       }
       const pivot = () => new THREE.Object3D();
       return {
@@ -306,14 +310,16 @@ export function createNightRaid(opts = {}) {
   // Clip handoff for GLB actors. Placeholders have no mixer and keep the box
   // bob. Missing clips fail soft to Idle so a partial GLB still stands right.
   function playActorClip(a, name, opts = {}) {
-    const next = a.actions && a.actions[name];
+    const resolved = resolveClipName(name, a.actions) || name;
+    const next = a.actions && a.actions[resolved];
     if (!next) return name === 'Idle' ? false : playActorClip(a, 'Idle');
+    name = resolved;
     if (a.currentAnim === name && !opts.restart) {
       if (opts.timeScale != null) next.setEffectiveTimeScale(opts.timeScale);
       return true;
     }
     const prev = a.currentAnim && a.actions ? a.actions[a.currentAnim] : null;
-    const once = name === 'Point';
+    const once = name === 'Point' || name === 'MeleeSwing' || name === 'MeleeHeavy';
     next.reset();
     next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     next.clampWhenFinished = once;
@@ -343,9 +349,11 @@ export function createNightRaid(opts = {}) {
       }
     }
     if (moving) {
-      playActorClip(a, 'Walk', { timeScale: Math.max(0.25, speed / RAID_WALK_CLIP_SPEED) });
+      playActorClip(a, speed > 2.4 ? 'Run' : 'Walk', { timeScale: Math.max(0.25, speed / RAID_WALK_CLIP_SPEED) });
+    } else if (a.state === 'attacking') {
+      playActorClip(a, 'MeleeSwing');
     } else {
-      playActorClip(a, 'Idle');
+      playActorClip(a, a.actions && a.actions.GuardIdle ? 'GuardIdle' : 'Idle');
     }
   }
 
@@ -935,9 +943,10 @@ export function createNightRaid(opts = {}) {
           if (a.hitCd <= 0) {
             a.hitCd = currentInterval;
             a.hitSwing = 0.35;
-            if (a.actions && a.actions.Point) {
-              const clip = a.actions.Point.getClip ? a.actions.Point.getClip() : null;
-              playActorClip(a, 'Point', { restart: true });
+            if (a.actions && (a.actions.MeleeSwing || a.actions.Point)) {
+              const swing = a.actions.MeleeSwing ? 'MeleeSwing' : 'Point';
+              const clip = a.actions[swing].getClip ? a.actions[swing].getClip() : null;
+              playActorClip(a, swing, { restart: true });
               a.pointT = (clip && clip.duration) || 1.2;
             }
             hitBarrier(a, target);

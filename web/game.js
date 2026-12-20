@@ -88,6 +88,13 @@ import {
 import { doorAssistDelta, houseCameraZone, houseInteriorCamera } from './house_interior.js';
 import { createChaseCameraSolver, footprintPoly, cameraCrossesShell, cameraClearance, cameraInsideAny, playerInsideAny, pushCameraClearOfAabbs, pointInCollider } from './chase_camera.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
+import {
+  loadAnimPack, bindAnimPack, peekAnimPack, animPackReport,
+} from './anim_pack.js';
+import {
+  resolveClipName, locomotionClip, skateClip, clipFadeFor as packClipFadeFor,
+  ONE_SHOT_CLIPS as PACK_ONE_SHOT, ACTION_CLIP,
+} from './anim_manifest.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSurfaceSampler } from './sound_layers.js';
 import { createGameAudio, loadAudioPrefs } from './game_audio.js?v=audio4';
@@ -2196,7 +2203,7 @@ function buildGlbRider(type, tpl, variant, vehicle) {
   const actions = {};
   // A newly rigged rider can spell the shared clips differently. Map those
   // names onto the keys the player state machine already asks for.
-  const CLIP_ALIAS = { SkateCruise: 'SkateGlide', Ollie: 'SkateOllie', Fall: 'Bail' };
+  const CLIP_ALIAS = { SkateCruise: 'SkateGlide', Ollie: 'SkateOllie', Fall: 'Bail', Brake: 'SkateBrake' };
   for (const clip of tpl.animations || []) {
     const action = mixer.clipAction(clip);
     action.setLoop(THREE.LoopRepeat, Infinity);
@@ -2204,6 +2211,8 @@ function buildGlbRider(type, tpl, variant, vehicle) {
     const alias = CLIP_ALIAS[clip.name];
     if (alias && !actions[alias]) actions[alias] = action;
   }
+  const pack = peekAnimPack();
+  if (pack && pack.clips) bindAnimPack(mixer, actions, pack.clips);
   const newRider = !!(tpl && tpl.scene && tpl.scene.userData && tpl.scene.userData.rswNewModel);
   return { rider, mixer, actions, riderClone, riderMotion, newRider };
 }
@@ -2502,7 +2511,36 @@ async function initPlayerVehicles() {
         updateRiderButtons();
       });
     }
+    startAnimPackLoad(loader);
   } catch (err) { /* procedural rigs remain as fallback */ }
+}
+
+function applyAnimPackEverywhere() {
+  const pack = peekAnimPack();
+  if (!pack || !pack.clips) return;
+  for (const type of Object.keys(rigs)) {
+    const rig = rigs[type];
+    if (rig && rig.mixer && rig.actions) bindAnimPack(rig.mixer, rig.actions, pack.clips);
+  }
+  for (const ped of pedestrians) {
+    if (ped && ped.mixer && ped.actions) bindAnimPack(ped.mixer, ped.actions, pack.clips);
+  }
+  for (const fig of [earlyHunter, earlyNathan, earlyDella]) {
+    if (fig && fig.userData && fig.userData.mixer && fig.userData.actions) {
+      bindAnimPack(fig.userData.mixer, fig.userData.actions, pack.clips);
+    }
+  }
+}
+
+function startAnimPackLoad(loader) {
+  const job = async () => {
+    const pack = await loadAnimPack(loader);
+    if (!pack) return;
+    applyAnimPackEverywhere();
+    window.__rsw.animPack = animPackReport();
+  };
+  if (PHONE_BOOT) queueBootTrickle('anim-pack', job);
+  else job();
 }
 
 // Per-clip crossfade length: quick for tricks/falls, gentle for locomotion and
@@ -2513,13 +2551,17 @@ const CLIP_FADE = {
   Walk: 0.26, Idle: 0.24, IdleLook: 0.3,
   SkatePush: 0.16, SkateGlide: 0.16, BikePedal: 0.18, CarDrive: 0.22,
 };
-const ONE_SHOT_CLIPS = new Set(['Bail', 'SkateOllie', 'EmoteWave', 'Point', 'Victory']);
-function clipFadeFor(name) { return CLIP_FADE[name] !== undefined ? CLIP_FADE[name] : 0.18; }
+const ONE_SHOT_CLIPS = new Set(['Bail', 'SkateOllie', 'EmoteWave', 'Point', 'Victory', ...PACK_ONE_SHOT]);
+function clipFadeFor(name) {
+  if (CLIP_FADE[name] !== undefined) return CLIP_FADE[name];
+  return packClipFadeFor(name);
+}
 
 function resetRigTimers(rig) {
   if (!rig) return;
   rig.emoteT = 0; rig.emoteName = ''; rig.pendingVictory = false;
   rig.bailT = 0; rig.ollieT = 0; rig.idleT = 0; rig._airPrev = 0; rig.walkSpeed = 0;
+  rig.actionT = 0; rig.actionName = '';
   rig.enterT = 0; rig.enterDur = 0;
   if (rig.lean) rig.lean.scale.setScalar(1);
 }
@@ -2529,8 +2571,10 @@ function resetRigTimers(rig) {
 // active clip is a no-op unless opts.restart is set. The old action fades out
 // while the new one fades in, so handoffs blend in the mixer instead of snapping.
 function playClip(rig, name, opts = {}) {
-  const next = rig.actions && rig.actions[name];
+  const resolved = resolveClipName(name, rig && rig.actions) || name;
+  const next = rig.actions && rig.actions[resolved];
   if (!next) return false;
+  name = resolved;
   const restart = !!opts.restart;
   if (rig.currentAnim === name && !restart) return false;
   const prev = rig.currentAnim && rig.currentAnim !== name && rig.actions
@@ -2943,6 +2987,23 @@ function cancelEmote() {
 }
 window.__rsw.startEmote = startEmote; // headless probes force emotes via this
 
+function playActionClip(name, opts = {}) {
+  const rig = rigs[player.vehType || player.type];
+  if (!rig || !rig.mixer || !rig.actions) return false;
+  const resolved = resolveClipName(name, rig.actions);
+  if (!resolved) return false;
+  const once = opts.once !== undefined ? !!opts.once : ONE_SHOT_CLIPS.has(resolved);
+  if (!playClip(rig, resolved, { once, restart: true, fade: opts.fade })) return false;
+  const action = rig.actions[resolved];
+  const clip = action && action.getClip ? action.getClip() : null;
+  rig.actionName = resolved;
+  rig.actionT = opts.dur != null ? opts.dur : (once ? ((clip && clip.duration) || 0.8) : (opts.hold || 1.1));
+  rig.emoteT = 0;
+  return true;
+}
+window.__rsw.playActionClip = playActionClip;
+window.__rsw.animActionClip = ACTION_CLIP;
+
 // Walk-up greeting prompt: a clickable HUD pill that appears only when a
 // walker is close enough to answer a wave. The V key / Wave pause button still
 // work without it; this makes the interaction discoverable on touch screens.
@@ -3173,6 +3234,15 @@ function tickPlayerAnimations(dt) {
     startEmote('Victory');
     if (rig.emoteT > 0) { rig.mixer.update(dt); return; }
   }
+  if (rig.actionT > 0) {
+    if (manual || grind || trick.air > 0.0001 || rig.bailT > 0 || input.ollie) {
+      rig.actionT = 0;
+    } else {
+      rig.actionT -= dt;
+      rig.mixer.update(dt);
+      if (rig.actionT > 0) return;
+    }
+  }
   if (player.type === 'skate') {
     if (rig.bailT > 0) { // bail() is showing the Bail clip; hold it 1.2 s
       rig.bailT -= dt;
@@ -3200,9 +3270,11 @@ function tickPlayerAnimations(dt) {
       // so the rider never holds the wide SkateGlide balance pose at rest.
       if (player.v < 0.6 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
       else rig.idleT = 0;
-      playClip(rig, player.v < 0.6 && !input.gas && rig.idleT > 3 ? 'IdleLook'
-        : player.v < 0.6 ? 'Idle'
-        : (input.gas && player.v < 3 ? 'SkatePush' : 'SkateGlide'));
+      const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      playClip(rig, skateClip({
+        speed: player.v, gas: !!input.gas, brake: !!input.brake, steer,
+        idleT: rig.idleT, air: trick.air > 0.0001,
+      }));
     }
   } else if (player.type === 'bike') {
     playClip(rig, 'BikePedal');
@@ -3215,18 +3287,20 @@ function tickPlayerAnimations(dt) {
     const speed = Math.abs(player.v);
     const smoothed = rig.walkSpeed || 0;
     const moving = speed > 0.12 || smoothed > 0.16 || !!input.gas;
+    const crouch = !!input.brake && speed < 1.15;
     if (!moving) {
       if (speed < 0.05 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
       else rig.idleT = 0;
-      playClip(rig, rig.idleT > 3 ? 'IdleLook' : 'Idle');
+      playClip(rig, locomotionClip({ speed, crouch, idleT: rig.idleT, gas: !!input.gas }));
     } else {
       rig.idleT = 0;
-      playClip(rig, 'Walk');
-      const action = rig.actions.Walk;
+      const clip = locomotionClip({ speed: Math.max(speed, smoothed), crouch, gas: !!input.gas });
+      playClip(rig, clip);
+      const action = rig.actions[clip] || rig.actions.Walk;
       if (action) {
-        // Walk clip is ~0.79 m/s at 1x: tie cadence to real ground speed and cap
-        // at 2.67x, so a brisk walk never turns into a sprint blur.
-        const cadence = clamp(Math.max(smoothed, input.gas ? 1.05 : 0.95) / 0.79, 1.15, 2.67);
+        // Walk clip is ~1.0 s / ~1.1 m/s at 1x: tie cadence to real ground speed.
+        const base = clip === 'Sprint' ? 1.7 : clip === 'Run' ? 1.35 : clip === 'CrouchWalk' ? 0.7 : 1.05;
+        const cadence = clamp(Math.max(smoothed, input.gas ? 1.05 : 0.95) / base, 0.85, 2.4);
         action.setEffectiveTimeScale(cadence);
       }
     }
@@ -4078,6 +4152,8 @@ function initPedestrians() {
       a.setLoop(THREE.LoopRepeat, Infinity);
       actions[clip.name] = a;
     }
+    const pack = peekAnimPack();
+    if (pack && pack.clips) bindAnimPack(mixer, actions, pack.clips);
     const action = actions.Walk;
     if (!action) { scene.remove(obj); continue; }
     action.timeScale = PED_TS; // clip authored 0.79 m/s at 1x; 1.4/0.79 ~= 1.77
@@ -7955,6 +8031,8 @@ onClick('story-btn', () => {
   panel.classList.toggle('open', opening);
   if (opening) {
     if (!storyState.letterRead) { storyState = { ...storyState, letterRead: true }; persistStory(); }
+    if (storyState.nathanContact === 'pending') playActionClip('UseRadio', { once: false, hold: 1.6 });
+    else playActionClip('ReadNote', { once: false, hold: 1.6 });
     renderStoryPanel();
   }
 });
@@ -8632,6 +8710,7 @@ function basePlaceAt(x, y) {
   try { r = base.tryPlaceAt(x, y); } catch (e) { baseUndoStack.pop(); toast('Place failed: ' + e.message, 2); sound('build-error'); return { ok: false }; }
   if (r && !r.ok) { baseUndoStack.pop(); sound('build-error'); } // invalid placement refusal (module toast explains)
   if (r && r.ok) rebuildBaseColliders();
+  if (r && r.ok) playActionClip(type === 'barricade' || type === 'door' ? 'BarricadeDoor' : 'PlaceFurniture');
   if (r && r.ok && type) {
     if (baseStorageFailures > fails0) {
       toast('Placement not saved — not charged', 2.5);
@@ -9590,6 +9669,7 @@ function enterOrLeaveBuilding() {
     return true;
   }
   if (door.state === DOOR_BARRICADED && !door.broken) {
+    playActionClip('ForceDoor');
     const r = bashDoor(door);
     sound('hit');
     doorShakeT = 0.22;
@@ -9611,6 +9691,7 @@ function enterOrLeaveBuilding() {
     }
     if (!lockpickGame || lockpickGame.index !== act.index) {
       showLockpickHud(act.index);
+      playActionClip('Lockpick', { once: false, hold: 2.4 });
       toast('Tap Use in the gold zone', 1.4);
       return true;
     }
@@ -9618,6 +9699,7 @@ function enterOrLeaveBuilding() {
     const r = tryLockpick(door, lockpickTotal(), marker, lockpickGame.window);
     setLockpickTotal(r.lockpicks);
     hideLockpickHud();
+    playActionClip(r.unlocked ? 'UnlockDoor' : 'Lockpick', { once: !r.unlocked ? false : true, hold: 0.8 });
     if (r.unlocked) {
       syncDoorCollision(act.index);
       sound('door-open');
@@ -9631,6 +9713,7 @@ function enterOrLeaveBuilding() {
   }
   const opened = openUnlockedDoor(door);
   if (opened.ok && door.open) {
+    playActionClip('OpenDoor');
     syncDoorCollision(act.index);
     sound('door-open');
     toast('Door open — walk in', 1.4);
@@ -9640,7 +9723,10 @@ function enterOrLeaveBuilding() {
 function toggleNearestDoor() {
   const act = nearestDoorHere();
   if (!act) return false;
-  if (act.doorKind === 'house') return baseHouseSetDoor(!act.open);
+  if (act.doorKind === 'house') {
+    playActionClip(act.open ? 'OpenDoor' : 'OpenDoor');
+    return baseHouseSetDoor(!act.open);
+  }
   if (!base || !base.isLoaded()) return false;
   const piece = base.listPieces().find((p) => p.type === 'door' && gateKeyOf(p) === act.doorKey);
   if (!piece) return false;
@@ -11212,6 +11298,7 @@ function landTrick() {
   const fallV = Math.abs(trick.airV); // impact speed for the landing thud
   const landRig = rigs[player.vehType || player.type];
   if (landRig && landRig.riderMotion) landRig.riderMotion.land(fallV);
+  if (landRig && landRig.actions && landRig.actions.Land) playActionClip('Land');
   const spin = Math.abs(trick.spin) * 180 / Math.PI;
   const flip = Math.abs(trick.flip); // rad of board roll this air
   const shove = Math.abs(trick.shove); // rad of board yaw this air
@@ -11449,6 +11536,52 @@ function placeEarly(obj,x,y,faceX,faceY,bob=0){
  const gz=groundHeight(x,y); obj.position.set(x,(Number.isFinite(gz)?gz:0)+bob,-y);
  if(faceX!==undefined)obj.rotation.y=Math.atan2(faceX-x,faceY-y);
 }
+function trySkinStoryActor(fig, role) {
+  if (!fig || fig.userData.skinned) return fig;
+  const pack = peekAnimPack();
+  const riderTpl = pedTemplates.A || riderTemplates.A || playerTemplate;
+  const raiderTpl = modelPack.peek(MODEL_IDS.raiders.night) || modelPack.peek(MODEL_IDS.raiderNight);
+  const hollowTpl = modelPack.peek(MODEL_IDS.hollow);
+  const src = role === 'hunter' ? (raiderTpl || (riderTpl && riderTpl.scene) || riderTpl)
+    : role === 'hallow' ? hollowTpl
+    : ((riderTpl && riderTpl.scene) || riderTpl);
+  if (!src) return fig;
+  try {
+    const clone = cloneSkinnedScene(src);
+    clone.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    const holder = new THREE.Group();
+    holder.rotation.y = Math.PI;
+    holder.add(clone);
+    fig.add(holder);
+    fig.traverse(o => { if (o.isMesh && o.parent === fig) o.visible = false; });
+    const mixer = new THREE.AnimationMixer(clone);
+    const actions = {};
+    const clips = (src.animations || (riderTpl && riderTpl.animations) || []);
+    for (const clip of clips) {
+      if (clip && clip.name) actions[clip.name] = mixer.clipAction(clip);
+    }
+    if (pack && pack.clips) bindAnimPack(mixer, actions, pack.clips);
+    fig.userData.skinned = true;
+    fig.userData.mixer = mixer;
+    fig.userData.actions = actions;
+    fig.userData.currentAnim = '';
+    fig.userData.role = role;
+  } catch (e) { /* box figure stays */ }
+  return fig;
+}
+function playStoryActorClip(fig, name, dt) {
+  if (!fig || !fig.userData || !fig.userData.mixer) return;
+  const actions = fig.userData.actions || {};
+  const resolved = resolveClipName(name, actions);
+  if (resolved && fig.userData.currentAnim !== resolved && actions[resolved]) {
+    const next = actions[resolved];
+    const prev = fig.userData.currentAnim && actions[fig.userData.currentAnim];
+    next.reset(); next.setLoop(THREE.LoopRepeat, Infinity); next.play();
+    if (prev && prev !== next) { next.fadeIn(0.18); prev.fadeOut(0.18); }
+    fig.userData.currentAnim = resolved;
+  }
+  fig.userData.mixer.update(dt || 0.016);
+}
 function ensureEarlyWorld(){
  if(!earlyMarker){
   earlyMarker=new THREE.Group();
@@ -11475,12 +11608,15 @@ function ensureEarlyWorld(){
  }
  if(!earlyHunter){
   earlyHunter=makeFigure(0x3a2d20,0xffe9a8); earlyHunter.visible=false; scene.add(earlyHunter);
+  trySkinStoryActor(earlyHunter, 'hunter');
  }
  if(!earlyNathan){earlyNathan=makeFigure(0x2d4a5a,0xffffff);placeEarly(earlyNathan,NATHAN_SITE.x,NATHAN_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyNathan.visible=false;scene.add(earlyNathan);
+  trySkinStoryActor(earlyNathan, 'nathan');
   // transmitter mast prop
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.14,11,5),new THREE.MeshBasicMaterial({color:0x333a40}));
   mast.position.set(2.2,5.5,0);earlyNathan.add(mast);}
- if(!earlyDella){earlyDella=makeFigure(0x6a2d3a,0xffffff);placeEarly(earlyDella,DELLA_SITE.x,DELLA_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyDella.visible=false;scene.add(earlyDella);}
+ if(!earlyDella){earlyDella=makeFigure(0x6a2d3a,0xffffff);placeEarly(earlyDella,DELLA_SITE.x,DELLA_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyDella.visible=false;scene.add(earlyDella);
+  trySkinStoryActor(earlyDella, 'della');}
  if(!earlyCouncil.length){for(let i=0;i<3;i++){const f=makeFigure([0x445533,0x554433,0x334455][i],0xffffff);
    placeEarly(f,TOWN_SITE.x-3+i*3,TOWN_SITE.y+4,TOWN_SITE.x,TOWN_SITE.y-10);f.visible=false;scene.add(f);earlyCouncil.push(f);}}
  if(!earlyGenerator){earlyGenerator=new THREE.Group();
@@ -11530,6 +11666,8 @@ let npcDialogueOpen=false;
 function openNpcDialogue(npcId){
  const d=NPC_DIALOGUES[npcId]; const box=document.getElementById('npc-dialogue');
  if(!d||!box)return false;
+ if (npcId === 'nathan') playActionClip('HandOverItem', { once: true });
+ else playActionClip('TalkGesture', { once: false, hold: 1.4 });
  npcDialogueOpen=true; box.className='open'; box.textContent='';
  const h=document.createElement('h2'); h.textContent=d.name; box.appendChild(h);
  const prompt=document.createElement('p'); prompt.textContent=d.prompt; box.appendChild(prompt);
@@ -11561,7 +11699,10 @@ function earlyStoryAction(action){
  if(npcByAction[action]&&!npcDialogueOpen) return openNpcDialogue(npcByAction[action]);
  ensureEarlyWorld();
  const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','talk-council':'talk-council','repair-power':'repair-power','make-home':'make-home'};
- if(action==='swing-hallow'){const h=hallowFight.filter(e=>e.hp>0).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
+ if(action==='set-trap') playActionClip('SetTrap');
+ if(action==='beat') playActionClip('MeleeSwing');
+ if(action==='repair-power') playActionClip('RepairTech', { once: false, hold: 1.3 });
+ if(action==='swing-hallow'){ playActionClip('MeleeSwing'); const h=hallowFight.filter(e=>e.hp>0).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
   if(h&&Math.hypot(player.x-h.x,player.y-h.y)<3.4){h.hp--;h.hitT=.5;h.x+=(h.x-player.x)*.35;h.y+=(h.y-player.y)*.35;
    if(typeof actionFlash==='function')actionFlash('rgba(180,220,255,.4)',220);
    if(h.hp<=0){h.fig.visible=false;raidSay('Hallow down. '+hallowFight.filter(e=>e.hp>0).length+' left.',3);}
@@ -11600,8 +11741,13 @@ function tickEarlyStory(dt=0.016){
   const face=stage==='hunter-coming'?HELP_SITE:player;
   placeEarly(earlyHunter,hunterPos.x,hunterPos.y,face.x,face.y,bob);
   earlyHunter.rotation.z=hunterPos.beatT>0?Math.sin(hunterPos.beatT*18)*.18:0;
-  earlyHunter.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(hunterPos.walk+(i%2?Math.PI:0))*.65:0;});
+  if (earlyHunter.userData.limbs) earlyHunter.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(hunterPos.walk+(i%2?Math.PI:0))*.65:0;});
+  const hunterClip = (stage==='caught'||stage==='town'||stage==='silent') ? 'TiedCapturedIdle'
+    : moving ? 'Walk' : 'GuardIdle';
+  playStoryActorClip(earlyHunter, hunterClip, dt);
  }
+ if (earlyNathan && earlyNathan.visible) playStoryActorClip(earlyNathan, 'RepairTech', dt);
+ if (earlyDella && earlyDella.visible) playStoryActorClip(earlyDella, 'BartendWipe', dt);
  // Town cast + Hallow defense + power, all in-world.
  const st2=storyState.early;
  earlyNathan.visible=['week','nathan','della','defend','council','power-out','power'].includes(st2);
@@ -11672,6 +11818,7 @@ function sleepUntilMorning() {
   clearNight3Figure();
   setRaidWarningUi(false);
   hideRaidBanner();
+  playActionClip('Sleep', { once: false, hold: 1.2 });
   survival.cycle = len; // dawn block in update() advances the day, saved first
   toast('You sleep. The barricade holds.', 3);
   if (survival.hud) survival.hud.toast('You sleep. The barricade holds.', 3);
@@ -11680,6 +11827,7 @@ function sleepUntilMorning() {
 function salvageJunkHere() {
   if (!state.survival || !survival) return false;
   if (!nearIntactWorkbench()) { toast('Stand at a workbench to salvage junk', 2.2); sound('build-error'); return false; }
+  playActionClip('CraftTable', { once: false, hold: 1.2 });
   if ((stockNow().junk || 0) < 3) { toast('Salvage needs 3 junk', 2); sound('build-error'); return false; }
   const econ = survivalProfile.economy || (survivalProfile.economy = { version: 2, learned: [], crafted: {}, salvaged: 0 });
   const res = economyScrapJunk({
@@ -11975,17 +12123,20 @@ function survivalConsume(kind) {
       return false;
     }
     state.health = Math.min(100, state.health + 25);
+    playActionClip('BandageHeal');
     say('Bandaged +25 health');
     return true;
   }
   if (kind === 'eat' && (haul.food || 0) > 0) {
     loot.consume('food', 1);
     state.hunger = Math.min(100, state.hunger + 30);
+    playActionClip('EatDrink');
     say('Ate food +30 hunger');
     return true;
   }
   if (kind === 'drink' && (haul.water || 0) > 0) {
     loot.consume('water', 1);
+    playActionClip('EatDrink');
     state.thirst = Math.min(100, state.thirst + 35);
     say('Drank water +35 thirst');
     return true;
@@ -13402,7 +13553,7 @@ function update(dt, clockDt) {
           const doorHit = nearestBuildingDoorHere();
           const d = doorHit && doorHit.index != null ? doorBook.get(doorHit.index) : null;
           if (d && d.state === DOOR_BARRICADED && !d.broken) enterOrLeaveBuilding();
-          else weapons.attack();
+          else { playActionClip('MeleeSwing'); weapons.attack(); }
         }
         else if (act.kind === 'sleep') sleepUntilMorning();
       else if (act.kind.startsWith('story-')) earlyStoryAction(act.kind.slice(6)); // keyboard Use sleeps too
@@ -14608,6 +14759,23 @@ function createSwarm() {
   const enemies = [];
   let active = false, spawnT = 0;
 
+  function tickHollowClip(e, moving, dist, dt) {
+    if (!e || !e.mixer || !e.actions) return;
+    const want = dist < 1.45 ? 'HallowLunge' : (moving ? 'HallowStalk' : 'IdleLook');
+    const resolved = resolveClipName(want, e.actions);
+    if (resolved && e.currentAnim !== resolved && e.actions[resolved]) {
+      const next = e.actions[resolved];
+      const prev = e.currentAnim && e.actions[e.currentAnim];
+      const once = resolved === 'HallowLunge';
+      next.reset();
+      next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+      next.clampWhenFinished = once;
+      next.play();
+      if (prev && prev !== next) { next.fadeIn(0.16); prev.fadeOut(0.16); }
+      e.currentAnim = resolved;
+    }
+    e.mixer.update(dt);
+  }
   function makeHollow() {
     // New Hollow model (models/hollow-swarm/hollow-swarm.glb): static mesh
     // facing -Z, wrapped so it faces the same way as the old box Hollow.
@@ -14623,6 +14791,19 @@ function createSwarm() {
       holder.add(clone);
       g.add(holder);
       g.userData.rswSharedModel = true;
+      const clips = hollowTpl.animations || [];
+      if (clips.length || peekAnimPack()) {
+        const mixer = new THREE.AnimationMixer(clone);
+        const actions = {};
+        for (const clip of clips) {
+          if (clip && clip.name) actions[clip.name] = mixer.clipAction(clip);
+        }
+        const pack = peekAnimPack();
+        if (pack && pack.clips) bindAnimPack(mixer, actions, pack.clips);
+        g.userData.mixer = mixer;
+        g.userData.actions = actions;
+        g.userData.currentAnim = '';
+      }
       return g;
     }
     const g = new THREE.Group();
@@ -14677,7 +14858,9 @@ function createSwarm() {
     group.add(g);
     const hollowHp = hollowMaxHp(survivalDay);
     enemies.push({ group: g, x, y, hitCd: 0, phase: rng.next() * Math.PI * 2,
-      hp: hollowHp, maxHp: hollowHp, kvx: 0, kvy: 0 });
+      hp: hollowHp, maxHp: hollowHp, kvx: 0, kvy: 0,
+      mixer: g.userData.mixer || null, actions: g.userData.actions || null,
+      currentAnim: '' });
   }
   function update(dt, day01, realDt) {
     if (day01 < SWARM_NIGHT_AT) {
@@ -14718,6 +14901,7 @@ function createSwarm() {
         e.group.position.set(e.x, gz + 0.02 + Math.sin(performance.now() * 0.006 + e.phase) * 0.03, -e.y);
       }
       e.group.rotation.y = Math.atan2(dx, dy);
+      tickHollowClip(e, d > 0.9 && !staggered, d, dt);
       e.hitCd = Math.max(0, e.hitCd - dt);
       if (d < 1.35 && e.hitCd <= 0) {
         e.hitCd = hollowHitInterval;
@@ -14938,8 +15122,8 @@ function handleSurvivalEvent(type, payload = {}) {
       }
     }
   }
-  if (type === 'loot:search-start') sound('search');
-  if (type === 'loot:found') sound('pickup');
+  if (type === 'loot:search-start') { sound('search'); playActionClip('SearchContainer', { once: false, hold: 0.9 }); }
+  if (type === 'loot:found') { sound('pickup'); playActionClip('PickupGround'); }
   if (type === 'loot:pack-full') sound('empty');
   if (type === 'loot:searched' && siegeDirector && siegeDirectorReady) {
     try { siegeDirector.addHeat(Math.max(1, Math.round((Number(data.noiseRadius) || 12) / 12))); } catch (e) {}
