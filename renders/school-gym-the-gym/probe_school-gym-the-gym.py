@@ -409,11 +409,11 @@ def print_arms():
                 payload = json.loads(line[len("PAYLOAD "):])
                 break
     pp = payload.get("params", {})
-    C = pp.get("C", [2782.9, -1.052, 2121.8])
+    C = pp.get("C", [2890.0, 0.0, 2068.0])
     G = pp.get("g", C[1])
-    f = pp.get("f", [0.2974, 0.0, 0.9548])
-    l = pp.get("l", [-0.9548, 0.0, 0.2974])
-    r = pp.get("r", [0.9548, 0.0, -0.2974])
+    f = pp.get("f", [0.7071, 0.0, 0.7071])
+    l = pp.get("l", [-0.7071, 0.0, 0.7071])
+    r = pp.get("r", [0.7071, 0.0, -0.7071])
     arms = resolve_arms(C, G, f, l, r)
     ledger = {"street": (1.60, 24.304, -6.46), "front_close": (1.60, 12.694, -30.20),
               "left": (1.60, 35.478, -3.35), "right": (1.60, 35.478, -3.35),
@@ -497,7 +497,7 @@ def main():
             log("free play started")
             page.wait_for_timeout(1000)
             # walk the player to the gym lot so the proximity streamer loads the rebuilt GLB
-            log("setPlayerPos near gym lot ->", page.evaluate("(() => { window.__rsw.setPlayerPos(2802.9, -2101.8, 0); if (window.__rsw.setPlayerV) window.__rsw.setPlayerV(0); return true; })()"))
+            log("setPlayerPos near gym lot ->", page.evaluate("(() => { window.__rsw.setPlayerPos(2904.1, -2082.1, 0); if (window.__rsw.setPlayerV) window.__rsw.setPlayerV(0); return true; })()"))
             page.wait_for_function(
                 "(() => { let ok = false; const sc = window.__rsw.scene; if (sc) sc.traverse(o => { if (o.isMesh && o.name === 'Gym_Paint') ok = true; }); return ok; })()",
                 timeout=300000)
