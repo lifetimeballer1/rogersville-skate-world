@@ -40,6 +40,7 @@
 // uses (game.js groundHeight).
 
 import * as THREE from 'three';
+import { juiceBurstRecipe } from './game_juice.js';
 
 const MAX_GLOW = 1600;
 const MAX_SOLID = 1200;
@@ -818,6 +819,186 @@ export function createEffects({ scene, camera, ground } = {}) {
     }
   }
 
+  // ----------------------------------------------------------- juice hooks --
+  // Ink-and-watercolor bursts for skate/combat feel. Counts come from
+  // juiceBurstRecipe so phone quality stays inside the existing pool caps.
+  // Scratch records are reused: the hot path never allocates a spawn object.
+  const _juiceSpawn = {
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+    r: 1, g: 1, b: 1, size0: 0.1, size1: 0.2,
+    rot: 0, rotV: 0, life: 0.4, alpha0: 0.6, alpha1: 0,
+    drag: 1.6, gravity: 0.2, bounce: 0, floorY: -1e9, swirl: 0.3, curve: 0,
+  };
+  const _juiceDir = { x: 0, y: 1, z: 0 };
+
+  function juiceSpawn(pool, x, y, z, vx, vy, vz, r, g, b, size0, size1, life, alpha0, curve, streak, floorY) {
+    _juiceSpawn.x = x; _juiceSpawn.y = y; _juiceSpawn.z = z;
+    _juiceSpawn.vx = vx; _juiceSpawn.vy = vy; _juiceSpawn.vz = vz;
+    _juiceSpawn.r = r; _juiceSpawn.g = g; _juiceSpawn.b = b;
+    _juiceSpawn.size0 = size0; _juiceSpawn.size1 = size1;
+    _juiceSpawn.rot = rng() * Math.PI * 2;
+    _juiceSpawn.rotV = (rng() - 0.5) * (streak ? 2.2 : 1.4);
+    _juiceSpawn.life = life;
+    _juiceSpawn.alpha0 = alpha0;
+    _juiceSpawn.alpha1 = 0;
+    _juiceSpawn.drag = streak ? 0.55 : 2.0;
+    _juiceSpawn.gravity = streak ? 0.15 : 0.18;
+    _juiceSpawn.bounce = 0;
+    _juiceSpawn.floorY = floorY !== undefined ? floorY : groundAt(x, z);
+    _juiceSpawn.swirl = streak ? 0 : 0.35;
+    _juiceSpawn.curve = curve;
+    return spawn(pool, _juiceSpawn);
+  }
+
+  function asphaltDust(point, opts = {}, kindHint) {
+    if (!enabled || !point) return;
+    const rec = juiceBurstRecipe((kindHint || opts.kind) === 'push' ? 'push' : 'land', quality);
+    const count = opts.count !== undefined ? Math.round(opts.count * QUALITY_FACTOR[quality]) : rec.count;
+    const floor = opts.floorY !== undefined ? opts.floorY : groundAt(point.x, point.z);
+    for (let i = 0; i < count; i++) {
+      const ang = rng() * Math.PI * 2;
+      const rad = rng() * (opts.radius !== undefined ? opts.radius : 0.32);
+      const speed = (0.28 + rng() * 0.7) * rec.power;
+      juiceSpawn(
+        solidPool,
+        point.x + Math.cos(ang) * rad,
+        point.y + 0.04 + rng() * 0.08,
+        point.z + Math.sin(ang) * rad,
+        Math.cos(ang) * speed,
+        0.22 + rng() * 0.4 * rec.power,
+        Math.sin(ang) * speed,
+        rec.r, rec.g, rec.b,
+        0.09 + rng() * 0.08,
+        0.28 + rng() * 0.26,
+        rec.life * (0.7 + rng() * 0.5),
+        0.28 + rng() * 0.14,
+        CURVE_FADE,
+        false,
+        floor,
+      );
+    }
+  }
+
+  function grindSparks(point, normal, opts = {}) {
+    if (!enabled || !point) return;
+    const rec = juiceBurstRecipe('grind', quality);
+    const n = normal || _up;
+    sparks(point, n, {
+      count: opts.count !== undefined ? opts.count : rec.sparks,
+      power: opts.power !== undefined ? opts.power : rec.power,
+      floorY: opts.floorY,
+    });
+    const streaks = rec.streaks;
+    for (let i = 0; i < streaks; i++) {
+      const ang = rng() * Math.PI * 2;
+      juiceSpawn(
+        streakPool,
+        point.x, point.y + 0.04, point.z,
+        Math.cos(ang) * rec.power * 0.7,
+        0.6 + rng() * 1.4,
+        Math.sin(ang) * rec.power * 0.7,
+        rec.r, rec.g, rec.b,
+        0.035, 0.02,
+        rec.life * (0.7 + rng() * 0.5),
+        0.95,
+        CURVE_POP,
+        true,
+      );
+    }
+  }
+
+  function inkSplash(point, opts = {}, hallowHint) {
+    if (!enabled || !point) return;
+    const hallow = hallowHint || !!opts.hallow;
+    const rec = juiceBurstRecipe(hallow ? 'hallow' : 'ink', quality);
+    const dx = opts.dirX !== undefined ? opts.dirX : 0;
+    const dz = opts.dirZ !== undefined ? opts.dirZ : 1;
+    const len = Math.hypot(dx, dz) || 1;
+    _juiceDir.x = dx / len;
+    _juiceDir.z = dz / len;
+    ring(point, {
+      radius: opts.radius !== undefined ? opts.radius : 0.72,
+      color: hallow ? 0x8a70c4 : 0xc45a4a,
+      life: 0.28,
+      hatch: 0.85,
+    });
+    for (let i = 0; i < rec.count; i++) {
+      const spread = (rng() - 0.5) * 1.1;
+      const cs = Math.cos(spread), sn = Math.sin(spread);
+      const fx = _juiceDir.x * cs - _juiceDir.z * sn;
+      const fz = _juiceDir.x * sn + _juiceDir.z * cs;
+      const speed = (0.8 + rng() * 1.4) * rec.power;
+      const wash = i % 3 === 0;
+      juiceSpawn(
+        solidPool,
+        point.x, point.y + 0.08, point.z,
+        fx * speed, 0.35 + rng() * 0.7, fz * speed,
+        wash ? rec.r2 : rec.r, wash ? rec.g2 : rec.g, wash ? rec.b2 : rec.b,
+        0.07 + rng() * 0.06,
+        0.16 + rng() * 0.12,
+        rec.life * (0.65 + rng() * 0.5),
+        wash ? 0.42 : 0.78,
+        CURVE_FADE,
+        false,
+      );
+    }
+    for (let i = 0; i < rec.streaks; i++) {
+      juiceSpawn(
+        streakPool,
+        point.x, point.y + 0.1, point.z,
+        _juiceDir.x * rec.power * (1.1 + rng()),
+        0.2 + rng() * 0.5,
+        _juiceDir.z * rec.power * (1.1 + rng()),
+        rec.r2, rec.g2, rec.b2,
+        0.04, 0.018,
+        0.18 + rng() * 0.1,
+        0.8,
+        CURVE_POP,
+        true,
+      );
+    }
+  }
+
+  function speedLines(point, dir, opts = {}) {
+    if (!enabled || !point) return;
+    const intensity = clamp(opts.intensity !== undefined ? opts.intensity : 1, 0, 1);
+    if (intensity <= 0.02) return;
+    const rec = juiceBurstRecipe('speed', quality);
+    const dx = dir && Number.isFinite(dir.x) ? dir.x : 0;
+    const dz = dir && Number.isFinite(dir.z) ? dir.z : 1;
+    const len = Math.hypot(dx, dz) || 1;
+    const fx = dx / len, fz = dz / len;
+    const count = Math.max(1, Math.round(rec.streaks * intensity));
+    for (let i = 0; i < count; i++) {
+      const side = (rng() - 0.5) * 1.4;
+      juiceSpawn(
+        streakPool,
+        point.x - fx * (0.4 + rng() * 0.8) + (-fz) * side,
+        point.y + 0.4 + rng() * 0.9,
+        point.z - fz * (0.4 + rng() * 0.8) + fx * side,
+        -fx * (4.5 + intensity * 3),
+        (rng() - 0.5) * 0.2,
+        -fz * (4.5 + intensity * 3),
+        rec.r, rec.g, rec.b,
+        0.03, 0.012,
+        rec.life * (0.7 + rng() * 0.5),
+        0.22 + intensity * 0.28,
+        CURVE_POP,
+        true,
+      );
+    }
+  }
+
+  function juiceBurst(kind, point, opts = {}) {
+    if (!enabled || !point) return;
+    const k = String(kind || 'land');
+    if (k === 'grind') grindSparks(point, opts.normal, opts);
+    else if (k === 'ink' || k === 'melee' || k === 'hallow') {
+      inkSplash(point, opts, k === 'hallow');
+    } else if (k === 'speed') speedLines(point, opts.dir, opts);
+    else asphaltDust(point, opts, k === 'push' ? 'push' : 'land');
+  }
+
   // ------------------------------------------------------- camera scraping --
   const scrape = { active: false, cool: 0 };
 
@@ -954,6 +1135,11 @@ export function createEffects({ scene, camera, ground } = {}) {
     smoke,
     ring,
     impact,
+    asphaltDust,
+    grindSparks,
+    inkSplash,
+    speedLines,
+    juiceBurst,
     cameraWall,
     clear,
     setQuality,
