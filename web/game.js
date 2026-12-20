@@ -5225,11 +5225,9 @@ vec3 rswPaintGrassFar(vec2 p, float washB, float streak, float fieldK, vec3 mid)
   // Dark band: pine green damp shade on the lawn; darker olive gold in the field.
   vec3 dark = mix(uGrassPine * 0.95, mid * 0.74, fieldK);
   vec3 col = mix(dark, mid, b1);
-  // Light band: sun-cured gold.
-  col = mix(col, mix(mid, uGrassGold, 0.45), b2);
-  // One hatching/brush pass: thin diagonal strokes broken by the wash.
+  // Light band: sun-cured highlight; one hatching pass broken by the wash.
   float hatch = step(0.45, fract(p.x * 1.6 + p.y * 0.7)) * step(0.40, washB);
-  col *= 0.94 + 0.07 * hatch + 0.08 * b2;
+  col *= 0.94 + 0.07 * hatch + 0.16 * b2;
   return col;
 }
 
@@ -5240,18 +5238,33 @@ vec3 rswPaintGrassFar(vec2 p, float washB, float streak, float fieldK, vec3 mid)
 // program or texture fetch.
 vec3 rswPaintGrassNear(vec2 p, float washA, vec3 mid) {
   float bandN = 1.0 - abs(2.0 * fract(p.x * 1.20 + p.y * 0.60 + washA * 0.9) - 1.0);
-  float b1 = clamp((bandN - 0.24) * 5.56, 0.0, 1.0);
-  float b2 = clamp((bandN - 0.64) * 5.0, 0.0, 1.0);
-  float nb = 0.68 + 0.32 * (b1 + b2);
-  vec3 col = mid * vec3(0.65, 0.61, 0.52) * nb;
-  vec2 sq = vec2(p.x * 4.6 + p.y * 1.3, p.y * 1.10 - p.x * 0.40);
-  vec2 sf = fract(sq);
-  float sx = abs(sf.x - 0.5);
-  float sh = rswHash12b(floor(sq) + 17.0);
-  float on = step(sx, 0.12 * (1.0 - 0.80 * sf.y)) * step(sf.y, 0.95);
-  float blade = on * (1.0 - step(0.50, sh));
-  col *= 1.0 - blade * (0.34 - 0.44 * sf.y);
-  col *= 1.0 + 0.55 * on * step(0.93, sh);
+  float b1 = step(0.33, bandN);
+  float b2 = step(0.74, bandN);
+  // Soft value bands (low x0.84, high x1.16) support the blades; they are
+  // not the main read.
+  float nb = 0.84 + 0.16 * (b1 + b2);
+  vec3 col = mid * vec3(0.635, 0.596, 0.508) * nb;
+  // Short strokes: about one per 0.16 m cell; each stroke takes its own
+  // angle (3 directions) and colour from the one cell hash. About 58% of
+  // cells carry a gold blade, 30% a green-olive blade (sage/pine), and ~7%
+  // of cells are dry straw tufts.
+  vec2 g = p * 6.0;
+  vec2 i = floor(g);
+  vec2 f = fract(g) - 0.5;
+  float sh = rswHash12b(i + 17.0);
+  vec2 dir = sh < 0.33 ? vec2(0.94, 0.34) : (sh < 0.66 ? vec2(0.34, -0.94) : vec2(0.62, 0.78));
+  float u = dot(f, dir);
+  float v = dot(f, vec2(-dir.y, dir.x));
+  float au = abs(u);
+  float on = step(au, 0.38) * step(abs(v), 0.10 * (1.0 - au * 1.9));
+  float cov = fract(sh * 7.31);
+  float blade = on * step(cov, 0.58);
+  float st = step(0.93, sh);
+  float green = step(cov, 0.174);
+  float t = u * 1.3 + 0.5;
+  col *= 1.0 - blade * (1.0 - green) * (0.34 - 0.40 * t);
+  col = mix(col, mix(uGrassSage, uGrassPine, 0.35) * (0.62 + 0.25 * t), blade * green * 0.75);
+  col *= 1.0 + 0.55 * on * st;
   return col;
 }
 
