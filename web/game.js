@@ -86,6 +86,7 @@ import {
   openUnlockedDoor, DOOR_BARRICADED, DOOR_LOCKED, DOOR_NOISE_RADIUS_M,
 } from './building_doors.js';
 import { doorAssistDelta, houseCameraZone, houseInteriorCamera } from './house_interior.js';
+import { createChaseCameraSolver, footprintPoly, cameraCrossesShell, cameraClearance, cameraInsideAny, playerInsideAny, pushCameraClearOfAabbs, pointInCollider } from './chase_camera.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSurfaceSampler } from './sound_layers.js';
@@ -1418,6 +1419,10 @@ window.__rsw.atmosphere = {
     const fx = Math.sin(player.h), fy = Math.cos(player.h);
     camera.position.set(x - fx * 7.5, player.z + 3.2, -(y - fy * 7.5));
     camera.lookAt(x + fx * 8, player.z + 1.2, -(y + fy * 8));
+    camReady = false;
+    chaseCam.reset();
+    houseCamSticky = false;
+    camLosHold = null;
     return { x: player.x, y: player.y, h: player.h };
   },
   compareSpot(n) {
@@ -13104,7 +13109,364 @@ function update(dt, clockDt) {
 const camPos = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
 let camReady = false;
-let interiorCamWas = false;
+let houseCamSticky = false;
+const chaseCam = createChaseCameraSolver();
+
+function cameraCollisionBoxes(px, py) {
+  const bbs = [];
+  const insideNow = (baseHouse && baseHouse.insideRoom && baseHouse.insideRoom(px, py))
+    || buildingEntry.insideBuilding(px, py);
+  const houseInside = !!(baseHouse && (
+    (baseHouse.insideRoom && baseHouse.insideRoom(px, py))
+    || (baseHouse.spec && houseCameraZone(baseHouse.spec, px, py)
+      && px >= baseHouse.spec.body.x0 && px <= baseHouse.spec.body.x1
+      && py >= baseHouse.spec.body.y0 && py <= baseHouse.spec.body.y1)
+  ));
+  for (let bi = 0; bi < town.buildingBB.length; bi++) {
+    const bb = town.buildingBB[bi];
+    if (!bb) continue;
+    if (insideNow && buildingEntry.isOpenIndex(bi)) continue;
+    // Interior framing owns the house walls. Outside, collide with the thin
+    // wall slabs (door gap open) and skip a solid house footprint so the
+    // doorway lens can sit in the opening.
+    if (houseInside && houseColliderPolys.has(town.buildings[bi])) continue;
+    // Only nearby shells can touch the chase lens. Sweeping the whole town
+    // every frame both hitches the phone and lets a distant AABB steal the boom.
+    const nearX = px < bb[0] ? bb[0] - px : (px > bb[1] ? px - bb[1] : 0);
+    const nearY = py < bb[2] ? bb[2] - py : (py > bb[3] ? py - bb[3] : 0);
+    if (nearX > 22 || nearY > 22) continue;
+    bbs.push(bb);
+  }
+  // Outside, the chase lens collides with the solid house shell so it cannot
+  // slip through the door gap or sit under the eave. Doorway framing owns
+  // the opening once the walker is in the door corridor.
+  if (!houseInside && baseHouse && baseHouse.spec && baseHouse.spec.body) {
+    const body = baseHouse.spec.body;
+    bbs.push([body.x0 - 0.1, body.x1 + 0.1, body.y0 - 0.1, body.y1 + 0.1]);
+    // The drawn house, porch and open door stick past the collision body.
+    // Keep the lens outside that visual shell even when the walker is under
+    // the eave; standing there is still outdoors.
+    const steps = baseHouse.spec.steps;
+    const doorOpen = typeof baseHouse.isDoorOpen === 'function' && baseHouse.isDoorOpen();
+    const visualX1 = Math.max(
+      body.x1,
+      steps && Number.isFinite(steps.x1) ? steps.x1 : body.x1,
+    ) + 0.18;
+    bbs.push({
+      cameraOnly: true,
+      pts: [
+        [body.x0 - 0.42, body.y0 - 0.55],
+        [visualX1, body.y0 - 0.55],
+        [visualX1, body.y1 + 0.55],
+        [body.x0 - 0.42, body.y1 + 0.55],
+      ],
+    });
+    // The open leaf only occupies the doorway. Expanding the whole east
+    // facade to the door swing parked the chase lens on the shell edge.
+    if (doorOpen && Array.isArray(baseHouse.spec.door_scene)) {
+      const dy = baseHouse.spec.door_scene[1];
+      bbs.push({
+        cameraOnly: true,
+        pts: [
+          [body.x1 - 0.05, dy - 1.15],
+          [body.x1 + 1.83, dy - 1.15],
+          [body.x1 + 1.83, dy + 1.15],
+          [body.x1 - 0.05, dy + 1.15],
+        ],
+      });
+    }
+  }
+  // Layout visuals (ranch houses, barns) can sit off the collision AABB.
+  // Keep the chase lens out of those drawn shells so a wall walk never
+  // parks the camera inside a roof.
+  const corridor = window.__rsw && window.__rsw.layoutCorridor;
+  const placements = corridor && Array.isArray(corridor.placements) ? corridor.placements : [];
+  const activeIds = layoutVisual && layoutVisual.activeIds;
+  for (let i = 0; i < placements.length; i++) {
+    const p = placements[i];
+    if (!p || !Array.isArray(p.anchor) || !Array.isArray(p.footprint)) continue;
+    if (activeIds && activeIds.size && p.id && !activeIds.has(p.id)) continue;
+    const ax = Number(p.anchor[0]), ay = Number(p.anchor[1]);
+    if (!Number.isFinite(ax) || !Number.isFinite(ay)) continue;
+    if (Math.hypot(ax - px, ay - py) > 28) continue;
+    const raw = footprintPoly(p.anchor, p.footprint, p.yaw);
+    if (!raw) continue;
+    // Inside the drawn shell the lens stays with the rider. Outside, a padded
+    // shell keeps the chase camera off the roof eave.
+    if (pointInCollider(px, py, { pts: raw }, 0.35)) {
+      bbs.push({ pts: raw, cameraOnly: true, shareWhenInside: true });
+    } else {
+      const pts = footprintPoly(p.anchor, p.footprint, p.yaw, 1.85);
+      if (pts) bbs.push({ pts, cameraOnly: true });
+    }
+  }
+  return bbs;
+}
+
+const camLosRay = new THREE.Raycaster();
+const camLosOrigin = new THREE.Vector3();
+const camLosDir = new THREE.Vector3();
+const camLosTarget = new THREE.Vector3();
+let camLosHold = null;
+
+function cameraOccluderRoots() {
+  const roots = [];
+  const house = scene.getObjectByName('base-house');
+  if (house) roots.push(house);
+  if (layoutVisual && layoutVisual.group) roots.push(layoutVisual.group);
+  return roots;
+}
+
+function cameraRayHits(ox, oy, oh, tx, ty, th, roots) {
+  camLosOrigin.set(ox, oh, -oy);
+  camLosTarget.set(tx, th, -ty);
+  camLosDir.copy(camLosTarget).sub(camLosOrigin);
+  const dist = camLosDir.length();
+  if (dist < 0.2) return true;
+  camLosDir.multiplyScalar(1 / dist);
+  camLosRay.set(camLosOrigin, camLosDir);
+  camLosRay.near = 0.04;
+  camLosRay.far = Math.max(0.08, dist - 0.22);
+  const hits = camLosRay.intersectObjects(roots, true);
+  for (let i = 0; i < hits.length; i++) {
+    const obj = hits[i].object;
+    if (!obj || !obj.visible) continue;
+    if (obj.isMesh) return true;
+  }
+  return false;
+}
+
+function cameraUnderRoof(camX, camH, camY, layoutOnly = false) {
+  const roots = layoutOnly
+    ? ((layoutVisual && layoutVisual.group) ? [layoutVisual.group] : [])
+    : cameraOccluderRoots();
+  if (!roots.length) return false;
+  scene.updateMatrixWorld(true);
+  // Roof faces point up, so an upward ray from under the eave can miss.
+  // Drop a ray from above and see whether a slab sits over the lens.
+  camLosOrigin.set(camX, camH + 6.0, -camY);
+  camLosDir.set(0, -1, 0);
+  camLosRay.set(camLosOrigin, camLosDir);
+  camLosRay.near = 0.02;
+  camLosRay.far = 6.15;
+  const hits = camLosRay.intersectObjects(roots, true);
+  for (let i = 0; i < hits.length; i++) {
+    const hit = hits[i];
+    if (!hit.object || !hit.object.visible || !hit.object.isMesh) continue;
+    if (hit.point.y > camH + 0.14) return true;
+  }
+  return false;
+}
+
+function cameraForwardBlocked(camX, camH, camY, lookX, lookH, lookY) {
+  const roots = cameraOccluderRoots();
+  if (!roots.length) return false;
+  scene.updateMatrixWorld(true);
+  camLosOrigin.set(camX, camH, -camY);
+  camLosTarget.set(lookX, lookH, -lookY);
+  camLosDir.copy(camLosTarget).sub(camLosOrigin);
+  const dist = camLosDir.length();
+  if (dist < 0.2) return true;
+  camLosDir.multiplyScalar(1 / dist);
+  camLosRay.set(camLosOrigin, camLosDir);
+  camLosRay.near = 0.02;
+  camLosRay.far = Math.min(1.15, Math.max(0.12, dist - 0.2));
+  const hits = camLosRay.intersectObjects(roots, true);
+  return hits.some((hit) => hit.object && hit.object.visible && hit.object.isMesh);
+}
+
+function sharedCameraClear(camX, camH, camY, px, py, lookH) {
+  if (Math.hypot(camX - px, camY - py) < 2.05) return false;
+  if (cameraClipped(camX, camH, camY)) return false;
+  if (cameraForwardBlocked(camX, camH, camY, px, lookH, py)) return false;
+  return cameraSeesPlayer3D(camX, camH, camY, px, py, lookH);
+}
+
+function keepCameraInsideSharedShell(camX, camY, camH, px, py, heading, lookH) {
+  const bbs = cameraCollisionBoxes(px, py);
+  const sharing = bbs.some((c) => c && c.shareWhenInside && pointInCollider(px, py, c, 0));
+  const underRoof = cameraUnderRoof(px, (player.z || 0) + 1.15, py, true);
+  if (!sharing && !underRoof) {
+    return { x: camX, y: camY };
+  }
+  const probeH = Math.min(camH, (player.z || 0) + 1.52);
+  // The ranch footprint is coarser than the drawn roof. A lens that already
+  // frames the rider from the yard must stay there; pulling it into the
+  // polygon parks the camera in the eave and fills the phone view.
+  const behind = {
+    x: px - Math.sin(heading) * 2.7,
+    y: py - Math.cos(heading) * 2.7,
+  };
+  const behindClear = sharedCameraClear(behind.x, probeH, behind.y, px, py, lookH);
+  const offBehind = Math.hypot(camX - behind.x, camY - behind.y);
+  // Under the eave a short shoulder can still pass a centre ray and yet fill
+  // the phone with roof. If the behind boom is clear, keep that framing.
+  if (behindClear && (underRoof || offBehind > 0.35)) {
+    return behind;
+  }
+  if (sharedCameraClear(camX, camH, camY, px, py, lookH)) {
+    return { x: camX, y: camY };
+  }
+  let best = null;
+  for (let dist = 3.2; dist >= 2.15; dist -= 0.25) {
+    for (let deg = 0; deg <= 150; deg += 15) {
+      for (const side of deg === 0 ? [0] : [1, -1]) {
+        const az = heading + side * deg * Math.PI / 180;
+        const cx = px - Math.sin(az) * dist;
+        const cy = py - Math.cos(az) * dist;
+        if (!sharedCameraClear(cx, probeH, cy, px, py, lookH)) continue;
+        const score = dist * 0.2 - Math.abs(side * deg) * 0.05;
+        if (!best || score > best.score) best = { x: cx, y: cy, score };
+      }
+    }
+    if (best) break;
+  }
+  if (best) return { x: best.x, y: best.y };
+  return behind;
+}
+
+function layoutCeilingHeight(x, y, minH) {
+  const roots = (layoutVisual && layoutVisual.group) ? [layoutVisual.group] : [];
+  if (!roots.length) return Infinity;
+  scene.updateMatrixWorld(true);
+  camLosOrigin.set(x, minH + 5.5, -y);
+  camLosDir.set(0, -1, 0);
+  camLosRay.set(camLosOrigin, camLosDir);
+  camLosRay.near = 0.02;
+  camLosRay.far = 5.7;
+  const hits = camLosRay.intersectObjects(roots, true);
+  let best = Infinity;
+  for (let i = 0; i < hits.length; i++) {
+    const hit = hits[i];
+    if (!hit.object || !hit.object.visible || !hit.object.isMesh) continue;
+    if (hit.point.y > minH + 0.2 && hit.point.y < best) best = hit.point.y;
+  }
+  return best;
+}
+
+function cameraClipped(camX, camH, camY) {
+  const roots = cameraOccluderRoots();
+  if (!roots.length) return false;
+  scene.updateMatrixWorld(true);
+  const dirs = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+  let hits = 0;
+  for (let i = 0; i < dirs.length; i++) {
+    camLosOrigin.set(camX, camH, -camY);
+    camLosDir.set(dirs[i][0], dirs[i][1], dirs[i][2]);
+    camLosRay.set(camLosOrigin, camLosDir);
+    camLosRay.near = 0.01;
+    camLosRay.far = 0.55;
+    const found = camLosRay.intersectObjects(roots, true);
+    if (found.some((hit) => hit.object && hit.object.visible && hit.object.isMesh)) hits += 1;
+  }
+  return hits >= 1;
+}
+
+function cameraSeesPlayer3D(camX, camH, camY, px, py, lookH) {
+  const roots = cameraOccluderRoots();
+  if (!roots.length) return true;
+  scene.updateMatrixWorld(true);
+  const dx = px - camX, dy = py - camY;
+  const len = Math.hypot(dx, dy) || 1;
+  const sx = -dy / len, sy = dx / len;
+  // A centre ray can miss a door leaf or porch post that still fills the
+  // phone view. Probe a short cross so those occluders count as blocked.
+  const probes = [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.16], [0, -0.12]];
+  for (let i = 0; i < probes.length; i++) {
+    const [lat, up] = probes[i];
+    if (cameraRayHits(
+      camX + sx * lat, camY + sy * lat, camH + up,
+      px + sx * lat * 0.35, py + sy * lat * 0.35, lookH,
+      roots,
+    )) return false;
+  }
+  return true;
+}
+
+function rescueCameraLineOfSight(camX, camY, camH, pose, px, py, interiorCam, roofCam) {
+  if (roofCam || (interiorCam && !interiorCam.doorway && !interiorCam.approach)) {
+    camLosHold = null;
+    return { x: camX, y: camY, h: camH };
+  }
+  const lookH = pose.lookH;
+  const bbs = cameraCollisionBoxes(px, py);
+  const nearShell = cameraClearance(px, py, bbs) < 7.5
+    || cameraClearance(camX, camY, bbs) < 2.4;
+  if (!nearShell) {
+    camLosHold = null;
+    return { x: camX, y: camY, h: camH };
+  }
+  const playerUnderRoof = cameraUnderRoof(px, (player.z || 0) + 1.15, py, true);
+  const buried = cameraInsideAny(camX, camY, bbs, 0.04)
+    || cameraUnderRoof(camX, camH, camY)
+    || Math.hypot(camX - px, camY - py) < 2.05
+    || cameraClipped(camX, camH, camY)
+    || (playerUnderRoof && camH > (player.z || 0) + 1.62);
+  const blocked = buried
+    || !cameraSeesPlayer3D(camX, camH, camY, px, py, lookH)
+    || cameraCrossesShell(camX, camY, px, py, bbs, 0.02);
+  if (!blocked) {
+    camLosHold = null;
+    return { x: camX, y: camY, h: camH };
+  }
+  const baseAz = Math.atan2(px - camX, py - camY);
+  const baseDist = Math.max(1.18, Math.hypot(camX - px, camY - py));
+  const insideShell = cameraInsideAny(px, py, bbs, 0) || cameraInsideAny(camX, camY, bbs, 0.02);
+  const lowH = (player.z || 0) + 1.52;
+  const candidates = [];
+  const pushCand = (x, y, h) => { candidates.push({ x, y, h }); };
+  if (insideShell || playerUnderRoof) {
+    pushCand(camX, camY, lowH);
+  } else {
+    pushCand(camX, camY, camH + 0.55);
+    pushCand(camX, camY, Math.max(camH, (player.z || 0) + 2.35));
+  }
+  for (const dist of [baseDist, Math.max(1.35, baseDist * 0.72), 1.55, 2.2, 2.8, 3.6, 4.4]) {
+    for (let deg = 12; deg <= 168; deg += 12) {
+      for (const side of [1, -1]) {
+        const az = baseAz + side * deg * Math.PI / 180;
+        const cx = px - Math.sin(az) * dist;
+        const cy = py - Math.cos(az) * dist;
+        pushCand(cx, cy, (insideShell || playerUnderRoof) ? lowH : camH);
+        if (!insideShell && !playerUnderRoof) pushCand(cx, cy, camH + 0.45);
+      }
+    }
+  }
+  if (camLosHold) pushCand(camLosHold.x, camLosHold.y, camLosHold.h);
+  let best = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const dist = Math.hypot(c.x - px, c.y - py);
+    if (dist < 2.05) continue;
+    if (cameraClipped(c.x, c.h, c.y)) continue;
+    if (!cameraSeesPlayer3D(c.x, c.h, c.y, px, py, lookH)) continue;
+    const underRoof = cameraUnderRoof(c.x, c.h, c.y);
+    if (underRoof && !playerInsideAny(px, py, bbs, 0.02)) continue;
+    // A 2D shell can disagree with the drawn mesh. If the rider is visible,
+    // keep the pose; otherwise do not park the lens on the far side of a wall.
+    if (cameraCrossesShell(c.x, c.y, px, py, bbs, 0.02)
+        && !cameraInsideAny(px, py, bbs, 0.02)) continue;
+    const stick = camLosHold ? Math.hypot(c.x - camLosHold.x, c.y - camLosHold.y) : 0;
+    const candAz = Math.atan2(px - c.x, py - c.y);
+    const headingCost = Math.abs(Math.atan2(Math.sin(candAz - baseAz), Math.cos(candAz - baseAz)));
+    const score = -Math.abs(dist - 3.1) * 0.85 - headingCost * 1.4
+      - Math.hypot(c.x - camX, c.y - camY) * 0.15 - stick * 0.2
+      - (underRoof && !playerUnderRoof ? 4.5 : 0);
+    if (!best || score > best.score) best = { ...c, score, dist };
+  }
+  if (!best) {
+    // Last resort inside a drawn shell: drop under the roof and stay with
+    // the walker rather than leaving the lens buried in the ceiling.
+    if (playerInsideAny(px, py, bbs, 0)) {
+      return { x: camX, y: camY, h: Math.min(camH, (player.z || 0) + 1.58) };
+    }
+    return { x: camX, y: camY, h: camH };
+  }
+  camLosHold = { x: best.x, y: best.y, h: best.h };
+  // Seat the clear pose immediately. A partial damp left the lens inside
+  // the open door because the next solver frame started from the blocked boom.
+  return { x: best.x, y: best.y, h: best.h };
+}
 
 function updateCamera(dt) {
   if (compare.active) {
@@ -13125,139 +13487,85 @@ function updateCamera(dt) {
   // only FOV widened). Uses |v| so it also eases out in reverse.
   const spdPull = 1 + 0.16 * clamp(Math.abs(player.v) / Math.max(1, V.maxV), 0, 1);
   const dist = V.cam * camLook.zoom * spdPull;
-  const baseAz = player.h + camLook.yaw;
-  const px = player.x, py = player.y, pz = -py;
+  const px = player.x, py = player.y;
 
-  const back = dist * (1 - camLook.pitch * 0.3);
-  // Camera collision (2.5D): find the first building footprint the camera
-  // azimuth ray meets (rects expanded 0.45 m). Data is the merged
-  // town.buildingBB set pushOut collides with; it carries no heights.
-  const rayBack = (az) => {
-    const dx = -Math.sin(az), dy = -Math.cos(az); // ray in map coords (x, y)
-    const M = 0.45;
-    const sMinX = Math.min(px, px + dx * back) - M, sMaxX = Math.max(px, px + dx * back) + M;
-    const sMinY = Math.min(py, py + dy * back) - M, sMaxY = Math.max(py, py + dy * back) + M;
-    let hitT = Infinity;
-    const insideNow = (baseHouse && baseHouse.insideRoom && baseHouse.insideRoom(px, py))
-      || buildingEntry.insideBuilding(px, py);
-    for (let bi = 0; bi < town.buildingBB.length; bi++) {
-      const bb = town.buildingBB[bi];
-      if (insideNow && buildingEntry.isOpenIndex(bi)) continue;
-      // House wall slabs used to be skipped only when they sat on the collider
-      // tail. Layout fill appends after them, so match the live house polys.
-      const houseCam = !!(baseHouse && houseCameraZone(baseHouse.spec, px, py));
-      if ((insideNow || houseCam) && houseColliderPolys.has(town.buildings[bi])) continue;
-      if (bb[1] < sMinX || bb[0] > sMaxX || bb[3] < sMinY || bb[2] > sMaxY) continue;
-      let t0 = 0, t1 = Infinity, ok = true;
-      if (Math.abs(dx) < 1e-9) { if (px < bb[0] - M || px > bb[1] + M) ok = false; }
-      else {
-        let ta = (bb[0] - M - px) / dx, tb = (bb[1] + M - px) / dx;
-        if (ta > tb) { const t = ta; ta = tb; tb = t; }
-        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
-      }
-      if (!ok || t0 > t1) continue;
-      if (Math.abs(dy) < 1e-9) { if (py < bb[2] - M || py > bb[3] + M) continue; }
-      else {
-        let ta = (bb[2] - M - py) / dy, tb = (bb[3] + M - py) / dy;
-        if (ta > tb) { const t = ta; ta = tb; tb = t; }
-        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
-        if (t0 > t1) continue;
-      }
-      if (t0 < hitT) hitT = t0;
-    }
-    return hitT;
-  };
   // A roof rail puts the rider above the footprint, so the 2D wall ray would
   // pull the camera into the roof. Let the roof camera sit back and show the rail.
   const roofCam = !!(grind && grind.spot && grind.spot.roofAccess) || player.lift > 1.5;
+  const housePose = (!roofCam && state.survival && baseHouse)
+    ? houseInteriorCamera(baseHouse.spec, player, houseCamSticky)
+    : null;
+  houseCamSticky = !!housePose;
   const interiorCam = (!roofCam && state.survival) ? (
-    (baseHouse && houseInteriorCamera(baseHouse.spec, player))
-    || buildingEntry.interiorCamera(player)
+    housePose || buildingEntry.interiorCamera(player)
   ) : null;
-  let camAz = baseAz;
-  const hitT = (roofCam || interiorCam) ? Infinity : rayBack(camAz);
-  let allowedBack = hitT === Infinity ? back : Math.min(back, Math.max(0.02, hitT));
-  // Backed against a wall: never push the camera through it (the old 0.85 m
-  // floor did). Swing to the clearest open side first; only if boxed in on
-  // every side, pull in and lift over the rider.
-  if (allowedBack < Math.min(back, 1.8)) {
-    let bestAz = camAz, bestBack = allowedBack, bestScore = allowedBack;
-    for (const deg of [45, -45, 80, -80, 95, -95, 120, -120]) {
-      const az = baseAz + deg * Math.PI / 180;
-      const t = rayBack(az);
-      const clear = t === Infinity ? back : Math.min(back, Math.max(0.02, t));
-      const score = clear - Math.abs(deg) * 0.006;
-      if (clear > allowedBack + 0.6 && score > bestScore) {
-        bestScore = score; bestAz = az; bestBack = clear;
-      }
-    }
-    if (bestAz !== camAz) { camAz = bestAz; allowedBack = bestBack; }
-  }
-  const fx = Math.sin(camAz), fz = -Math.cos(camAz);
-  // camH (optional per-vehicle height scale): the SUV's rider sits well
-  // forward under a tall roof, so a lower chase eye sees them through the
-  // rear glass instead of only a sliver under the roof edge.
-  const closeIn = clamp(1 - allowedBack / Math.max(back, 0.001), 0, 1);
-  const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1) + closeIn * 1.1;
   const base = player.z + player.lift + trick.air;
-  const wantPos = interiorCam
-    ? [interiorCam.camX, base + interiorCam.height, -interiorCam.camY]
-    : [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
-  const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
-  // Keep the look-ahead point on the player side of the (possibly clamped)
-  // camera: at a hard clamp with the orbit swung round, 0.35*dist of look-ahead
-  // would sit behind the camera and the player would leave the frame. A
-  // wall-swing camera looks straight at the player so they stay centred.
-  const swung = Math.abs(camAz - baseAz) > 1e-3;
-  const lookOff = swung ? 0 : Math.min(dist * 0.35, allowedBack * 0.45);
-  // Walk/skate use a lower look point so the whole rider sits higher on a
-  // phone screen, clear of the base lot button and the bottom controls.
-  const wantLook = interiorCam
-    ? [interiorCam.lookX, base + (interiorCam.lookH || 1.12), -interiorCam.lookY]
-    : [px + fhx * lookOff, base + (V.look || 1.05), pz + fhz * lookOff];
-
+  const hadCam = camReady;
+  const prevCamX = chaseCam.state.camX;
+  const prevCamY = chaseCam.state.camY;
+  const pose = chaseCam.step(dt, {
+    x: px, y: py, h: player.h, yaw: camLook.yaw, pitch: camLook.pitch,
+    dist, camH: V.camH || 1, look: V.look || 1.05, base,
+    bbs: cameraCollisionBoxes(px, py),
+    interior: interiorCam, roofCam,
+  });
+  camReady = true;
+  let camX = pose.camX, camY = pose.camY, camH = pose.camH;
   if (doorShakeT > 0) {
     const shake = doorShakeT * 0.18;
-    wantPos[0] += Math.sin(doorShakeT * 70) * shake;
-    wantPos[1] += Math.cos(doorShakeT * 55) * shake * 0.4;
+    camX += Math.sin(doorShakeT * 70) * shake;
+    camH += Math.cos(doorShakeT * 55) * shake * 0.4;
   }
-  const camToWant = Math.hypot(camPos.x - wantPos[0], camPos.z - wantPos[2]);
-  const enteringInterior = !!interiorCam && !interiorCamWas;
-  const leavingInterior = !interiorCam && interiorCamWas;
-  interiorCamWas = !!interiorCam;
-  // Interior poses live in a small room. Lerping from the outdoor chase
-  // camera, or across a 180° turn, drags the lens through the walls.
-  const snapInterior = !!interiorCam && (enteringInterior || camToWant > 2.2);
-  if (!camReady || snapInterior || (leavingInterior && camToWant > 2.2)) {
-    camPos.set(wantPos[0], wantPos[1], wantPos[2]);
-    camTarget.set(wantLook[0], wantLook[1], wantLook[2]);
-    camReady = true;
-  } else {
-    const k = 1 - Math.exp(-dt * (interiorCam ? 10 : 7.5));
-    camPos.set(lerp(camPos.x, wantPos[0], k), lerp(camPos.y, wantPos[1], k), lerp(camPos.z, wantPos[2], k));
-    const k2 = 1 - Math.exp(-dt * 11);
-    camTarget.set(lerp(camTarget.x, wantLook[0], k2), lerp(camTarget.y, wantLook[1], k2),
-                  lerp(camTarget.z, wantLook[2], k2));
-    // Safety snap (inward only): keep the smoothed camera in front of any
-    // wall along its current offset too, so a fast turn or a side swing can
-    // never drag it through a rect. Outward recovery stays on the lerp above.
-    // Interior framing already chose a free pose, so the chase-distance clamp
-    // must not yank that lens back onto a wall.
-    if (!interiorCam) {
-      const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
-      const curD = Math.hypot(ox, oy);
-      if (curD > 1e-6) {
-        const offAz = Math.atan2(-ox / curD, -oy / curD);
-        const offHit = roofCam ? Infinity : rayBack(offAz);
-        const offMax = offHit === Infinity ? allowedBack
-          : Math.min(allowedBack, Math.max(0.02, offHit));
-        if (curD > offMax) {
-          camPos.x = px + ox * offMax / curD;
-          camPos.z = pz - oy * offMax / curD;
-        }
-      }
+  const rescued = rescueCameraLineOfSight(camX, camY, camH, pose, px, py, interiorCam, roofCam);
+  camX = rescued.x;
+  camY = rescued.y;
+  camH = rescued.h;
+  // Under a layout roof the rider is hidden from an exterior lens. Keep the
+  // camera with them, below the ceiling, instead of clipping into the roof.
+  const sharedShells = cameraCollisionBoxes(px, py).filter((c) => c && c.shareWhenInside);
+  const inSharedShell = sharedShells.some((c) => pointInCollider(px, py, c, 0));
+  if (!roofCam && (inSharedShell || cameraUnderRoof(px, (player.z || 0) + 1.15, py, true))) {
+    const kept = keepCameraInsideSharedShell(camX, camY, camH, px, py, player.h, pose.lookH);
+    camX = kept.x;
+    camY = kept.y;
+    // A chase-height lens on the eave edge still looks into the roof even
+    // when a downward ray misses the slab. Drop under the overhang so the
+    // rider stays framed instead of filling the phone with the ceiling.
+    const playerUnder = cameraUnderRoof(px, (player.z || 0) + 1.15, py, true);
+    const camUnder = cameraUnderRoof(camX, camH, camY, true);
+    if (playerUnder || camUnder) {
+      const ceiling = layoutCeilingHeight(camX, camY, (player.z || 0) + 1.2);
+      const floorH = (player.z || 0) + 1.42;
+      const eaveH = (player.z || 0) + 1.52;
+      const roofCap = Number.isFinite(ceiling) ? ceiling - 0.28 : eaveH;
+      // Hard-cap under the eave. Rescue used to reseat chase height every
+      // frame, so a damped drop never accumulated and the lens stayed on
+      // the roof looking down at a hidden rider.
+      camH = Math.max(floorH, Math.min(camH, roofCap, eaveH));
+    }
+    // Under the eave the chase look-ahead aims into the roof. Keep the
+    // rider in frame instead of filling the phone with the ceiling.
+    pose.lookX = px;
+    pose.lookY = py;
+    pose.lookH = (player.z || 0) + 1.15;
+  }
+  // Rescue and roof recovery can find a clear pose several metres away.
+  // Ease onto it so a wall graze or doorway pass never teleports the lens.
+  if (hadCam && pose.mode !== 'interior') {
+    const dx = camX - prevCamX, dy = camY - prevCamY;
+    const jump = Math.hypot(dx, dy);
+    const maxStep = 0.62;
+    if (jump > maxStep) {
+      camX = prevCamX + dx * maxStep / jump;
+      camY = prevCamY + dy * maxStep / jump;
     }
   }
+  chaseCam.state.camX = camX;
+  chaseCam.state.camY = camY;
+  chaseCam.state.camH = camH;
+  chaseCam.state.dist = Math.hypot(camX - px, camY - py);
+  camPos.set(camX, camH, -camY);
+  camTarget.set(pose.lookX, pose.lookH, -pose.lookY);
   camera.position.copy(camPos);
   // Landing dip: a post-step offset on the copied position (camPos/camTarget
   // and the drag-orbit math above are untouched), recovering over 0.25 s.
@@ -14183,6 +14491,15 @@ function initSurvival(poisData, siteData) {
     player.v = 0;
     player.z = groundHeight(player.x, player.y);
     camReady = false;
+    chaseCam.reset();
+    houseCamSticky = false;
+    camLosHold = null;
+  };
+  window.__rsw.walkPlayerTo = (x, y, h) => {
+    player.x = Number(x); player.y = Number(y);
+    if (Number.isFinite(h)) player.h = h;
+    player.v = 0;
+    player.z = groundHeight(player.x, player.y);
   };
   window.__rsw.setPlayerV = v => { player.v = Number(v) || 0; };
   window.__rsw.setSurvivalNeeds = v => {
@@ -14201,6 +14518,11 @@ function initSurvival(poisData, siteData) {
     camera.getWorldDirection(v);
     return { x: v.x, y: v.y, z: v.z };
   };
+  window.__rsw.cameraPose = () => ({
+    x: camera.position.x, y: camera.position.y, z: camera.position.z,
+    mode: chaseCam.state.mode, dist: chaseCam.state.dist,
+    player: { x: player.x, y: player.y, h: player.h },
+  });
 }
 
 let last = 0;

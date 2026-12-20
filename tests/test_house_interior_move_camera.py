@@ -26,8 +26,9 @@ def test_game_keeps_interior_camera_on_the_player():
     game = (ROOT / "web" / "game.js").read_text()
     assert "houseColliderPolys" in game
     assert "houseCameraZone" in game
-    assert "interiorCam.lookX" in game
-    assert "interiorCam.lookY" in game
+    assert "interiorCam" in game
+    assert "houseInteriorCamera" in game
+    assert "createChaseCameraSolver" in game
     house = (ROOT / "web" / "house_interior.js").read_text()
     assert "houseDoorwayCamRect" in house
     assert "lookX: player.x" in house
