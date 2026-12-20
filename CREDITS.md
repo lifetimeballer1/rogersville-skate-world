@@ -178,7 +178,18 @@ this repository.
 - **Where:** https://www.scottbuckley.com.au/library/blood/
 - **Accessed:** 2026-12-20
 
-_Last generated: 2026-12-19._
+### 'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 
-'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
-'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+- **Used for:** Soundtrack rotation embedded base64, re-encoded 96 kbps loudness-normalized. Credit shown in-game.
+- **Licence:** CC BY 4.0
+- **Where:** https://www.scottbuckley.com.au/library/sleep/
+- **Accessed:** 2026-12-20
+
+### 'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+
+- **Used for:** Soundtrack rotation embedded base64, re-encoded 96 kbps loudness-normalized. Credit shown in-game.
+- **Licence:** CC BY 4.0
+- **Where:** https://www.scottbuckley.com.au/library/cobalt/
+- **Accessed:** 2026-12-20
+
+_Last generated: 2026-12-19._
