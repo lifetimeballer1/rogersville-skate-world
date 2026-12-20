@@ -13,17 +13,20 @@ town-hall GLB (root `building-model-town-hall`, `TownHall_Paint`) to load into
 the town, reads its live placement and world bounds from the scene, sets the
 free-skate time of day with the game's own T key (Noon = day, Night = night),
 and screenshots the real page at 390 x 844:
-  town_hall_{day,night}_street_390x844.png       E1 street
-  town_hall_{day,night}_front_close_390x844.png  E1-close (2.50 m off front step plane)
-  town_hall_{day,night}_left_390x844.png         E2 left  (15.52 m off left wall)
-  town_hall_{day,night}_right_390x844.png        E2 right (15.52 m off right wall)
-  town_hall_{day,night}_back_390x844.png         E2 back  (32.16 m off back wall)
-  town_hall_{day,night}_roof_390x844.png         E3 roof rear-right (11.40 m high)
-  town_hall_{day,night}_roof_left_390x844.png    E3 roof rear-left  (11.40 m high)
-  town_hall_{day,night}_34_390x844.png           E4 three-quarter SW, eye 1.60 m
-E5 line-up shots (town_hall_lineup_{day,night}_390x844.png) are taken by
-shoot_lineup.py from renders/town-hall/lineup.html; the log records their
-camera position and look (and the measured pixel boxes).
+  town-hall_{day,night}_street_390x844.png       E1 street
+  town-hall_{day,night}_front_close_390x844.png  E1-close (2.50 m off front step plane)
+  town-hall_{day,night}_left_390x844.png         E2 left  (15.52 m off left wall)
+  town-hall_{day,night}_right_390x844.png        E2 right (15.52 m off right wall)
+  town-hall_{day,night}_back_390x844.png         E2 back  (32.16 m off back wall)
+  town-hall_{day,night}_roof_390x844.png         E3 roof rear-right (11.40 m high)
+  town-hall_{day,night}_roof_left_390x844.png    E3 roof rear-left  (11.40 m high)
+  town-hall_{day,night}_34_390x844.png           E4 three-quarter SW, eye 1.60 m
+E5 line-up shots (town-hall_lineup_{day,night}_390x844.png) are taken by
+shoot_lineup.py from renders/town-hall/lineup.html; the committed E5 record
+is renders/town-hall/shoot_lineup.log (camera pos (0.00, 21.95, -129.02),
+look (0.00, 6.20, 0.00), height 21.95 m, distance 129.98 m, angle 6.96 deg
+down, fov 36, both presets, weather, four measured pixel boxes); this probe
+log embeds that record as the E5 section.
 Camera arms (Section 5.2): C=(2318,-12.302,2554), f=(-1,0,0), l=(0,0,-1),
 W=20.10, D=14.40, Ww=19.20, Dw=9.70, he=5.60, H=8.80, Lf=3.85, Lp=7.20,
 Lw=3.15, Lb=6.55, eye 1.60 m. World coordinates are Three.js world
@@ -59,7 +62,7 @@ PORT = 8817
 URL = "http://127.0.0.1:%d/index.html" % PORT
 GLB = os.path.join(REPO, "models", "town-hall", "town-hall.glb")
 LOG = os.path.join(HERE, "probe-town-hall.log")
-ROOF_RECT = (100, 400, 300, 448)   # x0,y0,x1,y1 on the 390x844 night rear-right roof shot: visible rust roof plane between ridge and eave (no sky, wall, ground, chimney or vent)
+ROOF_RECT = (195, 408, 300, 448)   # x0,y0,x1,y1 on the 390x844 night rear-right roof shot: visible rust roof plane between ridge and eave only; excludes the chimney base (x 150-190, y 396-436), the roof vent (x 211-236, y 382-406), sky, wall and ground
 SHOT = lambda name: os.path.join(HERE, name + ".png")
 
 # Section 5.2 values
@@ -488,7 +491,7 @@ def main():
                 for tod, tag in (("Noon", "day"), ("Night", "night")):
                     set_tod(page, tod, log)
                     page.wait_for_timeout(3800 if tod == "Night" else 3200)
-                    name = "town_hall_%s_%s_390x844" % (tag, label)
+                    name = "town-hall_%s_%s_390x844" % (tag, label)
                     v = page.evaluate(JS_VIEW, [list(pos), list(look)])
                     page.wait_for_timeout(900)
                     cam = page.evaluate("window.__rsw.camera.position ? [window.__rsw.camera.position.x, window.__rsw.camera.position.y, window.__rsw.camera.position.z].map(x => +x.toFixed(2)) : null")
@@ -511,10 +514,12 @@ def main():
         payload["errors"] = errors[:10]
         payload["glb_sha_match"] = (fetched.get("sha256") == glb_sha)
         # G9: night roof-plane luma on the real night roof shot (rect logged)
-        im = Image.open(SHOT("town_hall_night_roof_390x844")).convert("L")
+        im = Image.open(SHOT("town-hall_night_roof_390x844")).convert("L")
         x0, y0, x1, y1 = ROOF_RECT
         arr = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32)
-        roofstat = {"shot": "town_hall_night_roof_390x844.png", "rect": list(ROOF_RECT), "median": round(float(np.median(arr)), 2),
+        roofstat = {"shot": "town-hall_night_roof_390x844.png", "rect": list(ROOF_RECT),
+                    "rect_note": "roof-plane only: excludes chimney base (x 150-190, y 396-436), roof vent (x 211-236, y 382-406), sky, wall and ground",
+                    "median": round(float(np.median(arr)), 2),
                     "share_above_18_pct": round(float((arr > 18).mean() * 100.0), 1),
                     "p10": round(float(np.percentile(arr, 10)), 2),
                     "p90": round(float(np.percentile(arr, 90)), 2)}
@@ -529,8 +534,17 @@ def main():
     with open(LOG, "w", encoding="utf-8") as f:
         f.write("TOWN HALL PHONE PROBE 390x844 day + night (E1-E6), bar evidence rule fec2f101: no prop hiding, Section 5.2 arms\n")
         f.write("local GLB: %s bytes sha256 %s\n" % (len(glb_bytes), glb_sha))
-        f.write("E5 lineup (shoot_lineup.py, renders/town-hall/lineup.html): camera look [0, 6.2, 0], dir [0, 0.1212, -0.9926], pos = look + dir*dist (dist in shoot_lineup output), fov 40; boxes and camera recorded in the E5 section below\n")
+        f.write("E5 lineup (shoot_lineup.py, renders/town-hall/lineup.html; committed record renders/town-hall/shoot_lineup.log): "
+                "camera pos (0.00, 21.95, -129.02), look (0.00, 6.20, 0.00), height 21.95 m, distance 129.98 m, angle 6.96 deg down, fov 36; "
+                "both presets, weather and the four measured pixel boxes day and night are in the E5 block below\n")
         f.write("\n".join(lines) + "\n")
+        e5_path = os.path.join(HERE, "shoot_lineup.log")
+        f.write("--- E5 LINEUP RECORD (renders/town-hall/shoot_lineup.log) ---\n")
+        if os.path.exists(e5_path):
+            f.write(open(e5_path, encoding="utf-8").read())
+        else:
+            f.write("MISSING renders/town-hall/shoot_lineup.log\n")
+        f.write("--- END E5 LINEUP RECORD ---\n")
         f.write("PAYLOAD " + json.dumps(payload) + "\n")
         f.write("PROBE_DONE\n")
     print("PROBE_DONE")

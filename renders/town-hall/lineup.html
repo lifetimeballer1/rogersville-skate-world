@@ -7,10 +7,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// In-game light presets from web/visual_grade.js (Noon = day, Night = night), same as renders/set-audit/harness.html.
+// In-game light presets from web/visual_grade.js (Noon = day, Night = night).
+// Sun direction matches the game sky: day about [-40, 78, -85], night about [42, 60, 78]
+// (the real night lights the back and left of the town hall), sky 0x0c1826 at night.
 const PHASES = {
-  day:   { sky: 0xd8cdb2, sun: 0xffd2a0, sunI: 3.25, sunDir: [-40, 78, -85], hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48, exp: 0.94 },
-  night: { sky: 0x10202f, sun: 0xb4c6da, sunI: 1.74, sunDir: [-25, 85, -70],  hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26, exp: 0.97 },
+  day:   { sky: 0xdcc8a4, sun: 0xffd2a0, sunI: 3.25, sunDir: [-40, 78, -85], hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48, exp: 0.94 },
+  night: { sky: 0x0c1826, sun: 0xb4c6da, sunI: 1.74, sunDir: [42, 60, 78],   hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26, exp: 0.97 },
 };
 const GROUND = 0x6b6055;
 const W = window.innerWidth, H = window.innerHeight;
@@ -30,9 +32,10 @@ scene.add(ground);
 const cam = new THREE.PerspectiveCamera(36, W / H, 0.5, 900);
 
 // Layouts (world x, y, z). town-hall always at the origin, front facing -Z.
-// Echelon (phone portrait row): the two shorter neighbours stand back at z +88 so
-// the town hall (19.8 m wide, 8.6 m tall) reads at 120+ px wide and 100+ px tall of the 390 px frame.
-const ECHELON = { 'storage-units-the-lockers': [-21.0, 0, 85], 'town-hall': [0, 0, 0], 'library-the-archive': [-27.0, 0, 200], 'fire-station': [33.0, 0, 175] };
+// Echelon (phone portrait row): four rebuilt buildings at one fixed camera (pos 0, 21.95, -129.02,
+// look 0, 6.20, 0, fov 36, dist 129.98 m); all four fully in frame, no two pixel boxes overlap,
+// town hall 213.8 x 107.0 px (>= 120 px wide gate), the three neighbours behind it.
+const ECHELON = { 'storage-units-the-lockers': [-23.93, 0, 122.26], 'town-hall': [0, 0, 0], 'library-the-archive': [-20.58, 0, 221.89], 'fire-station': [22.60, 0, 118.28] };
 // Flat row (landscape): fire-station, lockers left, town-hall centre, library right.
 const FLAT = { 'storage-units-the-lockers': [-30.0, 0, 0], 'town-hall': [0, 0, 0], 'library-the-archive': [23.0, 0, 0], 'fire-station': [-56.0, 0, 8] };
 // Arc behind the town hall for the close 3/4 phone shot.
@@ -105,28 +108,43 @@ function frame(viewName) {
   cam.aspect = W / H;
   cam.updateProjectionMatrix();
   const boxes = loaded.map(it => new THREE.Box3().setFromObject(it.root));
-  const test = (d) => {
-    cam.position.copy(look).addScaledVector(dir, d);
+  // Portrait E5: one fixed camera for all four buildings (pos 0, 21.95, -129.02; look 0, 6.20, 0;
+  // fov 36; distance 129.98 m; angle 6.96 deg down). Landscape keeps auto-framing.
+  if (portrait) {
+    cam.position.set(0.0, 21.95, -129.02);
     cam.lookAt(look);
     cam.updateMatrixWorld(true);
-    const lox = (1 - MARGIN_X) / 2 * W, hix = (1 + MARGIN_X) / 2 * W;
-    const loy = (1 - MARGIN_Y) / 2 * H, hiy = (1 + MARGIN_Y) / 2 * H;
-    for (const b of boxes) {
-      for (let i = 0; i < 8; i++) {
-        _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam);
-        const px = (_v.x + 1) / 2 * W, py = (1 - _v.y) / 2 * H;
-        if (px < lox || px > hix || py < loy || py > hiy) return false;
+    window.__dist = cam.position.distanceTo(look);
+  } else {
+    const test = (d) => {
+      cam.position.copy(look).addScaledVector(dir, d);
+      cam.lookAt(look);
+      cam.updateMatrixWorld(true);
+      const lox = (1 - MARGIN_X) / 2 * W, hix = (1 + MARGIN_X) / 2 * W;
+      const loy = (1 - MARGIN_Y) / 2 * H, hiy = (1 + MARGIN_Y) / 2 * H;
+      for (const b of boxes) {
+        for (let i = 0; i < 8; i++) {
+          _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam);
+          const px = (_v.x + 1) / 2 * W, py = (1 - _v.y) / 2 * H;
+          if (px < lox || px > hix || py < loy || py > hiy) return false;
+        }
       }
+      return true;
+    };
+    let lo = 10, hi = 500;
+    if (test(hi)) {
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (test(mid)) hi = mid; else lo = mid; }
     }
-    return true;
-  };
-  let lo = 10, hi = 500;
-  if (test(hi)) {
-    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (test(mid)) hi = mid; else lo = mid; }
+    test(hi);
+    window.__dist = hi;
   }
-  test(hi);
   window.__view = viewName || 'row';
-  window.__dist = hi;
+  window.__camera = {
+    pos: cam.position.toArray().map(v => +v.toFixed(2)),
+    look: look.toArray().map(v => +v.toFixed(2)),
+    dist: +cam.position.distanceTo(look).toFixed(2),
+    fov: cam.fov,
+  };
   window.__boxes = pixelBoxes(W, H);
   return window.__boxes;
 }
@@ -145,7 +163,7 @@ window.__shoot = (phase, view) => {
   frame(view || 'row');
   setPhase(PHASES[phase]);
   renderer.render(scene, cam);
-  return { view: window.__view, dist: window.__dist, boxes: window.__boxes };
+  return { view: window.__view, dist: window.__dist, camera: window.__camera, boxes: window.__boxes };
 };
 window.addEventListener('resize', () => { window.__shoot(window.__phase || 'day', window.__view || 'row'); });
 window.__shoot('day', 'row');

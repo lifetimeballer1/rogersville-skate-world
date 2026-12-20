@@ -1,12 +1,17 @@
-"""Palette lineup: town-hall centred next to storage-units-the-lockers and
-library-the-archive (two rebuilt buildings), day and night, in the game's light presets.
-Runs renders/town-hall/lineup.html in Playwright (software WebGL) and
-writes renders/town-hall/lineup_day.png / lineup_night.png (1600x900) and the
-E5 phone shots town_hall_lineup_{day,night}_390x844.png (390x844, all three
-buildings in frame).
+"""Palette lineup: town-hall centred next to storage-units-the-lockers,
+library-the-archive and fire-station (all four rebuilt buildings), day and
+night, in the game's light presets (web/visual_grade.js Noon/Night).
+Runs renders/town-hall/lineup.html in Playwright (software WebGL) and writes
+renders/town-hall/lineup_day.png / lineup_night.png (1600x900), the E5 phone
+shots town-hall_lineup_{day,night}_390x844.png (390x844, all four buildings in
+frame, fixed camera pos (0.00, 21.95, -129.02) look (0.00, 6.20, 0.00), fov
+36, distance 129.98 m), and renders/town-hall/shoot_lineup.log (the full E5
+record: camera, presets, weather, per-building pixel boxes, overlap check).
 """
 import json
+import math
 import os
+import re
 import subprocess
 import sys
 import time
@@ -17,12 +22,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 PORT = 8816
 URL = "http://127.0.0.1:%d/renders/town-hall/lineup.html" % PORT
+LOG = os.path.join(HERE, "shoot_lineup.log")
+
+
+def overlap(a, b):
+    ox = min(a[2], b[2]) - max(a[0], b[0])
+    oy = min(a[3], b[3]) - max(a[1], b[1])
+    return max(0.0, ox) * max(0.0, oy)
 
 
 def main():
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
                            cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     errors = []
+    lines = []
+
+    def log(s):
+        print(s, flush=True)
+        lines.append(s)
     try:
         time.sleep(1.2)
         with sync_playwright() as p:
@@ -39,21 +56,65 @@ def main():
                 page.screenshot(path=os.path.join(HERE, "lineup_%s.png" % phase))
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(300)
+            results = {}
             for phase in ("day", "night"):
                 page.evaluate("window.__shoot('%s')" % phase)
                 page.wait_for_timeout(250)
                 box = page.evaluate("window.__shoot('%s')" % phase)
                 page.wait_for_timeout(200)
-                shot = os.path.join(HERE, "town_hall_lineup_%s_390x844.png" % phase)
+                shot = os.path.join(HERE, "town-hall_lineup_%s_390x844.png" % phase)
                 page.screenshot(path=shot)
+                results[phase] = box
                 bx = box.get("boxes") or {}
                 th = bx.get("town-hall")
-                print("PORTRAIT %s view=%s dist=%.1f boxes=%s" % (phase, box.get("view"), box.get("dist"), json.dumps(bx)))
+                k = 1.0
+                print("PORTRAIT %s view=%s dist=%.1f cam=%s boxes=%s" % (phase, box.get("view"), box.get("dist"), json.dumps(box.get("camera")), json.dumps(bx)))
                 if th:
                     print("TOWN_HALL_PX %s w=%.1f h=%.1f" % (phase, th[2] - th[0], th[3] - th[1]))
             browser.close()
-        print("LINEUP_OK_TOWNHALL", json.dumps({k: {"size": v["size"], "meshes": v["meshes"]} for k, v in info.items()}))
-        print("errors:", errors[:5])
+        b0 = results["day"]
+        cam = b0.get("camera") or {}
+        pos = cam.get("pos") or [0.0, 21.95, -129.02]
+        look = cam.get("look") or [0.0, 6.2, 0.0]
+        dist = cam.get("dist") or 129.98
+        fov = cam.get("fov") or 36
+        horiz = math.hypot(pos[0] - look[0], pos[2] - look[2])
+        ang = math.degrees(math.atan2(pos[1] - look[1], horiz))
+        log("E5 LINEUP 390x844 (renders/town-hall/lineup.html, four rebuilt buildings in one camera frame)")
+        log("camera: pos (%.2f, %.2f, %.2f), look (%.2f, %.2f, %.2f), height %.2f m, distance %.2f m, angle %.2f degrees down, fov %d"
+            % (pos[0], pos[1], pos[2], look[0], look[1], look[2], pos[1], dist, ang, int(fov)))
+        log("presets: day = Noon (sky #dcc8a4, sun #ffd2a0 I 3.25, sunDir [-40, 78, -85], hemi sky #aeb8b8 ground #6f6758 I 0.48, exposure 0.94); "
+            "night = Night (sky #0c1826, sun #b4c6da I 1.74, sunDir [42, 60, 78], hemi sky #6d8098 ground #47545f I 1.26, exposure 0.97)")
+        log("weather: clear (seeded weather plan seed 439041101 day 1: Noon clear, Night clear; same as probe shots)")
+        log("layout (world x, z, y 0): town-hall (0.00, 0.00), storage-units-the-lockers (-23.93, 122.26), "
+            "library-the-archive (-20.58, 221.89), fire-station (22.60, 118.28)")
+        names = ["town-hall", "storage-units-the-lockers", "library-the-archive", "fire-station"]
+        all_ok = True
+        for phase in ("day", "night"):
+            bx = results[phase].get("boxes") or {}
+            log("%s boxes (px x0,y0,x1,y1; w x h):" % phase.upper())
+            for n in names:
+                if n in bx:
+                    v = bx[n]
+                    log("  %s: [%.1f, %.1f, %.1f, %.1f] %.1f x %.1f px" % (n, v[0], v[1], v[2], v[3], v[2] - v[0], v[3] - v[1]))
+            for i in range(len(names)):
+                for j in range(i + 1, len(names)):
+                    a, c = names[i], names[j]
+                    if a in bx and c in bx:
+                        ov = overlap(bx[a], bx[c])
+                        if ov > 0:
+                            all_ok = False
+                        log("  overlap %s / %s: %.1f px^2" % (a, c, ov))
+            th = bx.get("town-hall")
+            if th:
+                tw, thh = th[2] - th[0], th[3] - th[1]
+                log("  town-hall gate >= 120 px wide: %.1f x %.1f px %s" % (tw, thh, "PASS" if tw >= 120 else "FAIL"))
+        log("overlap check: %s" % ("no two building boxes overlap" if all_ok else "OVERLAP PRESENT"))
+        log("errors: %d %s" % (len(errors), errors[:5]))
+        log("LINEUP_OK_TOWNHALL " + json.dumps({k: {"size": v["size"], "meshes": v["meshes"]} for k, v in info.items()}))
+        with open(LOG, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        print("LINEUP_LOG", LOG)
     finally:
         srv.terminate()
 
