@@ -90,7 +90,7 @@ import { createChaseCameraSolver, footprintPoly, cameraCrossesShell, cameraClear
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSurfaceSampler } from './sound_layers.js';
-import { createGameAudio, loadAudioPrefs } from './game_audio.js?v=audio3';
+import { createGameAudio, loadAudioPrefs } from './game_audio.js?v=audio4';
 import { dayLengthFor as dayCycleLengthFor, NIGHT_AT, resolveDeath, sanitizeDeathRespawn, deathRespawnRecord } from './day_cycle.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
@@ -3496,7 +3496,7 @@ function installCarPartHere() {
     storyState = maybeOfferNathanContact(storyState, true);
     if (storyState.nathanContact === 'pending' && before !== 'pending') {
       persistStory();
-      setTimeout(() => carPartSay('Bag radio crackles — a voice: “Transmitter’s nearly live. Who’s out there?” Pause to answer.', 5), 4800);
+      setTimeout(() => { radioStaticBurst(2); carPartSay('Bag radio crackles — a voice: “Transmitter’s nearly live. Who’s out there?” Pause to answer.', 5); }, 4800);
     }
   }
   sound('point');
@@ -11154,8 +11154,11 @@ function earlyUseAction(){
  if(storyState.early==='home'&&nearSite(HOME_SITE,14))return{kind:'story-make-home',label:'Make 1205 home'};
  return null;
 }
+function radioStaticBurst(secs){try{if(gameAudio&&gameAudio.playRadioStatic)gameAudio.playRadioStatic(secs);}catch(e){}}
 function applyEarlyEvent(r){
  if(!r.event)return false;
+ if(r.event==='help1'||r.event==='help2')radioStaticBurst(2.2); // broken "help" through static
+ if(r.event==='trap')radioStaticBurst(1.4); // bait radio on a loop
  storyState=r.state;persistStory();raidSay(r.line,6);
  if(survival.hud)survival.hud.toast(r.line,6);
  if(r.event==='hunter-coming'){hunterPos.x=HELP_SITE.x+55;hunterPos.y=HELP_SITE.y+18;}
@@ -11286,7 +11289,7 @@ function tickNight3(dt) {
   if (!state.survival || !survival) return;
   if (night3Event.update(raidDayNow(), dayProgressNow()) === 'fire') {
     showNight3Figure();
-    actionFlash('rgba(180,200,220,.8)', 500); // radio-static visual cue, no new sound
+    actionFlash('rgba(180,200,220,.8)', 500); radioStaticBurst(2); // night-3 radio spits static, briefly
     storyState={...storyState,hallowWatched:true};persistStory();raidSay(EARLY_LINES.watching+' '+NIGHT3_EVENT_LINE, 6);
     if (survival.hud) survival.hud.toast(NIGHT3_EVENT_LINE, 6);
   }

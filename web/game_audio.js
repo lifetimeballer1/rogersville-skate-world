@@ -270,11 +270,17 @@ export function windMix({
   return { gain: (0.07 + 0.26 * v + 0.14 * weather) * room }; // resting wind low: embedded loop envelope swells
 }
 
+// Walkie/bag-radio static is EVENT-ONLY (2026-12-20, Tension: constant
+// noise). Silent by default; a brief burst only when playRadioStatic()
+// is called for a radio event (broken "help", Nathan, night-3).
+// `burst` is seconds of burst remaining; gain fades out over the last
+// half second so it dies away instead of cutting.
 export function radioMix({
-  playing = true, muted = false, onFoot = false, indoor = false,
+  playing = true, muted = false, burst = 0, indoor = false,
 } = {}) {
-  if (!playing || muted) return { gain: 0 };
-  return { gain: (onFoot ? 0.07 : 0.025) * (indoor ? 0.7 : 1) }; // static loop pulses ~1.3s; keep it a whisper, not a bloop
+  const b = Number.isFinite(burst) ? burst : 0;
+  if (!playing || muted || b <= 0) return { gain: 0 };
+  return { gain: 0.14 * clamp01(b / 0.5) * (indoor ? 0.7 : 1) };
 }
 
 // 'Blood' soundtrack level: present at dawn/dusk, thins under dread so
@@ -383,6 +389,7 @@ export function createGameAudio(opts = {}) {
   let hollowT = 0;
   let loadPromise = null;
   let hornCool = 0;
+  let radioBurstT = 0; // seconds of event static remaining; 0 = silent
 
   const loopSnapshot = () => {
     const out = {};
@@ -790,8 +797,16 @@ export function createGameAudio(opts = {}) {
     }
   }
 
+  // Brief walkie static for a radio event; otherwise the radio is silent.
+  function playRadioStatic(seconds = 1.8) {
+    const secs = clamp(Number(seconds) || 1.8, 0.3, 3);
+    radioBurstT = Math.max(radioBurstT, secs);
+    return radioBurstT;
+  }
+
   function playDreadEvent(kind) {
     if (!ready || muted) return;
+    if (kind === 'radio-voice-ghost') { playRadioStatic(1.4); return; }
     play('dread-event', { kind });
   }
 
@@ -869,10 +884,11 @@ export function createGameAudio(opts = {}) {
       tickMusic(musicMix({
         phase, dread: input.dread, playing: live, muted, music: musicVolume,
       }).gain, live);
+      radioBurstT = Math.max(0, radioBurstT - clamp(dt, 0, 0.1));
       const radio = radioMix({
-        playing: live, muted, onFoot: !!input.onFoot, indoor,
+        playing: live, muted, burst: radioBurstT, indoor,
       });
-      if (loops.radio) setParam(loops.radio.gain.gain, radio.gain, 0.35);
+      if (loops.radio) setParam(loops.radio.gain.gain, radio.gain, 0.08);
 
       hollowT += clamp(dt, 0, 0.1);
       hornCool = Math.max(0, hornCool - clamp(dt, 0, 0.1));
@@ -1003,7 +1019,7 @@ export function createGameAudio(opts = {}) {
 
   return {
     unlock, resume, play, update, setMuted, toggleMute, setVolume, setMusicVolume,
-    bindLifecycle, graphState, playDreadEvent, loadFoley, keepLoops,
+    bindLifecycle, graphState, playDreadEvent, playRadioStatic, loadFoley, keepLoops,
     isMuted: () => muted,
     volume: () => volume,
     musicVolume: () => musicVolume,

@@ -173,8 +173,9 @@ export function mixLevels({
   // it comes back up front on its own as those fall away.
   const duck = clamp01((wheel / 0.3) * 0.78 + speed01 * 0.22
     + clamp01(weatherWind) * 0.15);
-  const radio = (RADIO_BASE[mode] || 0.034) * (1 - duck * 0.85)
-    * introFade(elapsed, 4, 2.5) * (indoor ? 0.7 : 1);
+  // Radio static is event-only now (2026-12-20): no constant bag-radio
+  // layer. Brief bursts live in game_audio.playRadioStatic().
+  const radio = 0;
 
   return {
     wheel, creak, wind, radio, duck, speed01,

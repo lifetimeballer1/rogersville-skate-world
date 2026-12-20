@@ -131,7 +131,10 @@ ok(trafficMix({ dist: 6, speed: 10, playing: true }).gain > trafficMix({ dist: 2
   'traffic pass-by louder when closer');
 ok(trafficMix({ dist: 6, speed: 10, playing: true, survival: true }).gain === 0, 'survival has no phantom traffic');
 ok(windMix({ speed: 8, playing: true }).gain > windMix({ speed: 1, playing: true }).gain, 'wind rises with speed');
-ok(radioMix({ playing: true, onFoot: true }).gain > 0, 'bag radio audible on foot');
+ok(radioMix({ playing: true, onFoot: true }).gain === 0, 'walkie silent by default, no constant static');
+ok(radioMix({ playing: true, burst: 1.8 }).gain > 0, 'brief static burst at radio events');
+ok(radioMix({ playing: true, burst: 0.25 }).gain < radioMix({ playing: true, burst: 1.8 }).gain, 'static burst fades out');
+ok(radioMix({ playing: true, burst: 1.8, muted: true }).gain === 0, 'mute zeroes static burst');
 
 ok(voicePriority('bail') > voicePriority('footstep'), 'hero cues outrank footsteps');
 ok(MAX_VOICES <= 16 && MASTER_HEADROOM < 1, 'phone voice cap and headroom');
@@ -360,7 +363,7 @@ class MockCtx {
 const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
 const engine = readFileSync(new URL('../../web/game_audio.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-ok(game.includes("from './game_audio.js?v=audio3'"), 'game imports audio engine cache-busted so phones drop stale module');
+ok(game.includes("from './game_audio.js?v=audio4'"), 'game imports audio engine cache-busted so phones drop stale module');
 ok(game.includes("sound('hurt')"), 'player damage has its own cue');
 ok(game.includes("sound('search')") && game.includes("sound('pickup')"), 'loot search and pickup wired');
 ok(game.includes("door-open") && game.includes("door-close"), 'door open/close wired');
@@ -387,7 +390,8 @@ ok(game.includes('visibilitychange') && game.includes('gameAudio.resume()'), 're
 {
   ok(ambienceMix({ phase: 'dawn', playing: true }).night >= 0.4, 'dawn bed audible, not -43dB');
   ok(windMix({ speed: 0, playing: true }).gain <= 0.08, 'resting wind low, no swell bloop');
-  ok(radioMix({ playing: true, onFoot: true }).gain <= 0.08 && radioMix({ playing: true }).gain <= 0.03, 'radio static whisper, no pulse bloop');
+  ok(radioMix({ playing: true, onFoot: true }).gain === 0 && radioMix({ playing: true }).gain === 0, 'no constant walkie noise');
+  ok(engine.includes('playRadioStatic') && game.includes('radioStaticBurst'), 'event-only static wired to story radio beats');
   ok(musicMix({ phase: 'dawn', playing: true }).gain >= 0.6, 'Blood present at dawn at default slider');
   ok(ambienceMix({ phase: 'dawn', playing: true }).day === 0, 'no duplicate ambience loop beating at dawn');
   ok(MUSIC_TRACK.file === 'blood_scott_buckley.mp3' && MUSIC_TRACK.credit.includes('Scott Buckley'), 'Blood track + CC BY credit named');
