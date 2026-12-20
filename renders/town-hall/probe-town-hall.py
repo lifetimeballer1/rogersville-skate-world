@@ -38,7 +38,7 @@ E6: buildingOverrides.report() entry for town-hall (name, anchor, yaw,
 footprint, clear, pad, old, collide, modelSize), warnings check, removedBy,
 colliders, modelsInScene and the modelPack report.
 Records the fetched GLB URL/bytes/SHA-256 against models/town-hall/town-hall.glb.
-Repo-relative paths only; log written to renders/town-hall/probe_town_hall.log.
+Repo-relative paths only; log written to renders/town-hall/probe-town-hall.log.
 """
 import hashlib
 import json
@@ -54,7 +54,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 PORT = 8817
 URL = "http://127.0.0.1:%d/index.html" % PORT
 GLB = os.path.join(REPO, "models", "town-hall", "town-hall.glb")
-LOG = os.path.join(HERE, "probe_town_hall.log")
+LOG = os.path.join(HERE, "probe-town-hall.log")
 ROOF_RECT = (20, 295, 370, 400)   # x0,y0,x1,y1 on the 390x844 night roof shot: rear roof plane, ridge to eave, whole standing-seam slope for the 11 m roof camera
 ROOF_CAM = (-10.0, -20.0, 11.0, 4.0)   # ro, fo, hgt, lookH: 11.0 m high rear-high 3/4: full rear slope, ridge cap, chimney, vent, both gables (the only unobstructed 11 m roof view in the live town)
 SHOT = lambda name: os.path.join(HERE, name + ".png")

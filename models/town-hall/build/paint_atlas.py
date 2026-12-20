@@ -233,7 +233,7 @@ def draw_roman(t, text, cx, cy, h, col, w=1):
 
 
 def pediment_tile(t):
-    """Cream tympanum 11.5 x 3.5 m: 3 value bands, dentil band, clock dia 1.85 m at
+    """Cream tympanum 11.5 x 3.6 m: 3 value bands, dentil band, clock dia 1.85 m at
     centre (0, 6.55) with Roman quarter numerals XII / III / VI / IX, tick marks and
     hands stopped at 10:10. Flat clock art only, no other lettering."""
     t.fill(CREAM[1])
@@ -248,10 +248,10 @@ def pediment_tile(t):
     # raking cornice lines
     t.line([(0.02, 0.84), (0.50, 0.03)], CREAM[2], 3.0)
     t.line([(0.98, 0.84), (0.50, 0.03)], CREAM[2], 3.0)
-    # clock: centre (0.5, (8.80-6.55)/3.50 = 0.6429), dia 1.85 m on an 11.5 x 3.5 m face
-    cu, cv = 0.5, (8.80 - 6.55) / 3.50
+    # clock: centre (0.5, (8.80-6.55)/3.60 = 0.625), dia 1.85 m on an 11.5 x 3.6 m face
+    cu, cv = 0.5, (8.80 - 6.55) / 3.60
     ru = 0.925 / 11.5
-    rv = 0.925 / 3.50
+    rv = 0.925 / 3.60
     px, py = t.P(cu, cv)
     rx_px, ry_px = ru * t.w, rv * t.h
     R = rx_px
@@ -373,8 +373,8 @@ def window_tile(t, boarded=None):
         planks = [(-0.04, 0.24, 1.04, 0.26), (-0.04, 0.56, 1.04, 0.24)]
     elif boarded == "winboard3d":  # 3 diagonal planks
         planks = [(-0.04, 0.14, 1.04, 0.24), (-0.04, 0.36, 1.04, 0.24), (-0.04, 0.58, 1.04, 0.24)]
-    else:                          # winboardx: 2 crossed planks (X)
-        planks = [(-0.06, 0.14, 1.06, 0.62), (-0.06, 0.14, 1.06, -0.30)]
+    else:                          # winboardx: 2 crossed planks (X): bottom-left to top-right, top-left to bottom-right, crossing at pane centre
+        planks = [(-0.06, 0.10, 1.06, 0.64), (-0.06, 0.74, 1.06, -0.64)]
     for (u0, vl, u1, dl) in planks:
         th = 0.11 if boarded != "winboardx" else 0.12
         pts = [(u0, vl), (u1, vl + dl), (u1, vl + dl + th), (u0, vl + th)]
