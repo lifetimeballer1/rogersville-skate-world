@@ -171,4 +171,14 @@ this repository.
 - **Where:** https://freesound.org/people/AndrewAlexander/sounds/369045/
 - **Accessed:** 2026-12-19
 
+### 'Blood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+
+- **Used for:** Soundtrack streamed in-game as web/audio/blood_scott_buckley.mp3 (re-encoded 96 kbps, loudness-normalized for phone speakers). Free for any project including commercial as long as credited; attribution format above, shown in in-game credits.
+- **Licence:** CC BY 4.0
+- **Where:** https://www.scottbuckley.com.au/library/blood/
+- **Accessed:** 2026-12-20
+
 _Last generated: 2026-12-19._
+
+'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au

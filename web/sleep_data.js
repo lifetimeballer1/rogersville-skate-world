@@ -1,0 +1,1 @@
+export async function loadSleepBase64(){ const mods=await Promise.all([import('./sleep_data_0.js?v=audio3'),import('./sleep_data_1.js?v=audio3'),import('./sleep_data_2.js?v=audio3'),import('./sleep_data_3.js?v=audio3'),import('./sleep_data_4.js?v=audio3')]); return mods.map(m=>m.PART).join(''); }

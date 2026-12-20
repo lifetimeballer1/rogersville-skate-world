@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   ELI, CREST_SVG, ELI_HOLDS_BACK, RUTH_LETTER, INTRO_LINES, TITLE_INTRO, NATHAN_CHOICES,
   defaultStoryState, normalizeStoryState, maybeOfferNathanContact,
-  applyNathanChoice, storyObjective,
+  applyNathanChoice, storyObjective, advanceEarlyStory, NPC_DIALOGUES, npcDialogueFor, applyNpcDialogue, earlyObjective, earlyTarget, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES,
 } from '../../web/story_state.js';
 
 let n = 0;
@@ -68,4 +68,75 @@ ok(index.includes('story-btn') && index.includes('story-panel'), 'pause letter U
 ok(!/chemical/i.test(game.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')),
   'no player-facing chemical-fire origin');
 
+
+// First Bible early arc order/timing
+let e=defaultStoryState();
+e=advanceEarlyStory(e,{day:1,progress:.6}).state; eq(e.early,'help1'); eq(e.helpDay,1);
+eq(advanceEarlyStory(e,{day:2,progress:.9}).event,null);
+e=advanceEarlyStory(e,{day:3,progress:.4}).state; eq(e.early,'help2');
+e=advanceEarlyStory(e,{day:4,progress:.1}).state; eq(e.early,'investigate');
+ok(earlyObjective(e,4).includes('outskirts'),'investigate outskirts');
+e=advanceEarlyStory(e,{day:4,x:HELP_SITE.x,y:HELP_SITE.y}).state; eq(e.early,'trap');
+ok(EARLY_LINES.trap.includes('power and comms'),'hunters fish power/comms');
+eq(earlyTarget(e),HELP_SITE);
+eq(advanceEarlyStory(e,{day:4,action:'set-trap',x:0,y:0}).event,null); // must be at site
+e=advanceEarlyStory(e,{day:4,action:'set-trap',x:HELP_SITE.x,y:HELP_SITE.y}).state; eq(e.early,'hunter-coming');
+e=advanceEarlyStory(e,{day:4,action:'hunter-caught'}).state; eq(e.early,'caught');
+eq(earlyTarget(e),TOWN_SITE);
+eq(advanceEarlyStory(e,{day:4,x:TOWN_SITE.x,y:TOWN_SITE.y}).event,null); // hunter must arrive too
+e=advanceEarlyStory(e,{day:4,hunterNearTown:true}).state; eq(e.early,'town');
+e=advanceEarlyStory(e,{day:4,action:'question'}).state; eq(e.early,'silent');
+e=advanceEarlyStory(e,{day:4,action:'beat'}).state; eq(e.early,'week'); eq(e.hunterDeadline,11);
+ok(earlyObjective(e,5).includes('6 days left'),'week countdown');
+ok(EARLY_LINES.watching.includes('watching Eli'),'Hallow watching');
+ok(game.includes('tickEarlyStory')&&game.includes('make hunter talk'),'game wiring');
+ok(game.includes("kind:'story-set-trap'")&&game.includes("kind:'story-question'")&&game.includes("kind:'story-beat'"),'in-world Use actions');
+ok(!game.includes('Pause: set your own trap')&&!game.includes('earlyBtn'),'no pause-panel story actions');
+ok(game.includes('earlyMarker')&&game.includes('earlyDistanceText'),'travel marker + distance');
+ok(game.includes("stage==='caught'")&&game.includes('hunterNearTown'),'escort follow wiring');
+// Remaining early beats: Nathan in person, Della, defend, council, power, home
+eq(earlyTarget(e),NATHAN_SITE);
+eq(advanceEarlyStory(e,{day:5,action:'meet-nathan',x:0,y:0}).event,null);
+e=advanceEarlyStory(e,{day:5,action:'meet-nathan',x:NATHAN_SITE.x,y:NATHAN_SITE.y}).state;eq(e.early,'nathan');
+ok(EARLY_LINES.nathan.includes('does not know Ruth is gone'),'Nathan still not told');
+e=advanceEarlyStory(e,{day:5,action:'meet-della',x:DELLA_SITE.x,y:DELLA_SITE.y}).state;eq(e.early,'della');
+ok(EARLY_LINES.della.includes('stranger from Waterloo'),'Della stranger beat');
+e=advanceEarlyStory(e,{day:5}).state;eq(e.early,'defend');
+ok(earlyObjective(e,5).includes('swing'),'defend objective playable');
+eq(advanceEarlyStory(e,{day:5}).event,null); // must actually defend
+e=advanceEarlyStory(e,{day:5,action:'defended'}).state;eq(e.early,'council');
+ok(EARLY_LINES.council.includes('council thanks Eli first'),'council thanks first');
+e=advanceEarlyStory(e,{day:5,action:'talk-council',x:TOWN_SITE.x,y:TOWN_SITE.y}).state;eq(e.early,'power-out');
+ok(EARLY_LINES['power-out'].includes('Shepherd sabotage'),'power sabotage');
+eq(advanceEarlyStory(e,{day:5,action:'repair-power',x:0,y:0}).event,null);
+e=advanceEarlyStory(e,{day:5,action:'repair-power',x:GENERATOR_SITE.x,y:GENERATOR_SITE.y}).state;eq(e.early,'power');
+e=advanceEarlyStory(e,{day:5}).state;eq(e.early,'home');eq(earlyTarget(e),HOME_SITE);
+e=advanceEarlyStory(e,{day:6,action:'make-home',x:HOME_SITE.x,y:HOME_SITE.y}).state;eq(e.early,'early-done');
+ok(earlyObjective(e,6).includes('Prepare 1205'),'home prepare objective');
+for(const k of ['story-meet-nathan','story-meet-della','story-swing-hallow','story-talk-council','story-repair-power','story-make-home'])
+  ok(game.includes(k),'in-world Use '+k);
+ok(game.includes('hallowFight')&&game.includes('Townspeople fight beside Eli'),'defend together wiring');
+ok(game.includes('earlyTownLights.visible'),'power lights wiring');
+
+// NPC dialogue: in-world choices, trust/job, fail-forward every choice
+for(const [id,d] of Object.entries(NPC_DIALOGUES)){
+  ok(d.choices.length>=3,id+' has 3 choices'); ok(d.prompt.length>20,id+' prompt');
+  for(const c of d.choices) ok(c.reply.length>20,id+'/'+c.id+' reply');
+}
+let nd={...defaultStoryState(),early:'town'}; eq(npcDialogueFor(nd),'hunter');
+let r=applyNpcDialogue(nd,'hunter','power',{day:4}); eq(r.state.early,'silent'); eq(r.state.hunterAsk,'power'); eq(r.state.trustHunter,1);
+r=applyNpcDialogue(r.state,'hunter-beat','beat',{day:4}); eq(r.state.early,'week'); eq(r.state.hunterDeadline,11); ok(r.reply.includes('week'),'beat reveal');
+for(const c of NPC_DIALOGUES.nathan.choices){const q=applyNpcDialogue({...defaultStoryState(),early:'week'},'nathan',c.id,{day:5,x:NATHAN_SITE.x,y:NATHAN_SITE.y});
+  eq(q.state.early,'nathan'); eq(q.state.nathanReaction,c.id); ok(q.state.trustNathan>0,'nathan trust'); ok(!/Ruth is (dead|gone)/.test(q.reply),'nathan not told');}
+for(const c of NPC_DIALOGUES.della.choices){const q=applyNpcDialogue({...defaultStoryState(),early:'nathan'},'della',c.id,{day:5,x:DELLA_SITE.x,y:DELLA_SITE.y});
+  eq(q.state.early,'della'); eq(q.state.dellaJob,c.id);}
+eq(applyNpcDialogue({...defaultStoryState(),early:'nathan'},'della','accepted',{day:5,x:DELLA_SITE.x,y:DELLA_SITE.y}).state.trustDella,2);
+for(const c of NPC_DIALOGUES.council.choices){const q=applyNpcDialogue({...defaultStoryState(),early:'council'},'council',c.id,{day:5,x:TOWN_SITE.x,y:TOWN_SITE.y});
+  eq(q.state.early,'power-out'); eq(q.state.councilPledge,c.id); ok(q.state.trustCouncil>0,'council trust');}
+eq(applyNpcDialogue(nd,'nathan','mama',{}).event,null); // wrong stage no-op
+eq(normalizeStoryState({dellaJob:'bogus',trustDella:99}).dellaJob,'none');
+eq(normalizeStoryState({trustDella:99}).trustDella,5);
+ok(game.includes('openNpcDialogue')&&game.includes('npc-dialogue'),'in-world dialogue overlay wiring');
+ok(game.includes('Talk to Nathan')&&game.includes('Talk to Della')&&game.includes('interrogate hunter'),'walk-up talk labels');
+ok(index.includes('npc-dialogue'),'dialogue overlay in index');
 console.log(`story_state_test: ${n} checks passed`);

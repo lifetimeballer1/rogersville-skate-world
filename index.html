@@ -486,6 +486,14 @@
   #story-panel .crest { display: block; width: 44px; height: 44px; margin: 0 auto 6px; }
   #story-panel .crest svg { width: 100%; height: 100%; }
   #story-panel button { display: block; width: 100%; margin-top: 6px; }
+  #npc-dialogue { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:96px; z-index:60;
+    width:min(560px,92vw); background:rgba(10,12,16,.92); color:#f2ead8; border:1px solid #8a7a52;
+    border-radius:14px; padding:14px 16px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  #npc-dialogue.open { display:block; }
+  #npc-dialogue h2 { margin:0 0 6px; font-size:16px; letter-spacing:.04em; }
+  #npc-dialogue p { margin:0 0 10px; font-size:14.5px; line-height:1.45; }
+  #npc-dialogue button { display:block; width:100%; margin-top:7px; padding:11px; font-size:15px;
+    background:#1c222b; color:#f2ead8; border:1px solid #8a7a52; border-radius:10px; }
 
   button:focus-visible,
   [role="button"]:focus-visible,
@@ -1147,6 +1155,7 @@
     </div>
     <button id="story-btn">Ruth&rsquo;s letter</button>
     <div id="story-panel" aria-live="polite"></div>
+    <div id="npc-dialogue" aria-live="polite"></div>
     <button id="credits-btn-pause">Credits</button>
     <p class="small free-skate-only">Walk (G) leaves every ride behind and moves on foot. Extras hides the skate rails and ledges: they are gameplay additions, not real objects. Photo spots parks the camera at a numbered station for the photo run.</p>
   </div>
@@ -1231,7 +1240,7 @@
   document.getElementById('credits-close')
     .addEventListener('click', () => credits.classList.remove('open'));
 </script>
-<script type="module" src="./web/game.js"></script>
+<script type="module" src="./web/game.js?v=audio3"></script>
 <script>
   // Offline support: the service worker caches what the page loads, so the
   // game opens without a network after one online visit. Fail-soft: a refused

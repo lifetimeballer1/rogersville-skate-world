@@ -22,7 +22,7 @@ export const AUDIO_PREF_KEY = 'rsw.audio.v1';
 export const MAX_VOICES = 14;
 export const MASTER_HEADROOM = 0.82;
 export const DEFAULT_VOLUME = 0.86;
-export const DEFAULT_MUSIC = 0.5;
+export const DEFAULT_MUSIC = 0.75;
 
 export const FOLEY_FILES = Object.freeze([
   'skateboard_roll.mp3',
@@ -166,7 +166,7 @@ export function ambienceMix({
   else if (phase === 'dusk') night = 0.58 + 0.10 * d;
   else night = 0.72 + 0.14 * d;
   night *= room * (1 - 0.25 * wet);
-  const day = (phase === 'day' || phase === 'dawn' ? 0.20 + 0.06 * wind : 0.10) * room;
+  const day = (phase === 'day' ? 0.10 + 0.03 * wind : 0) * room; // one bed only: duplicate loop at a second rate beats/swells
   return { night, day, indoorTone: indoor ? 0.04 : 0, phase };
 }
 
@@ -267,34 +267,46 @@ export function windMix({
   const v = clamp01(Math.abs(speed) / 10);
   const weather = clamp01(weatherWind);
   const room = indoor ? 0.35 : 1;
-  return { gain: (0.15 + 0.24 * v + 0.18 * weather) * room };
+  return { gain: (0.07 + 0.26 * v + 0.14 * weather) * room }; // resting wind low: embedded loop envelope swells
 }
 
 export function radioMix({
   playing = true, muted = false, onFoot = false, indoor = false,
 } = {}) {
   if (!playing || muted) return { gain: 0 };
-  return { gain: (onFoot ? 0.16 : 0.10) * (indoor ? 0.7 : 1) };
+  return { gain: (onFoot ? 0.07 : 0.025) * (indoor ? 0.7 : 1) }; // static loop pulses ~1.3s; keep it a whisper, not a bloop
 }
 
-// Generative pad soundtrack level: present at dawn/dusk, thins under dread
-// so Hollow/raid cues cut through. `music` is the player's Music slider.
+// 'Blood' soundtrack level: present at dawn/dusk, thins under dread so
+// Hollow/raid cues cut through. `music` is the player's Music slider.
 export function musicMix({
   phase = 'day', dread = 0, playing = true, muted = false, music = DEFAULT_MUSIC,
 } = {}) {
   if (!playing || muted) return { gain: 0, phase };
-  const base = phase === 'dawn' ? 0.55 : phase === 'dusk' ? 0.60
-    : phase === 'night' ? 0.42 : 0.46;
+  const base = phase === 'dawn' ? 0.85 : phase === 'dusk' ? 0.90
+    : phase === 'night' ? 0.65 : 0.72;
   return { gain: base * clamp01(music) * (1 - 0.5 * clamp01(dread)), phase };
 }
 
-// Slow chord cycle (Hz): Am9 - Fmaj7 - Cmaj9 - G6, four voices each.
-export const MUSIC_CHORDS = Object.freeze([
-  Object.freeze([110.00, 164.81, 246.94, 329.63]),
-  Object.freeze([87.31, 174.61, 220.00, 329.63]),
-  Object.freeze([130.81, 196.00, 246.94, 293.66]),
-  Object.freeze([98.00, 196.00, 246.94, 329.63]),
+// Soundtrack: 'Blood' by Scott Buckley, CC BY 4.0 (credit in credits screen).
+// Streamed with an <audio> element (loop), never decoded into a buffer and
+// never preloaded before the unlock gesture, so the 5:48 track costs no
+// boot memory on phones. Re-encoded 96 kbps / -16 LUFS for phone speakers.
+export const MUSIC_TRACKS = Object.freeze([
+  Object.freeze({ file:'blood_scott_buckley.mp3', title:'Blood', artist:'Scott Buckley', credit:"'Blood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", url:'https://www.scottbuckley.com.au/library/blood/', loader:'loadBloodBase64', module:'./blood_data.js?v=audio3' }),
+  Object.freeze({ file:'sleep_scott_buckley.mp3', title:'Sleep', artist:'Scott Buckley', credit:"'Sleep' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", url:'https://www.scottbuckley.com.au/library/sleep/', loader:'loadSleepBase64', module:'./sleep_data.js?v=audio3' }),
+  Object.freeze({ file:'cobalt_scott_buckley.mp3', title:'Cobalt', artist:'Scott Buckley', credit:"'Cobalt' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", url:'https://www.scottbuckley.com.au/library/cobalt/', loader:'loadCobaltBase64', module:'./cobalt_data.js?v=audio3' }),
 ]);
+export const MUSIC_GAP_SECONDS = Object.freeze({ min: 45, max: 120 });
+export function nextMusicIndex(current, rand = Math.random) { let n = Math.floor(rand() * MUSIC_TRACKS.length); if (n === current) n = (n + 1) % MUSIC_TRACKS.length; return n; }
+export function musicGapSeconds(rand = Math.random) { return MUSIC_GAP_SECONDS.min + rand() * (MUSIC_GAP_SECONDS.max - MUSIC_GAP_SECONDS.min); }
+export const MUSIC_TRACK = Object.freeze({
+  file: 'blood_scott_buckley.mp3',
+  title: 'Blood',
+  artist: 'Scott Buckley',
+  credit: "'Blood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+  url: 'https://www.scottbuckley.com.au/library/blood/',
+});
 
 const HERO_KINDS = new Set([
   'ollie', 'land', 'bail', 'hurt', 'hit', 'shot', 'kill', 'hollow-aggro',
@@ -394,6 +406,8 @@ export function createGameAudio(opts = {}) {
     foleyReady: loadState.ready,
     loops: loopSnapshot(),
     skateLoopLive: loopIsLive(loops.skate),
+    musicTrack: MUSIC_TRACK.file,
+    musicPlaying: !!(musicEl && !musicEl.paused),
   });
 
   function persist() {
@@ -444,7 +458,16 @@ export function createGameAudio(opts = {}) {
       comp.connect(limiter);
       limiter.connect(ctx.destination);
       buses = { master, sfx, ambience, ui, music, comp, limiter };
-      startPad();
+      try {
+        if (typeof ctx.addEventListener === 'function' && !ctx.__rswStateBound) {
+          ctx.__rswStateBound = true;
+          ctx.addEventListener('statechange', () => {
+            if (ctx.state === 'running') keepLoops();
+            else resumeContext(ctx);
+          });
+        }
+      } catch (e) { /* optional */ }
+      startMusic();
       ready = true;
       loadFoley();
       return true;
@@ -455,41 +478,50 @@ export function createGameAudio(opts = {}) {
     }
   }
 
-  let padVoices = null;
-  let chordIdx = 0;
-  let chordT = 0;
-  function startPad() {
-    if (padVoices || !ctx || !buses) return;
-    try {
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = 0.4;
-      lp.connect(buses.music);
-      padVoices = MUSIC_CHORDS[0].map((freq, i) => {
-        const osc = ctx.createOscillator();
-        osc.type = i === 0 ? 'sine' : 'triangle';
-        osc.frequency.value = freq;
-        osc.detune.value = (i - 1.5) * 4;
-        const g = ctx.createGain();
-        g.gain.value = i === 0 ? 0.055 : 0.034;
-        osc.connect(g); g.connect(lp); osc.start();
-        return osc;
-      });
-    } catch (e) { padVoices = null; }
+  let musicEl = null;
+  let musicSrc = null;
+  let musicIndex = -1;
+  let musicGapUntil = 0;
+  async function loadTrackUrl(track) {
+    const mod = await import(track.module);
+    const b64 = await mod[track.loader]();
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
   }
-  function tickPad(dt, mixGain) {
-    if (!padVoices || !buses) return;
-    setParam(buses.music.gain, mixGain * 0.55, 1.2);
-    chordT += clamp(dt, 0, 0.1);
-    if (chordT >= 14) {
-      chordT = 0;
-      chordIdx = (chordIdx + 1) % MUSIC_CHORDS.length;
-      padVoices.forEach((osc, i) => {
-        try {
-          osc.frequency.setTargetAtTime(
-            MUSIC_CHORDS[chordIdx][i], ctx.currentTime, 2.8);
-        } catch (e) { /* optional */ }
+  async function startMusic() {
+    if (musicEl || !ctx || !buses) return;
+    try {
+      const AudioCtor = opts.Audio || (typeof Audio !== 'undefined' ? Audio : null);
+      if (!AudioCtor) return;
+      musicIndex = nextMusicIndex(-1, opts.random || Math.random);
+      const el = new AudioCtor();
+      el.src = opts.musicUrl || await loadTrackUrl(MUSIC_TRACKS[musicIndex]);
+      el.loop = false; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+      el.addEventListener('ended', async () => {
+        musicGapUntil = Date.now() + musicGapSeconds(opts.random || Math.random) * 1000;
+        musicIndex = nextMusicIndex(musicIndex, opts.random || Math.random);
+        try { el.src = await loadTrackUrl(MUSIC_TRACKS[musicIndex]); } catch (e) {}
       });
-    }
+      musicSrc = ctx.createMediaElementSource(el);
+      musicSrc.connect(buses.music);
+      musicEl = el;
+    } catch (e) { musicEl = null; musicSrc = null; }
+  }
+  function tickMusic(mixGain, live) {
+    if (!buses) return;
+    setParam(buses.music.gain, mixGain, 1.2);
+    if (!musicEl) return;
+    try {
+      if (live && mixGain > 0 && Date.now() >= musicGapUntil) {
+        if (musicEl.paused) {
+          const p = musicEl.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } else if (!musicEl.paused) {
+        musicEl.pause();
+      }
+    } catch (e) { /* optional */ }
   }
 
   function makeLoop(bus, file) {
@@ -579,7 +611,7 @@ export function createGameAudio(opts = {}) {
         // Regenerated seamless wind/skate loops ship embedded (connector
         // cannot push binary MP3s); never fetch the stale on-disk loops,
         // whose tonal wind swell was the constant bloop.
-        const { EMBEDDED_LOOPS } = await import('./audio_loops_data.js');
+        const { EMBEDDED_LOOPS } = await import('./audio_loops_data.js?v=audio3');
         raw = base64ToBuffer(EMBEDDED_LOOPS[file]);
       } else {
         const fetchFn = opts.fetch || (typeof fetch === 'function' ? fetch : null);
@@ -834,9 +866,9 @@ export function createGameAudio(opts = {}) {
       });
       if (loops.wind) setParam(loops.wind.gain.gain, wind.gain, 0.8);
 
-      tickPad(dt, musicMix({
+      tickMusic(musicMix({
         phase, dread: input.dread, playing: live, muted, music: musicVolume,
-      }).gain);
+      }).gain, live);
       const radio = radioMix({
         playing: live, muted, onFoot: !!input.onFoot, indoor,
       });
