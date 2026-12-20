@@ -48,5 +48,10 @@ def test_game_audio():
     game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
     engine = (ROOT / "web" / "game_audio.js").read_text(encoding="utf-8")
     assert "createOscillator" not in game
-    assert "createOscillator" not in engine
+    # Oscillators are allowed only for the generative pad soundtrack in
+    # startPad; recorded foley cues must never fall back to a synth beep.
+    assert engine.count("createOscillator") == 1
+    assert "MUSIC_CHORDS" in engine and "startPad" in engine
+    assert "EMBEDDED_LOOP_FILES" in engine
+    assert (ROOT / "web" / "audio_loops_data.js").is_file()
     assert "decodeAudioData" in engine
