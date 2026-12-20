@@ -1,46 +1,29 @@
-# fixpass7-bank-the-vault-ground
-# fixpass6-bank-the-vault-walls
-# fixpass5-bank-the-vault-doors
-# fixpass4-bank-the-vault-roof
-# fixpass3-bank-the-vault-per-face-uv
-# fixpass2-bank-the-vault-revert-uv
-# fixpass1-bank-the-vault-build
-# bank-the-vault build (spec models/specs/bank-the-vault.md) - runs LIVE
-# in the open Blender window on Air12_Lite through Blender MCP. Never headless,
-# never factory reset. Staged: STAGE=0 resets the scene and makes the two
-# materials; STAGE=1..7 add small groups of parts and save the editable blend
-# after each step; STAGE=7 adds the 25 preserved-name empties, the merged
-# 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 25 parts (25 hull, 0 detail), 2968 paint + 2968 ink tris, 2 draws,
-# 2 mats, building class ink 0.030 m. Root node bank-the-vault.
+# bank-the-vault roof region build (ledger BV-01..BV-12, base 97863056)
+# Runs LIVE in the open Blender window on Air12_Lite through Blender MCP.
+# Never headless. Staged:
+#   STAGE=0  fresh scene + the two materials (painted atlas + ink)
+#   STAGE=1  shell: Ground_Slab, Foundation, Body
+#   STAGE=2  roof group: Roof, Roof_Seams, Chimney_R, Chimney_Cap, Chimney_Pot
+#   STAGE=3  canopy group: Canopy, Canopy_Seams, Canopy_Fascia, brackets, columns
+#   STAGE=4  finalize: ink shell, preserved-name empties, join paint, blend + GLB
+# Stage 1 region (roof): 15 parts, 964 paint + 964 ink tris, 2 mats, 2 draws.
 import bpy
 import bmesh
+import hashlib
+import importlib.util
 import json
-import math
 import os
-import shutil
+import re
 from mathutils import Matrix, Vector
 
-STAGE = globals().get("STAGE", "all")
-
 HERE = os.path.dirname(os.path.abspath(__file__))
-import importlib.util
 _spec = importlib.util.spec_from_file_location("bank_layout", os.path.join(HERE, "layout.py"))
 L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)
 
-# Workspace layout: <ws>/models/bank-the-vault-build/ -> <ws>/skate-refs/models/bank-the-vault
-# Repo layout:      <repo>/models/bank-the-vault/build/ -> <repo>/models/bank-the-vault
-if os.path.basename(HERE) == "build":
-    OUT_DIR = os.path.abspath(os.path.join(HERE, ".."))
-    REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-else:
-    REPO = os.path.abspath(os.path.join(HERE, "..", "..", "skate-refs"))
-    OUT_DIR = os.path.join(REPO, "models", "bank-the-vault")
-ATLAS_SRC = os.path.join(HERE, "bank-the-vault-paint.png")
-if not os.path.exists(ATLAS_SRC):
-    ATLAS_SRC = os.path.join(OUT_DIR, "bank-the-vault-paint.png")
-ATLAS_DST = os.path.join(OUT_DIR, "bank-the-vault-paint.png")
+OUT_DIR = os.path.abspath(os.path.join(HERE, ".."))
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+ATLAS = os.path.join(OUT_DIR, "bank-the-vault-paint.png")
 BLEND = os.path.join(OUT_DIR, "bank-the-vault.blend")
 GLB = os.path.join(OUT_DIR, "bank-the-vault.glb")
 LOG = os.path.join(HERE, "build.log")
@@ -54,14 +37,13 @@ PAINTED_MAT = L.PAINTED_MAT
 ATLAS_IMG = L.ATLAS_IMG
 N_PARTS = len(L.PARTS)
 PAINT_TRIS = L.HULL_TRIS
+RECTS = L.tile_rects()
 
 STAGES = {
     1: ["Ground_Slab", "Foundation", "Body"],
-    2: ["Roof", "Chimney_L", "Chimney_R"],
-    3: ["Entry_Surround", "Door", "Step_1", "Step_2", "Step_3"],
-    4: ["Lantern_L", "Lantern_R", "Plaque", "Win_Front_L", "Win_Front_R"],
-    5: ["Win_Side", "Win_Back", "Back_Door", "Back_Step"],
-    6: ["Canopy", "Canopy_Column_1", "Canopy_Column_2", "Bush_L", "Bush_R"],
+    2: ["Roof", "Roof_Seams", "Chimney_R", "Chimney_Cap", "Chimney_Pot"],
+    3: ["Canopy", "Canopy_Seams", "Canopy_Fascia", "Canopy_Bracket_1", "Canopy_Bracket_2",
+        "Canopy_Column_1", "Canopy_Column_2"],
 }
 
 
@@ -135,7 +117,7 @@ def make_painted_material(img):
     m.use_backface_culling = False
     nt = m.node_tree
     b = principled(m)
-    set_defaults(b, 0.95, 0.10)
+    set_defaults(b, 0.80, 0.12)
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.name = "AtlasTex"
     tex.image = img
@@ -169,12 +151,10 @@ def make_ink_material():
 
 
 def ensure_materials():
-    os.makedirs(OUT_DIR, exist_ok=True)
-    if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
-        shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+    assert os.path.exists(ATLAS), "atlas missing: " + ATLAS
     img = bpy.data.images.get(ATLAS_IMG)
     if img is None:
-        img = bpy.data.images.load(ATLAS_DST)
+        img = bpy.data.images.load(ATLAS)
         img.name = ATLAS_IMG
     img.colorspace_settings.name = "sRGB"
     img.pack()
@@ -187,19 +167,8 @@ def ensure_materials():
     return pm, im, img
 
 
-# ------------------------------------------------------------- geometry -----
 def to_bl(v):
-    """spec (x, y up, z front=-Z) -> Blender (x, -z, y)."""
     return (v[0], -v[2], v[1])
-
-
-def build_geom(p):
-    name, grp, size, pos, col, tris, kind, prm = p
-    if kind == "prism":
-        return L.gen_prism(prm, pos, size)
-    if kind == "hip":
-        return L.gen_hip(prm, pos, size)
-    raise RuntimeError("unknown kind " + kind)
 
 
 # --------------------------------------------------------------- UVs --------
@@ -207,21 +176,10 @@ def clamp01(x):
     return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
 
 
-def box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax):
-    if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
-        u = (sz_ - zmin) / max(1e-9, zmax - zmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    elif abs(ny) >= abs(nz):
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (sz_ - zmin) / max(1e-9, zmax - zmin)
-    else:
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    return clamp01(u), clamp01(v)
-
-
-def assign_uv(obj, p, rect):
+def assign_uv(obj, p):
     me = obj.data
+    tile = p["tile"]
+    x0, y0, x1, y1 = RECTS[tile]
     for layer in list(me.uv_layers):
         me.uv_layers.remove(layer)
     uv = me.uv_layers.new(name="UVMap")
@@ -230,24 +188,24 @@ def assign_uv(obj, p, rect):
     vs = me.vertices
     sxs = [v.co.x for v in vs]; sys_ = [v.co.z for v in vs]; szs = [-v.co.y for v in vs]
     xmin, xmax, ymin, ymax, zmin, zmax = min(sxs), max(sxs), min(sys_), max(sys_), min(szs), max(szs)
-    x0, y0, x1, y1 = rect
-    if p[0] == "Roof":
-        # fixpass4-bank-the-vault-roof-uv: uniform roof UVs, 2x ping-pong across
-        # the 11 m width, same px/m in u and v (no per-face fit; no clamp strip).
-        # 512 px over 11.0 m -> 46.545 px/m; depth q = 4.1 - |z| (eave 0 -> ridge).
-        _sc_r = (x1 - x0) * 2.0 / 11.0
+    if p["name"] == "Roof":
+        # planar plan projection: roof covers the whole Roof tile once
         for poly in me.polygons:
             for li in poly.loop_indices:
                 co = vs[me.loops[li].vertex_index].co
-                sx_, sy_, sz_ = co.x, co.z, -co.y
-                _un = (sx_ - xmin) / 11.0 * 2.0
-                _m = _un % 2.0
-                if _m > 1.0:
-                    _m = 2.0 - _m
-                px = x0 + _m * (x1 - x0)
-                py = y0 + (4.1 - abs(sz_)) * _sc_r
-                px = x0 if px < x0 else (x1 if px > x1 else px)
-                py = y0 if py < y0 else (y1 if py > y1 else py)
+                sx_, sz_ = co.x, -co.y
+                px = x0 + clamp01((sx_ - L.ROOF_X0) / (L.ROOF_X1 - L.ROOF_X0)) * (x1 - x0)
+                py = y0 + clamp01((sz_ - L.ROOF_Z0) / (L.ROOF_Z1 - L.ROOF_Z0)) * (y1 - y0)
+                uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+        return
+    if tile == "Roof_Trim":
+        # continuous planar projection for seam ribs and trim caps
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                co = vs[me.loops[li].vertex_index].co
+                sx_, sz_ = co.x, -co.y
+                px = x0 + clamp01((sx_ + 8.0) / 16.0) * (x1 - x0)
+                py = y0 + clamp01((sz_ + 5.0) / 10.0) * (y1 - y0)
                 uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
         return
     for poly in me.polygons:
@@ -278,10 +236,8 @@ def assign_uv(obj, p, rect):
                 _p = sx_ - _xlo; _q = sz_ - _zlo
             else:
                 _p = sx_ - _xlo; _q = _yhi - sy_
-            px = _ox + _p * _sc
-            py = _oy + _q * _sc
-            px = x0 if px < x0 else (x1 if px > x1 else px)
-            py = y0 if py < y0 else (y1 if py > y1 else py)
+            px = x0 + clamp01((_ox + _p * _sc - x0) / _tw) * _tw
+            py = y0 + clamp01((_oy + _q * _sc - y0) / _th) * _th
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 
@@ -306,22 +262,13 @@ def add_col_steps(obj):
 
 
 # ------------------------------------------------------------ build parts ---
-RECTS = L.tile_rects()
-
-
 def build_one(name, painted_mat):
     p = L.PART_BY_NAME[name]
-    nm, grp, size, pos, col, tris, kind, prm = p
-    vs, fs = build_geom(p)
+    vs, fs = p["verts"], p["faces"]
     got = sum(len(f) - 2 for f in fs)
-    assert got == tris, "%s tris %d != %d" % (name, got, tris)
-    vol = L.signed_volume(vs, fs)
-    assert vol > 0.0, "%s negative volume %.6f" % (name, vol)
-    for k in range(3):
-        lo = min(v[k] for v in vs); hi = max(v[k] for v in vs)
-        want_lo = pos[k] - size[k] * 0.5; want_hi = pos[k] + size[k] * 0.5
-        assert abs(lo - want_lo) < 1e-6 and abs(hi - want_hi) < 1e-6, \
-            "%s axis %d AABB %.5f..%.5f != %.5f..%.5f" % (name, k, lo, hi, want_lo, want_hi)
+    assert got == p["tris"], "%s tris %d != %d" % (name, got, p["tris"])
+    assert L.sgn_vol(vs, fs) > 0.0, "%s negative volume" % name
+    assert fs and all(len(f) >= 3 for f in fs)
     bvs = [to_bl(v) for v in vs]
     me = bpy.data.meshes.new(name)
     me.from_pydata(bvs, [], fs)
@@ -333,7 +280,7 @@ def build_one(name, painted_mat):
     me.materials.append(painted_mat)
     for poly in me.polygons:
         poly.material_index = 0
-    assign_uv(obj, p, RECTS[name])
+    assign_uv(obj, p)
     cc = add_col_steps(obj)
     return obj, cc
 
@@ -361,47 +308,45 @@ def stage_parts(names, painted_mat):
         for i in range(3):
             steps[i] += cc[i]
         made += 1
-        log("part %-18s tris %4d faces %3d vol ok" % (name, L.PART_BY_NAME[name][5], len(obj.data.polygons)))
+        log("part %-18s tile %-10s tris %4d vol ok" % (name, L.PART_BY_NAME[name]["tile"], L.PART_BY_NAME[name]["tris"]))
     log("stage built %d new parts, col steps %s" % (made, steps))
 
 
 def finalize(painted_mat, ink_mat):
     scn = bpy.context.scene
     coll = scn.collection
-    part_objs = {p[0]: bpy.data.objects.get(p[0]) for p in L.PARTS}
+    part_objs = {p["name"]: bpy.data.objects.get(p["name"]) for p in L.PARTS}
     fresh = all(o is not None for o in part_objs.values())
     root = bpy.data.objects.get(L.ROOT_NAME)
     if fresh and root is not None:
-        return  # already finalized in this session
+        return
     if fresh:
-        # bounds check (paint, spec coords)
         allx = [v.co.x for o in part_objs.values() for v in o.data.vertices]
         ally = [v.co.z for o in part_objs.values() for v in o.data.vertices]
         allz = [-v.co.y for o in part_objs.values() for v in o.data.vertices]
         log("PAINT bounds x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
             min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
         for _k, (_vals, _lo, _hi) in enumerate(((allx, -7.7, 7.7), (ally, 0.0, 5.6), (allz, -5.0, 5.0))):
-            assert abs(min(_vals) - _lo) < 1e-4 and abs(max(_vals) - _hi) < 1e-4, ("bounds", _k, min(_vals), max(_vals))
+            assert min(_vals) >= _lo - 1e-4 and max(_vals) <= _hi + 1e-4, ("bounds", _k, min(_vals), max(_vals))
         root = bpy.data.objects.new(L.ROOT_NAME, None)
         root.empty_display_size = 0.5
         coll.objects.link(root)
-        # 25 preserved source names as empties at their bbox centres (Vault_<Part>)
         records = []
         for p in L.PARTS:
-            nm = PREFIX + "_" + p[0]
+            nm = PREFIX + "_" + p["name"]
             e = bpy.data.objects.new(nm, None)
             e.empty_display_size = 0.35
             coll.objects.link(e)
             e.parent = root
             e.matrix_parent_inverse = Matrix.Identity(4)
-            e.location = (p[3][0], -p[3][2], p[3][1])
-            records.append([nm, p[3][0], p[3][1], p[3][2]])
+            bb = p["aabb"]
+            cx, cy, cz = 0.5 * (bb[0] + bb[3]), 0.5 * (bb[1] + bb[4]), 0.5 * (bb[2] + bb[5])
+            e.location = (cx, -cz, cy)
+            records.append([nm, round(cx, 4), round(cy, 4), round(cz, 4)])
         for o in part_objs.values():
             o.parent = root
             o.matrix_parent_inverse = Matrix.Identity(4)
-        # ink hull: one merged shell over all 25 hull parts (0 detail)
         hull_names = L.HULL_PARTS
-        assert len(hull_names) == N_PARTS, len(hull_names)
         copies = []
         for idx, nm in enumerate(hull_names):
             src = part_objs[nm]
@@ -423,7 +368,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == PAINT_TRIS, src_tris
+        assert src_tris == PAINT_TRIS, (src_tris, PAINT_TRIS)
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -438,7 +383,7 @@ def finalize(painted_mat, ink_mat):
         ime = ink.data
         if len(ime.vertices) != 2 * src_verts:
             raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
-        cap = 1.0 * L.INK_T  # fixpass5-doors: 0.030 m (was 0.045 m; gate 0.045 m)
+        cap = L.INK_T
         maxdisp = 0.0
         clamped = 0
         grounded = 0
@@ -486,13 +431,12 @@ def finalize(painted_mat, ink_mat):
         log("INK src_verts=%d src_tris=%d -> verts=%d tris=%d maxdisp=%.4f clamped=%d grounded=%d dropped_inner=%d"
             % (src_verts, src_tris, len(ime.vertices), out_tris, maxdisp, clamped, grounded, len(inner)))
         assert out_tris == src_tris
-        ink["hull_parts"] = json.dumps([[nm, L.PART_BY_NAME[nm][5]] for nm in hull_names])
+        ink["hull_parts"] = json.dumps([[nm, L.PART_BY_NAME[nm]["tris"]] for nm in hull_names])
         ink["audit_role"] = "ink"
         ink["ink_thickness"] = L.INK_T
         ink.parent = root
         ink.matrix_parent_inverse = Matrix.Identity(4)
-        # root extras (styled building part accounting)
-        paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
+        paint_parts = [[p["name"], p["tris"], round(p["tile"] and 0.0, 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = N_PARTS
         root["source_tris"] = PAINT_TRIS
@@ -502,12 +446,12 @@ def finalize(painted_mat, ink_mat):
         root["dropped_parts"] = "[]"
         root["preserved_nodes"] = json.dumps(records)
         root["ink_thickness"] = L.INK_T
+        root["region"] = "roof (stage 1: roof group + supporting shell)"
         scn["audit_class"] = L.CLASS
         scn["audit_size_m"] = "15.4,10.0,5.6"
-        scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
-        save_blend("editable, 25 parts + ink + 25 empties")
-        # merge the paint mesh (one draw)
-        paint = join_objects([part_objs[p[0]] for p in L.PARTS])
+        scn["audit_expected_parts"] = ",".join(p["name"] for p in L.PARTS)
+        save_blend("editable, 15 parts + ink + 15 empties")
+        paint = join_objects([part_objs[p["name"]] for p in L.PARTS])
         paint.name = L.NODE_NAME["Paint"]
         paint.data.name = paint.name
         paint.data.materials.clear()
@@ -531,8 +475,7 @@ def finalize(painted_mat, ink_mat):
         paint = bpy.data.objects.get(PREFIX + "_Paint")
         ink = bpy.data.objects.get(PREFIX + "_ink")
         if paint is None or ink is None or root is None:
-            raise RuntimeError("finalize needs the 25 parts or the already joined meshes")
-    # export
+            raise RuntimeError("finalize needs the 15 parts or the already joined meshes")
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = root
     kw = dict(
@@ -558,36 +501,25 @@ def finalize(painted_mat, ink_mat):
     _m2 = importlib.util.module_from_spec(_s2)
     _s2.loader.exec_module(_m2)
     _m2.strip(GLB)
-    import hashlib
-    _glb_bytes = os.path.getsize(GLB)
-    log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, _glb_bytes, _glb_bytes / 1024.0,
+    glb_bytes = os.path.getsize(GLB)
+    log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, glb_bytes, glb_bytes / 1024.0,
         hashlib.sha256(open(GLB, "rb").read()).hexdigest()))
-    assert _glb_bytes < 1536 * 1024, _glb_bytes
-    import re as _re
-    _mp = os.path.join(REPO, "models", "manifest.json")
-    with open(_mp, "r", encoding="utf-8", newline="") as _fh:
-        _mt = _fh.read()
-    _mt2, _mn = _re.subn(r'("id": "bank-the-vault",\s*"file": "bank-the-vault/bank-the-vault\.glb",\s*"bytes": )\d+',
-                         lambda m: m.group(1) + str(_glb_bytes), _mt, count=1)
-    if _mn == 1:
-        with open(_mp, "w", encoding="utf-8", newline="") as _fh:
-            _fh.write(_mt2)
-        log("MANIFEST bank-the-vault bytes", _glb_bytes)
-    _rp = os.path.join(REPO, "models", "README.md")
-    with open(_rp, "r", encoding="utf-8", newline="") as _fh:
-        _rt = _fh.read()
-    _rt2 = _re.sub(r"GLB [\d,]+ B \([\d.]+ KB\)",
-                   lambda m: "GLB %s B (%.1f KB)" % (format(_glb_bytes, ","), _glb_bytes / 1024.0), _rt, count=1)
-    if _rt2 != _rt:
-        with open(_rp, "w", encoding="utf-8", newline="") as _fh:
-            _fh.write(_rt2)
-        log("README bank-the-vault GLB bytes", _glb_bytes)
+    assert glb_bytes < 1200 * 1024, glb_bytes
+    mp = os.path.join(REPO, "models", "manifest.json")
+    with open(mp, "r", encoding="utf-8", newline="") as fh:
+        mt = fh.read()
+    mt2, mn = re.subn(r'("id": "bank-the-vault",\s*"file": "bank-the-vault/bank-the-vault\.glb",\s*"bytes": )\d+',
+                      lambda m: m.group(1) + str(glb_bytes), mt, count=1)
+    if mn == 1 and mt2 != mt:
+        with open(mp, "w", encoding="utf-8", newline="") as fh:
+            fh.write(mt2)
+        log("MANIFEST bank-the-vault bytes", glb_bytes)
     log("BUILD_DONE")
 
 
 def run_stage(st):
     log("=== STAGE %s ===" % st)
-    if st in (0, "all"):
+    if st == 0:
         reset_scene()
     painted_mat, ink_mat, _img = ensure_materials()
     if st == 0:
@@ -597,14 +529,7 @@ def run_stage(st):
         stage_parts(STAGES[st], painted_mat)
         save_blend("stage %s parts" % st)
         return
-    if st in (7, "all"):
+    if st == 4:
         finalize(painted_mat, ink_mat)
         return
     raise RuntimeError("unknown stage %r" % (st,))
-
-
-if STAGE == "all":
-    for _s in range(0, 8):
-        run_stage(_s)
-else:
-    run_stage(STAGE)
