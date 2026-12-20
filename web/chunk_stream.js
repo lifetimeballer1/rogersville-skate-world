@@ -36,6 +36,7 @@ export const LOD_MID_M = 180;
 export const LOD_LOW_M = 320;
 export const KEEP_NEAR_M = 48;
 export const FRAME_BUDGET = 4;
+export const TIME_BUDGET_MS = 8;
 export const HYSTERESIS_M = 70;
 
 const finite = v => typeof v === 'number' && Number.isFinite(v);
@@ -151,6 +152,7 @@ export function createChunkStreamer({
   lodLowM = LOD_LOW_M,
   keepNearM = KEEP_NEAR_M,
   frameBudget = FRAME_BUDGET,
+  timeBudgetMs = TIME_BUDGET_MS,
 } = {}) {
   const size = cellSize > 0 ? cellSize : CHUNK_SIZE_M;
   let loadR = loadRadiusM;
@@ -159,6 +161,8 @@ export function createChunkStreamer({
   const active = new Set();
   let focus = null;
   let lastStats = emptyStats();
+  const nowMs = () => (typeof performance !== 'undefined' && performance.now)
+    ? performance.now() : Date.now();
 
   function emptyStats() {
     return {
@@ -202,6 +206,7 @@ export function createChunkStreamer({
       loaded: false, visible: false, lod: 'culled',
       activate: typeof rec.activate === 'function' ? rec.activate : null,
       deactivate: typeof rec.deactivate === 'function' ? rec.deactivate : null,
+      disposeChunk: typeof rec.dispose === 'function' ? rec.dispose : null,
       setLod: typeof rec.setLod === 'function' ? rec.setLod : null,
       setVisible: typeof rec.setVisible === 'function' ? rec.setVisible : null,
     };
@@ -254,6 +259,7 @@ export function createChunkStreamer({
   function releaseChunk(chunk) {
     if (!chunk.loaded) return false;
     if (chunk.deactivate) chunk.deactivate(chunk);
+    if (chunk.disposeChunk) chunk.disposeChunk(chunk);
     chunk.loaded = false;
     chunk.visible = false;
     chunk.lod = 'culled';
@@ -261,7 +267,7 @@ export function createChunkStreamer({
     return true;
   }
 
-  function update({ x, y, camera = null, planes = null, budget = frameBudget } = {}) {
+  function update({ x, y, camera = null, planes = null, budget = frameBudget, timeBudget = timeBudgetMs } = {}) {
     if (!finite(x) || !finite(y)) return lastStats;
     focus = [x, y];
     const frPlanes = planes || (camera ? frustumPlanesFromCamera(camera) : null);
@@ -272,25 +278,35 @@ export function createChunkStreamer({
       if (want && !chunk.loaded) toActivate.push(chunk);
       else if (!want && chunk.loaded) toRelease.push(chunk);
     }
-    toActivate.sort((a, b) =>
-      Math.hypot(a.centre[0] - x, a.centre[1] - y)
-      - Math.hypot(b.centre[0] - x, b.centre[1] - y));
-    toRelease.sort((a, b) =>
-      Math.hypot(b.centre[0] - x, b.centre[1] - y)
-      - Math.hypot(a.centre[0] - x, a.centre[1] - y));
+    if (toActivate.length > 1) {
+      toActivate.sort((a, b) =>
+        Math.hypot(a.centre[0] - x, a.centre[1] - y)
+        - Math.hypot(b.centre[0] - x, b.centre[1] - y));
+    }
+    if (toRelease.length > 1) {
+      toRelease.sort((a, b) =>
+        Math.hypot(b.centre[0] - x, b.centre[1] - y)
+        - Math.hypot(a.centre[0] - x, a.centre[1] - y));
+    }
 
     const cap = Math.max(1, budget | 0);
+    const timeCap = finite(timeBudget) ? timeBudget : timeBudgetMs;
+    const t0 = nowMs();
+    const overTime = () => timeCap > 0 && (nowMs() - t0) >= timeCap;
     let activated = 0, released = 0;
     // Always finish at least the nearest missing chunk so the player never
-    // stands in a hole; leftover work waits for later frames.
+    // stands in a hole; leftover work waits for later frames. A millisecond
+    // cap stops a slow hydrate from stretching the rest of the frame.
     const actN = Math.min(toActivate.length, Math.max(cap, toActivate.length && 1));
     for (let i = 0; i < actN; i++) {
+      if (activated >= 1 && overTime()) break;
       if (activateChunk(toActivate[i])) activated++;
     }
     // Releases are cheaper than builds and must keep up when the player
     // jumps from spawn to downtown, otherwise far chunks stay resident.
     const relN = Math.min(toRelease.length, Math.max(cap * 4, 16));
     for (let i = 0; i < relN; i++) {
+      if (released >= 1 && overTime()) break;
       if (releaseChunk(toRelease[i])) released++;
     }
 
@@ -298,7 +314,7 @@ export function createChunkStreamer({
     stats.registered = chunks.size;
     stats.activated = activated;
     stats.released = released;
-    stats.pending = Math.max(0, toActivate.length - actN) + Math.max(0, toRelease.length - relN);
+    stats.pending = Math.max(0, toActivate.length - activated) + Math.max(0, toRelease.length - released);
     for (const chunk of chunks.values()) {
       if (!chunk.loaded) continue;
       stats.loaded++;

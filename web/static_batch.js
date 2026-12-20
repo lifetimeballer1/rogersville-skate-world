@@ -54,6 +54,8 @@ function attrSignature(geo) {
 }
 
 function toNonIndexedFloat(geo) {
+  // toNonIndexed()/clone() already return a unique buffer, so baking the
+  // world matrix later cannot mutate a shared town geometry.
   const src = geo.index ? geo.toNonIndexed() : geo.clone();
   for (const name of Object.keys(src.attributes)) {
     const attr = src.getAttribute(name);
@@ -61,12 +63,26 @@ function toNonIndexedFloat(geo) {
     if (attr.array instanceof Float32Array && !attr.normalized) continue;
     const itemSize = attr.itemSize;
     const out = new Float32Array(attr.count * itemSize);
-    for (let i = 0; i < attr.count; i++) {
-      for (let k = 0; k < itemSize; k++) out[i * itemSize + k] = attr.getComponent(i, k);
+    if (attr.array && attr.array.length === out.length && !attr.normalized
+        && attr.array.BYTES_PER_ELEMENT === 4) {
+      out.set(attr.array);
+    } else {
+      for (let i = 0; i < attr.count; i++) {
+        for (let k = 0; k < itemSize; k++) out[i * itemSize + k] = attr.getComponent(i, k);
+      }
     }
     src.setAttribute(name, new THREE.BufferAttribute(out, itemSize));
   }
   return src;
+}
+
+function releaseHiddenSourceGpu(mesh) {
+  // Hidden sources stay in the graph so restoreStaticBatch can show them
+  // again. Dropping the GPU copy frees phone VRAM; CPU arrays remain and
+  // three.js re-uploads if the mesh is shown later.
+  if (mesh && mesh.geometry && typeof mesh.geometry.dispose === 'function') {
+    mesh.geometry.dispose();
+  }
 }
 
 function mergePrepared(geos) {
@@ -138,7 +154,6 @@ export function batchStaticMeshes(root, opts = {}) {
   const parent = opts.parent || root;
   for (const bucket of buckets.values()) {
     if (bucket.meshes.length < minCount) continue;
-    const prepared = [];
     const bySig = new Map();
     for (const mesh of bucket.meshes) {
       const baked = toNonIndexedFloat(mesh.geometry);
@@ -171,6 +186,7 @@ export function batchStaticMeshes(root, opts = {}) {
       for (const item of group) {
         sources.push({ mesh: item.mesh, visible: item.mesh.visible });
         item.mesh.visible = false;
+        releaseHiddenSourceGpu(item.mesh);
         merged++;
       }
     }

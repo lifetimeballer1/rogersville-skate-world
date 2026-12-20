@@ -214,6 +214,7 @@ export function instanceRepeatedMeshes(root, opts = {}) {
     instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     instanced.computeBoundingSphere();
     instanced.updateMatrix();
+    instanced.matrixWorldNeedsUpdate = true;
     let parent = root;
     if (bucket.cellKey) {
       parent = cellGroups.get(bucket.cellKey);
