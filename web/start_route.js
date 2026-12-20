@@ -7,6 +7,11 @@ export const START_1295 = Object.freeze({ x: 26, y: -630, h: Math.atan2(163 - 26
 export const HOME_1205_SITE_ID = 'turner-1205-white-house';
 export const HOME_1205 = Object.freeze({ x: 154, y: -683 });
 export const FIRST_CACHE = Object.freeze({ x: 38, y: -642, withinM: 30 });
+// Fence blueprint toolbox: beside Turner Lindsey on the 1295 house-side
+// shoulder, ~9 m ahead-right of spawn and clear of the asphalt. It used
+// to sit exactly on START_1295, so the player spawned standing on it
+// with its prompt already up.
+export const FENCE_BLUEPRINT_AT = Object.freeze({ x: 32.3, y: -636.7 });
 export const ROUTE_1295_TO_1205_M = Math.round(Math.hypot(HOME_1205.x - START_1295.x, HOME_1205.y - START_1295.y));
 
 // Basics known from the start; everything else is learned by finding its
@@ -14,7 +19,7 @@ export const ROUTE_1295_TO_1205_M = Math.round(Math.hypot(HOME_1205.x - START_12
 export const KNOWN_FROM_START = Object.freeze(['campfire', 'bedroll', 'stash', 'bandage', 'board_repair']);
 export const BLUEPRINTS = Object.freeze([
   { id: 'workbench', name: 'Workbench', tier: 1, foundAt: '1205 barn/garage', at: HOME_1205 },
-  { id: 'fence_gate', name: 'Fence + gate', tier: 1, foundAt: '1295 grey house', at: START_1295 },
+  { id: 'fence_gate', name: 'Fence + gate', tier: 1, foundAt: '1295 grey house', at: FENCE_BLUEPRINT_AT },
   { id: 'garden_plot', name: 'Garden plot', tier: 1, foundAt: 'S1 west yard shed', at: { x: 121, y: -658 } },
   { id: 'water_collector', name: 'Water collector', tier: 1, foundAt: 'S1 west yard', at: { x: 121, y: -658 } },
   { id: 'board_rack', name: 'Board rack', tier: 1, foundAt: '1205 carport', at: HOME_1205 },

@@ -306,7 +306,7 @@
       "name": "Rogersville Town Hall",
       "anchor": [2318.0, -2554.0],
       "yaw": 90.0,
-      "footprint": [20, 14],
+      "footprint": [20.1, 14.4],
       "clear": [32, 30],
       "pad": 1.0,
       "old": "osm/way/454893077",

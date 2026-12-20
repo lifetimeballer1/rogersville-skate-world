@@ -1,10 +1,14 @@
 // Rogersville 100 years after collapse — slice 4: canopy light/fog.
-// Dappled shade pools (flat dark lobes on the roof mesh, offset from
-// each near mature trunk away from the noon sun) fake canopy shadow on
-// phones, where the sun casts no shadow map; canopyAt() reports real
-// mature-tree density around a point so the grade can go greener and
-// dimmer under the trees. Shade cap is funded by litter/brush/grass
-// trims — phone census stays at/below slice 2, still 10 draw calls.
+// Dappled shade pools fake canopy shadow on phones, where the sun casts
+// no shadow map; canopyAt() reports real mature-tree density around a
+// point so the grade can go greener and dimmer under the trees. Shade
+// cap is funded by litter/brush/grass trims — phone census stays
+// at/below slice 2. Shade fix (in-game dawn frame, 2026-12-19): pools
+// were opaque ~9 m dark ellipses on the roof mesh and read as hard
+// bands across the asphalt, so they are now smaller feathered-alpha
+// discs on their own transparent mesh (+1 draw call, same 24 tris per
+// pool), kept out of the driving line, and canopy greens are lifted so
+// trees read green at dawn instead of near-black silhouettes.
 // Slice 1: forest + overgrowth.
 // Slice 3: debris / leaf litter / grass through asphalt. Litter reuses
 // the flat roof-lobe mesh with a brown instance tint, fallen branches
@@ -52,7 +56,7 @@ export const OVERGROWTH_TIERS = {
   grass: [420, 775, 1215],
   // Slice 3 debris tiers (drawn on roof/log/moss meshes respectively).
   litter: [110, 205, 325],
-  // Slice 4 shade pools (drawn on the roof mesh, dark tint).
+  // Slice 4 shade pools (own transparent feathered-disc mesh).
   shade: [140, 260, 420],
   debris: [45, 83, 132],
   rubble: [60, 111, 176],
@@ -156,15 +160,17 @@ function trunk(h, r0, r1, lean = 0) {
   const g = new THREE.CylinderGeometry(r1, r0, h, 4, 1, true);
   g.translate(0, h / 2, 0);
   if (lean) g.rotateZ(lean);
-  return addColor(g, '#4a3826');
+  return addColor(g, '#5a4630');
 }
 // Mature century tree: ~11 m, broad layered canopy that can overhang roads.
+// Greens lifted ~30% from slice 1: at dawn exposure the old palette
+// crushed to near-black silhouettes in the in-game frame.
 function matureGeometry(variant) {
-  const greens = variant ? ['#2e4d26', '#385c2c', '#2a4522'] : ['#33552a', '#3f6631', '#2c4a24'];
+  const greens = variant ? ['#3d6631', '#4a7a38', '#375c2c'] : ['#426e34', '#52823d', '#3a6330'];
   const geoms = [trunk(6.8, 0.4, 0.18, variant ? 0.09 : -0.07)];
   const branch = new THREE.CylinderGeometry(0.07, 0.14, 3.6, 4, 1, true);
   branch.translate(0, 1.6, 0); branch.rotateZ(0.7); branch.translate(0.4, 5.2, 0);
-  geoms.push(addColor(branch, '#4a3826'));
+  geoms.push(addColor(branch, '#5a4630'));
   geoms.push(lobe(0, 8.8, 0, 3.5, greens[0]));
   geoms.push(lobe(2.3, 7.5, 0.8, 2.4, greens[1]));
   geoms.push(lobe(-2.2, 7.8, -0.7, 2.3, greens[2]));
@@ -176,17 +182,17 @@ function matureGeometry(variant) {
 function saplingGeometry() {
   return merge([
     trunk(2.2, 0.07, 0.035, 0.06),
-    lobe(0.15, 2.7, 0, 0.85, '#466e33'),
-    lobe(-0.45, 2.15, 0.25, 0.55, '#3c612c'),
-    lobe(0.55, 2.3, -0.2, 0.5, '#517a39'),
+    lobe(0.15, 2.7, 0, 0.85, '#55823d'),
+    lobe(-0.45, 2.15, 0.25, 0.55, '#4a7434'),
+    lobe(0.55, 2.3, -0.2, 0.5, '#5f8c42'),
   ]);
 }
 function brushGeometry() {
   return merge([
-    lobe(0, 0.55, 0, 0.85, '#3a5c2b'),
-    lobe(0.65, 0.42, 0.3, 0.58, '#446832'),
-    lobe(-0.6, 0.4, -0.25, 0.52, '#335226'),
-    lobe(0.1, 0.95, -0.35, 0.5, '#4c7236'),
+    lobe(0, 0.55, 0, 0.85, '#487033'),
+    lobe(0.65, 0.42, 0.3, 0.58, '#527d3a'),
+    lobe(-0.6, 0.4, -0.25, 0.52, '#40652e'),
+    lobe(0.1, 0.95, -0.35, 0.5, '#5a853e'),
   ]);
 }
 // Vine curtain: flattened lobes stacked, placed against building walls.
@@ -194,7 +200,7 @@ function vineGeometry() {
   // Refined: small flat lobes hugging the wall (was burying houses in
   // huge circles); density comes from more patches, not bigger lobes.
   const geoms = [];
-  const cols = ['#37582a', '#41652f', '#2f4d24', '#4a6e34'];
+  const cols = ['#456c32', '#4f7838', '#3b5e2c', '#58823d'];
   for (let i = 0; i < 6; i++) {
     const g = new THREE.OctahedronGeometry(0.58 - i * 0.04, 0);
     g.scale(1.05, 1.1, 0.26);
@@ -204,7 +210,7 @@ function vineGeometry() {
   const tendril = new THREE.OctahedronGeometry(0.3, 0);
   tendril.scale(0.6, 1.8, 0.25);
   tendril.translate(0.55, 1.1, 0.05);
-  geoms.push(addColor(tendril, '#2f4d24'));
+  geoms.push(addColor(tendril, '#3b5e2c'));
   return merge(geoms);
 }
 // Moss patch: two flattened lobes hugging a wall (16 tris).
@@ -212,10 +218,10 @@ function mossGeometry() {
   const geoms = [];
   const a = new THREE.OctahedronGeometry(0.6, 0);
   a.scale(1.4, 0.8, 0.12); a.translate(0, 0, 0);
-  geoms.push(addColor(a, '#4a6e34'));
+  geoms.push(addColor(a, '#58823d'));
   const b = new THREE.OctahedronGeometry(0.42, 0);
   b.scale(1.25, 0.75, 0.12); b.translate(0.55, -0.28, 0.02);
-  geoms.push(addColor(b, '#3c5c2a'));
+  geoms.push(addColor(b, '#4a6e32'));
   return merge(geoms);
 }
 // Sagging green roof cap: three flattened lobes, centre dipped (24 tris).
@@ -225,13 +231,13 @@ function roofGeometry() {
   const geoms = [];
   const c = new THREE.OctahedronGeometry(1, 0);
   c.scale(1, 0.1, 1); c.translate(0, -0.06, 0);
-  geoms.push(addColor(c, '#425f2c'));
+  geoms.push(addColor(c, '#4f7234'));
   const l = new THREE.OctahedronGeometry(0.72, 0);
   l.scale(1, 0.11, 1); l.translate(-0.8, 0.03, 0.2);
-  geoms.push(addColor(l, '#4c6e34'));
+  geoms.push(addColor(l, '#5a813d'));
   const r = new THREE.OctahedronGeometry(0.66, 0);
   r.scale(1, 0.11, 1); r.translate(0.85, 0.01, -0.25);
-  geoms.push(addColor(r, '#38542a'));
+  geoms.push(addColor(r, '#466632'));
   return merge(geoms);
 }
 // Grass tuft: three open cones + a low lobe (20 tris), knee-high max.
@@ -240,9 +246,9 @@ function grassGeometry() {
   for (const [x, z, tilt] of [[-0.28, 0.1, 0.35], [0.05, -0.15, -0.2], [0.32, 0.18, 0.5]]) {
     const g = new THREE.ConeGeometry(0.24, 0.72, 4, 1, true);
     g.translate(0, 0.34, 0); g.rotateZ(tilt); g.translate(x, 0, z);
-    geoms.push(addColor(g, '#557a38'));
+    geoms.push(addColor(g, '#649040'));
   }
-  geoms.push(lobe(0, 0.16, 0, 0.42, '#466e33', 0.55));
+  geoms.push(lobe(0, 0.16, 0, 0.42, '#55823d', 0.55));
   return merge(geoms);
 }
 // Fallen century log: mossy trunk on the ground, stub branches up.
@@ -256,8 +262,8 @@ function logGeometry() {
     stub.translate(0, 0.65, 0); stub.rotateZ(rz); stub.translate(x, 0.45, 0.1);
     geoms.push(addColor(stub, '#4a3826'));
   }
-  geoms.push(lobe(-0.8, 0.55, 0.25, 0.85, '#3d6030', 0.5));
-  geoms.push(lobe(1.4, 0.5, -0.2, 0.7, '#466e33', 0.5));
+  geoms.push(lobe(-0.8, 0.55, 0.25, 0.85, '#4b7338', 0.5));
+  geoms.push(lobe(1.4, 0.5, -0.2, 0.7, '#55823d', 0.5));
   return merge(geoms);
 }
 // Dead snag: bare grey trunk, broken crown, no leaves — a century of rot.
@@ -271,8 +277,41 @@ function snagGeometry() {
     br.translate(0, len / 2, 0); br.rotateZ(rz); br.translate(0, y, 0);
     geoms.push(addColor(br, '#5d554b'));
   }
-  geoms.push(lobe(0.5, 0.4, 0.3, 0.65, '#37582a', 0.6));
+  geoms.push(lobe(0.5, 0.4, 0.3, 0.65, '#456c32', 0.6));
   return merge(geoms);
+}
+// Shade pool: flat octagon disc (24 tris, same as the old roof-mesh
+// pool) with RGBA vertex colours — alpha feathers to zero at the rim
+// so overlapping pools read as dappled shadow, not hard-edged bands.
+// Drawn with a transparent basic material; instance colour only
+// varies the tint slightly.
+function shadeGeometry() {
+  const SEG = 8, pos = [], nor = [], col = [];
+  const ring = (r, a) => {
+    const pts = [];
+    for (let i = 0; i < SEG; i++) {
+      const t = (i / SEG) * Math.PI * 2;
+      pts.push([Math.cos(t) * r, 0, Math.sin(t) * r, a]);
+    }
+    return pts;
+  };
+  const mid = ring(0.55, 0.34), rim = ring(1, 0);
+  const vert = ([x, y, z, a]) => {
+    pos.push(x, y, z); nor.push(0, 1, 0);
+    col.push(0.10, 0.16, 0.09, a);
+  };
+  for (let i = 0; i < SEG; i++) {
+    const j = (i + 1) % SEG;
+    vert([0, 0, 0, 0.52]); vert(mid[j]); vert(mid[i]);
+    vert(mid[i]); vert(mid[j]); vert(rim[j]);
+    vert(mid[i]); vert(rim[j]); vert(rim[i]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.computeBoundingSphere();
+  return g;
 }
 function triCount(geo) {
   const p = geo.getAttribute('position');
@@ -660,7 +699,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     log: { geo: logGeometry(), cap: OVERGROWTH_TIERS.log[2] + OVERGROWTH_TIERS.debris[2], shadow: false },
     snag: { geo: snagGeometry(), cap: OVERGROWTH_TIERS.snag[2], shadow: true },
     moss: { geo: mossGeometry(), cap: OVERGROWTH_TIERS.moss[2] + OVERGROWTH_TIERS.rubble[2], shadow: false },
-    roof: { geo: roofGeometry(), cap: OVERGROWTH_TIERS.roof[2] + OVERGROWTH_TIERS.litter[2] + OVERGROWTH_TIERS.shade[2], shadow: false },
+    roof: { geo: roofGeometry(), cap: OVERGROWTH_TIERS.roof[2] + OVERGROWTH_TIERS.litter[2], shadow: false },
     grass: { geo: grassGeometry(), cap: OVERGROWTH_TIERS.grass[2], shadow: false },
   };
   const meshes = {};
@@ -675,6 +714,25 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     group.add(mesh);
     meshes[name] = mesh;
   }
+  // Shade pools get their own transparent material (the shared opaque
+  // material is what made them hard bands). Basic + fog: shadow stays
+  // dark at every phase, alpha does the feathering, no depth write so
+  // pools layer over road/grass without sorting artefacts.
+  const shadeMat = new THREE.MeshBasicMaterial({
+    transparent: true, opacity: 0.5, depthWrite: false,
+    vertexColors: true, fog: true,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  const shadeMesh = new THREE.InstancedMesh(shadeGeometry(), shadeMat, OVERGROWTH_TIERS.shade[2]);
+  shadeMesh.name = 'Overgrowth_shade';
+  shadeMesh.castShadow = false;
+  shadeMesh.receiveShadow = false;
+  shadeMesh.frustumCulled = true;
+  shadeMesh.renderOrder = 1;
+  shadeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  shadeMesh.count = 0;
+  group.add(shadeMesh);
+  meshes.shade = shadeMesh;
   if (scene) scene.add(group);
 
   const center = { x: focus0.x, y: focus0.y };
@@ -732,25 +790,36 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     }
     const a = pool.mature.filter((_, i) => i % 2 === 0);
     const b = pool.mature.filter((_, i) => i % 2 === 1);
-    fill(meshes.matureA, a, it => 0.95 + it.scaleR * 0.65);
-    fill(meshes.matureB, b, it => 0.9 + it.scaleR * 0.7);
-    fill(meshes.sapling, pool.sapling, it => 0.85 + it.scaleR * 1.05);
-    fill(meshes.brush, pool.brush, it => 0.9 + it.scaleR * 1.3);
+    // Foliage instance tint lifted well above 1: dawn backlight +
+    // desaturating grade crushed canopy to near-black silhouettes in
+    // the in-game frame even after the palette lift.
+    const leaf = (items, r, g, b) => items.map(it => ({ ...it, rgb: [r * (0.9 + it.tint * 0.2), g * (0.92 + it.scaleR * 0.16), b * (0.9 + (1 - it.tint) * 0.2)] }));
+    fill(meshes.matureA, leaf(a, 1.5, 1.65, 1.35), it => 0.95 + it.scaleR * 0.65);
+    fill(meshes.matureB, leaf(b, 1.5, 1.65, 1.35), it => 0.9 + it.scaleR * 0.7);
+    fill(meshes.sapling, leaf(pool.sapling, 1.35, 1.5, 1.25), it => 0.85 + it.scaleR * 1.05);
+    fill(meshes.brush, leaf(pool.brush, 1.3, 1.45, 1.2), it => 0.9 + it.scaleR * 1.3);
     fill(meshes.vine, pool.vine, it => 0.8 + it.scaleR * 0.5);
     fill(meshes.log, pool.log.concat(pool.debris), it => 0.8 + it.scaleR * 0.8);
     fill(meshes.snag, pool.snag, it => 0.85 + it.scaleR * 0.6);
     fill(meshes.moss, pool.moss.concat(pool.rubble), it => 0.65 + it.scaleR * 0.55);
     activeMature = pool.mature;
     // Shade pools under the nearest mature canopies, offset away from
-    // the noon sun; on-road pools are the canopy tunnel's dapple.
-    const shade = pool.mature.slice(0, OVERGROWTH_TIERS.shade[currentQuality]).map(it => {
+    // the noon sun. Smaller than slice 4 (~4.6 m across, was ~9 m) and
+    // pools whose centre would land deep on the asphalt are dropped —
+    // edge dapple stays, the driving line keeps no dark bands.
+    const shade = [];
+    for (const it of pool.mature) {
+      if (shade.length >= OVERGROWTH_TIERS.shade[currentQuality]) break;
       const ts = 0.95 + it.scaleR * 0.65;
-      const x = it.x + 2.0 * ts, y = it.y + 1.2 * ts;
-      return { x, y, wy: heightAt(x, y) + 0.12, yaw: it.yaw, scaleR: it.scaleR, tint: it.tint,
-        sx: 3.1 * ts, sy: 0.45, sz: 2.5 * ts, rgb: [0.30, 0.42, 0.28] };
-    });
+      const x = it.x + 1.5 * ts, y = it.y + 0.9 * ts;
+      if (roadEdgeGap(x, y) < -1.4) continue;
+      shade.push({ x, y, wy: heightAt(x, y) + 0.07, yaw: it.yaw, scaleR: it.scaleR, tint: it.tint,
+        sx: 2.3 * ts, sy: 1, sz: 1.9 * ts,
+        rgb: [0.9 + it.tint * 0.2, 0.95 + it.scaleR * 0.1, 0.9 + (1 - it.tint) * 0.2] });
+    }
     counts.shade = shade.length;
-    fill(meshes.roof, pool.roof.concat(pool.litter, shade), () => 1);
+    fill(meshes.shade, shade, () => 1);
+    fill(meshes.roof, pool.roof.concat(pool.litter), () => 1);
     fill(meshes.grass, pool.grass, it => 0.75 + it.scaleR * 0.8);
   }
   rebuild(center.x, center.y);
@@ -799,6 +868,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
       if (group.parent) group.parent.remove(group);
       for (const mesh of Object.values(meshes)) mesh.geometry.dispose();
       mat.dispose();
+      shadeMat.dispose();
     },
   };
 }

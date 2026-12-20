@@ -66,7 +66,7 @@ for (const m of [tall, dry]) {
   ok(m.material.customProgramCacheKey().includes('world-grass'), `${m.name} has a stable program cache key`);
 }
 // Wind shader: wind clock, player push and 2.5 m bend radius.
-const fake = { uniforms: {}, vertexShader: 'void main() {\n#include <common>\n#include <begin_vertex>\n}' };
+const fake = { uniforms: {}, vertexShader: 'void main() {\n#include <common>\n#include <begin_vertex>\n}', fragmentShader: 'void main() {\n#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n}' };
 tall.material.onBeforeCompile(fake);
 ok(fake.uniforms.uWorldGrassTime && fake.uniforms.uWorldGrassPlayer, 'shader uniforms wired');
 ok(fake.vertexShader.includes('uniform float uWorldGrassTime;'), 'wind time uniform declared');

@@ -41,7 +41,7 @@ ok(d0.counts.brush > 140, 'brush present: ' + d0.counts.brush);
 ok(d0.counts.vine > 0, 'wall vines present: ' + d0.counts.vine);
 for (const k of Object.keys(OVERGROWTH_TIERS))
   ok(d0.counts[k] <= OVERGROWTH_TIERS[k][0], k + ' within phone cap');
-ok(d0.drawCalls === 10, 'ten instanced draw calls (slice 3 reuses roof/log/moss/grass meshes)');
+ok(d0.drawCalls === 11, 'eleven instanced draw calls (shade pools own transparent mesh)');
 ok(d0.counts.moss > 0, 'wall/car moss present: ' + d0.counts.moss);
 ok(d0.counts.roof > 0, 'roof caps/moss present: ' + d0.counts.roof);
 ok(d0.counts.grass > 0, 'foundation/car/sign grass present: ' + d0.counts.grass);
@@ -55,7 +55,7 @@ ok(d0.counts.rubble > 0, 'stones/rubble present: ' + d0.counts.rubble);
 {
   const geoTris = {};
   scene.traverse(o => { if (o.isInstancedMesh) geoTris[o.name.replace('Overgrowth_', '')] = o.geometry.getAttribute('position').count / 3; });
-  const kindGeo = { mature: 'matureA', sapling: 'sapling', brush: 'brush', vine: 'vine', log: 'log', snag: 'snag', moss: 'moss', roof: 'roof', grass: 'grass', litter: 'roof', debris: 'log', rubble: 'moss', shade: 'roof' };
+  const kindGeo = { mature: 'matureA', sapling: 'sapling', brush: 'brush', vine: 'vine', log: 'log', snag: 'snag', moss: 'moss', roof: 'roof', grass: 'grass', litter: 'roof', debris: 'log', rubble: 'moss', shade: 'shade' };
   let census = 0;
   for (const [k, g] of Object.entries(kindGeo)) census += OVERGROWTH_TIERS[k][0] * geoTris[g];
   ok(census <= 80780, 'phone census at/below slice 2 worst 80780: ' + census);
@@ -65,7 +65,7 @@ ok(d0.counts.rubble > 0, 'stones/rubble present: ' + d0.counts.rubble);
 // No mature trunk on asphalt or on the 1205 lot; check instance positions.
 const meshes = [];
 scene.traverse(o => { if (o.isInstancedMesh) meshes.push(o); });
-ok(meshes.length === 10, 'ten instanced meshes in scene');
+ok(meshes.length === 11, 'eleven instanced meshes in scene');
 const m4 = new THREE.Matrix4(), v = new THREE.Vector3();
 for (const mesh of meshes) {
   if (!mesh.name.startsWith('Overgrowth_mature')) continue;
@@ -90,7 +90,7 @@ for (const mesh of meshes) {
     mesh.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
     const col = mesh.instanceColor ? new THREE.Color().fromBufferAttribute(mesh.instanceColor, i) : null;
     const isLitter = mesh.name.endsWith('roof') && col && col.r > 1.18;
-    const isShade = mesh.name.endsWith('roof') && col && col.r < 0.4; // slice 4 shade pools
+    const isShade = false; // shade pools moved to their own mesh (checked below)
     if (!mesh.name.endsWith('grass') && !isLitter && !isShade)
       ok(Math.hypot(v.x - 154, -v.z + 683) > 17, mesh.name + ' clear of 1205 lot');
     if (mesh.name.endsWith('grass')) ok(v.y < 0.2, 'grass seated low at foundations');
@@ -148,5 +148,41 @@ ok(og.debug().counts.grass > 0, 'setPlacement restores car/sign grass');
 ok(og.debug().counts.shade > 0, 'shade pools present: ' + og.debug().counts.shade);
 ok(og.canopyAt(26, -630) >= 0 && og.canopyAt(26, -630) <= 1, 'canopyAt bounded at spawn');
 ok(og.canopyAt(5000, 5000) < 0.05, 'canopyAt ~0 far from active forest');
+// Shade fix: feathered-alpha transparent discs, smaller than slice 4,
+// centres kept out of the driving line (test road half-width 3.25 m,
+// so centre distance >= 3.25 - 1.4 = 1.85 m from centreline).
+{
+  const shadeMesh = meshes.find(m => m.name === 'Overgrowth_shade');
+  ok(!!shadeMesh, 'shade mesh present');
+  ok(shadeMesh.material.transparent === true, 'shade material transparent');
+  ok(shadeMesh.material.depthWrite === false, 'shade material no depth write');
+  const colAttr = shadeMesh.geometry.getAttribute('color');
+  ok(colAttr.itemSize === 4, 'shade geometry RGBA vertex colours');
+  let maxA = 0, minA = 1;
+  for (let i = 0; i < colAttr.count; i++) { const a = colAttr.getW(i); maxA = Math.max(maxA, a); minA = Math.min(minA, a); }
+  ok(maxA <= 0.55 && minA === 0, 'shade alpha feathers to zero at rim: ' + maxA + '/' + minA);
+  ok(shadeMesh.geometry.getAttribute('position').count / 3 === 24, 'shade pool 24 tris (census unchanged)');
+  const roadPts = town.roads[0].pts;
+  const distRoad = (x, y) => {
+    let best = Infinity;
+    for (let j = 0; j < roadPts.length - 1; j++) {
+      const [ax, ay] = roadPts[j], [bx, by] = roadPts[j + 1];
+      const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+      let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+      t = Math.min(1, Math.max(0, t));
+      best = Math.min(best, Math.hypot(x - (ax + dx * t), y - (ay + dy * t)));
+    }
+    return best;
+  };
+  const sc = new THREE.Vector3();
+  ok(shadeMesh.count > 0, 'shade instances present: ' + shadeMesh.count);
+  for (let i = 0; i < shadeMesh.count; i++) {
+    shadeMesh.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
+    sc.setFromMatrixScale(m4);
+    ok(v.y < 0.35, 'shade pool on the ground: ' + v.y);
+    ok(sc.x <= 3.8, 'shade pool smaller than slice 4 bands: ' + sc.x);
+    ok(distRoad(v.x, -v.z) >= 1.8, 'shade centre out of driving line: ' + distRoad(v.x, -v.z));
+  }
+}
 og.dispose();
 console.log('overgrowth_test: ' + checks + ' checks passed', JSON.stringify({ d0: d0.counts, tris0: d0.tris, d2: d2.counts, tris2: d2.tris }));

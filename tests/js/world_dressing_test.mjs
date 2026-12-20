@@ -412,7 +412,7 @@ const tallMesh = grassMeshes.find(m => m.name.includes('tall'));
     && attr.updateRanges[0].count === tallMesh.count * 16,
   `grass upload range covers only the live instances (${JSON.stringify(attr.updateRanges)})`);
 }
-const fakeShader = { uniforms: {}, vertexShader: 'void main(){\n#include <common>\n#include <begin_vertex>\n}' };
+const fakeShader = { uniforms: {}, vertexShader: 'void main(){\n#include <common>\n#include <begin_vertex>\n}', fragmentShader: 'void main(){\n#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n}' };
 grassMeshes[0].material.onBeforeCompile(fakeShader);
 ok(fakeShader.uniforms.uWorldGrassTime && fakeShader.uniforms.uWorldGrassPlayer,
   'grass wind uniforms wired');
