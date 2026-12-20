@@ -31,7 +31,8 @@ def test_game_juice_hooks_stay_off_story_files():
     cam = (ROOT / "web" / "chase_camera.js").read_text()
     vfx = (ROOT / "web" / "vfx.js").read_text()
     html = (ROOT / "web" / "game_juice_test.html").read_text()
-    assert "game_juice.js" not in game
+    assert "from './game_juice.js'" in game
+    assert "createGameJuice" in game
     assert "game_juice.js" not in story
     assert "game_juice.js" not in social
     assert "createGameJuice" in juice

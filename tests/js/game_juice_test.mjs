@@ -257,7 +257,10 @@ ok(JUICE.hitStopMinMs === 35 && JUICE.hitStopMaxMs === 65, 'heavy hit-stop band 
   ok(vfxSrc.includes("from './game_juice.js'"), 'vfx hooks game_juice recipes');
   ok(vfxSrc.includes('asphaltDust') && vfxSrc.includes('inkSplash') && vfxSrc.includes('speedLines'),
     'vfx exposes pooled juice bursts');
-  ok(!gameSrc.includes('game_juice.js'), 'game.js story/loop file is untouched by this slice');
+  ok(gameSrc.includes("from './game_juice.js'"), 'game.js imports the live juice facade');
+  ok(gameSrc.includes('createGameJuice'), 'game.js constructs live skate/combat juice');
+  ok(gameSrc.includes('juice: gameJuice') || gameSrc.includes('juice:gameJuice'),
+    'chase camera receives the live juice impulse');
 }
 
 // ---- vfx juice bursts stay inside the phone budget -------------------------

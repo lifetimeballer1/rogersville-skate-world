@@ -167,15 +167,18 @@ export function attachFirearmToHandR(firearmRoot, handBone) {
   }
 }
 
+const HAND_R_NAMES = Object.freeze(['hand.R', 'handR', 'Hand.R', 'HandR']);
 export function findHandR(rig) {
   if (!rig) return null;
-  const roots = [rig.rider, rig.lean, rig.root, rig.armature, rig];
+  const roots = [rig.rider, rig.riderClone, rig.lean, rig.root, rig.armature, rig];
   for (const root of roots) {
     if (!root) continue;
-    if (root.name === 'hand.R') return root;
+    if (HAND_R_NAMES.includes(root.name)) return root;
     if (typeof root.getObjectByName === 'function') {
-      const bone = root.getObjectByName('hand.R');
-      if (bone) return bone;
+      for (const name of HAND_R_NAMES) {
+        const bone = root.getObjectByName(name);
+        if (bone) return bone;
+      }
     }
   }
   return null;

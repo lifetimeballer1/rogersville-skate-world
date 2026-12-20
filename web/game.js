@@ -45,7 +45,15 @@ import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCo
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { nightProfile, isRaidNightRamp, lootSearchAttracts, canSleep, sleepNeedsDrain, SLEEP_BED_RADIUS_M, createNight3Event, eveningPrompt, nightfallLine, NIGHT3_EVENT_LINE, NIGHT3_GONE_LINE } from './night_ramp.js';
-import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision } from './weapons.js';
+import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision, FIREARM_IDS, findHandR, attachFirearmToHandR } from './weapons.js';
+import { createGameJuice } from './game_juice.js';
+import { createTownSchedules, adapterScheduleCtx, SCHEDULE_NPCS } from './town_schedules.js';
+import { createReputationWanted, mergeWantedIntoStory, adapterCrimeContext, bountyHunterActive } from './reputation_wanted.js';
+import {
+  createMidLateArcs, adapterFromStoryState as adapterMidLateFromStory, mergeArcIntoStory,
+  midLateObjective, midLateTarget, failForwardLead, HOME_SITE as MID_HOME_SITE,
+} from './mid_late_arcs.js';
+import { createLandmarks } from './landmarks.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
@@ -160,9 +168,21 @@ let starterCar = normalizeStarterCar(
 let storyState = maybeOfferNathanContact(
   normalizeStoryState(survivalProfile.flags && survivalProfile.flags.story),
   starterCar.unlocked);
+const reputationWanted = createReputationWanted(
+  (survivalProfile.flags && survivalProfile.flags.reputation)
+    || { wanted: storyState.wanted || 0 });
+const midLateArcs = createMidLateArcs(
+  survivalProfile.flags && survivalProfile.flags.midLate);
+const townSchedules = createTownSchedules();
+storyState = mergeWantedIntoStory(storyState, reputationWanted.getState());
+storyState = mergeArcIntoStory(storyState, midLateArcs.getState());
 function persistStory() {
   if (!survivalProfile.flags) survivalProfile.flags = {};
+  storyState = mergeWantedIntoStory(storyState, reputationWanted.getState());
+  storyState = mergeArcIntoStory(storyState, midLateArcs.getState());
   survivalProfile.flags.story = { ...storyState };
+  survivalProfile.flags.reputation = reputationWanted.getState();
+  survivalProfile.flags.midLate = midLateArcs.getState();
   return saveProfileNow();
 }
 // Storage wiring (slice 2): backpack = scavenge haul, trunk = starter
@@ -605,6 +625,40 @@ const anchorNear = (anchor, x, y, radiusM) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - x, anchor[1] - y) <= radiusM;
 const bootTrickleQueue = [];
 let bootTrickleStarted = false;
+const SHADER_WARM_BUDGET_MS = 8;
+const shaderWarmQueue = [];
+const shaderWarmSeen = new Set();
+function enqueueShaderWarm(root) {
+  if (!root || typeof root.traverse !== 'function') return;
+  root.traverse((obj) => {
+    if (!obj || !obj.isMesh || shaderWarmSeen.has(obj.uuid)) return;
+    shaderWarmSeen.add(obj.uuid);
+    shaderWarmQueue.push(obj);
+  });
+}
+function tickShaderWarm() {
+  if (!shaderWarmQueue.length || !renderer || !camera) return 0;
+  const t0 = performance.now();
+  let n = 0;
+  while (shaderWarmQueue.length && (performance.now() - t0) < SHADER_WARM_BUDGET_MS) {
+    const mesh = shaderWarmQueue.shift();
+    if (!mesh) continue;
+    try { renderer.compile(mesh, camera); } catch (e) { /* optional warm */ }
+    n++;
+  }
+  if (window.__rsw) {
+    window.__rsw.shaderWarmLeft = shaderWarmQueue.length;
+    window.__rsw.shaderPrograms = renderer.info && renderer.info.programs
+      ? renderer.info.programs.length : null;
+  }
+  return n;
+}
+function yieldTrickleFrame() {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 16);
+  });
+}
 function queueBootTrickle(label, fn) {
   if (!PHONE_BOOT) return;
   bootTrickleQueue.push({ label, fn });
@@ -614,14 +668,21 @@ function startBootTrickle() {
   bootTrickleStarted = true;
   const step = () => {
     const job = bootTrickleQueue.shift();
-    if (!job) return;
+    if (!job) {
+      enqueueShaderWarm(scene);
+      return;
+    }
     Promise.resolve()
       .then(job.fn)
+      .then(() => { try { enqueueShaderWarm(scene); } catch (e) {} })
       .catch(err => { window.__rsw.bootTrickleError = job.label + ': ' + ((err && err.message) || err); })
       .finally(() => {
-        // Idle-yield between heavy loads so frames/GC keep up.
-        if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 2000 });
-        else setTimeout(step, 250);
+        // One trickle job per idle slice, then a frame yield so shader
+        // compiles stay inside the 8 ms warm budget instead of jumping
+        // 46 → 72 programs on a single spawn frame.
+        const resume = () => { tickShaderWarm(); step(); };
+        if (window.requestIdleCallback) requestIdleCallback(resume, { timeout: 2000 });
+        else setTimeout(resume, 250);
       });
   };
   // Let the title render and settle before the first deferred parse.
@@ -669,8 +730,14 @@ const itemModelsReady = modelPack.ensure(itemModelIds)
       // Deferred items + tier variants + drop-in probes trickle in after
       // the title; the gate above only waited on spawn essentials.
       queueBootTrickle('deferred-items', async () => {
-        await modelPack.ensure(deferredItemModelIds);
-        for (const [id, tier] of variantModelIds) await modelPack.loadTier(id, tier);
+        for (const id of deferredItemModelIds) {
+          await modelPack.ensure([id]);
+          await yieldTrickleFrame();
+        }
+        for (const [id, tier] of variantModelIds) {
+          await modelPack.loadTier(id, tier);
+          await yieldTrickleFrame();
+        }
       });
       return [];
     }
@@ -901,6 +968,54 @@ try {
   vfx.setPreset('Noon');
   window.__rsw.vfx = () => vfx.debug();
 } catch (err) { window.__rsw.visualError = 'vfx: ' + err.message; }
+
+const gameJuice = createGameJuice({
+  reducedMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+});
+window.__rsw.gameJuice = () => ({
+  cam: gameJuice.sampleCamera(),
+  particles: gameJuice.particles.live(),
+  hitStop: gameJuice.hitStop.isFrozen(),
+});
+function juiceNow() { return performance.now(); }
+function juiceBurstLive(kind, x, y, lift, dirX, dirY) {
+  const pt = vfxPoint(x, y, lift == null ? 0.08 : lift);
+  try {
+    if (vfx && typeof vfx.juiceBurst === 'function') {
+      vfx.juiceBurst(kind, pt, { dirX: dirX || 0, dirZ: -(dirY || 0), dir: { x: dirX || 0, z: -(dirY || 1) } });
+    }
+  } catch (e) { /* juice vfx optional */ }
+  try {
+    gameJuice.particles.burst(
+      null, x, (player.z || 0) + (lift || 0.08), -y, dirX || 0, dirY || 1,
+    );
+  } catch (e) { /* pool optional */ }
+}
+function juiceImpactLive(kind, opts = {}) {
+  const flash = gameJuice.impact(kind, {
+    x: opts.x != null ? opts.x : player.x,
+    y: opts.y != null ? opts.y : player.y,
+    z: opts.z != null ? opts.z : -(opts.y != null ? opts.y : player.y),
+    dirX: opts.dirX, dirY: opts.dirY, impact: opts.impact, heavy: opts.heavy,
+    quality: COARSE_POINTER ? 1 : 2,
+  });
+  const burstKind = kind === 'grind' ? 'grind'
+    : (kind === 'hallow' ? 'hallow' : (kind === 'melee' || kind === 'crowbar' || kind === 'gun' ? 'ink' : 'land'));
+  juiceBurstLive(burstKind, opts.x != null ? opts.x : player.x, opts.y != null ? opts.y : player.y,
+    opts.lift, opts.dirX, opts.dirY);
+  if (flash && flash.intensity && typeof actionFlash === 'function') {
+    try { actionFlash(`rgba(${Math.round(flash.r * 255)},${Math.round(flash.g * 255)},${Math.round(flash.b * 255)},${flash.intensity})`, flash.durationMs); } catch (e) {}
+  }
+  return flash;
+}
+
+let landmarks = null;
+try {
+  landmarks = createLandmarks({
+    scene, groundHeight: (x, y) => groundHeight(x, y), quality: COARSE_POINTER ? 1 : 2,
+  });
+  window.__rsw.landmarks = () => landmarks.debug();
+} catch (err) { window.__rsw.visualError = 'landmarks: ' + err.message; }
 
 // Comic sprite VFX (comic_sprites.js, slice 5): one 256 px sheet, one pooled
 // instanced billboard mesh, one draw call. Footstep/landing dust, impact star,
@@ -2543,6 +2658,7 @@ async function initPlayerVehicles() {
           riderTemplates[key] = gltf;
           if (key === 'A') playerTemplate = gltf;
           pedTemplates[key] = gltf;
+          await yieldTrickleFrame();
         }
         for (const type of Object.keys(PLAYER_VEH_FILES)) {
           if (vehicleTemplates[type]) continue;
@@ -2557,7 +2673,9 @@ async function initPlayerVehicles() {
             scene.remove(oldRig.root);
             disposeRigRider(oldRig);
             rigs[type] = fresh;
+            enqueueShaderWarm(fresh.root);
           } catch (err) { /* keep the procedural rig for this type */ }
+          await yieldTrickleFrame();
         }
         updateRiderButtons();
       });
@@ -2576,7 +2694,7 @@ function applyAnimPackEverywhere() {
   for (const ped of pedestrians) {
     if (ped && ped.mixer && ped.actions) bindAnimPack(ped.mixer, ped.actions, pack.clips);
   }
-  for (const fig of [earlyHunter, earlyNathan, earlyDella, ...earlyCouncil, ...hallowFight.map((h) => h && h.fig)]) {
+  for (const fig of [earlyHunter, earlyNathan, earlyDella, earlyRed, earlySam, earlyPike, ...earlyCouncil, ...hallowFight.map((h) => h && h.fig)]) {
     if (fig && fig.userData && fig.userData.mixer && fig.userData.actions) {
       bindAnimPack(fig.userData.mixer, fig.userData.actions, pack.clips);
     } else if (fig) rebindStoryPack(fig);
@@ -3056,23 +3174,51 @@ window.__rsw.playActionClip = playActionClip;
 window.__rsw.animActionClip = ACTION_CLIP;
 function playerDodge() {
   if (state.mode !== 'play' || buildMode) return false;
+  const now = juiceNow();
+  gameJuice.press('dodge', now);
+  if (!gameJuice.tryDodge(now)) return false;
   if (!tryDodge(combat)) return false;
   const steer = input.steer != null ? input.steer : ((input.right ? 1 : 0) - (input.left ? 1 : 0));
   const off = dodgeOffset(player.h, steer);
   player.x += off.dx; player.y += off.dy;
   playActionClip('DodgeStep');
+  gameJuice.kick('damage', off.dx, off.dy, 0.55);
+  juiceBurstLive('asphalt', player.x, player.y, 0.06, off.dx, off.dy);
   return true;
+}
+function playerReload() {
+  if (state.mode !== 'play' || !state.survival || !weapons) return false;
+  return !!weapons.reload();
+}
+function playerCycleWeapon(dir = 1) {
+  if (state.mode !== 'play' || !state.survival || !weapons) return false;
+  return !!weapons.cycle(dir);
 }
 function playerSwing() {
   if (state.mode !== 'play' || !state.survival) return false;
-  playActionClip(input.block ? 'MeleeHeavy' : 'MeleeSwing');
+  const now = juiceNow();
+  const def = weapons && weapons.activeDef ? weapons.activeDef() : null;
+  const gun = !!(def && def.kind === 'gun');
+  if (!gun) {
+    gameJuice.press('melee', now);
+    const swinging = !!(weapons && weapons.isHitStopping && weapons.isHitStopping());
+    if (!gameJuice.tryMelee(now, swinging) && swinging) return false;
+  }
+  playActionClip(gun ? 'MeleeSwing' : (input.block ? 'MeleeHeavy' : 'MeleeSwing'));
   if (weapons) weapons.attack();
-  if (storyState.early === 'defend') earlyStoryAction('swing-hallow');
-  tryHunterMelee();
+  if (!gun) {
+    gameJuice.kick('melee', Math.sin(player.h), Math.cos(player.h), 0.7);
+    if (storyState.early === 'defend') earlyStoryAction('swing-hallow');
+    tryHunterMelee();
+  } else {
+    gameJuice.kick('melee', Math.sin(player.h), Math.cos(player.h), 0.85);
+  }
   return true;
 }
 window.__rsw.playerDodge = playerDodge;
 window.__rsw.playerSwing = playerSwing;
+window.__rsw.playerReload = playerReload;
+window.__rsw.playerCycleWeapon = playerCycleWeapon;
 window.__rsw.tryHunterMelee = tryHunterMelee;
 window.__rsw.combatState = () => ({ ...combat });
 window.__rsw.playerAnim = () => {
@@ -7825,7 +7971,7 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'x' || e.key === 'X') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && weapons) {
     e.preventDefault();
-    weapons.cycle(1);
+    playerCycleWeapon(1);
   }
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
@@ -7857,7 +8003,10 @@ window.addEventListener('keydown', e => {
     else if (state.mode === 'paused') resumeGame();
   }
   if (e.key === 'r' || e.key === 'R') {
-    if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') {
+    const gunOut = !!(state.survival && weapons && weapons.activeDef && weapons.activeDef()
+      && weapons.activeDef().kind === 'gun' && state.mode === 'play');
+    if (gunOut) { e.preventDefault(); playerReload(); }
+    else if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') {
       startRun(state.timed, state.mode === 'over' ? (overSurvival || state.survival) : state.survival);
     }
   }
@@ -8141,7 +8290,7 @@ function pollGamepad(dt) {
   if (buildMode) { if (p.b || p.lb) exitBuildMode(); return; }
   if (p.x) pressUse();
   if (p.b) toggleOnFoot();
-  if (p.y || p.rb) { if (state.survival && weapons) weapons.cycle(1); }
+  if (p.y || p.rb) { playerCycleWeapon(1); }
   if (p.lb) toggleBuildMode();
   if (p.rt && !driving && state.survival && weapons) {
     const doorHit = nearestBuildingDoorHere();
@@ -11473,6 +11622,7 @@ function bail() {
   player.v = 0;
   player.lift = 0;
   vfxBailFx();
+  juiceImpactLive('bail', { impact: 1.1, dirX: Math.sin(player.h), dirY: Math.cos(player.h) });
   toast('Bail!  combo lost', 1.8);
   sound('bail');
   // Skate rig plays the Bail clip briefly; tickPlayerAnimations holds it for
@@ -11520,6 +11670,8 @@ function landTrick() {
   }
   if (air < 0.16) return;
   vfxLandingFx(fallV);
+  juiceImpactLive('land', { impact: Math.min(1.3, 0.6 + fallV / 8), dirX: Math.sin(player.h), dirY: Math.cos(player.h) });
+  if (vfx && vfx.asphaltDust) vfx.asphaltDust(vfxPoint(player.x, player.y, 0.05), { kind: 'land' });
   const spins = Math.round(spin / 180) * 180; // scoring keeps the rounded value
   // Labels stay honest to the ACTUAL yaw (spin, degrees): 180 only at >=165,
   // 360 only at >=330 — the old rounding labelled anything past 90 deg a 180.
@@ -11561,6 +11713,10 @@ function updateHud() {
       + Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps');
   }
   setHudText(hudScore, 'score', Math.round(state.score).toLocaleString());
+  if (state.survival && reputationWanted.getState().wanted > 0) {
+    const w = reputationWanted.getState().wanted;
+    setHudText(hudScore, 'score', Math.round(state.score).toLocaleString() + '  W' + w);
+  }
   setHudText(hudTime, 'time', state.timed ? formatTime(state.time) : 'free');
   const low = !!(state.timed && state.time <= 10 && state.mode === 'play');
   if (hudDirty.low !== low) { hudDirty.low = low; hudTime.classList.toggle('low', low); }
@@ -11710,6 +11866,10 @@ function showNight3Figure() {
 // Phone-safe: ~20 boxes total, no preloads/lights/textures.
 let earlyHunter=null, earlyMarker=null, earlyProps=null;
 let earlyNathan=null, earlyDella=null, earlyCouncil=[], earlyHallows=[], earlyGenerator=null, earlyTownLights=null;
+let earlyRed=null, earlySam=null, earlyPike=null;
+let lastWantedHud = -1;
+let lastScheduleToastAt = 0;
+let lastMidLateDay = 0;
 const hallowFight=[]; let townSwingT=0;
 let debugHideStoryMarker=false;
 const hunterPos={x:HELP_SITE.x+55,y:HELP_SITE.y+18,heading:0,walk:0,beatT:0,hitT:0,hitCd:0};
@@ -11759,6 +11919,9 @@ function retryStoryCastUpgrade(){
  if(earlyDella) upgradeStoryFigure(earlyDella, MODEL_IDS.storyNpcs.della, false);
  const councilIds=[MODEL_IDS.storyNpcs.mayDoss, MODEL_IDS.storyNpcs.curtisHale, MODEL_IDS.storyNpcs.leonWard];
  earlyCouncil.forEach((f,i)=>upgradeStoryFigure(f, councilIds[i], false));
+ if(earlyRed) upgradeStoryFigure(earlyRed, MODEL_IDS.storyNpcs.redHollis, false);
+ if(earlySam) upgradeStoryFigure(earlySam, MODEL_IDS.storyNpcs.sam, false);
+ if(earlyPike) upgradeStoryFigure(earlyPike, MODEL_IDS.storyNpcs.vernonPike, false);
 }
 function tickStoryFigure(fig, dt, moving, clipName){
  if(!fig) return;
@@ -11948,6 +12111,15 @@ function ensureEarlyWorld(){
    const councilShadow=createContactShadow(0.48,0.26); councilShadow.position.y=0.01;
    councilShadow.userData.keepStoryProp=true; f.add(councilShadow);
    earlyCouncil.push(f);}}
+ if(!earlyRed){earlyRed=makeFigure(0x5a3a2a,0xffffff);placeEarly(earlyRed,1065,-1091,TOWN_SITE.x,TOWN_SITE.y);earlyRed.visible=false;scene.add(earlyRed);
+  earlyRed.userData.storyModelId=MODEL_IDS.storyNpcs.redHollis;
+  trySkinStoryActor(earlyRed, 'red');}
+ if(!earlySam){earlySam=makeFigure(0x3a4a3a,0xffffff);placeEarly(earlySam,HOME_SITE.x,HOME_SITE.y,HOME_SITE.x,HOME_SITE.y-8);earlySam.visible=false;scene.add(earlySam);
+  earlySam.userData.storyModelId=MODEL_IDS.storyNpcs.sam;
+  trySkinStoryActor(earlySam, 'sam');}
+ if(!earlyPike){earlyPike=makeFigure(0x4a3a28,0xffffff);placeEarly(earlyPike,2180,-2650,TOWN_SITE.x,TOWN_SITE.y);earlyPike.visible=false;scene.add(earlyPike);
+  earlyPike.userData.storyModelId=MODEL_IDS.storyNpcs.vernonPike;
+  trySkinStoryActor(earlyPike, 'pike');}
  requestStoryCast();
  if(!PHONE_BOOT || ['home','early-done'].includes(storyState.early)) requestLateStoryCast();
  if(!earlyGenerator){earlyGenerator=new THREE.Group();
@@ -12010,6 +12182,8 @@ function earlyUseAction(){
  if(storyState.early==='council'&&nearSite(TOWN_SITE,8))return{kind:'story-talk-council',label:'Talk to the council'};
  if(storyState.early==='power-out'&&nearSite(GENERATOR_SITE,6))return{kind:'story-repair-power',label:'Repair generator — restore power'};
  if(storyState.early==='home'&&nearSite(HOME_SITE,14))return{kind:'story-make-home',label:'Make 1205 home'};
+ const midAct = midLateUseAction();
+ if (midAct) return midAct;
  return null;
 }
 function radioStaticBurst(secs){try{if(gameAudio&&gameAudio.playRadioStatic)gameAudio.playRadioStatic(secs);}catch(e){}}
@@ -12064,6 +12238,7 @@ function earlyStoryAction(action){
  const npcByAction={'question':'hunter','beat':'hunter-beat','meet-nathan':'nathan','meet-della':'della','talk-council':'council'};
  if(npcByAction[action]&&!npcDialogueOpen) return openNpcDialogue(npcByAction[action]);
  ensureEarlyWorld();
+ if (action === 'midlate') return applyMidLateUse();
  const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','talk-council':'talk-council','repair-power':'repair-power','make-home':'make-home'};
  if(action==='set-trap') playActionClip('SetTrap');
  if(action==='check-trap'){ playActionClip('CheckTrap', { once: false, hold: 1.1 }); return true; }
@@ -12170,6 +12345,181 @@ function tickEarlyStory(dt=0.016){
   const pulse=1+Math.sin(performance.now()*.004)*.08; earlyMarker.scale.set(pulse,1,pulse);}
  const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
  applyEarlyEvent(r);
+ tickTownLife(dt);
+ tickMidLateStory(dt);
+ tickWantedHud();
+}
+
+function weatherKindNow() {
+  const w = weatherState && weatherState.kind ? String(weatherState.kind) : 'clear';
+  if (w === 'rain' || w === 'storm' || w === 'mist' || w === 'clear') return w;
+  if ((weatherState && weatherState.rainRate) > 0.45) return 'storm';
+  if ((weatherState && weatherState.rainRate) > 0.08) return 'rain';
+  return 'clear';
+}
+function raidActiveNow() {
+  try {
+    return !!(survival && survival.nightRaid && survival.nightRaid.isActive && survival.nightRaid.isActive());
+  } catch (e) { return false; }
+}
+function scheduleCtxNow() {
+  return adapterScheduleCtx({
+    progress: dayProgressNow(),
+    weather: weatherKindNow(),
+    raid: raidActiveNow(),
+    day: raidDayNow(),
+  }, adapterCrimeContext(reputationWanted.getState()));
+}
+function npcFigureFor(id) {
+  if (id === 'npc-nathan') return earlyNathan;
+  if (id === 'npc-della') return earlyDella;
+  if (id === 'npc-may-doss') return earlyCouncil[0];
+  if (id === 'npc-curtis-hale') return earlyCouncil[1];
+  if (id === 'npc-leon-ward') return earlyCouncil[2];
+  if (id === 'npc-red-hollis') return earlyRed;
+  return null;
+}
+function storyBeatLocksNpc(id) {
+  // Keep the vertical-slice cast on its story marks until the early loop is done.
+  if (storyState.early !== 'early-done') return true;
+  return false;
+}
+function tickTownLife(dt) {
+  if (!state.survival || !survival) return;
+  ensureEarlyWorld();
+  const ctx = scheduleCtxNow();
+  const rows = townSchedules.all(ctx);
+  for (const id of SCHEDULE_NPCS) {
+    const fig = npcFigureFor(id);
+    const row = rows[id];
+    if (!fig || !row) continue;
+    if (storyBeatLocksNpc(id)) continue;
+    if (!row.available || !row.site) { fig.visible = false; continue; }
+    fig.visible = true;
+    const stand = placeEarly(fig, row.site.x, row.site.y, player.x, player.y);
+    fig.userData.idleClip = row.clip;
+    tickStoryFigure(fig, dt, false, row.clip);
+    if (row.chatter && Math.hypot(player.x - stand.x, player.y - stand.y) < 7
+        && performance.now() - lastScheduleToastAt > 9000) {
+      lastScheduleToastAt = performance.now();
+      if (survival.hud) survival.hud.toast(row.chatter, 2.4);
+    }
+  }
+  const mid = midLateArcs.getState();
+  if (earlySam) {
+    const showSam = storyState.early === 'early-done' && mid.mid !== 'none' && mid.mid !== 'glimpse' && mid.samAlive;
+    earlySam.visible = !!showSam;
+    if (showSam) {
+      placeEarly(earlySam, HOME_SITE.x + 2.2, HOME_SITE.y + 1.4, player.x, player.y);
+      tickStoryFigure(earlySam, dt, false, mid.mid === 'hide' ? 'ListenNod' : 'TalkGesture');
+    }
+  }
+  if (earlyPike) {
+    const showPike = mid.late === 'pike' || mid.late === 'resolve';
+    earlyPike.visible = !!showPike;
+    if (showPike) {
+      placeEarly(earlyPike, 2180, -2650, player.x, player.y);
+      tickStoryFigure(earlyPike, dt, false, 'TalkGesture');
+    }
+  }
+}
+function midLateWorldCtx(extra = {}) {
+  const crime = adapterCrimeContext(reputationWanted.getState());
+  return {
+    ...adapterMidLateFromStory(storyState, {
+      day: raidDayNow(), x: player.x, y: player.y,
+      chits: inventory.chits || 0,
+      deadContacts: crime.deadContacts,
+      hostileContacts: crime.hostileContacts,
+    }),
+    ...extra,
+  };
+}
+function applyMidLateEvent(r) {
+  if (!r || !r.event) return false;
+  persistStory();
+  if (r.line) {
+    raidSay(r.line, 6);
+    if (survival && survival.hud) survival.hud.toast(r.line, 6);
+  }
+  return true;
+}
+function tickMidLateStory(dt) {
+  if (!state.survival || storyState.early !== 'early-done') return;
+  const day = raidDayNow();
+  if (!lastMidLateDay) lastMidLateDay = day;
+  else if (day !== lastMidLateDay) {
+    lastMidLateDay = day;
+    reputationWanted.tick({ day, layLow: !!(input.crouch) });
+    persistStory();
+  }
+  const r = midLateArcs.advance(midLateWorldCtx());
+  applyMidLateEvent(r);
+  const target = midLateTarget(midLateArcs.getState());
+  if (earlyMarker && target) {
+    earlyMarker.visible = !debugHideStoryMarker;
+    placeEarly(earlyMarker, target.x, target.y);
+  }
+}
+function midLateUseAction() {
+  if (storyState.early !== 'early-done' || midLateArcs.complete()) return null;
+  const st = midLateArcs.getState();
+  const target = midLateTarget(st);
+  if (!target) return null;
+  if (Math.hypot(player.x - target.x, player.y - target.y) > 16) return null;
+  const lead = failForwardLead(st, midLateWorldCtx());
+  return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
+}
+function applyMidLateUse() {
+  const st = midLateArcs.getState();
+  const ctx = midLateWorldCtx({ anywhere: true });
+  let action = 'see-evidence';
+  if (st.mid === 'hide') action = 'hide-sam';
+  else if (st.mid === 'defend') action = st.defenseChoice === 'unset' ? 'build-fence' : 'defend-sam';
+  else if (st.mid === 'search') action = 'defend-sam';
+  else if (st.mid === 'kinship') action = 'learn-kinship';
+  else if (st.mid === 'brothers') action = 'work-together';
+  else if (st.mid === 'secret') action = 'sam-keeps-secret';
+  else if (st.late === 'seals' || st.late === 'none') action = 'see-seal';
+  else if (st.late === 'checkpoints') action = (inventory.chits || 0) >= 4 ? 'pay-toll' : 'run-roadblock';
+  else if (st.late === 'council') action = 'read-notice';
+  else if (st.late === 'pike') action = 'pike-play-along';
+  else if (st.late === 'bounty') action = 'read-bounty';
+  else if (st.late === 'resolve') action = 'tell-families';
+  const r = midLateArcs.advance({ ...ctx, action });
+  if (!r.event) {
+    const lead = midLateArcs.lead(ctx);
+    if (lead && lead.text && survival && survival.hud) survival.hud.toast(lead.text, 3.2);
+  }
+  if (r.event && action === 'run-roadblock') {
+    reputationWanted.crime({ kind: 'toll-run', witnessed: true }, { day: raidDayNow(), witnessed: true });
+    persistStory();
+    tickWantedHud();
+  }
+  applyMidLateEvent(r);
+  return !!r.event;
+}
+function tickWantedHud() {
+  const wanted = reputationWanted.getState().wanted;
+  if (wanted === lastWantedHud) return;
+  lastWantedHud = wanted;
+  if (wanted > 0) {
+    setHudText(hudScore, 'score', Math.round(state.score).toLocaleString() + '  W' + wanted);
+  }
+  if (wanted >= 4 && survival && survival.hud) survival.hud.toast('Bounty hunters will ride.', 2.6);
+  if (bountyHunterActive(reputationWanted.getState()) && wanted >= 5) {
+    reputationWanted.hostile('npc-curtis-hale');
+  }
+}
+function grantLiveFirearm(kind) {
+  if (!weapons) return { ok: false };
+  const id = FIREARM_IDS.includes(kind) ? kind : FIREARM_IDS[0];
+  const added = weapons.addItem(id, { ammo: 8 });
+  const rig = rigs[player.vehType || player.type];
+  const hand = findHandR(rig);
+  const held = weapons.heldRoot && weapons.heldRoot();
+  if (held && hand) attachFirearmToHandR(held, hand);
+  return { ok: !!(added && added.ok !== false), item: weapons.activeItem(), visual: weapons.activeVisualKind && weapons.activeVisualKind(), hand: !!hand };
 }
 
 function tickNight3(dt) {
@@ -12303,7 +12653,13 @@ function weaponMeleeStrike(req) {
   const raid = survival.nightRaid;
   const raids = raid && typeof raid.isActive === 'function' && raid.isActive();
   if (raids && typeof raid.hurtAt === 'function') take(raid.hurtAt(req));
-  if (hits > 0 && hitX !== null) vfxHitFx(hitX, hitY);
+  if (hits > 0 && hitX !== null) {
+    vfxHitFx(hitX, hitY);
+    juiceImpactLive(raids ? 'melee' : 'hallow', {
+      x: hitX, y: hitY, impact: impact || 1, heavy: true,
+      dirX: hitX - player.x, dirY: hitY - player.y, lift: 0.9,
+    });
+  }
   if (kills > 0 && survival.hud) survival.hud.toast(raids ? 'Raider down.' : 'Hallow down.', 1.4);
   return { hits, kills, hitX, hitY, impact, knockback };
 }
@@ -12318,7 +12674,13 @@ function weaponGunShot(req) {
   const kills = res && Number(res.kills) > 0 ? Number(res.kills) : 0;
   const impact = res && Number.isFinite(Number(res.impact)) ? Number(res.impact) : 0;
   const knockback = res && Number.isFinite(Number(res.knockback)) ? Number(res.knockback) : 0;
-  if (hits > 0) vfxHitFx(target.x, target.y);
+  if (hits > 0) {
+    vfxHitFx(target.x, target.y);
+    juiceImpactLive(target.source === 'raid' ? 'gun' : 'hallow', {
+      x: target.x, y: target.y, impact: impact || 1.1, heavy: true,
+      dirX: target.x - player.x, dirY: target.y - player.y, lift: 0.95,
+    });
+  }
   if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hallow down.', 1.4);
   return { hits, kills, hitX: target.x, hitY: target.y, impact, knockback };
 }
@@ -13636,6 +13998,11 @@ function update(dt, clockDt) {
     state.launchBoost = 0.35;
     actionFlash('#ffe2a8', 180);
     sound('launch');
+    juiceBurstLive('push', player.x, player.y, 0.04, Math.sin(player.h), Math.cos(player.h));
+  }
+  if (grounded && (player.type === 'skate' || player.type === 'longboard')
+      && Math.abs(player.v) > 3.2 && steerAmt > 0.55 && Math.random() < dt * 8) {
+    juiceBurstLive('asphalt', player.x, player.y, 0.03, -Math.cos(player.h) * steer, Math.sin(player.h) * steer);
   }
   if (state.launchBoost > 0) {
     player.v = Math.min(vCap, player.v + 6.0 * dt);
@@ -13718,12 +14085,18 @@ function update(dt, clockDt) {
   // Ollie: hold to charge, release to pop. A quick tap still clears the pavement.
   const held = input.ollie;
   const released = !held && ollieWas;
+  const nowJuice = juiceNow();
+  gameJuice.setGrounded(grounded, nowJuice);
+  if (held && !ollieWas) gameJuice.press(player.type === 'walk' ? 'jump' : 'ollie', nowJuice);
   ollieWas = held;
   const canOllie = player.type === 'skate' || player.type === 'bike';
-  if (held && grounded && !grind && canOllie) {
+  const coyoteGround = gameJuice.coyote.canAct(nowJuice);
+  if (held && coyoteGround && !grind && canOllie) {
     trick.charge = Math.min(0.4, trick.charge + dt);
   }
-  if (released && grounded && !grind && canOllie && trick.charge > 0 && player.v > 0.3) {
+  const bufferedOllie = released || gameJuice.jump.pending(nowJuice);
+  if (bufferedOllie && coyoteGround && !grind && canOllie && trick.charge > 0 && player.v > 0.3
+      && gameJuice.tryJump(nowJuice, coyoteGround)) {
     trick.airV = 2.6 + 3.6 * (trick.charge / 0.4);
     trick.air = 0.001;
     trick.airTime = 0;
@@ -13738,8 +14111,19 @@ function update(dt, clockDt) {
       manual = null;
     }
     sound('ollie');
+    gameJuice.kick('ollie', Math.sin(player.h), Math.cos(player.h), 0.8);
+    juiceBurstLive('push', player.x, player.y, 0.05, Math.sin(player.h), Math.cos(player.h));
   }
-  if (!held && grounded) trick.charge = 0;
+  if (player.type === 'walk' && bufferedOllie && coyoteGround && trick.air <= 0.0001
+      && gameJuice.tryJump(nowJuice, coyoteGround)) {
+    trick.airV = 3.2;
+    trick.air = 0.001;
+    trick.airTime = 0;
+    playActionClip('Jump');
+    gameJuice.kick('ollie', Math.sin(player.h), Math.cos(player.h), 0.55);
+    juiceBurstLive('push', player.x, player.y, 0.05, Math.sin(player.h), Math.cos(player.h));
+  }
+  if (!held && coyoteGround) trick.charge = 0;
   if (!grounded) {
     trick.air += trick.airV * dt;
     trick.airV -= 9.81 * dt;
@@ -13874,6 +14258,10 @@ function update(dt, clockDt) {
       if (vfx) vfx.sparks(vfxPoint(player.x, player.y, spot.lift + 0.08),
         { x: -Math.sin(player.h) * 0.6, y: 0.8, z: Math.cos(player.h) * 0.6 },
         { count: 14, power: 2.6 });
+      if (vfx && vfx.grindSparks) vfx.grindSparks(vfxPoint(player.x, player.y, spot.lift + 0.08),
+        { x: -Math.sin(player.h) * 0.6, y: 0.8, z: Math.cos(player.h) * 0.6 });
+      gameJuice.kick('land', Math.sin(player.h), Math.cos(player.h), 0.45);
+      juiceBurstLive('grind', player.x, player.y, spot.lift + 0.08, Math.sin(player.h), Math.cos(player.h));
       trickBucketStart('Grind');
       manual = null; // a manual rolling onto a ledge becomes the grind
       state.spots.add(i);
@@ -13914,6 +14302,8 @@ function update(dt, clockDt) {
         vfx.sparks(vfxPoint(player.x, player.y, spot.lift + 0.08),
           { x: -Math.sin(player.h) * 0.6, y: 0.8, z: Math.cos(player.h) * 0.6 },
           { count: 6, power: 2.2 });
+        if (vfx.grindSparks) vfx.grindSparks(vfxPoint(player.x, player.y, spot.lift + 0.08),
+          { x: -Math.sin(player.h) * 0.6, y: 0.8, z: Math.cos(player.h) * 0.6 });
       }
       chalAdd('grind', Math.abs(player.v) * dt);
       scoreTick(16 * dt, 'Grind');
@@ -14936,6 +15326,7 @@ function updateCamera(dt) {
     dist, camH: V.camH || 1, look: V.look || 1.05, shoulder: V.shoulder || 0, base,
     bbs: cameraCollisionBoxes(px, py),
     interior: interiorCam, roofCam,
+    juice: gameJuice,
   });
   camReady = true;
   let camX = pose.camX, camY = pose.camY, camH = pose.camH;
@@ -15059,7 +15450,11 @@ function updateCamera(dt) {
   // Speed FOV: +5 skate / +10 bike+cars at full speed, smoothly lerped.
   const spd01 = clamp(player.v / Math.max(1, V.maxV), 0, 1);
   const portraitBonus = camera.aspect < 1 ? clamp((1 - camera.aspect) * 18, 0, 11) : 0;
-  const wantFov = Math.min(84, V.fov + portraitBonus + spd01 * (player.type === 'skate' ? 5 : player.type === 'walk' ? 3 : 10));
+  const juiceFov = (gameJuice.camSample && Number(gameJuice.camSample.fovAdd)) || 0;
+  const wantFov = Math.min(84, V.fov + portraitBonus + spd01 * (player.type === 'skate' ? 5 : player.type === 'walk' ? 3 : 10) + juiceFov);
+  if (gameJuice.camSample && gameJuice.camSample.roll) {
+    camera.rotateZ(gameJuice.camSample.roll);
+  }
   if (Math.abs(camera.fov - wantFov) > 0.05) {
     camera.fov += (wantFov - camera.fov) * (1 - Math.exp(-dt * 4));
     camera.updateProjectionMatrix();
@@ -16013,8 +16408,10 @@ function initSurvival(poisData, siteData) {
     hitGun: (req) => weaponGunShot(req),
     onShot: (sx, sy, sz, dx, dy) => {
       if (comicVfx) comicVfx.muzzleFlash(sx, sy, sz, dx, -dy);
+      gameJuice.kick('melee', dx, dy, 0.9);
     },
     onHit: (hx, hyUp, hz, hits, kills, impact) => {
+      juiceImpactLive('gun', { x: hx, y: -hz, impact: impact || 1, heavy: true, lift: hyUp });
       if (!comicVfx) return;
       comicVfx.hitSparks(hx, hyUp, hz, Math.min(10, 4 + hits * 2), impact || 1);
       comicVfx.bloodSplatter(hx, hyUp, hz, 0.85 + Math.min(0.6, hits * 0.15));
@@ -16025,6 +16422,30 @@ function initSurvival(poisData, siteData) {
   });
   survival.weapons = weapons;
   if (window.__rsw) window.__rsw.weapons = weapons;
+  if (window.__rsw) {
+    window.__rsw.grantLiveFirearm = grantLiveFirearm;
+    window.__rsw.reputation = () => reputationWanted.getState();
+    window.__rsw.midLate = () => midLateArcs.getState();
+    window.__rsw.townSchedules = () => townSchedules.all(scheduleCtxNow());
+    window.__rsw.commitCrime = (crime, ctx) => {
+      const r = reputationWanted.crime(crime, ctx || { day: raidDayNow() });
+      persistStory();
+      tickWantedHud();
+      return r;
+    };
+    window.__rsw.setWanted = (n) => {
+      reputationWanted.load({ ...reputationWanted.getState(), wanted: n });
+      persistStory();
+      tickWantedHud();
+      return reputationWanted.getState();
+    };
+    window.__rsw.unlockMidLate = () => {
+      storyState = normalizeStoryState({ ...storyState, early: 'early-done' });
+      persistStory();
+      tickMidLateStory(0.016);
+      return midLateArcs.getState();
+    };
+  }
   campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
   campLight.name = 'camp-light'; // probe handle: teardown zeroes its intensity
   scene.add(campLight);
@@ -16097,14 +16518,26 @@ function frame(t) {
   try {
     // game-feel hit stop: freeze the simulation for a few frames on a landed
     // blow; the weapon system and camera still tick on real dt.
-    const hitStopping = !!(weapons && state.survival && weapons.isHitStopping());
+    const juiceSimDt = gameJuice.tick(dt, juiceNow(), {
+      speed: Math.abs(player.v || 0), maxV: (VEH[player.vehType || player.type] || VEH.skate || { maxV: 12 }).maxV,
+    });
+    const hitStopping = !!(weapons && state.survival && weapons.isHitStopping())
+      || (juiceSimDt <= 1e-6 && gameJuice.hitStop.isFrozen());
     const simDt = hitStopping ? 0 : dt;
     const simClockDt = hitStopping ? 0 : clockDt;
+    tickShaderWarm();
     pollGamepad(dt);
     update(simDt, simClockDt);
     // A released Use tap stays true for the one update() that reads it above.
     if (useTapKeep > 0 && --useTapKeep === 0 && !usePointerDown) input.use = false;
     if (weapons) weapons.update(state.mode === 'play' ? rawDt : 0);
+    if (weapons && weapons.heldRoot && weapons.activeDef && weapons.activeDef()
+        && weapons.activeDef().kind === 'gun') {
+      const rig = rigs[player.vehType || player.type];
+      const hand = findHandR(rig);
+      const held = weapons.heldRoot();
+      if (held && hand) attachFirearmToHandR(held, hand);
+    }
     tickPlayerAnimations(simDt);
     if (social && !state.survival) social.update(dt);
     updateCamera(dt);
@@ -16112,6 +16545,13 @@ function frame(t) {
     if (atmosphere) atmosphere.update(dt, camera);
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
+    if (landmarks) {
+      try {
+        const nightAmt = lighting && lighting.debug ? (lighting.debug().night || 0) : 0;
+        if (landmarks.setNight) landmarks.setNight(nightAmt);
+        landmarks.update(player, dt);
+      } catch (e) { /* landmarks optional */ }
+    }
     if (dressing) dressing.update(dt, camera, player);
     if (worldDressing) {
       if (worldDressing.setCamera) worldDressing.setCamera(camera);
@@ -16165,6 +16605,13 @@ function frame(t) {
     tickMinimap(dt);
     syncPlayerShadow();
     tickVfx(dt);
+    if (vfx && vfx.speedLines && Math.abs(player.v) > 6.2) {
+      try {
+        vfx.speedLines(vfxPoint(player.x, player.y, 0.9),
+          { x: Math.sin(player.h), z: -Math.cos(player.h) },
+          { intensity: Math.min(1, Math.abs(player.v) / 12) });
+      } catch (e) { /* optional */ }
+    }
     updateGreetPrompt();
     // Sky horizon reads the live fog colour after grade + weather + flash.
     if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
@@ -16342,13 +16789,17 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
       if (PHONE_BOOT) {
         const farIds = modelIds.filter(id => !gateIds.includes(id));
         queueBootTrickle('far-layout+interiors', async () => {
-          if (farIds.length) await modelPack.ensure(farIds);
+          for (const id of farIds) {
+            await modelPack.ensure([id]);
+            await yieldTrickleFrame();
+          }
           const old = layoutVisual;
           makeLayout();
           if (old && old.dispose) old.dispose();
           try {
             if (blenderMap) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap);
           } catch (e) { /* procedural suppression already applied */ }
+          enqueueShaderWarm(scene);
           await makeInteriors();
         });
         return layoutVisual.debug();
@@ -16393,10 +16844,14 @@ const placementReady = fetch('data/game/placement.json')
       if (PHONE_BOOT) {
         const farIds = carModelIds.filter(id => !gateIds.includes(id));
         if (farIds.length) queueBootTrickle('far-placement-cars', async () => {
-          await modelPack.ensure(farIds);
+          for (const id of farIds) {
+            await modelPack.ensure([id]);
+            await yieldTrickleFrame();
+          }
           const old = placement;
           makePlacement();
           if (old && old.dispose) old.dispose(); // also drops its colliders
+          enqueueShaderWarm(scene);
         });
       }
       return placement.debug();
