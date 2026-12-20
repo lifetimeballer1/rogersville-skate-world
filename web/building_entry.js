@@ -422,9 +422,25 @@ export function createBuildingEntry(opts = {}) {
     return { dx: tx * pull, dy: ty * pull };
   }
 
+  let camMode = 'chase';
+  let camIndex = -1;
+
+  function inDoorCorridor(player, door, sticky) {
+    if (!player || !door) return false;
+    const dx = player.x - door.x, dy = player.y - door.y;
+    const along = dx * door.nx + dy * door.ny;
+    const side = dx * -door.ny + dy * door.nx;
+    const reach = sticky ? 3.45 : 3.15;
+    const half = sticky ? 1.62 : 1.12;
+    const minAlong = sticky ? -0.72 : -0.18;
+    return along >= minAlong && along <= reach && Math.abs(side) <= half;
+  }
+
   function interiorCamera(player) {
     const hit = insideBuilding(player.x, player.y);
     if (hit) {
+      camMode = 'interior';
+      camIndex = hit.index;
       const room = (hit.pack && (hit.pack.cameraRoom || hit.pack.room)) || null;
       const extra = hit.pack && hit.pack.door ? doorCameraRect(hit.pack.door) : null;
       const pose = interiorCamPose(room, player, {
@@ -432,8 +448,15 @@ export function createBuildingEntry(opts = {}) {
       });
       return pose ? { ...pose, index: hit.index } : null;
     }
-    const door = nearestDoor(player.x, player.y, 4.2);
-    if (!door) return null;
+    const sticky = camMode === 'doorway';
+    const door = nearestDoor(player.x, player.y, sticky ? 4.2 : 3.3);
+    if (!door || !inDoorCorridor(player, door.door, sticky && camIndex === door.index)) {
+      camMode = 'chase';
+      camIndex = -1;
+      return null;
+    }
+    camMode = 'doorway';
+    camIndex = door.index;
     // Outside the door the chase cam otherwise collapses into the backpack
     // or clips through the wall. Stay behind the walker and look at them.
     const pose = interiorCamPose(null, player, {

@@ -183,20 +183,38 @@ export function houseDoorwayCamRect(houseSpec) {
   );
 }
 
+export function houseDoorNormal(houseSpec) {
+  if (!houseSpec || !houseSpec.body || !houseSpec.door_scene) return { nx: 1, ny: 0 };
+  const [dx] = houseSpec.door_scene;
+  const nx = Math.abs(dx - houseSpec.body.x1) <= Math.abs(dx - houseSpec.body.x0) ? 1 : -1;
+  return { nx, ny: 0 };
+}
+
+export function houseDoorApproach(houseSpec, x, y, sticky = false) {
+  if (!houseSpec || !houseSpec.body || !houseSpec.door_scene || !finite(x) || !finite(y)) return false;
+  const [dx, dy] = houseSpec.door_scene;
+  const { nx, ny } = houseDoorNormal(houseSpec);
+  const along = (x - dx) * nx + (y - dy) * ny;
+  const side = (x - dx) * -ny + (y - dy) * nx;
+  const reach = sticky ? 3.45 : 3.15;
+  const half = sticky ? HOUSE_DOOR_GAP_HALF_M + 0.92 : HOUSE_DOOR_GAP_HALF_M + 0.42;
+  const minAlong = sticky ? -0.62 : -0.12;
+  return along >= minAlong && along <= reach && Math.abs(side) <= half;
+}
+
 export function houseCameraZone(houseSpec, x, y) {
   if (!houseSpec || !houseSpec.body || !finite(x) || !finite(y)) return false;
   // Keep the interior camera on the house and its doorway. A wide pad around
   // the whole body would steal the camera from a neighbouring loot building.
   if (pointInRect(x, y, houseBodyClearRect(houseSpec, 0.55))) return true;
-  const door = houseSpec.door_scene;
-  return !!(door && Math.hypot(x - door[0], y - door[1]) < 4.4);
+  return houseDoorApproach(houseSpec, x, y, true);
 }
 
-export function houseInteriorCamera(houseSpec, player) {
+export function houseInteriorCamera(houseSpec, player, sticky = false) {
   if (!houseSpec || !player) return null;
-  if (!houseCameraZone(houseSpec, player.x, player.y)) return null;
   const inside = insideHouseRoom(houseSpec, player.x, player.y)
-    || pointInRect(player.x, player.y, houseSpec.body);
+    || pointInRect(player.x, player.y, houseSpec.body)
+    || (sticky && pointInRect(player.x, player.y, houseBodyClearRect(houseSpec, 0.28)));
   if (inside) {
     const room = houseCameraRoom(houseSpec) || houseInteriorRect(houseSpec);
     return interiorCamPose(room, player, {
@@ -204,16 +222,16 @@ export function houseInteriorCamera(houseSpec, player) {
       extraRooms: [houseDoorwayCamRect(houseSpec)].filter(Boolean),
     });
   }
+  if (!houseDoorApproach(houseSpec, player.x, player.y, sticky)) return null;
   // Doorway / porch: keep a chase camera behind the walker so the opening
   // stays in frame and the lens does not collapse into the backpack.
   const pose = interiorCamPose(null, player, { dist: 2.7, height: 1.95, allowOutside: true, doorway: true });
-  const [dx, dy] = houseSpec.door_scene;
-  const nx = Math.abs(dx - houseSpec.body.x1) <= Math.abs(dx - houseSpec.body.x0) ? 1 : -1;
-  return keepCameraOutsideRect(pose, player, houseSpec.body, { nx, ny: 0 });
+  return keepCameraOutsideRect(pose, player, houseSpec.body, houseDoorNormal(houseSpec));
 }
 
-// If the walker is outside and a behind-camera would sit indoors, the door
-// leaf and jamb hide the player. Park the lens outside the wall instead.
+// If the walker is outside and a behind-camera would sit indoors, keep the
+// lens on the exterior side of the wall. Slide along the wall instead of
+// parking the camera in front of the player.
 export function keepCameraOutsideRect(pose, player, rect, outward) {
   if (!pose || !player || !rect || !outward) return pose;
   const camInside = pose.camX >= rect.x0 && pose.camX <= rect.x1
@@ -221,12 +239,26 @@ export function keepCameraOutsideRect(pose, player, rect, outward) {
   if (!camInside) return pose;
   const nx = Number.isFinite(outward.nx) ? outward.nx : 1;
   const ny = Number.isFinite(outward.ny) ? outward.ny : 0;
-  const camX = player.x + nx * 2.35;
-  const camY = player.y + ny * 2.35;
+  const tx = -ny, ty = nx;
+  const margin = 0.28;
+  let camX = pose.camX;
+  let camY = pose.camY;
+  if (Math.abs(nx) >= Math.abs(ny)) {
+    camX = nx >= 0 ? rect.x1 + margin : rect.x0 - margin;
+  } else {
+    camY = ny >= 0 ? rect.y1 + margin : rect.y0 - margin;
+  }
+  let dist = Math.hypot(camX - player.x, camY - player.y);
+  if (dist < 1.18) {
+    const side = ((player.x - camX) * tx + (player.y - camY) * ty) >= 0 ? 1 : -1;
+    camX += tx * side * 1.25;
+    camY += ty * side * 1.25;
+    dist = Math.hypot(camX - player.x, camY - player.y);
+  }
   return {
     ...pose,
     camX, camY,
-    dist: Math.hypot(camX - player.x, camY - player.y),
+    dist,
   };
 }
 
