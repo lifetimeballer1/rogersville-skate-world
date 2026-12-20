@@ -537,13 +537,12 @@ canvas.addEventListener('webglcontextrestored', () => {
   const el = document.getElementById('toast');
   if (el) el.style.opacity = '0';
 });
-// Phones cap at 1.25: framebuffer memory scales with the square of pixel
-// ratio, and Safari's per-tab ceiling is the live crash risk. The
-// governor can step down under load and recover when frame time is
-// comfortable; desktop keeps 2.
-renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.25 : 2, window.devicePixelRatio || 1));
+// Phones start at 1.5 so iPhone 14+ stays sharp; framebuffer memory still
+// scales with the square of pixel ratio, so the governor can step down
+// under load and recover with hysteresis. Desktop keeps 2.
+renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 
@@ -766,7 +765,8 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
-renderer.shadowMap.autoUpdate = true;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 sun.shadow.camera.left = -48;
 sun.shadow.camera.right = 48;
 sun.shadow.camera.top = 48;
@@ -2346,6 +2346,12 @@ function makeGlbRig(type) {
       addGlbWheel('wheel_RL', false);
       addGlbWheel('wheel_RR', false);
     }
+    // Wheels stay separate so they can spin; leftover body meshes collapse
+    // by shading class so the skateboard/car is a handful of draws.
+    try { collapseStaticClone(vehClone, { castShadow: true, receiveShadow: true }); } catch (e) {}
+    for (const w of wheels) {
+      try { collapseStaticClone(w.group, { castShadow: true, receiveShadow: true }); } catch (e) {}
+    }
   }
 
   let mixer = null;
@@ -3006,45 +3012,52 @@ const BIKE_FOOT_FLAT = new THREE.Quaternion()
   .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),
     Math.PI + 2 * Math.acos(0.8784)));
 
-function bikeBoneWorldQuat(bone) {
-  const p = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion();
-  bone.matrixWorld.decompose(p, q, s);
-  return q;
+const _bikeP = new THREE.Vector3(), _bikeS = new THREE.Vector3(), _bikeQ = new THREE.Quaternion();
+const _bikeP2 = new THREE.Vector3(), _bikeQ2 = new THREE.Quaternion();
+const _bikeQ3 = new THREE.Quaternion(), _bikeWorldQ = new THREE.Quaternion();
+const _bikeRootQ = new THREE.Quaternion();
+const _bikeY = new THREE.Vector3(0, 1, 0);
+const _bikeA = new THREE.Vector3(), _bikeTo = new THREE.Vector3();
+const _bikePerp = new THREE.Vector3(), _bikeElbow = new THREE.Vector3();
+const _bikeEnd = new THREE.Vector3(), _bikeL = new THREE.Vector3(), _bikeDir = new THREE.Vector3();
+function bikeBoneWorldQuat(bone, out) {
+  bone.matrixWorld.decompose(_bikeP, out || _bikeQ, _bikeS);
+  return out || _bikeQ;
 }
 function bikeSetBoneWorldQuat(bone, worldQ) {
-  const p = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion();
-  bone.parent.matrixWorld.decompose(p, q, s);
-  bone.quaternion.copy(q.invert()).multiply(worldQ);
+  _bikeWorldQ.copy(worldQ);
+  bone.parent.matrixWorld.decompose(_bikeP2, _bikeQ2, _bikeS);
+  bone.quaternion.copy(_bikeQ2.invert()).multiply(_bikeWorldQ);
   bone.updateWorldMatrix(true, true);
 }
 function bikeAimBoneY(bone, dirWorld) {
   bone.updateWorldMatrix(true, false);
-  const cur = bikeBoneWorldQuat(bone);
-  const curY = new THREE.Vector3(0, 1, 0).applyQuaternion(cur);
-  const turn = new THREE.Quaternion().setFromUnitVectors(curY, dirWorld);
-  bikeSetBoneWorldQuat(bone, turn.multiply(cur));
+  bikeBoneWorldQuat(bone, _bikeQ3);
+  const curY = _bikeY.set(0, 1, 0).applyQuaternion(_bikeQ3);
+  _bikeQ2.setFromUnitVectors(curY, dirWorld);
+  bikeSetBoneWorldQuat(bone, _bikeQ2.multiply(_bikeQ3));
 }
 function bikeSolveTwoBone(chain, target, pole, scale) {
   const l1 = chain.l1 * scale, l2 = chain.l2 * scale;
   chain.u.updateWorldMatrix(true, false);
-  const A = new THREE.Vector3().setFromMatrixPosition(chain.u.matrixWorld);
-  const toT = new THREE.Vector3().subVectors(target, A);
+  const A = _bikeA.setFromMatrixPosition(chain.u.matrixWorld);
+  const toT = _bikeTo.subVectors(target, A);
   const d = toT.length();
   if (d < 1e-5) return;
-  const dir = toT.multiplyScalar(1 / d);
+  const dir = _bikeDir.copy(toT).multiplyScalar(1 / d);
   const dc = Math.min(l1 + l2 - 0.002, Math.max(Math.abs(l1 - l2) + 0.002, d));
   const a1 = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc);
   const h = Math.sqrt(Math.max(0, l1 * l1 - a1 * a1));
-  const perp = new THREE.Vector3().copy(pole);
+  const perp = _bikePerp.copy(pole);
   perp.addScaledVector(dir, -perp.dot(dir));
   if (perp.lengthSq() < 1e-8) perp.set(0, -1, 0).addScaledVector(dir, dir.y);
   perp.normalize();
-  const elbow = A.clone().addScaledVector(dir, a1).addScaledVector(perp, h);
-  bikeAimBoneY(chain.u, elbow.clone().sub(A).normalize());
-  const end = A.clone().addScaledVector(dir, dc);
+  const elbow = _bikeElbow.copy(A).addScaledVector(dir, a1).addScaledVector(perp, h);
+  bikeAimBoneY(chain.u, elbow.sub(A).normalize());
+  const end = _bikeEnd.copy(A).addScaledVector(dir, dc);
   chain.l.updateWorldMatrix(true, false);
-  const L = new THREE.Vector3().setFromMatrixPosition(chain.l.matrixWorld);
-  bikeAimBoneY(chain.l, end.clone().sub(L).normalize());
+  const L = _bikeL.setFromMatrixPosition(chain.l.matrixWorld);
+  bikeAimBoneY(chain.l, end.sub(L).normalize());
 }
 function bikeMeshCenter(mesh, cacheMap) {
   let c = cacheMap.get(mesh);
@@ -3100,8 +3113,8 @@ function solveBikeRiderIK(rig) {
   const fwd = new THREE.Vector3(e[0], e[1], e[2]).normalize();
   const up = new THREE.Vector3(e[4], e[5], e[6]).normalize();
   const right = new THREE.Vector3(e[8], e[9], e[10]).normalize();
-  const rootQ = bikeBoneWorldQuat(rig.root);
-  const scale = rig.rider.getWorldScale(new THREE.Vector3()).x || 1;
+  const rootQ = _bikeRootQ.copy(bikeBoneWorldQuat(rig.root));
+  const scale = rig.rider.getWorldScale(_bikeS).x || 1;
   const handDir = BIKE_HAND_LOCAL.clone().applyQuaternion(rootQ).normalize();
   const arms = [[ik.armL, ik.gripL, -1], [ik.armR, ik.gripR, 1]];
   for (const [arm, gripMesh, outSign] of arms) {
@@ -3111,9 +3124,9 @@ function solveBikeRiderIK(rig) {
       .addScaledVector(up, -0.85).addScaledVector(right, outSign * 0.45);
     bikeSolveTwoBone(arm, wrist, pole, scale);
     arm.h.updateWorldMatrix(true, false);
-    const hq = bikeBoneWorldQuat(arm.h);
-    const hy = new THREE.Vector3(0, 1, 0).applyQuaternion(hq);
-    bikeSetBoneWorldQuat(arm.h, new THREE.Quaternion().setFromUnitVectors(hy, handDir).multiply(hq));
+    bikeBoneWorldQuat(arm.h, _bikeQ3);
+    const hy = _bikeY.set(0, 1, 0).applyQuaternion(_bikeQ3);
+    bikeSetBoneWorldQuat(arm.h, _bikeQ2.setFromUnitVectors(hy, handDir).multiply(_bikeQ3));
   }
   const footFlatW = rootQ.clone().multiply(BIKE_FOOT_FLAT);
   const legs = [[ik.legL, ik.pedalL, -1], [ik.legR, ik.pedalR, 1]];
@@ -3837,6 +3850,8 @@ function updateTraffic(dt) {
     applyTrafficTransform(car);
     // Respawn far cars near the player (shortcut: random edge search, <=80 tries).
     const pd = Math.hypot(player.x - car.x, player.y - car.y);
+    const trafficView = COARSE_POINTER ? 140 : 520;
+    if (car.obj) car.obj.visible = pd <= trafficView;
     if (pd > 900) {
       car.farT += dt;
       if (car.farT > 20) {
@@ -4128,6 +4143,9 @@ function updatePedestrians(dt) {
     applyPedTransform(ped, dt);
     ped.mixer.update(dt); // keep wave/idle moving while a hold pauses the path
     const pd = Math.hypot(player.x - ped.x, player.y - ped.y);
+    // Phone: walkers past the near street stay simulated but stop submitting
+    // five skinned draws each. Downtown free skate still shows the close ones.
+    if (COARSE_POINTER && ped.obj) ped.obj.visible = pd <= 190;
     if (pd > 700) {
       ped.farT += dt;
       if (ped.farT > 20) { relocatePedestrian(ped); ped.farT = 0; }
@@ -4283,9 +4301,13 @@ function govSteps() {
 // belt-and-braces default if resetGovernor has not run yet.
 function visualQualityLevel() {
   if (govShadowOff) return 0;
+  // Phones stay on the cheap direct-render tier even if the governor steps
+  // pixel ratio: raising overgrowth/post on a coarse pointer blows the
+  // triangle and fill budget.
+  if (window.matchMedia('(pointer: coarse)').matches) return 0;
   if (govStep >= 2) return 0;
   if (govStep === 1) return 1;
-  return window.matchMedia('(pointer: coarse)').matches ? 1 : 2;
+  return 2;
 }
 
 let atmosphereShed = false; // governor rung 1: atmosphere before pixels
@@ -4326,7 +4348,7 @@ function resetGovernor() {
   // after ~20 s of low fps through every governor rung — Safari could
   // jetsam the tab from memory pressure before that ever happened.
   const coarse = window.matchMedia('(pointer: coarse)').matches;
-  govShadowOff = coarse;
+  govShadowOff = false;
   atmosphereShed = false;
   govRadiusShrunk = false;
   if (coarse && layoutVisual) {
@@ -4336,10 +4358,14 @@ function resetGovernor() {
   if (post && post.resetShed) post.resetShed();
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  sun.castShadow = !coarse;
+  // Phones keep a throttled 1024 PCF shadow map: player + nearby buildings
+  // stay grounded, and the governor can still shed the pass under load.
+  sun.castShadow = true;
+  govShadowOff = false;
+  renderer.shadowMap.needsUpdate = true;
   applyVisualQuality();
   console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] +
-    (coarse ? ' phone tier (shadows/post off)' : ' shadows on'));
+    (coarse ? ' phone tier (post off, shadows throttled)' : ' shadows on'));
 }
 
 function tickGovernor() {
@@ -4500,6 +4526,7 @@ function mergeBlenderCollision(rects) {
   window.__rsw.collisionOsmDropped = droppedOsm;
   town.buildings = keptPts;
   town.buildingBB = keptBB;
+  rebuildCollisionGrid();
 }
 
 // Layout A draws buildings the Blender rect set can miss (rects timeout,
@@ -4554,6 +4581,7 @@ function addMissingLayoutColliders() {
     added += 1;
   }
   window.__rsw.layoutCollidersAdded = added;
+  rebuildCollisionGrid();
   return added;
 }
 
@@ -4863,6 +4891,32 @@ if (document.body) document.body.appendChild(lockpickHud);
 // town meshes above; the town.json DEM still drives ground height and the
 // building collision, and the player rigs / skate extras stay untouched.
 let townMeshes = [];
+let groundTiles = [];
+const GROUND_TILE_VIEW_M = 780;
+let groundTileFocusX = Infinity, groundTileFocusY = Infinity;
+function updateGroundTiles() {
+  if (Math.hypot(player.x - groundTileFocusX, player.y - groundTileFocusY) < 12) return;
+  groundTileFocusX = player.x;
+  groundTileFocusY = player.y;
+  if (groundTiles.length) {
+    const r2 = GROUND_TILE_VIEW_M * GROUND_TILE_VIEW_M;
+    for (const tile of groundTiles) {
+      const dx = (tile.userData.cx || 0) - player.x;
+      const dy = (tile.userData.cy || 0) - player.y;
+      tile.visible = dx * dx + dy * dy <= r2;
+    }
+  }
+  if (PHONE_BOOT && waterGroup) {
+    const wr2 = 420 * 420;
+    for (const mesh of waterGroup.children) {
+      const s = mesh.geometry && mesh.geometry.boundingSphere;
+      if (!s) continue;
+      const dx = s.center.x - player.x;
+      const dy = -s.center.z - player.y;
+      mesh.visible = dx * dx + dy * dy <= wr2 + s.radius * s.radius;
+    }
+  }
+}
 let parkedCarsGroup = null;
 let placement = null; // placement_consumer layer (signs/cars/aprons)
 let placementDoc = null; // raw placement.json, also feeds overgrowth reclaim
@@ -5135,6 +5189,15 @@ class Grid {
         const a = this.cells.get(this._key(i, j));
         if (a) for (const it of a) cb(it);
       }
+    }
+  }
+  addBB(bb, item) {
+    if (!bb) return;
+    const c = this.cell;
+    const i0 = Math.floor(bb[0] / c), i1 = Math.floor(bb[1] / c);
+    const j0 = Math.floor(bb[2] / c), j1 = Math.floor(bb[3] / c);
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) this.add((i + 0.5) * c, (j + 0.5) * c, item);
     }
   }
 }
@@ -6433,6 +6496,26 @@ function inLeeStreetLot(x, y, pad = 0) {
   return x >= 2188 - pad && x <= 2204 + pad && y >= -2454 - pad && y <= -2438 + pad;
 }
 let waterConfig = null; // data/game/water.json, fetched beside the town
+// Phone water is one town-wide mesh (~50k tris). Split it into 160 m cells
+// so the camera only submits the creek in front of the player.
+function splitWaterBuffer(buf, cellM) {
+  const buckets = new Map();
+  const pos = buf.positions, col = buf.colors;
+  const triCount = Math.floor((pos.length / 9));
+  for (let t = 0; t < triCount; t++) {
+    const i = t * 9;
+    const cx = (pos[i] + pos[i + 3] + pos[i + 6]) / 3;
+    const cz = (pos[i + 2] + pos[i + 5] + pos[i + 8]) / 3;
+    const key = Math.floor(cx / cellM) + ',' + Math.floor(-cz / cellM);
+    let b = buckets.get(key);
+    if (!b) { b = { positions: [], colors: [], triangles: 0 }; buckets.set(key, b); }
+    for (let k = 0; k < 9; k++) b.positions.push(pos[i + k]);
+    const ci = t * 9;
+    for (let k = 0; k < 9; k++) b.colors.push(col[ci + k]);
+    b.triangles++;
+  }
+  return [...buckets.values()];
+}
 let waterGroup = null;
 let waterRecords = [];
 function buildWaterLayer(records) {
@@ -6456,15 +6539,20 @@ function buildWaterLayer(records) {
     [built.water, waterMat, 'water-surface'],
   ]) {
     if (!buf.triangles) continue;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.positions, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(buf.colors, 3));
-    geo.computeVertexNormals();
-    geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = name;
-    mesh.receiveShadow = true;
-    waterGroup.add(mesh);
+    const chunks = PHONE_BOOT ? splitWaterBuffer(buf, 480) : [buf];
+    for (const chunk of chunks) {
+      if (!chunk.triangles) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(chunk.positions, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(chunk.colors, 3));
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = name;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = true;
+      waterGroup.add(mesh);
+    }
   }
   window.__rsw.water = {
     group: waterGroup,
@@ -6538,10 +6626,72 @@ function buildWorld(data, rects) {
     map: grass, color: 0xffffff, roughness: 0.95,
   });
   try { applySurface(groundMat, 'grass', { repeat: 1, bumpScale: 0.04 }); groundMat.map = grass; } catch (e) {}
-  const ground = new THREE.Mesh(groundGeo, groundMat);
-  ground.position.set(cx, 0, -cy);
-  ground.receiveShadow = true;
-  scene.add(ground);
+  groundTiles = [];
+  if (PHONE_BOOT) {
+    // Keep the 24 m height grid for roads/feet, but draw it as 192 m tiles
+    // and hide tiles past the fog so the phone does not submit the whole
+    // town's ground every frame.
+    const tileSeg = 8;
+    const uv = groundGeo.attributes.uv;
+    const nrm = groundGeo.attributes.normal;
+    const pos = groundGeo.attributes.position;
+    for (let j0 = 0; j0 < segY; j0 += tileSeg) {
+      for (let i0 = 0; i0 < segX; i0 += tileSeg) {
+        const sx = Math.min(tileSeg, segX - i0);
+        const sy = Math.min(tileSeg, segY - j0);
+        const geo = new THREE.BufferGeometry();
+        const cols = sx + 1, rows = sy + 1;
+        const pArr = new Float32Array(cols * rows * 3);
+        const nArr = new Float32Array(cols * rows * 3);
+        const uArr = new Float32Array(cols * rows * 2);
+        for (let j = 0; j < rows; j++) {
+          for (let i = 0; i < cols; i++) {
+            const src = (j0 + j) * (segX + 1) + (i0 + i);
+            const dst = j * cols + i;
+            pArr[dst * 3] = pos.getX(src);
+            pArr[dst * 3 + 1] = pos.getY(src);
+            pArr[dst * 3 + 2] = pos.getZ(src);
+            nArr[dst * 3] = nrm.getX(src);
+            nArr[dst * 3 + 1] = nrm.getY(src);
+            nArr[dst * 3 + 2] = nrm.getZ(src);
+            uArr[dst * 2] = uv.getX(src);
+            uArr[dst * 2 + 1] = uv.getY(src);
+          }
+        }
+        const idx = [];
+        for (let j = 0; j < sy; j++) {
+          for (let i = 0; i < sx; i++) {
+            const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
+            idx.push(a, c, b, b, c, d);
+          }
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nArr, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uArr, 2));
+        geo.setIndex(idx);
+        geo.computeBoundingSphere();
+        const tile = new THREE.Mesh(geo, groundMat);
+        const tcx = cx - w / 2 + ((i0 + sx / 2) * w) / segX;
+        const tcy = cy + d / 2 - ((j0 + sy / 2) * d) / segY;
+        tile.position.set(cx, 0, -cy);
+        tile.userData.cx = tcx;
+        tile.userData.cy = tcy;
+        tile.name = 'procedural-ground';
+        tile.receiveShadow = true;
+        tile.matrixAutoUpdate = false;
+        tile.updateMatrix();
+        scene.add(tile);
+        groundTiles.push(tile);
+      }
+    }
+    groundGeo.dispose();
+    updateGroundTiles();
+  } else {
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.position.set(cx, 0, -cy);
+    ground.receiveShadow = true;
+    scene.add(ground);
+  }
 
   // Building collision in map metres.
   town.roads = data.roads;
@@ -7087,9 +7237,28 @@ function pointInPoly(x, y, pts) {
 }
 
 // Push a circle of radius r out of every building it overlaps: [dx, dy, hit].
+let collisionGrid = null;
+const collisionSeen = new Set();
+function rebuildCollisionGrid() {
+  collisionGrid = new Grid(32);
+  if (!town || !Array.isArray(town.buildings) || !Array.isArray(town.buildingBB)) return;
+  for (let b = 0; b < town.buildings.length; b++) {
+    collisionGrid.addBB(town.buildingBB[b], b);
+  }
+}
+
 function pushOut(x, y, r) {
   let dx = 0, dy = 0, hit = false;
-  for (let b = 0; b < town.buildings.length; b++) {
+  if (!collisionGrid) rebuildCollisionGrid();
+  collisionSeen.clear();
+  const consider = [];
+  collisionGrid.forNear(x, y, r + 2, b => {
+    if (collisionSeen.has(b)) return;
+    collisionSeen.add(b);
+    consider.push(b);
+  });
+  for (let n = 0; n < consider.length; n++) {
+    const b = consider[n];
     if (buildingEntry.isOpenIndex(b)) continue; // walk-in: walls replace the solid footprint
     const bb = town.buildingBB[b];
     const cx = x + dx, cy = y + dy;
@@ -7122,18 +7291,29 @@ function pushOut(x, y, r) {
 // Entrance set pieces (barricades, burned cars) are not part of the town data:
 // their convex footprints live in extraColliders and push the player like a
 // building does. Only a few pieces, so a linear test is enough.
-function pushOutExtra(x, y, r) {
-  let dx = 0, dy = 0, hit = false;
-  for (const c of extraColliders.concat(buildingWallColliders)) {
+function colliderBB(c) {
+  if (c && c._bb) return c._bb;
+  const pts = c && c.pts;
+  if (!pts || pts.length < 3) return null;
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  for (const [px, py] of pts) {
+    if (px < minx) minx = px;
+    if (px > maxx) maxx = px;
+    if (py < miny) miny = py;
+    if (py > maxy) maxy = py;
+  }
+  const bb = [minx, maxx, miny, maxy];
+  if (c && typeof c === 'object') c._bb = bb;
+  return bb;
+}
+
+function pushOutExtraList(list, x, y, r, dx, dy, hit) {
+  for (const c of list) {
     const pts = c && c.pts;
     if (!pts || pts.length < 3) continue;
-    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
-    for (const [px, py] of pts) {
-      if (px < minx) minx = px;
-      if (px > maxx) maxx = px;
-      if (py < miny) miny = py;
-      if (py > maxy) maxy = py;
-    }
+    const bb = colliderBB(c);
+    if (!bb) continue;
+    const minx = bb[0], maxx = bb[1], miny = bb[2], maxy = bb[3];
     const cx = x + dx, cy = y + dy;
     if (cx < minx - r || cx > maxx + r || cy < miny - r || cy > maxy + r) continue;
     const inside = pointInPoly(cx, cy, pts);
@@ -7158,6 +7338,14 @@ function pushOutExtra(x, y, r) {
     }
   }
   return [dx, dy, hit];
+}
+
+function pushOutExtra(x, y, r) {
+  let dx = 0, dy = 0, hit = false;
+  let pass = pushOutExtraList(extraColliders, x, y, r, dx, dy, hit);
+  dx = pass[0]; dy = pass[1]; hit = pass[2];
+  pass = pushOutExtraList(buildingWallColliders, x + dx, y + dy, r, 0, 0, false);
+  return [dx + pass[0], dy + pass[1], hit || pass[2]];
 }
 
 // One body-vs-world resolve: town buildings plus entrance/placement colliders.
@@ -10921,16 +11109,30 @@ function landTrick() {
   sound('land', { scale: clamp(fallV / 7, 0.15, 1) });
 }
 
+const hudDirty = { veh: '', speed: '', score: '', time: '', combo: '', comboOp: '', low: null, spot: '', arrow: '', hintOp: '' };
+let hudLastDomMs = 0;
+function setHudText(el, key, value) {
+  if (!el || hudDirty[key] === value) return;
+  hudDirty[key] = value;
+  el.textContent = value;
+}
 function updateHud() {
-  hudVeh.textContent = VEH[player.vehType || player.type].name;
-  hudSpeed.textContent = (player.v < -0.05 ? 'R · ' : '')
-    + Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps';
-  hudScore.textContent = Math.round(state.score).toLocaleString();
-  hudTime.textContent = state.timed ? formatTime(state.time) : 'free';
-  hudTime.classList.toggle('low', state.timed && state.time <= 10 && state.mode === 'play');
+  const now = performance.now();
+  const hudTick = now - hudLastDomMs >= 80; // ~12 Hz DOM writes on Safari
+  if (hudTick) hudLastDomMs = now;
+  setHudText(hudVeh, 'veh', VEH[player.vehType || player.type].name);
+  if (hudTick) {
+    setHudText(hudSpeed, 'speed', (player.v < -0.05 ? 'R · ' : '')
+      + Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps');
+  }
+  setHudText(hudScore, 'score', Math.round(state.score).toLocaleString());
+  setHudText(hudTime, 'time', state.timed ? formatTime(state.time) : 'free');
+  const low = !!(state.timed && state.time <= 10 && state.mode === 'play');
+  if (hudDirty.low !== low) { hudDirty.low = low; hudTime.classList.toggle('low', low); }
   const mult = comboMult();
-  hudCombo.textContent = state.combo > 0 ? 'x' + mult : '';
-  hudCombo.style.opacity = state.combo > 0 ? '1' : '0';
+  setHudText(hudCombo, 'combo', state.combo > 0 ? 'x' + mult : '');
+  const comboOp = state.combo > 0 ? '1' : '0';
+  if (hudDirty.comboOp !== comboOp) { hudDirty.comboOp = comboOp; hudCombo.style.opacity = comboOp; }
   // Manual/wheelie balance meter: needle at pitch/35 of half-scale, red near the bail.
   if (manual && state.mode === 'play') {
     manualHud.style.display = 'flex';
@@ -10966,10 +11168,12 @@ function updateHud() {
     let rel = Math.atan2(near.x - player.x, near.y - player.y) - player.h;
     while (rel > Math.PI) rel -= Math.PI * 2;
     while (rel < -Math.PI) rel += Math.PI * 2;
-    spotArrow.style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(0) + 'deg)';
-    spotDist.textContent = Math.round(nearD) + nearLabel;
-    spotHint.style.opacity = '1';
-  } else {
+    const arrow = 'rotate(' + (rel * 180 / Math.PI).toFixed(0) + 'deg)';
+    if (hudDirty.arrow !== arrow) { hudDirty.arrow = arrow; spotArrow.style.transform = arrow; }
+    setHudText(spotDist, 'spot', Math.round(nearD) + nearLabel);
+    if (hudDirty.hintOp !== '1') { hudDirty.hintOp = '1'; spotHint.style.opacity = '1'; }
+  } else if (hudDirty.hintOp !== '0') {
+    hudDirty.hintOp = '0';
     spotHint.style.opacity = '0';
   }
   refreshBuildBtn();
@@ -13248,21 +13452,25 @@ function cameraCollisionBoxes(px, py) {
       && px >= baseHouse.spec.body.x0 && px <= baseHouse.spec.body.x1
       && py >= baseHouse.spec.body.y0 && py <= baseHouse.spec.body.y1)
   ));
-  for (let bi = 0; bi < town.buildingBB.length; bi++) {
+  if (!collisionGrid) rebuildCollisionGrid();
+  collisionSeen.clear();
+  collisionGrid.forNear(px, py, 24, bi => {
+    if (collisionSeen.has(bi)) return;
+    collisionSeen.add(bi);
     const bb = town.buildingBB[bi];
-    if (!bb) continue;
-    if (insideNow && buildingEntry.isOpenIndex(bi)) continue;
+    if (!bb) return;
+    if (insideNow && buildingEntry.isOpenIndex(bi)) return;
     // Interior framing owns the house walls. Outside, collide with the thin
     // wall slabs (door gap open) and skip a solid house footprint so the
     // doorway lens can sit in the opening.
-    if (houseInside && houseColliderPolys.has(town.buildings[bi])) continue;
+    if (houseInside && houseColliderPolys.has(town.buildings[bi])) return;
     // Only nearby shells can touch the chase lens. Sweeping the whole town
     // every frame both hitches the phone and lets a distant AABB steal the boom.
     const nearX = px < bb[0] ? bb[0] - px : (px > bb[1] ? px - bb[1] : 0);
     const nearY = py < bb[2] ? bb[2] - py : (py > bb[3] ? py - bb[3] : 0);
-    if (nearX > 22 || nearY > 22) continue;
+    if (nearX > 22 || nearY > 22) return;
     bbs.push(bb);
-  }
+  });
   // Outside, the chase lens collides with the solid house shell so it cannot
   // slip through the door gap or sit under the eave. Doorway framing owns
   // the opening once the walker is in the door corridor.
@@ -13717,6 +13925,28 @@ function updateCamera(dt) {
   if (!state.survival) sun.position.set(player.x + SUN_OFFSET.x, SUN_OFFSET.y, -player.y + SUN_OFFSET.z); // survival: night.update owns the sun
   sun.target.position.set(player.x, 0, -player.y);
   sun.target.updateMatrixWorld();
+  tickShadowMap();
+}
+
+// Snap the shadow frustum to texels and refresh at most every other phone
+// frame, or whenever the player/sun moved enough to matter.
+let shadowTick = 0, shadowLastX = Infinity, shadowLastY = Infinity;
+function tickShadowMap() {
+  if (!sun.castShadow || govShadowOff) return;
+  shadowTick++;
+  const moved = Math.hypot(player.x - shadowLastX, player.y - shadowLastY);
+  const phone = COARSE_POINTER;
+  const due = moved > (phone ? 0.45 : 0.2) || (!phone && shadowTick % 1 === 0) || (phone && shadowTick % 2 === 0);
+  if (!due) return;
+  shadowLastX = player.x;
+  shadowLastY = player.y;
+  const mapSize = sun.shadow.mapSize.x || 1024;
+  const frustum = (sun.shadow.camera.right - sun.shadow.camera.left) || 96;
+  const texel = frustum / mapSize;
+  sun.target.position.x = Math.round(sun.target.position.x / texel) * texel;
+  sun.target.position.z = Math.round(sun.target.position.z / texel) * texel;
+  sun.shadow.camera.updateProjectionMatrix();
+  renderer.shadowMap.needsUpdate = true;
 }
 
 // Start downtown, in the street, facing along it; fall back to the widest road nearest
@@ -14234,6 +14464,12 @@ function setupRoofAccess(places) {
     g.add(ring);
     roofAccessGroup.add(g);
   }
+  try {
+    batchStaticMeshes(roofAccessGroup, { cellSize: 0, minCount: 2 });
+  } catch (e) { /* rails stay unbatched if a material cannot merge */ }
+  roofAccessGroup.traverse(o => {
+    if (o.isMesh) { o.castShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); }
+  });
 }
 
 // Build the survival layer once the town is in: the entrance set piece at the
@@ -14693,11 +14929,15 @@ function frame(t) {
       if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
       layoutVisual.update(player.x, player.y);
     }
+    updateGroundTiles();
     try {
       const st = chunkStream.update({ x: player.x, y: player.y, camera });
       window.__rsw.chunkStats = st;
     } catch (e) { /* streaming is visual-only */ }
     if (interiors) interiors.update(player.x, player.y);
+    if (blueprintMarkers && blueprintMarkers.update) {
+      blueprintMarkers.update(player.x, player.y, COARSE_POINTER ? 180 : 320);
+    }
     if (state.survival) {
       buildingEntry.update(player, player.type);
       for (const d of doorBook.all()) buildingEntry.setDoorOpen(d.buildingIndex, !!d.open);
@@ -14776,6 +15016,11 @@ function refreshVisualDressing(create) {
     dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
     if (overgrowth && overgrowth.dispose) overgrowth.dispose();
     overgrowth = createOvergrowth({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0, placement: placementDoc });
+    if (COARSE_POINTER && overgrowth) {
+      scene.traverse(o => {
+        if (o.parent && o.parent.name === 'overgrowth-century' && o.isInstancedMesh) o.castShadow = false;
+      });
+    }
     window.__rsw.visual.overgrowth = overgrowth;
     window.__rsw.visual.dressing = dressing;
     dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
@@ -14874,6 +15119,9 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
           viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
           inkRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M : LAYOUT_MOBILE_INK_RADIUS_M,
           cellSizeM: 80,
+          // Far cells swap to cheap shells; close-up buildings stay full GLBs.
+          lodRadiusM: 124,
+          shadowRadiusM: 56,
         } : {}),
       });
       if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
@@ -15038,7 +15286,8 @@ fetch('town.json')
       && o.name !== 'chunk-architecture'
       && o.name !== 'layout-foundation-skirts'
       && o.name !== 'layout-lod-shells'
-      && o.name !== 'procedural-town');
+      && o.name !== 'procedural-town'
+      && o.name !== 'procedural-ground');
     // Phone keeps the procedural town as the shipped map. Merge leftover
     // unique meshes by material inside each 80 m cell so downtown does
     // not submit one draw per curb, fence post and wall.
@@ -15066,6 +15315,7 @@ fetch('town.json')
     initBase();
     window.__rsw.townMeshes = townMeshes;
     mergeBlenderCollision(rects || []);
+    rebuildCollisionGrid();
     try { if (survival) reseatInteriorLoot(); } catch (e) { /* loot reseat after collision merge */ }
     // Building overrides: drop in loaded models after town capture (so the
     // group is not hidden with townMeshes) and add colliders only where the

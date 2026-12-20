@@ -466,8 +466,15 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   function scanLampAnchors() {
     lampAnchors.length = 0;
     // 1) Dressing lamp bodies: instanced posts with the arm toward the road.
-    const bodies = scene.getObjectByName('Dressing_lampBodies');
-    if (bodies && bodies.isInstancedMesh) {
+    // Legacy maps used one Dressing_lampBodies mesh; world_dressing.js now
+    // instances one world-dressing-lamp-body mesh per 80 m cell.
+    const lampBodies = [];
+    const legacy = scene.getObjectByName('Dressing_lampBodies');
+    if (legacy && legacy.isInstancedMesh) lampBodies.push(legacy);
+    scene.traverse(o => {
+      if (o && o.isInstancedMesh && o.name === 'world-dressing-lamp-body') lampBodies.push(o);
+    });
+    for (const bodies of lampBodies) {
       const cap = bodies.userData.rswDressingMax || bodies.count || 0;
       const n = Math.min(bodies.count || cap, cap);
       for (let i = 0; i < n; i++) {

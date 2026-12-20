@@ -234,13 +234,108 @@ function mergeGeometries(geos) {
   return out;
 }
 
+function mapImageSize(map) {
+  const img = map && map.image;
+  if (!img) return null;
+  const w = img.width || img.videoWidth || 0;
+  const h = img.height || img.videoHeight || 0;
+  return w > 0 && h > 0 ? { w, h, img } : null;
+}
+
+function remapPartUv(geo, slot, cols, rows, pad) {
+  const n = geo.getAttribute('position').count;
+  let uv = geo.getAttribute('uv');
+  const out = new Float32Array(n * 2);
+  const col = slot % cols;
+  const row = Math.floor(slot / cols);
+  const inner = 1 - pad * 2;
+  for (let i = 0; i < n; i++) {
+    const u = uv ? Math.min(1, Math.max(0, uv.getX(i))) : 0.5;
+    const v = uv ? Math.min(1, Math.max(0, uv.getY(i))) : 0.5;
+    out[i * 2] = (col + pad + u * inner) / cols;
+    out[i * 2 + 1] = (row + pad + v * inner) / rows;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(out, 2));
+}
+
+// Pack unique opaque paint maps into one atlas and rewrite each part's
+// UVs into its slot. Returns null when canvas/images are unavailable
+// (node tests) or when there is nothing useful to pack.
+function packPaintAtlas(models) {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  const maps = [];
+  const slotOf = new Map();
+  let sampleMat = null;
+  for (const model of models.values()) {
+    if (!model) continue;
+    for (const part of model.parts) {
+      if (!part || part.isInk || !part.material || part.material.transparent) continue;
+      if (!sampleMat) sampleMat = part.material;
+      const map = part.material.map;
+      if (!map || slotOf.has(map.uuid)) continue;
+      const size = mapImageSize(map);
+      if (!size) return null;
+      slotOf.set(map.uuid, maps.length);
+      maps.push({ map, size });
+    }
+  }
+  if (!sampleMat || maps.length < 2) return null;
+  const tile = Math.max(...maps.map(m => Math.max(m.size.w, m.size.h)));
+  if (!(tile > 0) || tile > 2048) return null;
+  const slots = maps.length + 1; // last slot is flat white for untextured paint
+  const cols = Math.ceil(Math.sqrt(slots));
+  const rows = Math.ceil(slots / cols);
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * tile;
+  canvas.height = rows * tile;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < maps.length; i++) {
+    const col = i % cols, row = Math.floor(i / cols);
+    try {
+      ctx.drawImage(maps[i].size.img, col * tile, row * tile, tile, tile);
+    } catch (e) {
+      return null;
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.flipY = maps[0].map.flipY;
+  texture.wrapS = maps[0].map.wrapS;
+  texture.wrapT = maps[0].map.wrapT;
+  texture.needsUpdate = true;
+  const material = sampleMat.clone();
+  material.map = texture;
+  material.vertexColors = true;
+  if (material.color) material.color.setRGB(1, 1, 1);
+  const pad = 0.5 / tile;
+  const whiteSlot = maps.length;
+  for (const model of models.values()) {
+    if (!model) continue;
+    for (const part of model.parts) {
+      if (!part || part.isInk || !part.material || part.material.transparent || !part.geometry) continue;
+      const map = part.material.map;
+      const slot = map && slotOf.has(map.uuid) ? slotOf.get(map.uuid) : whiteSlot;
+      remapPartUv(part.geometry, slot, cols, rows, pad);
+    }
+  }
+  return { material, texture };
+}
+
 export function createLayoutVisualConsumer({
   scene = null, groundAuthority = null, groundHeight = null, data,
   modelPack = null, templates = null,
   viewRadiusM: viewRadiusInit = LAYOUT_VIEW_RADIUS_M,
   cellSizeM = LAYOUT_CELL_M, inkRadiusM: inkRadiusInit = LAYOUT_INK_RADIUS_M,
+  lodRadiusM: lodRadiusInit = 0,
+  shadowRadiusM: shadowRadiusInit = LAYOUT_SHADOW_RADIUS_M,
 } = {}) {
   let viewRadiusM = viewRadiusInit, inkRadiusM = inkRadiusInit;
+  const lodRadiusM = finite(lodRadiusInit) && lodRadiusInit > 0 ? lodRadiusInit : 0;
+  const shadowRadiusM = finite(shadowRadiusInit) && shadowRadiusInit > 0
+    ? shadowRadiusInit : LAYOUT_SHADOW_RADIUS_M;
   const height = typeof groundHeight === 'function'
     ? groundHeight
     : groundAuthority && typeof groundAuthority.height === 'function'
@@ -288,16 +383,63 @@ export function createLayoutVisualConsumer({
   const landmarksSkipped = ((data && data.landmarks) || corridor.landmarks || []).length;
 
   // Share materials that look the same so a chunk can merge every
-  // building that uses them into one draw.
+  // building that uses them into one draw. Colour is omitted: opaque
+  // parts bake albedo into a vertex colour attribute at cell-build time.
   const sharedMats = new Map();
+  const vertexMats = new Map();
+  let atlasPaintMat = null;
+  let atlasTexture = null;
+  function shadingKey(mat, isInk) {
+    if (!mat) return 'none';
+    if (isInk) return 'ink';
+    if (atlasPaintMat && !mat.transparent) return 'atlas-paint';
+    return [
+      mat.type,
+      mat.map && mat.map.uuid,
+      mat.normalMap && mat.normalMap.uuid,
+      mat.roughness, mat.metalness,
+      mat.transparent ? 1 : 0, mat.opacity, mat.side,
+      mat.emissive && mat.emissive.getHex(),
+    ].join('|');
+  }
   function materialShareKey(mat, isInk) {
     if (!mat) return 'none';
     if (isInk) return 'ink';
-    return [
-      mat.type, mat.vertexColors ? 1 : 0,
-      mat.map && mat.map.uuid, mat.color && mat.color.getHex(),
-      mat.roughness, mat.metalness, mat.transparent ? 1 : 0, mat.opacity, mat.side,
-    ].join('|');
+    if (mat.transparent) {
+      return shadingKey(mat, false) + '|' + (mat.color && mat.color.getHex());
+    }
+    return shadingKey(mat, false);
+  }
+  function vertexMaterialFor(mat) {
+    if (atlasPaintMat) return atlasPaintMat;
+    const key = shadingKey(mat, false);
+    const hit = vertexMats.get(key);
+    if (hit) return hit;
+    const cloned = mat.clone();
+    cloned.vertexColors = true;
+    if (cloned.color) cloned.color.setRGB(1, 1, 1);
+    vertexMats.set(key, cloned);
+    return cloned;
+  }
+  function bakeVertexAlbedo(geo, mat) {
+    const n = geo.getAttribute('position').count;
+    const src = geo.getAttribute('color');
+    const out = new Float32Array(n * 3);
+    const mr = mat && mat.color ? mat.color.r : 1;
+    const mg = mat && mat.color ? mat.color.g : 1;
+    const mb = mat && mat.color ? mat.color.b : 1;
+    for (let i = 0; i < n; i++) {
+      if (src) {
+        out[i * 3] = src.getX(i) * mr;
+        out[i * 3 + 1] = src.getY(i) * mg;
+        out[i * 3 + 2] = src.getZ(i) * mb;
+      } else {
+        out[i * 3] = mr;
+        out[i * 3 + 1] = mg;
+        out[i * 3 + 2] = mb;
+      }
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
   }
   for (const model of models.values()) {
     if (!model) continue;
@@ -312,6 +454,15 @@ export function createLayoutVisualConsumer({
         part.ownedMaterial = false;
       }
     }
+  }
+
+  // Downtown buildings ship one 1024 paint atlas per model. Packing those
+  // maps into one texture lets a cell merge every opaque building into a
+  // single vertex-coloured draw without changing albedo.
+  const packed = packPaintAtlas(models);
+  if (packed) {
+    atlasPaintMat = packed.material;
+    atlasTexture = packed.texture;
   }
 
   const group = new THREE.Group();
@@ -424,13 +575,23 @@ export function createLayoutVisualConsumer({
       const matrix = entryMatrix(entry, m4);
       for (const part of entry.model.parts) {
         const mat = part.material;
-        const key = ((mat && mat.uuid) || 'none') + '|' + (part.isInk ? 1 : 0);
+        const ink = !!part.isInk;
+        const transparent = !!(mat && mat.transparent);
+        const key = ink ? 'ink'
+          : (transparent ? ('t|' + ((mat && mat.uuid) || 'none')) : shadingKey(mat, false));
         let bucket = buckets.get(key);
         if (!bucket) {
-          bucket = { material: mat, isInk: !!part.isInk, geos: [] };
+          bucket = {
+            material: ink || transparent ? mat : vertexMaterialFor(mat),
+            isInk: ink,
+            bakeColor: !ink && !transparent,
+            geos: [],
+          };
           buckets.set(key, bucket);
         }
-        bucket.geos.push(prepareBakeGeo(part.geometry, matrix));
+        const baked = prepareBakeGeo(part.geometry, matrix);
+        if (bucket.bakeColor) bakeVertexAlbedo(baked, mat);
+        bucket.geos.push(baked);
       }
     }
     for (const bucket of buckets.values()) {
@@ -450,10 +611,12 @@ export function createLayoutVisualConsumer({
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         const mesh = new THREE.Mesh(geometry, bucket.material);
         mesh.name = bucket.isInk ? 'layout-chunk-ink' : 'layout-chunk-paint';
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        // Ink shells are inverted hulls: they must not enter the shadow map.
+        mesh.castShadow = !bucket.isInk;
+        mesh.receiveShadow = !bucket.isInk;
         mesh.frustumCulled = true;
         mesh.matrixAutoUpdate = false;
+        mesh.matrixWorldAutoUpdate = false;
         mesh.updateMatrix();
         group.add(mesh);
         cell.meshes.push({ mesh, isInk: bucket.isInk, tris: triangleCount(geometry) });
@@ -504,8 +667,11 @@ export function createLayoutVisualConsumer({
 
   function writeSkirts() {
     if (!skirtMesh) return;
-    active.forEach((entry, i) => {
+    const r = viewRadiusM + HYSTERESIS_M + cellHalfDiag;
+    let n = 0;
+    for (const entry of active) {
       const p = entry.placement;
+      if (focus && Math.hypot(p.anchor[0] - focus[0], p.anchor[1] - focus[1]) > r) continue;
       const g = entryGround(entry);
       const hw = (p.footprint && p.footprint[0] ? p.footprint[0] : 8) / 2;
       const hd = (p.footprint && p.footprint[1] ? p.footprint[1] : 8) / 2;
@@ -514,9 +680,10 @@ export function createLayoutVisualConsumer({
       rot.makeRotationY(p.yaw * Math.PI / 180);
       scl.makeScale(hw * 2 * 0.98, depth, hd * 2 * 0.98);
       m4.multiplyMatrices(pos, rot).multiply(scl);
-      skirtMesh.setMatrixAt(i, m4);
-    });
-    skirtMesh.count = active.length;
+      skirtMesh.setMatrixAt(n++, m4);
+    }
+    skirtMesh.count = n;
+    skirtMesh.visible = n > 0;
     skirtMesh.instanceMatrix.needsUpdate = true;
     if (typeof skirtMesh.computeBoundingSphere === 'function') skirtMesh.computeBoundingSphere();
   }
@@ -531,7 +698,7 @@ export function createLayoutVisualConsumer({
     writeSkirts();
   }
 
-  let focus = null, visibleInstances = 0, visibleCells = 0;
+  let focus = null, skirtFocus = null, visibleInstances = 0, visibleCells = 0;
   let distanceVisibleTriangles = 0, inkHiddenCells = 0;
   let frustumCulledCells = 0, lodLowCells = 0, cameraRef = null;
   const unloadRadiusM = () => viewRadiusM + HYSTERESIS_M;
@@ -558,7 +725,8 @@ export function createLayoutVisualConsumer({
       // the downtown frustum test.
       const inView = inRange;
       const inkInView = inView && (!focus || dist <= inkRadiusM + cellHalfDiag);
-      const lowLod = inView && focus && dist > inkRadiusM + cellHalfDiag + 40;
+      const lodCut = lodRadiusM > 0 ? lodRadiusM : (inkRadiusM + cellHalfDiag + 40);
+      const lowLod = inView && focus && dist > lodCut;
       cellWasVisible.set(cell, inRange);
       if (inView) {
         visibleCells++;
@@ -572,7 +740,7 @@ export function createLayoutVisualConsumer({
         part.mesh.visible = inView && !lowLod && (!part.isInk || inkInView);
         // Shadow camera spans +-48 m; cells beyond 130 m can never cast
         // into it, so keep them out of the shadow pass entirely.
-        part.mesh.castShadow = !focus || dist <= LAYOUT_SHADOW_RADIUS_M + cellHalfDiag;
+        part.mesh.castShadow = !part.isInk && (!focus || dist <= shadowRadiusM);
         if (part.mesh.visible) {
           distanceVisibleTriangles += part.tris;
         }
@@ -625,6 +793,10 @@ export function createLayoutVisualConsumer({
       camera.userData._rswLayoutYaw = camera.rotation.y;
     }
     focus = [x, y];
+    if (!skirtFocus || Math.hypot(x - skirtFocus[0], y - skirtFocus[1]) > 24) {
+      writeSkirts();
+      skirtFocus = [x, y];
+    }
     return applyFocus();
   }
 
@@ -824,6 +996,18 @@ export function createLayoutVisualConsumer({
           if (part.owned) part.geometry.dispose();
           if (part.ownedMaterial && part.material) part.material.dispose();
         }
+      }
+      for (const mat of vertexMats.values()) {
+        try { mat.dispose(); } catch (e) { /* already gone */ }
+      }
+      vertexMats.clear();
+      if (atlasPaintMat) {
+        try { atlasPaintMat.dispose(); } catch (e) { /* already gone */ }
+        atlasPaintMat = null;
+      }
+      if (atlasTexture) {
+        try { atlasTexture.dispose(); } catch (e) { /* already gone */ }
+        atlasTexture = null;
       }
     },
   };

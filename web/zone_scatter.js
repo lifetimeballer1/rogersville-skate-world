@@ -188,6 +188,15 @@ export function createZoneScatterConsumer({
       .catch(() => {});
   }
 
+  function disposeClone(obj) {
+    if (!obj) return;
+    obj.traverse(o => {
+      if (o.isMesh && o.geometry) {
+        try { o.geometry.dispose(); } catch (e) { /* already released */ }
+      }
+    });
+  }
+
   function spawn(p) {
     const tpl = modelPack && typeof modelPack.peek === 'function'
       ? modelPack.peek(p.modelId) : null;
@@ -196,7 +205,13 @@ export function createZoneScatterConsumer({
     obj.position.set(p.anchor[0], height(p.anchor[0], p.anchor[1]), -p.anchor[1]);
     obj.rotation.set(0, (p.yaw_deg || 0) * Math.PI / 180, 0);
     obj.name = 'zone-scatter:' + p.id;
-    obj.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    obj.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.receiveShadow = true;
+      o.matrixAutoUpdate = false;
+      o.updateMatrix();
+    });
     group.add(obj);
     active.set(p.id, obj);
     return true;
@@ -213,7 +228,7 @@ export function createZoneScatterConsumer({
       nearestPlacements(placements, player.x, player.y, radiusM, cap).map(p => [p.id, p]));
     ensureModels(want);
     for (const [id, obj] of [...active]) {
-      if (!want.has(id)) { group.remove(obj); active.delete(id); }
+      if (!want.has(id)) { group.remove(obj); disposeClone(obj); active.delete(id); }
     }
     for (const p of want.values()) if (!active.has(p.id)) spawn(p);
     return active.size;
@@ -237,7 +252,10 @@ export function createZoneScatterConsumer({
                active: active.size, counts, density: densityReport(placements) };
     },
     dispose() {
-      for (const obj of active.values()) group.remove(obj);
+      for (const obj of active.values()) {
+        group.remove(obj);
+        disposeClone(obj);
+      }
       active.clear();
       if (scene) scene.remove(group);
     },

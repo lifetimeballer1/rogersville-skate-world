@@ -257,9 +257,16 @@ export function createInteriorsProximity({
 
   const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4(),
     piv = new THREE.Matrix4(), pos = new THREE.Matrix4();
+  const matrixPool = [];
+  let matrixPoolUsed = 0;
+  function takeMatrix() {
+    if (!matrixPool[matrixPoolUsed]) matrixPool[matrixPoolUsed] = new THREE.Matrix4();
+    return matrixPool[matrixPoolUsed++];
+  }
   function writeActive() {
     visibleProps = 0;
     skippedProps = 0;
+    matrixPoolUsed = 0;
     const perModel = new Map(); // modelId -> matrices[]
     for (const plan of active) {
       const groundY = height(plan.anchor[0], plan.anchor[1]) + 0.04;
@@ -269,7 +276,7 @@ export function createInteriorsProximity({
         pos.makeTranslation(prop.world[0], groundY, -prop.world[1]);
         rot.makeRotationY((plan.yaw + prop.yawDeg) * Math.PI / 180);
         piv.makeTranslation(-slot.model.pivot[0], -slot.model.pivot[1], -slot.model.pivot[2]);
-        const matrix = new THREE.Matrix4().multiplyMatrices(pos, rot).multiply(piv);
+        const matrix = takeMatrix().multiplyMatrices(pos, rot).multiply(piv);
         if (!perModel.has(prop.modelId)) perModel.set(prop.modelId, []);
         perModel.get(prop.modelId).push(matrix);
         visibleProps++;

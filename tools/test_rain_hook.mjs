@@ -88,7 +88,7 @@ check('game.js wiring: probe, dusk band, board_rack comfort', () => {
   assert.match(game, /window\.__rsw\.setRainRate = /);
   assert.match(game, /weather: window\.__rsw\.weather/); // PR #18 seam
   assert.match(game, /band: band\.label, bandLine: band\.line/);
-  assert.match(game, /text \+= ' ' \+ duskInterest\(\)\.bandLine;/);
+  assert.match(game, /text \+= ' ' \+ duskInterest\(\)\.bandLine/);
   assert.match(game, /has\('board_rack'\)\) \{ score \+= 1; bits\.push\('board rack'\); \}/);
   assert.match(game, /tickRain\(dt\);/);
 });
