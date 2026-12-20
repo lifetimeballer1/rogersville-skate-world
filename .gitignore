@@ -22,6 +22,8 @@ assets/imported/kenney_suburban/*.zip
 # The author's own photos and video: the local's evidence, never committed
 # (this repo is public). Written values and photo paths go into data/world/.
 reference/photos/
+# Local animation contact-sheet tiles (the PR artifacts live outside git)
+models/anim-pack-19/previews/
 reference/video/
 
 # Local copies used only for reading a large file in review (see data/README.md).
