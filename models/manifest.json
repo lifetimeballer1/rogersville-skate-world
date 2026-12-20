@@ -250,17 +250,17 @@
     {
       "id": "gun-pistol",
       "file": "gun-pistol/gun-pistol.glb",
-      "bytes": 37216
+      "bytes": 225372
     },
     {
       "id": "gun-rifle",
       "file": "gun-rifle/gun-rifle.glb",
-      "bytes": 55664
+      "bytes": 248576
     },
     {
       "id": "gun-shotgun",
       "file": "gun-shotgun/gun-shotgun.glb",
-      "bytes": 37988
+      "bytes": 245192
     },
     {
       "id": "high-school",

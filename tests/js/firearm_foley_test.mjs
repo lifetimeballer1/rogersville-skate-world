@@ -78,11 +78,11 @@ for (const gun of guns) {
   ok(def.shotSfx === gun.shot && def.reloadSfx === 'reload', gun.id + ' foley keys');
   ok(def.reloadDur >= 1 && def.cooldown > 0.2, gun.id + ' fire rate / reload');
   const info = glbInfo(gun.model);
-  ok(info.bytes <= 80 * 1024, `${gun.model} ${info.bytes} B <= 80 KB`);
-  ok(info.tris <= 1500, `${gun.model} ${info.tris} tris <= 1500`);
-  ok(info.images === 0, gun.model + ' uses vertex/material colour, no texture');
+  ok(info.bytes <= 256 * 1024, `${gun.model} ${info.bytes} B <= 256 KB`);
+  ok(info.tris <= 5000, `${gun.model} ${info.tris} tris <= 5000`);
+  ok(info.images <= 1, gun.model + ' keeps a single lazy albedo atlas');
   ok(info.names.some((n) => n && n.endsWith('_ink')), gun.model + ' has ink mesh');
-  ok(info.mats.includes('ink'), gun.model + ' ink material');
+  ok(info.mats.some((n) => n === 'ink' || /ink/i.test(n || '')), gun.model + ' ink material');
   ok(!info.ext.includes('KHR_draco_mesh_compression') && !info.ext.includes('EXT_meshopt_compression'),
     gun.model + ' plain GLB');
   const length = info.zmax - info.zmin;

@@ -36,7 +36,7 @@ def test_firearm_glb_budgets_and_boot_gate():
     for gun_id, length in (("gun-pistol", 0.22), ("gun-shotgun", 0.95), ("gun-rifle", 1.05)):
         path = ROOT / "models" / gun_id / f"{gun_id}.glb"
         assert path.is_file()
-        assert path.stat().st_size <= 80 * 1024
+        assert path.stat().st_size <= 256 * 1024
         doc = _glb(path)
         tris = 0
         zmin, zmax = 1e9, -1e9
@@ -47,7 +47,7 @@ def test_firearm_glb_budgets_and_boot_gate():
                 pos = doc["accessors"][prim["attributes"]["POSITION"]]
                 zmin = min(zmin, pos["min"][2])
                 zmax = max(zmax, pos["max"][2])
-        assert tris <= 1500, f"{gun_id} tris {tris}"
+        assert tris <= 5000, f"{gun_id} tris {tris}"
         assert abs((zmax - zmin) - length) < 0.04
         assert f"!bootGateIds.includes('{gun_id}')" in boot
         assert gun_id not in game

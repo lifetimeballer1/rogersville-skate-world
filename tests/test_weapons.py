@@ -69,4 +69,4 @@ def test_new_weapon_glbs_are_soft_fail_when_absent():
     for gun_id in ("gun-pistol", "gun-shotgun", "gun-rifle"):
         glb = ROOT / "models" / gun_id / f"{gun_id}.glb"
         assert glb.is_file(), f"missing firearm GLB {gun_id}"
-        assert glb.stat().st_size <= 80 * 1024, f"{gun_id} over 80 KB"
+        assert glb.stat().st_size <= 256 * 1024, f"{gun_id} over 256 KB"

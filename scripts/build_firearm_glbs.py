@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build three lean ink-and-watercolor firearm GLBs for hand.R attach.
+"""Procedural stand-in builder for the three firearm GLBs.
 
-Grip origin is (0, 0, 0) and the barrel points down -Z. Each model stays
-under 1,500 triangles and 80 KB, with matte PBR vertex colours and a
-subtle inverted-hull ink mesh. Plain GLB only: no Draco, no meshopt.
+The shipped models are the Blender 4.2.3 ink-and-watercolor v2 GLBs
+(`models/gun-*/gun-*.glb`). This script remains as a lean fallback
+generator and must not overwrite those v2 files.
 
     python3 scripts/build_firearm_glbs.py
 """
@@ -353,6 +353,9 @@ def main():
     ):
         steel, wood, root = builder()
         out = MODELS / folder / f"{folder}.glb"
+        if out.is_file() and out.stat().st_size > 80 * 1024:
+            print(f"{folder}: keeping shipped v2 GLB ({out.stat().st_size} B)")
+            continue
         info = write_glb(out, root, steel, wood)
         reports.append(info)
         (mn, mx) = info["bounds"]
