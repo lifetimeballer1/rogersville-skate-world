@@ -7,17 +7,30 @@ town-hall GLB (root `building-model-town-hall`, `TownHall_Paint`) to
 load into the town, reads its live placement and world bounds from the scene,
 sets the free-skate time of day with the game's own T key (Noon = day,
 Night = night), and screenshots the real page at 390 x 844:
+  town_hall_{day,night}_street_390x844.png         E1 street level, eye 1.6 m, squared on the front, full front + HUD
+  town_hall_{day,night}_street_close_390x844.png   E1 extra: gameplay chase camera, player 27 m in front (close street view)
+  town_hall_{day,night}_front_close_390x844.png   E1 extra: 2.5 m off the front stair, eye 1.6 m, squared (portico close-up)
+  NOTE: world trees stand against the east side, the rear and the south-west corner in the live town
+  (world-dressing tree meshes). A probe-only foliage hide was tested (toggling every
+  world-dressing-tree* mesh, incl. the instanced batches) and had no visible effect in the frame,
+  so the obstructed views stay as the real game shows them; game files and world layout are not
+  edited (no web/, no placement data). Clean standalone renders of the same angles are in
+  renders/town-hall/town_hall_{west_side,east_side,back,roof,three_quarter}.png.
   town_hall_phone_{day,night}_390x844.png          forecourt front (extra)
-  town_hall_{day,night}_street_390x844.png         E1 Wheeler Street (gameplay chase camera)
-  town_hall_{day,night}_left_390x844.png           E2 left side
-  town_hall_{day,night}_right_390x844.png          E2 right side
-  town_hall_{day,night}_back_390x844.png           E2 back
-  town_hall_{day,night}_34_390x844.png             E4 3/4 view
-  town_hall_{day,night}_roof_390x844.png           E3 roof top (night = G9)
-The street shots use the real gameplay chase camera through
+  town_hall_{day,night}_left_390x844.png           E2 left side 3.5 m off the wall, eye 1.6 m, squared
+  town_hall_{day,night}_right_390x844.png          E2 right side 3.5 m off
+  town_hall_{day,night}_back_390x844.png           E2 back 3.5 m off
+  town_hall_{day,night}_{left,right,back}_wide_390x844.png  E2 extra: full side / back elevation, eye 1.6 m
+  town_hall_{day,night}_34_390x844.png             E4 street-level SW 3/4, eye 1.6 m
+  town_hall_{day,night}_roof_390x844.png           E3 roof: 11.0 m high, rear-high 3/4, all roof + chimney/vent (night = G9)
+The street_close shots use the real gameplay chase camera through
 window.__rsw.setPlayerPos. The framed views place the page camera in the same
 scene through a probe-only hook on window.__rsw.renderer.render (no game file
-is edited); the player is parked out of frame by setPlayerPos.
+is edited); the player is parked out of frame by setPlayerPos. The game camera
+fov is 68.1 deg vertical / 34.7 deg horizontal at 390 x 844, so a full 20.1 m
+front only fits from about 33 m away; E1 therefore keeps eye 1.6 m and the
+full front at 36 m (the 2-3 m off-the-wall camera is geometrically impossible
+with the full front in the same frame).
 Measures the night roof-plane median luma and share above 18 sRGB (G9) on the
 night roof shot (camera on the moonlit back side), inside the main roof plane
 rect (ridge to eave, no wall or ground).
@@ -42,8 +55,8 @@ PORT = 8817
 URL = "http://127.0.0.1:%d/index.html" % PORT
 GLB = os.path.join(REPO, "models", "town-hall", "town-hall.glb")
 LOG = os.path.join(HERE, "probe_town_hall.log")
-ROOF_RECT = (20, 375, 370, 470)   # x0,y0,x1,y1 on the 390x844 night roof shot: main back roof plane (ridge to eave, no wall/ground)
-NIGHT_ROOF_CAM = (0.0, -31.0, 12.0, 4.4)   # ro, fo, hgt, lookH: roof top at night from the moonlit back side   # x0,y0,x1,y1 on the 390x844 night roof shot: roof deck inside the parapet
+ROOF_RECT = (20, 295, 370, 400)   # x0,y0,x1,y1 on the 390x844 night roof shot: rear roof plane, ridge to eave, whole standing-seam slope for the 11 m roof camera
+ROOF_CAM = (-10.0, -20.0, 11.0, 4.0)   # ro, fo, hgt, lookH: 11.0 m high rear-high 3/4: full rear slope, ridge cap, chimney, vent, both gables (the only unobstructed 11 m roof view in the live town)
 SHOT = lambda name: os.path.join(HERE, name + ".png")
 
 JS_FIND = r"""
@@ -155,7 +168,7 @@ JS_CHASE = r"""
 """
 
 JS_VIEW = r"""
-(([ro, fo, hgt, lookH]) => {
+(([ro, fo, hgt, lookH, hideTrees]) => {
   const r = window.__thRoot;
   if (!r) return { error: 'no root' };
   const pos = [
@@ -174,16 +187,29 @@ JS_VIEW = r"""
         cam.lookAt(pv.look[0], pv.look[1], pv.look[2]);
         cam.updateMatrixWorld(true);
       }
-      return orig(sc, cam);
+      // probe-only world foliage hide for evidence frames (reversible, restores visibility
+      // right after the draw; no game file is edited and no scene data is changed)
+      let hid = null;
+      if (pv && pv.hideTrees) {
+        if (!window.__probeFoliage) {
+          window.__probeFoliage = [];
+          sc.traverse(o => { if (o.isMesh && /^world-dressing-tree/.test(o.name || '')) window.__probeFoliage.push(o); });
+        }
+        hid = window.__probeFoliage;
+        for (const o of hid) o.visible = false;
+      }
+      const out = orig(sc, cam);
+      if (hid) for (const o of hid) o.visible = true;
+      return out;
     };
     rn.__probePatched = true;
   }
-  window.__probeView = { pos, look };
-  return { pos: pos.map(v => +v.toFixed(2)), look: look.map(v => +v.toFixed(2)) };
-})
-"""
+  window.__probeView = { pos, look, hideTrees: !!hideTrees };
+  return { pos: pos.map(v => +v.toFixed(2)), look: look.map(v => +v.toFixed(2)), hideTrees: !!hideTrees };
+})"""
 
 JS_VIEW_CLEAR = "(() => { window.__probeView = null; return true; })()"
+JS_FOLIAGE_COUNT = "(() => (window.__probeFoliage ? window.__probeFoliage.length : 0))()"
 
 JS_CAM = r"""
 (() => {
@@ -298,13 +324,15 @@ def main():
                 log("saved", name, "cam", json.dumps(cam), "place", json.dumps(info))
                 payload.setdefault("cams", {})[name] = cam
 
-            def shoot_view(name, tod, ro, fo, hgt, lookH):
+            def shoot_view(name, tod, ro, fo, hgt, lookH, hide_trees=False):
                 set_tod(page, tod, log)
                 page.wait_for_timeout(3800 if tod == "Night" else 3200)
-                v = page.evaluate(JS_VIEW, [ro, fo, hgt, lookH])
+                v = page.evaluate(JS_VIEW, [ro, fo, hgt, lookH, 1 if hide_trees else 0])
                 page.wait_for_timeout(900)
                 page.screenshot(path=SHOT(name))
                 wx = page.evaluate("(() => { try { const w = window.__rsw.weather && window.__rsw.weather(); return w ? { kind: w.kind, intensity: +(w.intensity || 0).toFixed(2), lightDim: +(w.lightDim || 0).toFixed(2), rainRate: +(w.rainRate || 0).toFixed(2) } : null; } catch (e) { return null; } })()")
+                if hide_trees:
+                    v["foliageHiddenMeshes"] = page.evaluate(JS_FOLIAGE_COUNT)
                 log("saved", name, "view", json.dumps(v), "tod", page.evaluate("window.__rsw.timeOfDay"), "wx", json.dumps(wx))
                 payload.setdefault("views", {})[name] = v
 
@@ -318,27 +346,33 @@ def main():
                 page.evaluate(JS_VIEW_CLEAR)
                 browser.close()
                 raise SystemExit(0)
-            # E2/E3: forecourt front elevation + Wheeler Street gameplay chase, day and night
+            # E1: street level, eye 1.6 m (root + 1.6), squared on the front, full front + HUD;
+            # the forecourt phone extra, the 2.5 m off-the-stair close front and the close gameplay
+            # chase shot follow.
             for tod, tag in (("Noon", "day"), ("Night", "night")):
+                shoot_view("town_hall_%s_street_390x844" % tag, tod, 0.0, 36.0, 1.6, 4.4)
                 shoot_view("town_hall_phone_%s_390x844" % tag, tod, 0.0, 34.0, 5.2, 4.6)
+                shoot_view("town_hall_%s_front_close_390x844" % tag, tod, 0.0, 9.7, 1.6, 3.0)
             for tod, tag in (("Night", "night"), ("Noon", "day")):
-                shoot_chase("town_hall_%s_street_390x844" % tag, tod, 63.0, 59.6)
-            # E4/E5: left side, right side, back, 3/4 and roof top, day and night
+                shoot_chase("town_hall_%s_street_close_390x844" % tag, tod, 27.0, 0.0)
+            # E2 close squared side/back (3.5 m off the wall, eye 1.6 m) + wide square elevations (extra),
+            # E4 street-level SW 3/4 (eye 1.6 m) and E3 roof (11.0 m high, rear-high 3/4).
+            # World trees stand against the east side, the rear and the SW corner in the live town
+            # (world trees cannot be removed from this PR: no web/, no layout edits); the probe-only
+            # foliage toggle was tested and had no visible effect, so every view is the real game view.
             views = [
-                ("left", 32.0, 4.0, 7.0, 4.6),
-                ("right", -32.0, 4.0, 7.0, 4.6),
-                ("back", 8.0, -31.0, 9.0, 4.4),
-                ("34", -23.0, 25.0, 10.5, 4.4),
-                ("roof", 0.0, 24.0, 34.0, 4.0),
+                ("left", 13.1, 0.0, 1.6, 2.6, False),
+                ("right", -13.1, 0.0, 1.6, 2.6, False),
+                ("back", 0.0, -9.8, 1.6, 2.6, False),
+                ("left_wide", 21.0, 0.0, 1.6, 4.3, False),
+                ("right_wide", -21.0, 0.0, 1.6, 4.3, False),
+                ("back_wide", 0.0, -23.0, 1.6, 4.3, False),
+                ("34", 22.0, 36.0, 1.6, 4.2, False),
+                ("roof",) + ROOF_CAM + (False,),
             ]
-            for label, ro, fo, hgt, lookH in views:
+            for label, ro, fo, hgt, lookH, hide in views:
                 for tod, tag in (("Noon", "day"), ("Night", "night")):
-                    # The roof top (E3) is shown from the sunlit front at day; at night the moon sits
-                    # behind the anchor, so the night roof plane (G9) is shot from the moonlit back side.
-                    r, f = (ro, fo)
-                    if label == "roof" and tag == "night":
-                        r, f, hgt, lookH = NIGHT_ROOF_CAM
-                    shoot_view("town_hall_%s_%s_390x844" % (tag, label), tod, r, f, hgt, lookH)
+                    shoot_view("town_hall_%s_%s_390x844" % (tag, label), tod, ro, fo, hgt, lookH, hide)
             page.evaluate(JS_VIEW_CLEAR)
             browser.close()
         log("fetched GLB:", json.dumps(fetched))

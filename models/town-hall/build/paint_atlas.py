@@ -206,8 +206,36 @@ def entablature_tile(t):
     t.rect(0.0, 0.80, 1.0, 0.84, CREAM[2])
 
 
+def _roman_glyphs():
+    """Stroke glyphs for the clock quarter numerals (X, I, V) in a 1 x 1 box."""
+    return {
+        "I": [[(0.0, 0.0), (0.0, 1.0)]],
+        "X": [[(0.0, 0.0), (1.0, 1.0)], [(0.0, 1.0), (1.0, 0.0)]],
+        "V": [[(0.0, 0.0), (0.5, 1.0)], [(1.0, 0.0), (0.5, 1.0)]],
+    }
+
+
+def draw_roman(t, text, cx, cy, h, col, w=1):
+    """Draw a small Roman numeral (XII / III / VI / IX) centred on (cx, cy) in pixels."""
+    G = _roman_glyphs()
+    hh = float(h)
+    widths = {"I": max(1.0, hh * 0.22), "X": hh * 0.62, "V": hh * 0.62}
+    gap = max(1.0, hh * 0.16)
+    total = sum(widths[c] for c in text) + gap * (len(text) - 1)
+    x = cx - total * 0.5
+    y0 = cy - hh * 0.5
+    for c in text:
+        gw = widths[c]
+        for seg in G[c]:
+            (u0, v0), (u1, v1) = seg
+            t.d.line([(x + u0 * gw, y0 + v0 * hh), (x + u1 * gw, y0 + v1 * hh)], fill=col, width=w)
+        x += gw + gap
+
+
 def pediment_tile(t):
-    """Cream tympanum: 3 value bands, dentil band, clock with tick marks and hands at 10:10."""
+    """Cream tympanum 11.5 x 3.5 m: 3 value bands, dentil band, clock dia 1.85 m at
+    centre (0, 6.55) with Roman quarter numerals XII / III / VI / IX, tick marks and
+    hands stopped at 10:10. Flat clock art only, no other lettering."""
     t.fill(CREAM[1])
     t.rect(0.0, 0.0, 1.0, 0.30, CREAM[0])
     t.rect(0.0, 0.72, 1.0, 1.0, CREAM[2])
@@ -220,63 +248,84 @@ def pediment_tile(t):
     # raking cornice lines
     t.line([(0.02, 0.84), (0.50, 0.03)], CREAM[2], 3.0)
     t.line([(0.98, 0.84), (0.50, 0.03)], CREAM[2], 3.0)
-    # clock: centre (0.5, 0.327), dia 1.1 m on an 11.5 x 4.46 m face
-    cu, cv = 0.5, 0.327
-    ru = 0.55 / 11.5
-    rv = 0.55 / 4.46
+    # clock: centre (0.5, (8.80-6.55)/3.50 = 0.6429), dia 1.85 m on an 11.5 x 3.5 m face
+    cu, cv = 0.5, (8.80 - 6.55) / 3.50
+    ru = 0.925 / 11.5
+    rv = 0.925 / 3.50
     px, py = t.P(cu, cv)
     rx_px, ry_px = ru * t.w, rv * t.h
-    t.d.ellipse([px - rx_px * 1.20, py - ry_px * 1.20, px + rx_px * 1.20, py + ry_px * 1.20], fill=CREAM[2])
-    t.d.ellipse([px - rx_px * 1.08, py - ry_px * 1.08, px + rx_px * 1.08, py + ry_px * 1.08], fill=INK)
-    t.d.ellipse([px - rx_px, py - ry_px, px + rx_px, py + ry_px], fill=PAPER[0])
-    t.d.ellipse([px - rx_px * 0.80, py - ry_px * 0.80, px + rx_px * 0.80, py + ry_px * 0.80], fill=PAPER[0])
-    for k in range(1, 6):
-        rr = 0.62 + 0.07 * (k - 1)
-        t.d.ellipse([px - rx_px * rr, py - ry_px * rr, px + rx_px * rr, py + ry_px * rr],
-                    outline=PAPER[2] if k % 2 else PAPER[1], width=2)
+    R = rx_px
+    # stone ring, dark bezel, cream dial
+    t.d.ellipse([px - R * 1.22, py - R * 1.22, px + R * 1.22, py + R * 1.22], fill=CREAM[2])
+    t.d.ellipse([px - R * 1.10, py - R * 1.10, px + R * 1.10, py + R * 1.10], fill=INK)
+    t.d.ellipse([px - R * 1.02, py - R * 1.02, px + R * 1.02, py + R * 1.02], fill=PAPER[0])
+    t.d.ellipse([px - R * 0.97, py - R * 0.97, px + R * 0.97, py + R * 0.97], outline=PAPER[2], width=1)
     # 12 tick marks
     for i in range(12):
         a = math.radians(i * 30.0)
-        r0, r1 = (0.80, 0.96) if i % 3 == 0 else (0.86, 0.96)
-        t.line([(cu + math.sin(a) * ru * r0, cv - math.cos(a) * rv * r0),
-                (cu + math.sin(a) * ru * r1, cv - math.cos(a) * rv * r1)], INK, 2.2 if i % 3 == 0 else 1.4)
+        r0, r1 = (0.84, 0.97) if i % 3 == 0 else (0.88, 0.97)
+        t.d.line([(px + math.sin(a) * R * r0, py - math.cos(a) * R * r0),
+                  (px + math.sin(a) * R * r1, py - math.cos(a) * R * r1)], fill=INK, width=2 if i % 3 == 0 else 1)
+    # Roman quarter numerals at r 0.60 R: XII top, III right, VI bottom, IX left
+    hnum = max(5.0, R * 0.27)
+    rn = R * 0.60
+    for txt, ang in (("XII", 0.0), ("III", 90.0), ("VI", 180.0), ("IX", 270.0)):
+        a = math.radians(ang)
+        draw_roman(t, txt, px + math.sin(a) * rn, py - math.cos(a) * rn, hnum, INK, 1)
     # hands stopped at 10:10 (minute at 2, hour at 10 + 10/60)
     am = math.radians(60.0)
     ah = math.radians(305.0)
-    t.line([(cu, cv), (cu + math.sin(am) * ru * 0.78, cv - math.cos(am) * rv * 0.78)], INK, 2.4)
-    t.line([(cu, cv), (cu + math.sin(ah) * ru * 0.52, cv - math.cos(ah) * rv * 0.52)], INK, 3.0)
-    t.d.ellipse([px - rx_px * 0.09, py - ry_px * 0.09, px + rx_px * 0.09, py + ry_px * 0.09], fill=BRASS[1])
+    t.d.line([(px, py), (px + math.sin(am) * R * 0.66, py - math.cos(am) * R * 0.66)], fill=INK, width=2)
+    t.d.line([(px, py), (px + math.sin(ah) * R * 0.44, py - math.cos(ah) * R * 0.44)], fill=INK, width=3)
+    t.d.ellipse([px - R * 0.10, py - R * 0.10, px + R * 0.10, py + R * 0.10], fill=BRASS[1])
 
 
 def door_front_tile(t, mirror=False):
-    """Sage green front door leaf: frame, 2x2 glazed upper half, two lower panels, brass handle."""
+    """Sage green front door leaf: frame, 2x3 glazed upper half, two lower panels, brass handle."""
     ramp = SAGE
     t.fill(ramp[1])
     t.rect(0.0, 0.0, 1.0, 0.05, ramp[2])
     t.rect(0.0, 0.95, 1.0, 1.0, ramp[2])
     t.rect(0.0, 0.0, 0.06, 1.0, ramp[2])
     t.rect(0.94, 0.0, 1.0, 1.0, ramp[2])
-    # glazed upper half: 2 x 2 panes
-    gv0, gv1 = 0.09, 0.47
+    # glazed upper half: 2 x 3 panes (2 columns, 3 rows)
+    gv0, gv1 = 0.08, 0.50
+    row_h = (gv1 - gv0) / 3.0
     for cu in (0.0, 1.0):
         ua = 0.12 + cu * 0.40
-        for rv in (0.0, 1.0):
-            v0 = gv0 + rv * 0.20
-            v1 = v0 + 0.18
-            t.rect(ua, v0, ua + 0.36, v0 + 0.09, GLASS[0])
-            t.rect(ua, v0 + 0.09, ua + 0.36, v1, GLASS[2])
-            t.hatch(t.mask(rects=[(ua, v0 + 0.09, ua + 0.36, v0 + 0.13)]), spacing=3.5)
+        for rv in range(3):
+            v0 = gv0 + rv * row_h + 0.012
+            v1 = gv0 + (rv + 1) * row_h - 0.012
+            t.rect(ua, v0, ua + 0.36, v0 + (v1 - v0) * 0.55, GLASS[0])
+            t.rect(ua, v0 + (v1 - v0) * 0.55, ua + 0.36, v1, GLASS[2])
+            t.hatch(t.mask(rects=[(ua, v0 + (v1 - v0) * 0.55, ua + 0.36, v0 + (v1 - v0) * 0.72)]), spacing=3.5)
     # lower panels
-    for v0, v1 in ((0.53, 0.69), (0.73, 0.90)):
+    for v0, v1 in ((0.55, 0.70), (0.74, 0.90)):
         t.rect(0.12, v0, 0.88, v1, ramp[0])
         t.rect(0.12, v1 - 0.04, 0.88, v1, ramp[2])
         t.rect(0.12, v0, 0.88, v0 + 0.025, ramp[2])
-    t.rect(0.06, 0.49, 0.94, 0.52, ramp[2])
+    t.rect(0.06, 0.51, 0.94, 0.54, ramp[2])
     # brass handle near the closing edge
     hu = 0.14 if mirror else 0.86
-    t.rect(hu - 0.045, 0.49, hu + 0.045, 0.64, BRASS[1])
-    t.rect(hu - 0.045, 0.49, hu + 0.045, 0.54, BRASS[0])
-    t.rect(hu - 0.03, 0.55, hu + 0.03, 0.60, BRASS[2])
+    t.rect(hu - 0.045, 0.51, hu + 0.045, 0.66, BRASS[1])
+    t.rect(hu - 0.045, 0.51, hu + 0.045, 0.56, BRASS[0])
+    t.rect(hu - 0.03, 0.57, hu + 0.03, 0.62, BRASS[2])
+
+
+def transom_tile(t):
+    """Sage transom bar with 4 glass lights in a row."""
+    ramp = SAGE
+    t.fill(ramp[1])
+    t.rect(0.0, 0.0, 1.0, 0.16, ramp[2])
+    t.rect(0.0, 0.84, 1.0, 1.0, ramp[2])
+    t.rect(0.0, 0.16, 0.03, 0.84, ramp[0])
+    n = 4
+    for i in range(n):
+        u0 = 0.06 + i * (0.88 / n)
+        u1 = u0 + (0.88 / n) - 0.05
+        t.rect(u0, 0.24, u1, 0.48, GLASS[0])
+        t.rect(u0, 0.48, u1, 0.76, GLASS[2])
+        t.rect(u0, 0.48, u1, 0.54, GLASS[1])
 
 
 def door_back_tile(t):
@@ -297,7 +346,9 @@ def door_back_tile(t):
 
 
 def window_tile(t, boarded=None):
-    """Sash window: cream frame, 2 x 3 glass panes, optional boarding planks (painted)."""
+    """Sash window: cream frame, 2 x 3 glass panes; plain ("window") or boarded
+    with painted planks: winboard = 3 straight, winboard2d = 2 diagonal,
+    winboard3d = 3 diagonal, winboardx = 2 crossed (X)."""
     t.fill(CREAM[1])
     t.rect(0.0, 0.0, 1.0, 0.06, CREAM[0])
     t.rect(0.0, 0.94, 1.0, 1.0, CREAM[2])
@@ -313,16 +364,19 @@ def window_tile(t, boarded=None):
     t.rect(0.12, 0.35, 0.88, 0.40, CREAM[1])
     t.rect(0.12, 0.64, 0.88, 0.69, CREAM[1])
     t.rect(0.12, 0.08, 0.88, 0.12, CREAM[0])
-    if not boarded:
+    if boarded in (None, "", "window"):
         return
-    planks = []
-    if boarded == "winboard":
-        planks = [(-0.04, 0.20, 1.04, 0.34), (-0.04, 0.42, 1.04, 0.28), (-0.04, 0.62, 1.04, 0.34)]
-    else:  # winboardx: two crossing planks and one level plank
-        planks = [(-0.06, 0.16, 1.06, 0.62), (-0.06, 0.16, 1.06, -0.30), (-0.06, 0.74, 1.06, 0.10)]
-    # each plank: (v_start_left, v_start_right, thickness) drawn as a clean straight band
+    # each plank: (u0, v_left, u1, dv over the span) drawn as a clean straight band
+    if boarded == "winboard":      # 3 straight planks
+        planks = [(-0.04, 0.20, 1.04, 0.0), (-0.04, 0.42, 1.04, 0.0), (-0.04, 0.62, 1.04, 0.0)]
+    elif boarded == "winboard2d":  # 2 diagonal planks
+        planks = [(-0.04, 0.24, 1.04, 0.26), (-0.04, 0.56, 1.04, 0.24)]
+    elif boarded == "winboard3d":  # 3 diagonal planks
+        planks = [(-0.04, 0.14, 1.04, 0.24), (-0.04, 0.36, 1.04, 0.24), (-0.04, 0.58, 1.04, 0.24)]
+    else:                          # winboardx: 2 crossed planks (X)
+        planks = [(-0.06, 0.14, 1.06, 0.62), (-0.06, 0.14, 1.06, -0.30)]
     for (u0, vl, u1, dl) in planks:
-        th = 0.10
+        th = 0.11 if boarded != "winboardx" else 0.12
         pts = [(u0, vl), (u1, vl + dl), (u1, vl + dl + th), (u0, vl + th)]
         t.poly(pts, WOOD[1])
         t.line([pts[0], pts[1]], WOOD[0], 2.0)
@@ -332,22 +386,38 @@ def window_tile(t, boarded=None):
 
 
 def louver_tile(t):
+    """Louvered vent: 8 slats in a cream frame, 3 value steps, hatch on the dark slats."""
     t.fill(LOUVER[2])
     t.rect(0.0, 0.0, 0.10, 1.0, CREAM[1])
     t.rect(0.90, 0.0, 1.0, 1.0, CREAM[1])
     t.rect(0.0, 0.0, 1.0, 0.08, CREAM[1])
     t.rect(0.0, 0.92, 1.0, 1.0, CREAM[1])
     dark = []
-    n = 6
+    n = 8
     for i in range(n):
         v0 = 0.10 + i * (0.80 / n)
-        v1 = v0 + (0.80 / n) * 0.72
+        v1 = v0 + (0.80 / n) * 0.74
         k = (0, 1, 2)[i % 3]
         t.rect(0.08, v0, 0.92, v1, LOUVER[k])
         if k == 2:
             dark.append((0.08, v0, 0.92, v1))
     if dark:
         t.hatch(t.mask(rects=dark), spacing=4.0)
+
+
+def cornice_tile(t):
+    """Cream eave cornice: 3 value bands, dentil blocks along the bottom edge,
+    ordered hatch on the dark band only."""
+    t.fill(CREAM[1])
+    t.rect(0.0, 0.0, 1.0, 0.30, CREAM[0])
+    t.rect(0.0, 0.30, 1.0, 0.58, CREAM[1])
+    t.rect(0.0, 0.58, 1.0, 0.82, CREAM[2])
+    t.hatch(t.mask(rects=[(0.0, 0.58, 1.0, 0.82)]), spacing=4.5, ang=-45.0)
+    n = 22 if t.w >= 100 else 14
+    for i in range(n):
+        u0 = i / float(n)
+        t.rect(u0 + 0.006, 0.82, u0 + 0.028, 1.0, CREAM[0] if i % 2 == 0 else CREAM[2])
+    t.rect(0.0, 0.82, 1.0, 0.86, CREAM[2])
 
 
 def noticeboard_tile(t):
@@ -378,17 +448,15 @@ def ventcap_tile(t):
 
 def paint_tile(name, t):
     if name == "Roof_Front":
-        metal_roof_strip(t, 14, 0.0, 0.905)
-    elif name == "Roof_Front_Eave":
-        metal_roof_strip(t, 14, 0.905, 1.0)
-    elif name == "Roof_Back":
-        metal_roof_strip(t, 14, 0.0, 0.339)
-    elif name == "Roof_Back_Mid":
-        metal_roof_strip(t, 14, 0.339, 0.661)
-    elif name == "Roof_Back_Dark":
-        metal_roof_strip(t, 14, 0.661, 0.922)
-    elif name == "Roof_Back_Eave":
-        metal_roof_strip(t, 14, 0.922, 1.0)
+        # each main-roof part carries the full 3-band ramp (light at ridge, mid, dark at
+        # eave) with ordered hatch on the dark band only (G7 / G9). The rear slope is 3
+        # standing-seam panels (A/B/C) with the same ramp fractions, so the bands run
+        # continuous across the panel joints; seams scale with panel width.
+        metal_roof_tile(t, 14)
+    elif name in ("Roof_Back_A", "Roof_Back_B"):
+        metal_roof_tile(t, 3)
+    elif name == "Roof_Back_C":
+        metal_roof_tile(t, 8)
     elif name in ("Portico_Roof_W", "Portico_Roof_E"):
         metal_roof_tile(t, 7)
     elif name in ("Notice_Roof_W", "Notice_Roof_E"):
@@ -401,24 +469,25 @@ def paint_tile(name, t):
         entablature_tile(t)
     elif name.startswith("Col_"):
         column_tile(t)
-    elif name in ("Gutter_F", "Gutter_B", "Downspout_W", "Downspout_E", "Hopper_W", "Hopper_E",
-                  "Shoe_W", "Shoe_E", "Lamp_Front_Arm", "Lamp_Back_Arm"):
+    elif name in ("Cornice_F", "Cornice_B", "Cornice_E", "Cornice_W"):
+        cornice_tile(t)
+    elif name in ("Gutter_F", "Gutter_B", "Downspout_E", "Hopper_E",
+                  "Shoe_E", "Lamp_Front_Arm", "Lamp_Front_Drop", "Lamp_Back_Arm", "Lamp_Back_Drop"):
         band3_h(t, IRON, 0.32, 0.70, spacing=4.0)
-    elif name == "RoofVent_Capped":
-        ventcap_tile(t)
-    elif name in ("RoofVent_Louver", "Louver_W", "Louver_E"):
+    elif name in ("RoofVent", "Louver_W", "Louver_E"):
         louver_tile(t)
     elif name in ("Lamp_Front", "Lamp_Back"):
         band3_h(t, BRASS, 0.32, 0.70, spacing=4.0)
         t.rect(0.24, 0.10, 0.76, 0.24, CREAM[0])
     elif name in ("Gable_Trim_WF", "Gable_Trim_WB", "Gable_Trim_EF", "Gable_Trim_EB",
-                  "Cornice_F", "Cornice_B", "Door_Frame_L", "Door_Frame_R", "Door_Lintel_F",
-                  "Pedestal_Cap_W", "Pedestal_Cap_E", "Chimney_Cap_W", "Chimney_Cap_E") \
+                  "Door_Surround_L", "Door_Surround_R", "Door_Surround_Head",
+                  "Back_Surround_L", "Back_Surround_R", "Back_Surround_Head",
+                  "ColCap_L1", "ColCap_L2", "ColCap_R1", "ColCap_R2", "Chimney_Cap") \
             or name in L.LINTEL_SILL:
         stone_tile(t, 6 if t.w >= 100 else (3 if t.w >= 40 else 2), CREAM)
     elif name in ("Gable_W", "Gable_E"):
         brick_tile(t, 17, 10)
-    elif name in ("Chimney_W", "Chimney_E"):
+    elif name == "Chimney":
         brick_tile(t, 12, 3)
     elif name in ("Wall_Front", "Wall_Back"):
         brick_tile(t, 12, 18)
@@ -428,10 +497,12 @@ def paint_tile(name, t):
         brick_tile(t, 5, 3)
     elif name in ("Foundation", "Foundation_B", "Foundation_E", "Foundation_W"):
         stone_tile(t, 10 if t.w >= 300 else 6, STONE)
-    elif name in ("Porch_Slab", "Step_Mid", "Step_Low", "Rear_Stoop"):
+    elif name in ("Porch_Slab", "Step_Low", "Step_Mid", "Step_High", "Rear_Stoop", "Stoop_Step_Mid", "Stoop_Step_Low"):
         band3_h(t, STONE, 0.34, 0.68, spacing=4.5)
     elif name in ("Door_Leaf_L", "Door_Leaf_R"):
         door_front_tile(t, mirror=(name == "Door_Leaf_R"))
+    elif name == "Door_Transom":
+        transom_tile(t)
     elif name == "Door_Threshold":
         stone_tile(t, 5, STONE)
     elif name == "Back_Door":
@@ -483,7 +554,7 @@ def main():
     tiles = sorted((float(gv[y0:y1, x0:x1].mean()), n) for n, (x0, y0, x1, y1) in rects.items())
     print("DARKEST tiles:", ", ".join("%s %.0f" % (n, m) for m, n in tiles[:6]))
     print("BRIGHTEST tiles:", ", ".join("%s %.0f" % (n, m) for m, n in tiles[-4:]))
-    for rn in ("Roof_Front", "Roof_Back", "Portico_Roof_W", "Portico_Roof_E"):
+    for rn in ("Roof_Front", "Roof_Back_A", "Roof_Back_B", "Roof_Back_C", "Portico_Roof_W", "Portico_Roof_E"):
         x0, y0, x1, y1 = rects[rn]
         rv = gv[y0:y1, x0:x1]
         print("ROOF TILE %s min=%d mean=%.1f" % (rn, int(rv.min()), float(rv.mean())))

@@ -59,8 +59,8 @@ for p in L.PARTS:
     allv.extend(vs)
 allx = [x[0] for x in allv]; ally = [x[1] for x in allv]; allz = [x[2] for x in allv]
 print("BOUNDS x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
-if (abs(min(allx) + 9.9) > 1e-4 or abs(max(allx) - 9.9) > 1e-4 or abs(min(ally)) > 1e-4 or abs(max(ally) - 8.6) > 1e-4
-        or abs(min(allz) + 6.95) > 1e-4 or abs(max(allz) - 6.95) > 1e-4):
+if (abs(min(allx) - L.BOUNDS[0]) > 1e-4 or abs(max(allx) - L.BOUNDS[1]) > 1e-4 or abs(min(ally) - L.BOUNDS[2]) > 1e-4
+        or abs(max(ally) - L.BOUNDS[3]) > 1e-4 or abs(min(allz) - L.BOUNDS[4]) > 1e-4 or abs(max(allz) - L.BOUNDS[5]) > 1e-4):
     fail("bounds")
 
 boxes = [bb(p) for p in L.PARTS]
@@ -150,7 +150,7 @@ if os.path.isfile(ap):
             fail("tile %s looks unpainted" % name)
     if dark:
         fail("near-black tiles: %s" % dark)
-    _roof_strips = ("Roof_Front", "Roof_Front_Eave", "Roof_Back", "Roof_Back_Mid", "Roof_Back_Dark", "Roof_Back_Eave")
+    _roof_strips = ("Roof_Front", "Roof_Back_A", "Roof_Back_B", "Roof_Back_C")
     _roof_full = ("Portico_Roof_W", "Portico_Roof_E", "Notice_Roof_W", "Notice_Roof_E", "Ridge_Cap")
     _rsum = 0.0
     _rn = 0
@@ -308,9 +308,9 @@ if os.path.isfile(ap):
         len(_recs), _tot, _med, _mn, _mx_all, _mx_big, len(_big), max(_recs, key=lambda z: z[1])[2]))
     if _med > 1.2 or _mx_big > 2.0:
         fail("UV anisotropy median %.3f max(area>=0.5m2) %.3f" % (_med, _mx_big))
-    _keys = ("Roof_Front", "Roof_Back", "Pediment", "Gable_W", "Wall_Front", "Wall_E",
+    _keys = ("Roof_Front", "Roof_Back_C", "Pediment", "Gable_W", "Wall_Front", "Wall_E",
              "Win_Front_L1", "Win_Front_R1", "Door_Leaf_L", "Door_Leaf_R", "Back_Door",
-             "Notice_Board", "Louver_W", "Chimney_W")
+             "Notice_Board", "Louver_W", "Chimney")
     for _k in _keys:
         _ar, _sd, _aw, _ah, _uw, _uh, _sc = _covers[_k]
         _rx0, _ry0, _rx1, _ry1 = rects[_k]

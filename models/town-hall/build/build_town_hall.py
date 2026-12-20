@@ -43,7 +43,7 @@ STEP_DARK = (0.56, 0.46, 0.38)
 PREFIX = L.PREFIX
 PAINTED_MAT = L.MAT_NAME
 ATLAS_IMG = L.ATLAS_IMG
-TOP_CLAMP = 8.630
+TOP_CLAMP = round(L.BOUNDS[3] + 0.030, 4)
 
 
 def log(*a):
@@ -452,7 +452,8 @@ def finalize(painted_mat, ink_mat):
         allz = [-v.co.y for o in part_objs.values() for v in o.data.vertices]
         log("PAINT bounds x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
             min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
-        for _k, (_vals, _lo, _hi) in enumerate(((allx, -9.9, 9.9), (ally, 0.0, 8.6), (allz, -6.95, 6.95))):
+        for _k, (_vals, _lo, _hi) in enumerate(((allx, L.BOUNDS[0], L.BOUNDS[1]), (ally, L.BOUNDS[2], L.BOUNDS[3]),
+                                                (allz, L.BOUNDS[4], L.BOUNDS[5]))):
             assert abs(min(_vals) - _lo) < 1e-4 and abs(max(_vals) - _hi) < 1e-4, ("bounds", _k, min(_vals), max(_vals))
         root = bpy.data.objects.new(L.ROOT_NAME, None)
         root.empty_display_size = 0.5
@@ -566,14 +567,14 @@ def finalize(painted_mat, ink_mat):
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
         root["source_tris"] = L.HULL_TRIS
-        root["source_bounds"] = [-9.9, 0.0, -6.95, 9.9, 8.6, 6.95]
+        root["source_bounds"] = [L.BOUNDS[0], L.BOUNDS[2], L.BOUNDS[4], L.BOUNDS[1], L.BOUNDS[3], L.BOUNDS[5]]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
         root["dropped_parts"] = "[]"
         root["preserved_nodes"] = json.dumps(records)
         root["ink_thickness"] = L.INK_T
         scn["audit_class"] = L.CLASS
-        scn["audit_size_m"] = "19.8,13.9,8.6"
+        scn["audit_size_m"] = "%.2f,%.2f,%.2f" % L.SIZE
         scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
         bpy.context.view_layer.update()
         write_clean_blend(scn)

@@ -32,11 +32,11 @@ const cam = new THREE.PerspectiveCamera(36, W / H, 0.5, 900);
 // Layouts (world x, y, z). town-hall always at the origin, front facing -Z.
 // Echelon (phone portrait row): the two shorter neighbours stand back at z +88 so
 // the town hall (19.8 m wide, 8.6 m tall) reads at 120+ px wide and 100+ px tall of the 390 px frame.
-const ECHELON = { 'storage-units-the-lockers': [-20.5, 0, 88], 'town-hall': [0, 0, 0], 'library-the-archive': [21.0, 0, 88] };
-// Flat row (landscape): lockers left, town-hall centre, library right.
-const FLAT = { 'storage-units-the-lockers': [-17.5, 0, 0], 'town-hall': [0, 0, 0], 'library-the-archive': [19.0, 0, 0] };
+const ECHELON = { 'storage-units-the-lockers': [-21.0, 0, 85], 'town-hall': [0, 0, 0], 'library-the-archive': [-27.0, 0, 200], 'fire-station': [33.0, 0, 175] };
+// Flat row (landscape): fire-station, lockers left, town-hall centre, library right.
+const FLAT = { 'storage-units-the-lockers': [-30.0, 0, 0], 'town-hall': [0, 0, 0], 'library-the-archive': [23.0, 0, 0], 'fire-station': [-56.0, 0, 8] };
 // Arc behind the town hall for the close 3/4 phone shot.
-const ARC = { 'storage-units-the-lockers': [-1.75, 0, 30.0], 'town-hall': [0, 0, 0], 'library-the-archive': [23.5, 0, 21.5] };
+const ARC = { 'storage-units-the-lockers': [-1.75, 0, 30.0], 'town-hall': [0, 0, 0], 'library-the-archive': [23.5, 0, 21.5], 'fire-station': [30.0, 0, 62] };
 const VIEWS = {
   row: {
     posP: ECHELON, lookP: [0, 6.2, 0], dirP: [0, 0.1212, -0.9926],
@@ -54,6 +54,7 @@ const ITEMS = [
   ['storage-units-the-lockers', '../../models/storage-units-the-lockers/storage-units-the-lockers.glb'],
   ['town-hall', '../../models/town-hall/town-hall.glb'],
   ['library-the-archive', '../../models/library-the-archive/library-the-archive.glb'],
+  ['fire-station', '../../models/fire-station/fire-station.glb'],
 ];
 const loaded = [];
 const info = {};
