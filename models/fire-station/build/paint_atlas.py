@@ -382,10 +382,8 @@ def glass_tile(t):
 
 
 def step_tile(t):
-    """Concrete step / pad: mid band on top, dark band below, hatch on the dark band only."""
-    t.fill(CONC[1])
-    t.rect(0.0, 0.50, 1.0, 1.0, CONC[2])
-    t.hatch(t.mask(rects=[(0.0, 0.50, 1.0, 1.0)]), spacing=4.5, ang=-45.0)
+    """Concrete step / pad: three flat value steps, hatch on the dark step only."""
+    band3_h(t, CONC, v1=0.34, v2=0.68, spacing=4.5)
 
 
 def redbox_tile(t):
