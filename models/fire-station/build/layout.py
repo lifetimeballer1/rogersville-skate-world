@@ -17,7 +17,7 @@ centre block 6.2 m at 7.90 (sheet 3.0..9.2 m -> x -0.6..5.6), right step
 Tower: brick shaft 2.86 x 8.60 x 2.60 deep, stone band, open gallery with a
 1.0 m pipe railing, hooped octagonal drum 1.7 x 1.6 m, pyramidal slate roof
 on 4 posts, finial rod + ball at 11.60 m. Two high louvers 0.9 x 0.9 at
-y 7.75-8.65, west access hatch 0.6 x 0.8 at y 2.6-3.4, low west vent
+y 8.20-9.10 (proud of the stone band), west access hatch 0.6 x 0.8 at y 2.6-3.4, low west vent
 0.4 x 0.5 at 4.2 m.
 """
 import os
@@ -210,10 +210,10 @@ PARTS = [
       [(11.44, 0.0), (11.54, 0.0)], cap=FLAT, desc="finial rod above tower roof apex"),
     P("Tower_Finial_Ball", (0.16, 0.12, 0.16), (TX, 11.54, TZ), BRASS, "ball", "y",
       [(11.48, 0.0), (11.60, 0.0)], prof="oct", c=0.05, cap=FLAT, desc="finial ball at 11.60 m"),
-    P("Tower_Vent", (0.14, 0.90, 0.90), (8.52, 8.20, TZ), "#6E5E50", "louver", "y",
-      [(7.75, 0.0), (8.65, 0.0)], cap=FLAT, desc="louvred vent on tower west face, high, 0.9 x 0.9 m 6 slats at y 7.75-8.65"),
-    P("Tower_Vent_F", (0.90, 0.90, 0.14), (TX, 8.20, 2.73), "#6E5E50", "louver", "y",
-      [(7.75, 0.0), (8.65, 0.0)], cap=FLAT, desc="louvred vent on tower front face, high, 0.9 x 0.9 m 6 slats at y 7.75-8.65"),
+    P("Tower_Vent", (0.14, 0.90, 0.90), (8.52, 8.65, TZ), "#6E5E50", "louver", "y",
+      [(8.20, 0.0), (9.10, 0.0)], cap=FLAT, desc="louvred vent on tower west face, high, 0.9 x 0.9 m 6 slats at y 8.20-9.10, face 0.06 m proud of the stone band"),
+    P("Tower_Vent_F", (0.90, 0.90, 0.26), (TX, 8.65, 2.67), "#6E5E50", "louver", "y",
+      [(8.20, 0.0), (9.10, 0.0)], cap=FLAT, desc="louvred vent on tower front face, high, 0.9 x 0.9 m 6 slats at y 8.20-9.10, box 0.26 m deep back on shaft face z 2.80, face 0.06 m proud of the band face z 2.60"),
     P("Tower_Hatch", (0.14, 0.80, 0.60), (8.52, 3.00, TZ), DOOR, "hatch", "y",
       [(2.60, 0.0), (3.40, 0.0)], cap=FLAT, desc="access hatch on tower west face, 0.6 x 0.8 m at y 2.6-3.4"),
     P("Low_Vent_W", (0.14, 0.50, 0.40), (8.52, 4.20, TZ), "#6E5E50", "louver", "y",
@@ -234,21 +234,21 @@ PARTS = [
       rz(-4.90, 2.20, 3, 0.02), desc="bay 2 interior ceiling under header, dark recess tile L <= 70"),
     P("Truck_Body", (2.20, 1.80, 2.60), (-1.290, 1.00, -2.10), TRUCK, "truck", "y", ry(0.10, 1.90, 5, 0.03),
       desc="dusty faded-red fire truck silhouette inside bay 2"),
-    P("Ped_Door_A", (0.90, 2.20, 0.14), (-6.925, 1.65, -4.86), DOOR, "doorleaf", "y", ry(0.55, 2.75, 5, 0.02),
-      desc="pedestrian double door left leaf, 0.9 m, half window, brass handle"),
-    P("Ped_Door_B", (0.90, 2.20, 0.14), (-5.975, 1.65, -4.86), DOOR, "doorleaf", "y", ry(0.55, 2.75, 5, 0.02),
-      desc="pedestrian double door right leaf, 0.9 m, half window, brass handle"),
-    P("Step_Ped_1", (1.95, 0.28, 0.35), (-6.45, 0.14, -5.425), CONC, "concrete", "y",
-      [(0.0, 0.0), (0.28, 0.0)], cap=FLAT, desc="lower concrete step at pedestrian door, mid + dark band"),
-    P("Step_Ped_2", (1.95, 0.27, 0.35), (-6.45, 0.415, -5.075), CONC, "concrete", "y",
-      [(0.28, 0.0), (0.55, 0.0)], cap=FLAT, desc="upper concrete step at pedestrian door, top 0.55 m, mid + dark band"),
-    P("Win_Front_Up", (1.20, 1.25, 0.14), (-7.15, 5.375, -4.95), GLASS, "window", "y", ry(4.75, 6.00, 3, 0.02),
-      desc="upper front window glass 1.2 x 1.25 m at y 4.75-6.00, x -7.75..-6.55 (sheet 15.0-16.5)"),
-    P("Win_Front_Up_Board", (1.50, 1.85, 0.12), (-7.15, 5.375, -4.90), CREAM, "winboard", "y", ry(4.45, 6.30, 3, 0.02),
-      desc="upper front window frame board 1.5 x 1.85 m at y 4.45-6.30, x -7.90..-6.40"),
-    P("Win_Front_Up_Lintel", (1.50, 0.10, 0.20), (-7.15, 6.25, -4.96), STONE, "cornice", "y",
+    P("Ped_Door_A", (0.90, 2.20, 0.14), (-7.045, 1.40, -4.86), DOOR, "doorleaf", "y", ry(0.30, 2.50, 5, 0.02),
+      desc="pedestrian double door left leaf, 0.9 m, y 0.30-2.50, half window, brass handle"),
+    P("Ped_Door_B", (0.90, 2.20, 0.14), (-6.095, 1.40, -4.86), DOOR, "doorleaf", "y", ry(0.30, 2.50, 5, 0.02),
+      desc="pedestrian double door right leaf, 0.9 m, y 0.30-2.50, half window, brass handle"),
+    P("Step_Ped_1", (1.20, 0.15, 0.30), (-6.57, 0.075, -5.45), CONC, "concrete", "y",
+      [(0.0, 0.0), (0.15, 0.0)], cap=FLAT, desc="lower concrete step at pedestrian door, 1.2 w x 0.30 d x 0.15 h, y 0-0.15, z -5.60..-5.30"),
+    P("Step_Ped_2", (1.20, 0.15, 0.30), (-6.57, 0.225, -5.15), CONC, "concrete", "y",
+      [(0.15, 0.0), (0.30, 0.0)], cap=FLAT, desc="upper concrete step at pedestrian door, 1.2 w x 0.30 d x 0.15 h, y 0.15-0.30, top 0.30 m"),
+    P("Win_Front_Up", (1.20, 1.25, 0.14), (-6.12, 5.375, -4.95), GLASS, "window", "y", ry(4.75, 6.00, 3, 0.02),
+      desc="upper front window glass 1.2 x 1.25 m at y 4.75-6.00, x -6.72..-5.52 (block centre -6.12, sheet s 14.02-15.42)"),
+    P("Win_Front_Up_Board", (1.50, 1.85, 0.12), (-6.12, 5.375, -4.90), CREAM, "winboard", "y", ry(4.45, 6.30, 3, 0.02),
+      desc="upper front window frame board 1.5 x 1.85 m at y 4.45-6.30, x -6.87..-5.37 (block centre -6.12, sheet s 14.02-15.42)"),
+    P("Win_Front_Up_Lintel", (1.50, 0.10, 0.20), (-6.12, 6.25, -4.96), STONE, "cornice", "y",
       [(6.20, 0.0), (6.30, 0.0)], cap=FLAT, desc="proud stone lintel on upper front window, y 6.20-6.30"),
-    P("Win_Front_Up_Sill", (1.50, 0.10, 0.20), (-7.15, 4.50, -4.96), STONE, "cornice", "y",
+    P("Win_Front_Up_Sill", (1.50, 0.10, 0.20), (-6.12, 4.50, -4.96), STONE, "cornice", "y",
       [(4.45, 0.0), (4.55, 0.0)], cap=FLAT, desc="proud stone sill on upper front window, y 4.45-4.55"),
     P("Lamp_Front", (0.34, 0.22, 0.24), (-6.225, 3.36, -4.97), BRASS, "lamp", "y",
       [(3.25, 0.0), (3.47, 0.0)], cap=FLAT, desc="brass wall lamp over pedestrian door (unlit)"),
@@ -328,14 +328,14 @@ PARTS = [
       desc="front brick pier between bays, 1.376 m wide, stained brick corners"),
     P("Front_Bay2_Header", (5.676, 2.30, 0.35), (-1.290, 5.40, -4.725), BRICK, "brick", "y", ry(4.25, 6.55, 5, 0.02),
       desc="front brick spandrel over bay 2, y 4.25..6.55"),
-    P("Front_Pier_E1", (1.172, 6.55, 0.35), (-4.714, 3.275, -4.725), BRICK, "brick", "y", ry(0.0, 6.55, 13, 0.02),
-      desc="front brick pier between bay 2 and pedestrian door"),
-    P("Front_Pier_E_Lower", (1.85, 0.55, 0.35), (-6.225, 0.275, -4.725), BRICK, "brick", "y", ry(0.0, 0.55, 3, 0.02),
-      desc="front brick threshold wall below pedestrian door, y 0..0.55"),
-    P("Front_Pier_E_Upper", (1.85, 3.80, 0.35), (-6.225, 4.65, -4.725), BRICK, "brick", "y", ry(2.75, 6.55, 5, 0.02),
-      desc="front brick spandrel above pedestrian door, y 2.75..6.55"),
-    P("Front_Pier_E2", (1.45, 6.55, 0.35), (-7.875, 3.275, -4.725), BRICK, "brick", "y", ry(0.0, 6.55, 9, 0.02),
-      desc="front wall right corner pier 1.45 m, stained brick"),
+    P("Front_Pier_E1", (1.517, 6.55, 0.35), (-4.8865, 3.275, -4.725), BRICK, "brick", "y", ry(0.0, 6.55, 13, 0.02),
+      desc="front brick pier between bay 2 and pedestrian door, 1.517 m wide x -5.645..-4.128"),
+    P("Front_Pier_E_Lower", (1.85, 0.30, 0.45), (-6.57, 0.15, -4.775), BRICK, "brick", "y", ry(0.0, 0.30, 3, 0.02),
+      desc="front brick threshold plinth below pedestrian door, 1.85 m wide x -7.495..-5.645, y 0..0.30, front z -5.00 (0.10 m proud)"),
+    P("Front_Pier_E_Upper", (1.85, 4.05, 0.35), (-6.57, 4.525, -4.725), BRICK, "brick", "y", ry(2.50, 6.55, 5, 0.02),
+      desc="front brick spandrel above pedestrian door, 1.85 m wide x -7.495..-5.645, y 2.50..6.55"),
+    P("Front_Pier_E2", (1.105, 6.55, 0.35), (-8.0475, 3.275, -4.725), BRICK, "brick", "y", ry(0.0, 6.55, 9, 0.02),
+      desc="front wall right corner pier 1.105 m x -8.60..-7.495, stained brick"),
     P("Lintel_Bay1", (5.376, 0.22, 0.14), (5.512, 4.36, -4.96), STONE, "cornice", "x", rx(2.824, 8.2, 3, 0.015),
       desc="proud stone lintel band over bay 1, y 4.25..4.47"),
     P("Lintel_Bay2", (5.876, 0.22, 0.14), (-1.290, 4.36, -4.96), STONE, "cornice", "x", rx(-4.228, 1.648, 3, 0.015),
@@ -378,11 +378,11 @@ PARTS = [
 
 # ---- proud stone lintels and sills on the 8 windows and 5 person doors (P2) ----
 PARTS.extend([
-    # front pedestrian double door (opening x -7.425..-5.475, top 2.75, threshold 0.55)
-    ls("Lintel_Ped", (1.95, 0.10, 0.20), (-6.45, 2.80, -4.96), 2.75, 2.85,
-       "proud stone lintel over the pedestrian double door, y 2.75-2.85"),
-    ls("Sill_Ped", (1.95, 0.08, 0.24), (-6.45, 0.51, -4.97), 0.47, 0.55,
-       "proud stone threshold sill under the pedestrian double door, y 0.47-0.55"),
+    # front pedestrian double door (leaves x -7.495..-5.645, top 2.50, threshold 0.30)
+    ls("Lintel_Ped", (1.95, 0.10, 0.20), (-6.57, 2.55, -4.96), 2.50, 2.60,
+       "proud stone lintel over the pedestrian double door, y 2.50-2.60"),
+    ls("Sill_Ped", (1.95, 0.08, 0.24), (-6.57, 0.26, -4.97), 0.22, 0.30,
+       "proud stone threshold sill under the pedestrian double door, top 0.30, y 0.22-0.30"),
     # east windows E1 / E2 (wall face x -7.50)
     ls("Lintel_Win_E1", (0.20, 0.10, 1.10), (-7.52, 3.90, 0.45), 3.85, 3.95, "proud stone lintel on east window 1"),
     ls("Sill_Win_E1", (0.20, 0.10, 1.10), (-7.52, 2.20, 0.45), 2.15, 2.25, "proud stone sill on east window 1"),
@@ -469,8 +469,8 @@ TILE_PX = {
     # walls
     "Wall_E": (240, 160), "Wall_W": (240, 160), "Wall_Back": (336, 160),
     "Front_Corner_Pier": (32, 256), "Front_Bay1_Header": (176, 80), "Front_Pier_M": (48, 224),
-    "Front_Bay2_Header": (192, 80), "Front_Pier_E1": (40, 224), "Front_Pier_E_Lower": (96, 28),
-    "Front_Pier_E_Upper": (72, 148), "Front_Pier_E2": (48, 224),
+    "Front_Bay2_Header": (192, 80), "Front_Pier_E1": (52, 224), "Front_Pier_E_Lower": (88, 16),
+    "Front_Pier_E_Upper": (72, 148), "Front_Pier_E2": (40, 224),
     "Lintel_Bay1": (320, 16), "Lintel_Bay2": (320, 16),
     # ground
     "Foundation": (128, 128), "Step_E1": (64, 24), "Step_E1b_Low": (64, 24),

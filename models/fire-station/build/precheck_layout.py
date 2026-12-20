@@ -133,46 +133,110 @@ if os.path.isfile(ap):
         print("ROOF TILE %s min=%d mean=%.1f" % (rn, int(rv.min()), float(rv.mean())))
         if int(rv.min()) < 60 or float(rv.mean()) < 95.0:
             fail("roof tile %s min %d mean %.1f" % (rn, int(rv.min()), rv.max()))
-    # UV anisotropy: per-face uniform texel scale, area-weighted median <= 1.2, max <= 2.0
-    import numpy as np
+    # UV contract: per-side shared fit (same grouping as assign_uv in
+    # build_fire_station.py). For every part the polygons are grouped by
+    # projection plane (normal axis, sign); one uniform scale per side fits
+    # the side's total extent into its tile. Anisotropy is measured for real:
+    # 2x2 Jacobian J from triangle-plane metres to tile pixels, singular
+    # values s1 >= s2, ratio s1/s2 per triangle (1.0 = isotropic).
+    def _side_of(n):
+        ax, ay, az = abs(n[0]), abs(n[1]), abs(n[2])
+        if ax >= ay and ax >= az:
+            return ("x", -1 if n[0] < 0 else 1)
+        if ay >= az:
+            return ("y", -1 if n[1] < 0 else 1)
+        return ("z", -1 if n[2] < 0 else 1)
+
+    def _proj(side, v):
+        sx, sy, sz = v
+        if side[0] == "x":
+            return (sz if side[1] < 0 else -sz, -sy)
+        if side[0] == "y":
+            return (sx, sz)
+        return (-sx if side[1] < 0 else sx, -sy)
+
+    def _sub(a, b):
+        return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+    def _dot(a, b):
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+    def _cross(a, b):
+        return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
     _recs = []
     _tot = 0.0
+    _covers = {}
+    _all_rects = L.tile_rects()
     for p in L.PARTS:
         _n, _g, _size, _pos, _col, _tris, _kind, _prm = p
         _vs, _fs = gen_prism(_prm, _pos, _size)
-        _x0, _y0, _x1, _y1 = L.tile_rects()[_n]
-        _tw, _th = float(_x1 - _x0) - 2.0, float(_y1 - _y0) - 2.0
+        _x0, _y0, _x1, _y1 = _all_rects[_n]
+        _tw, _th = float(_x1 - _x0), float(_y1 - _y0)
+        _sides = {}
         for _f in _fs:
-            _a = _vs[_f[0]]; _b = _vs[_f[1]]; _c = _vs[_f[2]]
-            _u = [_b[i] - _a[i] for i in range(3)]
-            _v = [_c[i] - _a[i] for i in range(3)]
-            _nn = (_u[1] * _v[2] - _u[2] * _v[1], _u[2] * _v[0] - _u[0] * _v[2], _u[0] * _v[1] - _u[1] * _v[0])
-            _area = 0.5 * math.sqrt(_nn[0] ** 2 + _nn[1] ** 2 + _nn[2] ** 2)
-            if _area < 1e-12:
-                continue
-            _nx, _ny, _nz = _nn
-            _pts = []
-            for _vi in _f:
-                _sx, _sy, _sz = _vs[_vi]
-                if abs(_nx) >= abs(_ny) and abs(_nx) >= abs(_nz):
-                    _pts.append((_sz, _sy))
-                elif abs(_ny) >= abs(_nz):
-                    _pts.append((_sx, _sz))
-                else:
-                    _pts.append((_sx, _sy))
-            _aw = max(q[0] for q in _pts) - min(q[0] for q in _pts)
-            _ah = max(q[1] for q in _pts) - min(q[1] for q in _pts)
-            _c = []
+            _vv = [_vs[_i] for _i in _f]
+            _nn = _cross(_sub(_vv[1], _vv[0]), _sub(_vv[2], _vv[0]))
+            _sd = _side_of(_nn)
+            _sides.setdefault(_sd, []).append((_f, [_proj(_sd, _v) for _v in _vv]))
+        _best = None
+        for _sd, _fl in _sides.items():
+            _av = [q[0] for _f, _pts in _fl for q in _pts]
+            _bv = [q[1] for _f, _pts in _fl for q in _pts]
+            _amin, _amax, _bmin, _bmax = min(_av), max(_av), min(_bv), max(_bv)
+            _aw, _ah = _amax - _amin, _bmax - _bmin
+            _cand = []
             if _aw > 1e-6:
-                _c.append(_tw / _aw)
+                _cand.append((_tw - 2.0) / _aw)
             if _ah > 1e-6:
-                _c.append(_th / _ah)
-            if len(_c) == 2:
-                # uniform fit: one scale in u and v -> per-face texel ratio 1.0
-                _s = min(_c)
-                _r = _s / _s
-                _recs.append((_area, _r, _n))
-                _tot += _area
+                _cand.append((_th - 2.0) / _ah)
+            if not _cand:
+                continue
+            _sc = min(_cand)
+            _ox = _x0 + 1.0 + ((_tw - 2.0) - _aw * _sc) * 0.5
+            _oy = _y0 + 1.0 + ((_th - 2.0) - _ah * _sc) * 0.5
+            _fit = min(_aw * _sc / _tw, _ah * _sc / _th)
+            if _best is None or _fit > _best[0] + 1e-9:
+                _best = (_fit, _sd, _aw, _ah, _aw * _sc / _tw, _ah * _sc / _th, _sc)
+            for _f, _pts in _fl:
+                _uv = [(_ox + (_q[0] - _amin) * _sc, _oy + (_q[1] - _bmin) * _sc) for _q in _pts]
+                for _k in range(1, len(_f) - 1):
+                    _p0, _p1, _p2 = _vs[_f[0]], _vs[_f[_k]], _vs[_f[_k + 1]]
+                    _q0, _q1, _q2 = _uv[0], _uv[_k], _uv[_k + 1]
+                    _e1 = _sub(_p1, _p0)
+                    _e2 = _sub(_p2, _p0)
+                    _cr = _cross(_e1, _e2)
+                    _area = 0.5 * math.sqrt(_dot(_cr, _cr))
+                    if _area < 1e-12:
+                        continue
+                    _l1 = math.sqrt(_dot(_e1, _e1))
+                    if _l1 < 1e-12:
+                        continue
+                    _t1 = (_e1[0] / _l1, _e1[1] / _l1, _e1[2] / _l1)
+                    _nr = (_cr[0] / (2 * _area), _cr[1] / (2 * _area), _cr[2] / (2 * _area))
+                    _t2 = _cross(_nr, _t1)
+                    _A = [[_dot(_e1, _t1), _dot(_e2, _t1)], [_dot(_e1, _t2), _dot(_e2, _t2)]]
+                    _du1 = (_q1[0] - _q0[0], _q1[1] - _q0[1])
+                    _du2 = (_q2[0] - _q0[0], _q2[1] - _q0[1])
+                    _B = [[_du1[0], _du2[0]], [_du1[1], _du2[1]]]
+                    _det = _A[0][0] * _A[1][1] - _A[0][1] * _A[1][0]
+                    if abs(_det) < 1e-14:
+                        continue
+                    _ia = [[_A[1][1] / _det, -_A[0][1] / _det], [-_A[1][0] / _det, _A[0][0] / _det]]
+                    _J = [[_B[i][0] * _ia[0][j] + _B[i][1] * _ia[1][j] for j in range(2)] for i in range(2)]
+                    _ja, _jb, _jc, _jd = _J[0][0], _J[0][1], _J[1][0], _J[1][1]
+                    _ee = (_ja * _ja + _jb * _jb + _jc * _jc + _jd * _jd) * 0.5
+                    _ff = (_ja * _ja + _jb * _jb - _jc * _jc - _jd * _jd) * 0.5
+                    _gg = _ja * _jc + _jb * _jd
+                    _dd = math.sqrt(max(0.0, _ff * _ff + _gg * _gg))
+                    _s1 = math.sqrt(max(0.0, _ee + _dd))
+                    _s2 = math.sqrt(max(0.0, _ee - _dd))
+                    if _s2 < 1e-9:
+                        continue
+                    _recs.append((_area, _s1 / _s2, _n))
+                    _tot += _area
+        if _best is not None:
+            _covers[_n] = _best
     _recs.sort()
     _acc = 0.0
     _med = 1.0
@@ -181,12 +245,31 @@ if os.path.isfile(ap):
         if _acc >= 0.5 * _tot:
             _med = _r
             break
-    _mx = max(r[1] for r in _recs)
+    _big = [r[1] for r in _recs if r[0] >= 0.5]
+    _mx_all = max(r[1] for r in _recs)
+    _mx_big = max(_big) if _big else 1.0
     _mn = min(r[1] for r in _recs)
-    print("UV_ANISO faces=%d area=%.2f m2 median=%.3f min=%.3f max=%.3f worst=%s" % (
-        len(_recs), _tot, _med, _mn, _mx, max(_recs, key=lambda z: z[1])[2]))
-    if _med > 1.2 or _mx > 2.0:
-        fail("UV anisotropy median %.3f max %.3f" % (_med, _mx))
+    print("UV_ANISO tris=%d area=%.2f m2 median=%.3f min=%.3f max=%.3f max_ge_0.5m2=%.3f big_tris=%d worst=%s" % (
+        len(_recs), _tot, _med, _mn, _mx_all, _mx_big, len(_big), max(_recs, key=lambda z: z[1])[2]))
+    if _med > 1.2 or _mx_big > 2.0:
+        fail("UV anisotropy median %.3f max(area>=0.5m2) %.3f" % (_med, _mx_big))
+    # main-face tile coverage: the largest side of each key part must use the
+    # whole tile (the old per-band slice showed one 20 px glass row 8 times
+    # instead of the painted 5x5 bay door)
+    _keys = ("Bay1_Door", "Bay2_RollDoor", "Bay2_Wall_A", "Bay2_Wall_B", "Bay2_Back", "Bay2_Ceiling",
+             "Truck_Body", "Wall_E", "Wall_W", "Wall_Back", "Win_Front_Up", "Win_Front_Up_Board",
+             "Ped_Door_A", "Ped_Door_B", "Side_Door_E2", "Tower_Vent", "Tower_Vent_F",
+             "Front_Pier_E1", "Front_Pier_E2", "Front_Pier_E_Lower", "Front_Pier_E_Upper")
+    for _k in _keys:
+        if _k not in _covers:
+            continue
+        _ar, _sd, _aw, _ah, _uw, _uh, _sc = _covers[_k]
+        _rx0, _ry0, _rx1, _ry1 = _all_rects[_k]
+        print("UV_SIDE %-18s side=%s%s face=%.2fx%.2f m tile=%dx%d px used=%.1f%%x%.1f%% scale=%.1f px/m" % (
+            _k, _sd[0], "+" if _sd[1] > 0 else "-", _aw, _ah, _rx1 - _rx0, _ry1 - _ry0,
+            100.0 * _uw, 100.0 * _uh, _sc))
+        if min(_uw, _uh) < 0.85:
+            fail("UV side fit %s uses only %.0f%% x %.0f%% of tile" % (_k, 100.0 * _uw, 100.0 * _uh))
     # every tile painted (not atlas background grey 96,92,86 uniform)
     for name, (x0, y0, x1, y1) in L.tile_rects().items():
         if g[y0:y1, x0:x1].std() < 2.0:

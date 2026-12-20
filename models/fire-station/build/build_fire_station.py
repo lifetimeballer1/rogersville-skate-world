@@ -220,10 +220,13 @@ def clamp01(x):
 
 
 def assign_uv(obj, p, rect):
-    """Per-face uniform-fit UV: every face gets the same texel scale in u and v
-    (constant texel density, anisotropy 1.0) and is fitted and centred inside
-    its tile rect, so u left-to-right as seen from outside and v top-down:
-    brick courses, panel rows and sign art stay upright and unmirrored."""
+    """Per-side shared uniform-fit UV. The polygons of a part are grouped by
+    projection plane (normal axis and sign); each side gets ONE uniform texel
+    scale s = min((tw-2)/aw, (th-2)/ah) over the side's total extent aw x ah,
+    centred in its tile rect. u runs left-to-right as seen from outside and v
+    top-down, so brick courses, panel rows and sign art stay upright and
+    unmirrored, and the 8 ring bands of a bay door show the whole painted door
+    instead of the same 20 px glass row repeated 8 times."""
     me = obj.data
     for layer in list(me.uv_layers):
         me.uv_layers.remove(layer)
@@ -234,25 +237,35 @@ def assign_uv(obj, p, rect):
     x0, y0, x1, y1 = rect
     tw, th = float(x1 - x0), float(y1 - y0)
     pad = 1.0
+    groups = {}
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y
+        ax, ay, az = abs(nx), abs(ny), abs(nz)
+        if ax >= ay and ax >= az:
+            side = ("x", -1 if nx < 0 else 1)
+        elif ay >= az:
+            side = ("y", -1 if ny < 0 else 1)
+        else:
+            side = ("z", -1 if nz < 0 else 1)
         coords = []
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
             sx_, sy_, sz_ = co.x, co.z, -co.y
-            if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
-                a = sz_ if nx < 0 else -sz_
+            if side[0] == "x":
+                a = sz_ if side[1] < 0 else -sz_
                 b = -sy_
-            elif abs(ny) >= abs(nz):
+            elif side[0] == "y":
                 a = sx_
                 b = sz_
             else:
-                a = -sx_ if nz < 0 else sx_
+                a = -sx_ if side[1] < 0 else sx_
                 b = -sy_
             coords.append((li, a, b))
-        av = [c[1] for c in coords]
-        bv = [c[2] for c in coords]
+        groups.setdefault(side, []).append(coords)
+    for side, polys in groups.items():
+        av = [c[1] for pl in polys for c in pl]
+        bv = [c[2] for pl in polys for c in pl]
         amin, amax = min(av), max(av)
         bmin, bmax = min(bv), max(bv)
         aw, ah = amax - amin, bmax - bmin
@@ -261,13 +274,16 @@ def assign_uv(obj, p, rect):
             cand.append((tw - 2.0 * pad) / aw)
         if ah > 1e-6:
             cand.append((th - 2.0 * pad) / ah)
+        if not cand:
+            continue
         s = min(cand)
         ox = x0 + pad + ((tw - 2.0 * pad) - aw * s) * 0.5
         oy = y0 + pad + ((th - 2.0 * pad) - ah * s) * 0.5
-        for li, a, b in coords:
-            px = ox + (a - amin) * s
-            py = oy + (b - bmin) * s
-            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+        for pl in polys:
+            for li, a, b in pl:
+                px = ox + (a - amin) * s
+                py = oy + (b - bmin) * s
+                uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 
 def add_col_steps(obj):
