@@ -1,9 +1,9 @@
 # Town-hall ledger and gate sheet (new bar)
 
-Status: audit preparation only. No model scored. No bar rule changed.
+Status: audit preparation only. No model scored. Ledger closed on three rulings 20 Dec 2026 (Section 7.1).
 Branch: `audit/town-hall-ledger`, base `cf2fcf92666ea8446bbabd14a06c4b4b6ccdaef3`.
 Model under rebuild: `town-hall` on `model/town-hall-new-bar` (not audited here; PR not open).
-Bar: `docs/building-audit-bar.md` (fire-station audit bar, unchanged).
+Bar: `docs/building-audit-bar.md` (fire-station audit bar; evidence arms amended 20 Dec 2026, Section 5 and Section 8.2).
 
 ## 0. Sheet read and ruler scale
 
@@ -59,7 +59,7 @@ Drawn front wall face x 1261-1708 (447 px = 14.2 m), ground y 386. x% = (px - 12
 |---|---|---|---|---|---|---|
 | TH-01 | Brick body, rectangular plan, gable-roof envelope | 1 | 14.2 W x 10.4 D; eave 5.6 m, ridge 8.8 m (gate overall 8.6 m +-10 %) | full footprint; wall x 1261-1708, eave y 210, peak y 111, ground y 386 | must | all |
 | TH-02 | Cornice / eave fascia with dentil molding, all sides | 1 run | 0.35 h x 0.45 d overhang; dentils ~0.12 w at ~0.25 c/c | front y 210-222 (5.6 m), x 1250-1720; all four eaves | must | front, side, back, hero |
-| TH-03 | Front cross-gable portico roof / pediment, cream field, raking dentil cornice | 1 | 8.8 w x 3.5 h; apex 8.8 m, base 5.2 m | base x 1360-1625 (59.3 %, centre 7.21 m), apex (1488, 111) | must | front, hero, detail A |
+| TH-03 | Front cross-gable portico roof / pediment, cream field, raking dentil cornice | 1 | 8.8 w x **3.60 h**; apex 8.8 m, base 5.2 m (ruled 20 Dec 2026; old 3.50 corrected) | base x 1360-1625 (59.3 %, centre 7.21 m), apex (1488, 111) | must | front, hero, detail A |
 | TH-04 | Pediment clock: round, dark bezel, cream dial, Roman quarter numerals/ticks, hands at 10:10 | 1 | dia 1.85 m (bezel 57 px) | box x 1460-1518, y 151-211; centre x 1489 (51.0 %, 7.24 m), y 6.55 m | must | front, hero, detail A, state note |
 | TH-05 | Portico entablature and dentil frieze | 1 | 9.0 w x 0.7 h | x 1348-1626 (62.2 %, centre 7.21 m), y 4.6-5.3 m (px 220-236) | must | front, hero, detail B |
 | TH-06 | Fluted columns with square plinth and capital (Roman Doric/Tuscan) | 4 | shaft dia 0.46 m; height 3.6 m; plinth 0.55 w x 0.25 h; capital 0.60 w | centres x 1377 / 1442 / 1535 / 1600 = 25.9 / 40.5 / 61.3 / 75.8 % = 3.7 / 5.75 / 8.7 / 10.8 m; base y 0.72 m | must | front, hero, detail B |
@@ -71,7 +71,7 @@ Drawn front wall face x 1261-1708 (447 px = 14.2 m), ground y 386. x% = (px - 12
 | TH-12 | Front portico wall lantern, gooseneck bracket | 1 | 0.35 w x 0.55 h; bracket 0.5 | centre x 1418 (35.1 %, 4.99 m), y 3.49 m (px 277) | must | front, hero, detail B |
 | TH-13 | Front tall sash windows, 6-pane, stone lintel + sill | 3 | 1.6 w x 2.7 h incl. lintel/sill; glass ~1.15 x 2.15; 2 cols x 3 rows | boxes: W1 x 1285-1336, W2 1341-1392, W3 1624-1674; y 241-328; centres 1.6 / 3.4 / 12.3 m (11.2 / 23.7 / 86.8 %); all 3 boarded (see TH-32) | must | front, hero |
 | TH-14 | Front window stone lintels and sills | 3 pairs | lintel 1.7 w x 0.25 h x 0.12 d; sill 1.65 w x 0.15 h x 0.12 d | over/under each TH-13 window at y 241-255 and 316-328 | must | front, hero |
-| TH-15 | Main gable roof, standing-seam metal, ridge along 14.2 m width | 2 slopes | ridge length 14.2 m; eave-to-ridge rise ~3.2 m; eave overhang 0.45 m; ridge cap 0.25 w | eave y 210 (5.6 m), ridge y 111-117 (8.6-8.8 m); plan x 208-704, y 800-1042 | must | front, side, hero, roof plan |
+| TH-15 | Main gable roof, standing-seam metal, ridge along 14.2 m width | 2 slopes | ridge length 14.2 m; eave-to-ridge rise ~3.2 m; eave overhang 0.45 m; ridge cap 0.25 w (measured 0.44 = +0.19, ruled P2 not P1) | eave y 210 (5.6 m), ridge y 111-117 (8.6-8.8 m); plan x 208-704, y 800-1042 | must | front, side, hero, roof plan |
 
 ### 2.2 Roof and roof attachments (ROOF PLAN, HERO, REAR 3/4)
 
@@ -197,12 +197,12 @@ Values are from `docs/building-audit-bar.md` Section 4, applied to `town-hall`. 
 
 | # | Files / fields | Exact requirements |
 |---|---|---|
-| E1 | `town-hall_day_street_390x844.png`, `town-hall_night_street_390x844.png` | 390 x 844 portrait; street, eye 1.6 m, 2-3 m off front wall, full front in frame; day = Noon (exposure 0.94), night = Night no lift. |
-| E2 | `town-hall_day_left_390x844.png`, `_day_right_`, `_day_back_` and the three `_night_` versions (6 files) | 390 x 844; square to wall, eye 1.6 m, 3-4 m off; left = west, right = east, back = north. |
-| E3 | `town-hall_day_roof_390x844.png`, `town-hall_night_roof_390x844.png` | 390 x 844; camera 10-12 m high, about 45 deg down, all roof surfaces and chimney/vents in frame. |
-| E4 | `town-hall_day_34_390x844.png`, `town-hall_night_34_390x844.png` | 390 x 844; SW corner from street, matching sheet HERO 3/4: front, west side, portico, gable in one frame. |
-| E5 | `town-hall_lineup_day_390x844.png`, `town-hall_lineup_night_390x844.png` | 390 x 844; town hall beside the three named buildings in Section 6, same camera distance; all four fully in frame and unobstructed; town hall >=100 px tall and >=120 px wide (bar 8.1 ruling). |
-| E6 | `probe_town-hall.py`, `probe_town-hall.log` | Real `/index.html`, viewport 390 x 844, no edits to `data/game/building_overrides.json`; log has `buildingOverrides.report()` active row + inactive list + warnings none for `town-hall` + removedBy + colliders + modelsInScene; `window.__rsw.modelSources['building.town-hall'] === 'new:town-hall'`; fetched GLB URL, bytes and SHA-256 match local GLB and manifest bytes; `errors: []`; HUD visible in probe shots; camera position/distance/height for every shot; probe shots at 390x844 street day/night, each side, roof, 3/4; old model gone, old names only as empties. |
+| E1 | `town-hall_day_street_390x844.png`, `town-hall_night_street_390x844.png` | 390 x 844 portrait; bar Section 5.1/5.2 street arm: eye 1.60 m, 36.01 m from anchor, 32.16 m off front eave, full front edge-to-edge; plus E1-close 2.50 m off frontmost step/porch; day = Noon (exposure 0.94), night = Night no lift; log resolved camera. |
+| E2 | `town-hall_day_left_390x844.png`, `_day_right_`, `_day_back_` and the three `_night_` versions (6 files) | 390 x 844; square to wall, eye 1.60 m, 1.60 wall length off (bar Section 5.1: 15.52 m sides, 32.16 m back); left = west, right = east, back = north; frozen dressing shown and obstruction logged, no prop hiding. |
+| E3 | `town-hall_day_roof_390x844.png`, `town-hall_night_roof_390x844.png` | 390 x 844; rear-corner high 3/4 arm at 1.90W radius and H+2.60 height (38.19 m radius, 11.40 m high, 7.16 deg down for town hall; bar Section 5.1/5.2); visible roof planes, ridge and attachments in frame; front slope hidden by ridge is proved by QA roof render. |
+| E4 | `town-hall_day_34_390x844.png`, `town-hall_night_34_390x844.png` | 390 x 844; SW corner from street, eye 1.60 m, 30 deg off front axis, R4 = 1.60(W cos30 + D sin30) (39.37 m for town hall); front, west side, portico, gable as frozen lot allows; if a tree blocks, show it, log obstruction, use QA 3/4 for sheet form. |
+| E5 | `town-hall_lineup_day_390x844.png`, `town-hall_lineup_night_390x844.png` | 390 x 844; town hall beside the three named buildings in Section 6, same camera distance; all four fully in frame and unobstructed; every named building >= 120 px wide and >= 100 px tall (gate unchanged; town hall 205 x 102 passes). |
+| E6 | `probe_town-hall.py`, `probe_town-hall.log` | Real `/index.html`, viewport 390 x 844, no edits to `data/game/building_overrides.json`, no prop hiding; log has `buildingOverrides.report()` active row + inactive list + warnings none for `town-hall` + removedBy + colliders + modelsInScene; `window.__rsw.modelSources['building.town-hall'] === 'new:town-hall'`; fetched GLB URL, bytes and SHA-256 match local GLB and manifest bytes; `errors: []`; HUD visible in probe shots; resolved camera parameters and position/look/eye/height/distance/angle/preset for every shot; obstruction log per shot; probe shots at 390x844 E1-E5; old model gone, old names only as empties. Underscore filenames `probe_town_hall.*` / `town_hall_*` are P2 (content PASS), not gates 0. |
 
 ## 6. Line-up shot buildings
 
@@ -223,6 +223,13 @@ All four buildings (town hall + these three) must be fully in frame and unobstru
 - **Q5 (G10 clock art / ledger window).** Confirm that the clock dial's Roman numerals, ticks and 10:10 hands are allowed clock art under G10, and that the design-note "ledger window" needs no unique geometry or lettering (no distinct ledger window is drawn).
 - **Q6 (G7 dirty helpers vs ivy).** The sheet shows climbing ivy at corners and weeds at base/steps. The bar bans blobs, wear patches and streaks. Confirm ivy is omitted and weeds are limited to sparse clean paint/tufts on the building or inside the footprint.
 - **Q7 (G14 old names).** Confirm that all 29 old `TownHall_<Part>` names stay as empties at bbox centres even when the old part is dropped (Roof_Flat, Flagpole_Stump, Belt_Course, Sandbags_L/R, Steps_Lower/Upper, Notice_Board, Portico_Roof) and that new back-window or kiosk nodes may be added with documented mapping.
+
+### 7.1 Closed ledger rulings (20 Dec 2026)
+
+- **(a) TH-15 ridge cap:** sheet 0.25 m; measured 0.44 m is +0.19 m, inside 2x size tolerance -> **P2, not P1**. Ledger target stays 0.25 m.
+- **(b) E6 underscore filenames:** `probe_town_hall.*` / `town_hall_*` are **P2**, not gates 0, when content matches. Canonical names stay `probe_town-hall.*` and `town-hall_*_390x844.png`.
+- **(c) TH-03 pediment:** target is **3.60 m** (base 5.20, apex 8.80). Old 3.50 is corrected here and in the audit doc; bar and ledger use 3.60.
+- **Evidence arms:** E1-E4 use bar Section 5.1/5.2 camera arms (reachable per-class arms; no prop hiding; where frozen dressing blocks, show it, log it, and use QA renders/atlas for finish/form). E5 gate stays 120 x 100 per named building; town hall 205 x 102 passes.
 
 ## 8. Skills and sources
 
