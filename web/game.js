@@ -7508,6 +7508,8 @@ onClick('mute-btn', () => toggleMute()); // touch path for M (pause panel)
 {
   const vol = document.getElementById('vol-slider');
   if (vol) vol.addEventListener('input', () => setAudioVolume(vol.value));
+  const mus = document.getElementById('music-slider');
+  if (mus) mus.addEventListener('input', () => setMusicVolume(mus.value));
 }
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
@@ -11520,6 +11522,8 @@ function paintAudioUi() {
   }
   const sl = document.getElementById('vol-slider');
   if (sl) sl.value = String(Math.round((gameAudio ? gameAudio.volume() : audioPrefs0.volume) * 100));
+  const ms = document.getElementById('music-slider');
+  if (ms) ms.value = String(Math.round((gameAudio ? gameAudio.musicVolume() : audioPrefs0.music) * 100));
 }
 
 function ensureGameAudio() {
@@ -11570,6 +11574,12 @@ function toggleMute() {
 function setAudioVolume(value) {
   const engine = ensureGameAudio();
   if (engine) engine.setVolume(Number(value) / 100);
+  paintAudioUi();
+}
+
+function setMusicVolume(value) {
+  const engine = ensureGameAudio();
+  if (engine) engine.setMusicVolume(Number(value) / 100);
   paintAudioUi();
 }
 try { ensureGameAudio(); paintAudioUi(); } catch (e) { /* audio stays optional */ }
