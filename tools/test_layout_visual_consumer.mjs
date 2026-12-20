@@ -82,38 +82,34 @@ ok(d.active === doc.placements.length && d.rejected === 0 && d.skipped === 0,
 ok(d.landmarksSkipped === doc.landmarks.length,
   `landmarks not duplicated here (${d.landmarksSkipped} skipped)`);
 ok(Object.keys(d.byZone).length === 5, `five zones spawn ${JSON.stringify(d.byZone)}`);
-ok(d.cells > modelIds.length && d.instancedMeshes === d.cells * 2,
-  `cell-instanced: ${d.instancedMeshes} meshes in ${d.cells} cells for ${d.active} buildings (${modelIds.length} models)`);
-ok(consumer.group.children.every(m => m.frustumCulled && m.castShadow
-    && m.boundingSphere && Number.isFinite(m.boundingSphere.radius)
-    && m.boundingSphere.radius < d.cellSizeM),
-  'every cell mesh frustum-culls on a cell-sized bounding sphere (main + shadow pass)');
+ok(d.cells > 0 && d.cells < d.active,
+  `chunk-merged: ${d.cells} cells for ${d.active} buildings (${modelIds.length} models)`);
 ok(scene.children.includes(consumer.group), 'group added to scene');
+consumer.update(26, -630);
+ok(consumer.group.children.length > 0 && consumer.group.children.every(m => m.frustumCulled
+    && m.geometry && m.geometry.boundingSphere && Number.isFinite(m.geometry.boundingSphere.radius)
+    && m.geometry.boundingSphere.radius < d.cellSizeM + 24),
+  'every cell mesh frustum-culls on a cell-sized bounding sphere (main + shadow pass)');
+ok(consumer.group.children.some(m => m.castShadow),
+  'near cells still cast into the shadow camera');
 
-// Instance transform: anchor on ground authority, scale clamped, pivot seated.
+// Baked transform: geometry sits on the ground authority at the placement.
 {
-  const mesh = consumer.group.children[0];
-  const m = new THREE.Matrix4();
-  mesh.getMatrixAt(0, m);
-  const pos = new THREE.Vector3().setFromMatrixPosition(m);
-  ok(Number.isFinite(pos.x) && Number.isFinite(pos.z), `instance placed at ${pos.x.toFixed(1)},${pos.z.toFixed(1)}`);
-  // Base of the scaled template sits on the ground height (5): pivot y
-  // 0.25 * scale is subtracted, so transformed pivot point y == 5.
-  const pivotWorld = new THREE.Vector3(1, 0.25, -2).applyMatrix4(m);
-  ok(near(pivotWorld.y, 5, 1e-4), `ground-centre pivot seated on ground authority (y=${pivotWorld.y})`);
-  const scale = new THREE.Vector3().setFromMatrixScale(m);
-  ok(scale.x >= 0.7 - 1e-9 && scale.x <= 1.4 + 1e-9 && near(scale.x, scale.y) && near(scale.x, scale.z),
-    `uniform editable-fit scale clamped [0.7,1.4] (${scale.x.toFixed(3)})`);
+  const mesh = consumer.group.children.find(m => m.name === 'layout-chunk-paint') || consumer.group.children[0];
+  mesh.geometry.computeBoundingBox();
+  const box = mesh.geometry.boundingBox;
+  ok(Number.isFinite(box.min.x) && Number.isFinite(box.min.z),
+    `chunk placed at ${box.min.x.toFixed(1)},${box.min.z.toFixed(1)}`);
+  ok(near(box.min.y, 5, 0.35), `ground-centre pivot seated on ground authority (y=${box.min.y})`);
 }
 
 // Reseat on ground-authority upgrade.
 groundAuthority.setGrid(() => 9);
 {
-  const mesh = consumer.group.children[0];
-  const m = new THREE.Matrix4();
-  mesh.getMatrixAt(0, m);
-  const pivotWorld = new THREE.Vector3(1, 0.25, -2).applyMatrix4(m);
-  ok(near(pivotWorld.y, 9, 1e-4), `reseat follows ground upgrade (y=${pivotWorld.y})`);
+  const mesh = consumer.group.children.find(m => m.name === 'layout-chunk-paint') || consumer.group.children[0];
+  mesh.geometry.computeBoundingBox();
+  ok(near(mesh.geometry.boundingBox.min.y, 9, 0.35),
+    `reseat follows ground upgrade (y=${mesh.geometry.boundingBox.min.y})`);
 }
 
 // Downtown culling: distance set, ink LOD and real frustum intersection

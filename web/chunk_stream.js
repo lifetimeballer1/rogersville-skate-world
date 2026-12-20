@@ -97,12 +97,19 @@ export function sphereInFrustum(planes, cx, cy, cz, radius) {
   return true;
 }
 
+const _clip = new Float64Array(16);
+const _planes = [
+  { nx: 0, ny: 0, nz: 0, d: 0 }, { nx: 0, ny: 0, nz: 0, d: 0 },
+  { nx: 0, ny: 0, nz: 0, d: 0 }, { nx: 0, ny: 0, nz: 0, d: 0 },
+  { nx: 0, ny: 0, nz: 0, d: 0 }, { nx: 0, ny: 0, nz: 0, d: 0 },
+];
+
 export function frustumPlanesFromCamera(camera) {
   if (!camera || !camera.projectionMatrix || !camera.matrixWorldInverse) return null;
   const e = camera.projectionMatrix.elements;
   const v = camera.matrixWorldInverse.elements;
   // clip = P * V. Extract planes from the combined matrix.
-  const m = new Array(16);
+  const m = _clip;
   for (let c = 0; c < 4; c++) {
     for (let r = 0; r < 4; r++) {
       m[c * 4 + r] =
@@ -118,10 +125,13 @@ export function frustumPlanesFromCamera(camera) {
     [m[3] + m[2], m[7] + m[6], m[11] + m[10], m[15] + m[14]], // near
     [m[3] - m[2], m[7] - m[6], m[11] - m[10], m[15] - m[14]], // far
   ];
-  return raw.map(([nx, ny, nz, d]) => {
+  for (let i = 0; i < 6; i++) {
+    const nx = raw[i][0], ny = raw[i][1], nz = raw[i][2], d = raw[i][3];
     const len = Math.hypot(nx, ny, nz) || 1;
-    return { nx: nx / len, ny: ny / len, nz: nz / len, d: d / len };
-  });
+    const p = _planes[i];
+    p.nx = nx / len; p.ny = ny / len; p.nz = nz / len; p.d = d / len;
+  }
+  return _planes;
 }
 
 export function radiiForDevice(coarse) {

@@ -45,7 +45,10 @@ function toTexture(c, repeat = 1) {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 2;
   tex.repeat.set(repeat, repeat);
   tex.needsUpdate = true;
   return tex;
@@ -54,7 +57,9 @@ function toTexture(c, repeat = 1) {
 function bumpTexture(c) {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 2;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 1;
   tex.needsUpdate = true;
   return tex;
 }

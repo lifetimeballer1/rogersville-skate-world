@@ -118,6 +118,7 @@ import {
 } from './chunk_stream.js';
 import { applySurface, surfaceTexture } from './surface_textures.js';
 import { createMapChunkLayer } from './map_chunks.js';
+import { batchStaticMeshes } from './static_batch.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -520,10 +521,10 @@ canvas.addEventListener('webglcontextrestored', () => {
   const el = document.getElementById('toast');
   if (el) el.style.opacity = '0';
 });
-// Phones start at 1.25 (was 1.5): framebuffer memory scales with the
-// square of pixel ratio, and Safari's per-tab ceiling is the live crash
-// risk ("page reloads/blank in free skate"). The governor can only step
-// down from here; desktop keeps 2.
+// Phones cap at 1.25: framebuffer memory scales with the square of pixel
+// ratio, and Safari's per-tab ceiling is the live crash risk. The
+// governor can step down under load and recover when frame time is
+// comfortable; desktop keeps 2.
 renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.25 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -749,6 +750,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
+renderer.shadowMap.autoUpdate = true;
 sun.shadow.camera.left = -48;
 sun.shadow.camera.right = 48;
 sun.shadow.camera.top = 48;
@@ -4021,8 +4023,9 @@ function tickMinimap(dt) {
 
 // Auto-quality governor: sustained fpsEma < 28 for 4 s (wall clock, so a low
 // frame rate still accumulates in real time) steps pixelRatio down, then
-// turns sun shadows off. Steps back up only via resetGovernor() on setVeh.
-let govStep = 0, govLowT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
+// turns sun shadows off. Pixel ratio recovers with hysteresis when fps
+// stays comfortably above 48 for 6 s; other rungs still reset on setVeh.
+let govStep = 0, govLowT = 0, govHighT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
 let govRadiusShrunk = false; // governor rung: building/car radius 240 -> 200 m
 let campLight = null, govLampOff = false; // pooled campfire light (camplight S) + governor lamp rung
 
@@ -4075,6 +4078,7 @@ function applyVisualQuality() {
 
 function resetGovernor() {
   govLowT = 0;
+  govHighT = 0;
   govLastT = 0; // do not count paused time toward the next low-fps window
   const steps = govSteps();
   govStep = 0; govLampOff = false;
@@ -4105,7 +4109,24 @@ function tickGovernor() {
   const now = performance.now();
   const dt = govLastT ? clamp((now - govLastT) / 1000, 0, 1) : 0;
   govLastT = now;
-  if (state.mode !== 'play' || !fpsEma || fpsEma >= 28) { govLowT = 0; return; }
+  if (state.mode !== 'play' || !fpsEma) { govLowT = 0; govHighT = 0; return; }
+  if (fpsEma >= 28) {
+    govLowT = 0;
+    if (govStep > 0 && fpsEma >= 48) {
+      govHighT += dt;
+      if (govHighT >= 6) {
+        govHighT = 0;
+        govStep--;
+        const steps = govSteps();
+        renderer.setPixelRatio(steps[govStep]);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+          ' recovered, pixelRatio recovered to ' + steps[govStep]);
+      }
+    } else govHighT = 0;
+    return;
+  }
+  govHighT = 0;
   govLowT += dt;
   if (govLowT < 4) return;
   govLowT = 0;
@@ -4814,7 +4835,9 @@ function grassTexture() {
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.anisotropy = 2;
     return tex;
   }
 }
@@ -5827,7 +5850,9 @@ function tileTexture(atlas, tile) {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 2;
   // A flat base colour, so a missing atlas shows plain walls rather than black ones.
   const base = canvas.getContext('2d');
   base.fillStyle = '#c8c2b6';
@@ -6014,7 +6039,9 @@ function signTextTexture(text, kind) {
   g.fillText(text, 256, 51, 462);
   tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 2;
   signTextCache.set(key, tex);
   return tex;
 }
@@ -14130,7 +14157,7 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
         ...(COARSE_POINTER ? {
           viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
           inkRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M : LAYOUT_MOBILE_INK_RADIUS_M,
-          cellSizeM: 100,
+          cellSizeM: 80,
         } : {}),
       });
       if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
@@ -14294,7 +14321,31 @@ fetch('town.json')
       && o.name !== 'layout-visual-consumer'
       && o.name !== 'chunk-architecture'
       && o.name !== 'layout-foundation-skirts'
-      && o.name !== 'layout-lod-shells');
+      && o.name !== 'layout-lod-shells'
+      && o.name !== 'procedural-town');
+    // Phone keeps the procedural town as the shipped map. Merge leftover
+    // unique meshes by material inside each 80 m cell so downtown does
+    // not submit one draw per curb, fence post and wall.
+    if (PHONE_BOOT && townMeshes.length) {
+      const townRoot = new THREE.Group();
+      townRoot.name = 'procedural-town';
+      for (const mesh of townMeshes) {
+        if (mesh.parent) mesh.parent.remove(mesh);
+        townRoot.add(mesh);
+      }
+      scene.add(townRoot);
+      try {
+        window.__rsw.staticBatch = batchStaticMeshes(townRoot, {
+          cellSize: CHUNK_SIZE_M, minCount: 2,
+        });
+      } catch (err) {
+        window.__rsw.staticBatchError = String((err && err.message) || err);
+      }
+      townRoot.traverse(obj => {
+        if (obj.isMesh || obj.isInstancedMesh) obj.matrixAutoUpdate = false;
+      });
+      townMeshes = [townRoot];
+    }
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
@@ -14378,6 +14429,13 @@ fetch('town.json')
         parkedCarsGroup = placeCars();
         placeStarterCar();
         initTraffic();
+        // Placement cars already draw the parked fleet. The cloned GLB
+        // copies are a second full set of meshes and were the bulk of
+        // phone draw calls whenever the Blender map stayed unloaded.
+        if (placement && placement.counts && placement.counts.carsSpawned > 0) {
+          if (parkedCarsGroup) parkedCarsGroup.visible = false;
+          if (parkedPadsMesh) parkedPadsMesh.visible = false;
+        }
       } catch (err) { hudSpeed.textContent = 'Cars: ' + err.message; }
       loadScreen.set('world', 0.4);
       try { await initPlayerVehicles(); } catch (e) {}

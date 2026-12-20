@@ -92,7 +92,7 @@ export const GRASS_PALETTE = Object.freeze({
 
 export const GRASS_CELL_M = 48;
 export const GRASS_REBUILD_M = 26;
-export const TREE_CELL_M = 240;
+export const TREE_CELL_M = 80;
 export const GRASS_TIER_COUNTS = Object.freeze({
   tall: Object.freeze([360, 600, 900]),
   dry: Object.freeze([100, 180, 280]),
@@ -1530,6 +1530,7 @@ export function createWorldDressing({
       mesh.name = 'world-dressing-glow';
       mesh.castShadow = false; mesh.receiveShadow = false;
       mesh.frustumCulled = true; mesh.visible = false;
+      mesh.matrixAutoUpdate = false;
       mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
       cell.items.forEach((l, i) => mesh.setMatrixAt(i, glowMatrix(l, _m4)));
       mesh.instanceMatrix.needsUpdate = true;
@@ -1554,6 +1555,7 @@ export function createWorldDressing({
     mesh.receiveShadow = true;
     mesh.frustumCulled = true;
     mesh.visible = false;
+    mesh.matrixAutoUpdate = false;
     mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     cell.kindKey = kindKey;
     writeCell(cell, mesh);
