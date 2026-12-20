@@ -5272,9 +5272,13 @@ uniform vec3 uRoadInk;
 uniform vec3 uRoadJoint;
 uniform vec3 uRoadGutter;
 uniform float uRoadNight;
+uniform vec3 uGrassSage;
+uniform vec3 uGrassGold;
+uniform vec3 uGrassPine;
 float rswRoadMask;
 float rswRoadWet;
 vec3 rswLift;
+vec3 rswGrassLift;
 
 float rswHash12(vec2 q) {
   return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
@@ -5301,11 +5305,80 @@ float rswNoise2b(vec2 q) {
              mix(rswHash12b(i + vec2(0.0, 1.0)), rswHash12b(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Grass groundcover: the same hand-painted rules as the road, from the hills
+// sheet swatches (Sage, Dry Grass Gold, Pine Green). Reuses the terrain wash
+// already in hand (streak, washB); no extra noise call, no texture fetch.
+vec3 rswPaintGrassFar(vec2 p, float washB, float streak, float fieldK, vec3 mid) {
+  // Three value bands from streak and washB (breaks the axis-aligned grid).
+  float band = streak * 0.62 + washB * 0.38;
+  float b1 = clamp((band - 0.24) * 5.56, 0.0, 1.0);
+  float b2 = clamp((band - 0.64) * 5.0, 0.0, 1.0);
+  // Dark band: pine green damp shade on the lawn; darker olive gold in the field.
+  vec3 dark = mix(uGrassPine * 0.95, mid * 0.74, fieldK);
+  vec3 col = mix(dark, mid, b1);
+  // Light band: sun-cured highlight; one hatching pass broken by the wash.
+  float hatch = step(0.45, fract(p.x * 1.6 + p.y * 0.7)) * step(0.40, washB);
+  col *= 0.94 + 0.07 * hatch + 0.16 * b2;
+  return col;
+}
+
+// Near-field dry grass (field only, first ~8 m): three clear value bands on
+// the ground itself (low x0.68, mid x1, high x1.32), warm gold near the sheet
+// hue (#C9A86A), tapered blade strokes (~50% of small cells, dark base to
+// light tip) and sparse dry tufts (~7%). One hash per cell; no new draw,
+// program or texture fetch.
+vec3 rswPaintGrassNear(vec2 p, float washA, vec3 mid) {
+  float bandN = 1.0 - abs(2.0 * fract(p.x * 1.20 + p.y * 0.60 + washA * 0.9) - 1.0);
+  float b1 = step(0.33, bandN);
+  float b2 = step(0.74, bandN);
+  // Soft value bands (low x0.84, high x1.16) support the blades; they are
+  // not the main read.
+  float nb = 0.84 + 0.16 * (b1 + b2);
+  vec3 col = mid * vec3(0.635, 0.596, 0.508) * nb;
+  // Short strokes: about one per 0.16 m cell; each stroke takes its own
+  // angle (3 directions) and colour from the one cell hash. About 58% of
+  // cells carry a gold blade, 30% a green-olive blade (sage/pine), and ~7%
+  // of cells are dry straw tufts.
+  vec2 g = p * 6.0;
+  vec2 i = floor(g);
+  vec2 f = fract(g) - 0.5;
+  float sh = rswHash12b(i + 17.0);
+  vec2 dir = sh < 0.33 ? vec2(0.94, 0.34) : (sh < 0.66 ? vec2(0.34, -0.94) : vec2(0.62, 0.78));
+  float u = dot(f, dir);
+  float v = dot(f, vec2(-dir.y, dir.x));
+  float au = abs(u);
+  float on = step(au, 0.38) * step(abs(v), 0.10 * (1.0 - au * 1.9));
+  float cov = fract(sh * 7.31);
+  float blade = on * step(cov, 0.58);
+  float st = step(0.93, sh);
+  float green = step(cov, 0.174);
+  float t = u * 1.3 + 0.5;
+  col *= 1.0 - blade * (1.0 - green) * (0.34 - 0.40 * t);
+  col = mix(col, mix(uGrassSage, uGrassPine, 0.35) * (0.62 + 0.25 * t), blade * green * 0.75);
+  col *= 1.0 + 0.55 * on * st;
+  return col;
+}
+
+vec3 rswPaintGrass(vec2 p, float washA, float washB, float streak, float fieldK, float aa) {
+  // Lawn (town) sage; field dry gold.
+  vec3 mid = mix(uGrassSage, uGrassGold, fieldK);
+  vec3 col = rswPaintGrassFar(p, washB, streak, fieldK, mid);
+  float nearK = fieldK * clamp((0.085 - aa) * 20.0, 0.0, 1.0);
+  if (nearK > 0.01) {
+    col = mix(col, rswPaintGrassNear(p, washA, mid), nearK);
+  }
+  return col;
+}
+
 void rswPaintRoad(inout vec3 col) {
   rswRoadMask = 0.0;
   rswRoadWet = 0.0;
   rswLift = vec3(0.0);
+  rswGrassLift = vec3(0.0);
   vec2 p = vRoadMapPos;
+  // Town vs field: paint region from map position (town centre downtown).
+  vec2 gp2 = p - vec2(2260.0, -2450.0);
+  float fieldK = smoothstep(90000.0, 230400.0, dot(gp2, gp2));
   // Hand-painted terrain wash: cut saturated greens, warm the whole surface
   // and break the smooth tiling with two world-stable brush washes and a
   // long streak. No texture fetch, no extra pass; three value-noise checks
@@ -5325,17 +5398,21 @@ void rswPaintRoad(inout vec3 col) {
   vec2 gp = (p - uRoadGrid.xy) / uRoadGrid.z;
   ivec2 cell = ivec2(floor(gp));
   ivec2 cs = textureSize(uRoadCellTex, 0);
-  if (cell.x < 0 || cell.y < 0 || cell.x >= cs.x || cell.y >= cs.y) return;
-  vec2 info = texelFetch(uRoadCellTex, cell, 0).rg;
-  int start = int(info.x + 0.5);
-  int count = int(info.y + 0.5);
-  if (count <= 0) return;
-  // 10-30 cm ragged edge at two world-space scales, computed once per road
-  // pixel so no extra noise is paid per road segment. Same amplitude and
-  // scales as before; the road-only sin-free noise keeps 8 sin() calls off
-  // road pixels.
-  float rag = (rswNoise2b(p * 4.6) - 0.5) * 0.24
-            + (rswNoise2b(p * 10.5 + 3.7) - 0.5) * 0.12;
+  int start = 0;
+  int count = 0;
+  if (cell.x >= 0 && cell.y >= 0 && cell.x < cs.x && cell.y < cs.y) {
+    vec2 info = texelFetch(uRoadCellTex, cell, 0).rg;
+    start = int(info.x + 0.5);
+    count = int(info.y + 0.5);
+  }
+  // 10-30 cm ragged edge at two world-space scales, computed once only when
+  // the cell holds road segments. Same amplitude and scales as before; the
+  // road-only sin-free noise keeps 8 sin() calls off road pixels.
+  float rag = 0.0;
+  if (count > 0) {
+    rag = (rswNoise2b(p * 4.6) - 0.5) * 0.24
+        + (rswNoise2b(p * 10.5 + 3.7) - 0.5) * 0.12;
+  }
   float asphalt = 0.0, shoulder = 0.0, sidewalk = 0.0;
   float bestNorm = 1e9, bestW = 0.0, bestRawW = 0.0, bestDist = 0.0, bestS = 0.0, bestCode = 0.0, bestShoulder = 0.55;
   float coverId = -1.0, otherCover = 0.0;
@@ -5379,7 +5456,10 @@ void rswPaintRoad(inout vec3 col) {
       bestS = sAlong; bestCode = code; bestShoulder = shoulderW;
     }
   }
-  vec3 base = col;
+  // Ground grass under the road paint (one call site per pixel): the road
+  // colours then cover their own pixels.
+  vec3 grassCol = rswPaintGrass(p, washA, washB, streak, fieldK, aa);
+  vec3 base = grassCol;
   // Road reskin: colours from Jesce's road sheet, painted in road space
   // (s along the road, d across it, metres). Two cheap two-hash noises: broad
   // value bands across the road and vertical brush streaks. No texture fetch,
@@ -5465,14 +5545,17 @@ void rswPaintRoad(inout vec3 col) {
   float lip = (1.0 - smoothstep(bestW + 0.02, bestW + 0.48, bestDist)) * (1.0 - asphalt) * step(bestNorm, 2.2);
   base = mix(base, uRoadShoulder * 0.94, lip * 0.45);
   float sideEdge = bestW + (sidewalk > 0.5 ? 1.5 : bestShoulder);
-  float tuftH = rswNoise2(vec2(p.x * 2.3, p.y * 2.3) + 7.4) * 0.55
-              + rswNoise2(vec2(p.x * 5.7, p.y * 5.7) + 1.1) * 0.45;
+  float tuftH = 0.0;
+  if (bestNorm < 2.6) {
+    tuftH = rswNoise2(vec2(p.x * 2.3, p.y * 2.3) + 7.4) * 0.55
+          + rswNoise2(vec2(p.x * 5.7, p.y * 5.7) + 1.1) * 0.45;
+  }
   float tuft = smoothstep(0.42, 0.72, tuftH);
   // Lush tufts push the ground front inward over the shoulder/asphalt rim
   // (overhang); bare spots pull it back outside the edge.
   float fringeFront = sideEdge + 0.18 - tuft * 0.50;
   float fringe = smoothstep(fringeFront - 0.12, fringeFront + 0.12, bestDist) * tuft * step(bestNorm, 2.6);
-  vec3 tuftCol = mix(groundBase * 0.98, groundBase * vec3(1.06, 0.99, 0.78), smoothstep(0.55, 0.92, tuftH));
+  vec3 tuftCol = mix(grassCol * 0.96, mix(grassCol * 1.06, uGrassGold, 0.35), smoothstep(0.55, 0.92, tuftH));
   base = mix(base, tuftCol, clamp(fringe, 0.0, 1.0) * 0.78);
   base *= 0.92 + washA * 0.14 + washB * 0.08;
   col = base;
@@ -5480,6 +5563,9 @@ void rswPaintRoad(inout vec3 col) {
   // Ambient lift on the road surface only: the street sits in deep shade, so
   // the paint is also added as unlit light (emissive) to read like the sheet.
   rswLift = base * rswRoadMask * 1.05 * (1.0 - 0.62 * uRoadNight);
+  // Grass groundcover lift: same ambient lift rule, capped harder at night so
+  // the lawn keeps its value bands and stays dim (no glow at Night).
+  rswGrassLift = grassCol * ((1.0 - 0.95 * uRoadNight) * 1.03) * (1.0 - rswRoadMask);
 }
 `;
   // Jesce's road sheet palette: the base colours of every road surface.
@@ -5495,6 +5581,9 @@ void rswPaintRoad(inout vec3 col) {
     uRoadInk: new THREE.Color('#2b211c'),
     uRoadJoint: new THREE.Color('#4a403a'),
     uRoadGutter: new THREE.Color('#4e433c'),
+    uGrassSage: new THREE.Color('#8a9a7b'),
+    uGrassGold: new THREE.Color('#c9a86a'),
+    uGrassPine: new THREE.Color('#4f6653'),
   };
   let hooked = 0;
   for (const mat of mats) {
@@ -5526,14 +5615,14 @@ void rswPaintRoad(inout vec3 col) {
             #ifdef USE_COLOR
               diffuseColor.rgb = vColor * (0.86 + 0.45 * clamp(rswMapLum * 2.2, 0.0, 1.0));
             #endif
-            vec3 rswCol = diffuseColor.rgb; rswPaintRoad(rswCol); diffuseColor.rgb = rswCol;
+            vec3 rswCol = diffuseColor.rgb; rswPaintRoad(rswCol); diffuseColor.rgb = clamp(rswCol, 0.0, 1.0);
           }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, mix(0.88, 0.56, rswRoadWet), rswRoadMask);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += rswLift;`);
+          totalEmissiveRadiance += rswLift + rswGrassLift;`);
     };
-    mat.customProgramCacheKey = () => 'rsw-road-paint-v5';
+    mat.customProgramCacheKey = () => 'rsw-road-paint-v6';
     mat.needsUpdate = true;
     hooked++;
   }
