@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {
   PAD_BUTTONS, deadzone, readPad, createPadTracker, padToInput,
-  navStep, createMenuNav, createNavRepeater,
+  navStep, createMenuNav, createNavRepeater, padLoadGate,
 } from '../../web/gamepad.js';
 import { readFileSync } from 'node:fs';
 
@@ -103,6 +103,64 @@ eq(rep.update(1, 500), 0); eq(rep.update(1, 540), 1);
 eq(rep.update(-1, 600), -1, 'direction change fires now');
 eq(rep.update(0, 700), 0); eq(rep.update(-1, 800), -1);
 
+// Load-screen gate: A/X at "Tap to start" dismisses the opaque load
+// screen instead of activating Begin · Survival invisibly beneath it;
+// every other press is swallowed while gated; after dismissal A reaches
+// the menu again. Simulates pollGamepad's order (gate, then menu nav)
+// with a fake load screen and the real menu nav over a Begin button.
+{
+  const begin = fakeEl();
+  const menuNav = createMenuNav(() => [begin]);
+  menuNav.reset();
+  const fakeLoad = state => ({
+    state, dismissals: 0,
+    dismiss() { // mirrors load_screen.js: only ready/failed act
+      this.dismissals++;
+      if (this.state === 'ready') { this.state = 'dismissed'; return true; }
+      return this.state === 'failed';
+    },
+  });
+  const poll = (load, pressed) => {
+    const gate = padLoadGate(load.state, pressed);
+    if (gate) { if (gate === 'dismiss') load.dismiss(); return gate; }
+    if (pressed.a || pressed.x) menuNav.activate();
+    return null;
+  };
+  let load = fakeLoad('ready');
+  eq(poll(load, { a: true }), 'dismiss', 'A at tap-to-start routes to dismiss');
+  eq(load.state, 'dismissed'); eq(begin.clicks, 0, 'Begin not activated behind load screen');
+  eq(poll(load, { a: true }), null, 'A after dismissal reaches menu');
+  eq(begin.clicks, 1, 'A after dismissal activates Begin');
+  load = fakeLoad('ready');
+  eq(poll(load, { x: true }), 'dismiss', 'X at tap-to-start routes to dismiss');
+  eq(begin.clicks, 1, 'X behind load screen does not activate Begin');
+  load = fakeLoad('loading');
+  eq(poll(load, { a: true }), 'dismiss', 'A while loading routes to dismiss (no-op there)');
+  eq(load.state, 'loading', 'loading dismiss is a no-op');
+  eq(begin.clicks, 1, 'A while loading does not activate Begin');
+  for (const p of [{ b: true }, { menu: true }, { dDown: true }, {}]) {
+    eq(poll(load, p), 'block', 'non-confirm press swallowed while gated');
+  }
+  eq(load.dismissals, 1, 'blocked presses never dismiss');
+  load = fakeLoad('failed');
+  eq(poll(load, { a: true }), 'dismiss', 'A on failed screen routes to dismiss (retry)');
+  eq(padLoadGate('absent', { a: true }), null, 'absent load screen never gates');
+  eq(padLoadGate('dismissed', { x: true }), null, 'dismissed load screen never gates');
+  // Holding A through dismissal: the edge is consumed by the gate, so the
+  // still-held button cannot fall through to Begin on the next frame.
+  load = fakeLoad('ready');
+  let s = readPad(fakePad({ down: [PAD_BUTTONS.a] }), null);
+  eq(poll(load, s.pressed), 'dismiss');
+  s = readPad(fakePad({ down: [PAD_BUTTONS.a] }), s);
+  eq(s.pressed.a, false, 'held A is not a fresh press');
+  eq(poll(load, s.pressed), null);
+  eq(begin.clicks, 1, 'held A through dismissal does not activate Begin');
+  s = readPad(fakePad({}), s);
+  s = readPad(fakePad({ down: [PAD_BUTTONS.a] }), s);
+  poll(load, s.pressed);
+  eq(begin.clicks, 2, 'fresh A press after dismissal activates Begin');
+}
+
 // Wiring in game.js: poll in frame, menu/dialogue nav, actions, map/pause.
 const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
 for (const needle of [
@@ -110,6 +168,14 @@ for (const needle of [
   "'npc-dialogue'", 'padMenuNav.activate()', 'pressUse()',
   'p.menu', 'p.view', 'p.rt', 'camLook.yaw -= now.cameraX',
   'gamepadconnected', 'gamepaddisconnected', 'pad-focus',
+  'padLoadGate(loadScreen.state, snap.pressed)', 'loadScreen.dismiss()',
 ]) ok(game.includes(needle), 'game.js wires ' + needle);
+// Gate runs before menu navigation inside pollGamepad.
+ok(game.indexOf('padLoadGate(loadScreen.state') < game.indexOf('padMenuNav.activate()'),
+  'load-screen gate precedes menu activation');
+// Title controls line documents the pad alongside phone/keys.
+const index = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+ok(index.includes('Pad: A ollie, B on foot, X use, Menu pause'),
+  'title controls line lists pad buttons');
 
 console.log(`gamepad: ${checks} checks passed`);

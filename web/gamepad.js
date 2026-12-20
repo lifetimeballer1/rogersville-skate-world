@@ -185,3 +185,14 @@ export function createNavRepeater({ delayMs = 380, rateMs = 160 } = {}) {
     },
   };
 }
+
+// Load-screen gate: the opaque load screen sits over the already-open title
+// menu, so pad input must not reach menu navigation until it is dismissed
+// (or absent). While gated, an A/X press routes to loadScreen.dismiss()
+// (tap-to-start when ready, retry/reload when failed, no-op while loading)
+// and every other press is swallowed. Returns 'dismiss' | 'block' | null
+// (null = not gated, normal pad handling).
+export function padLoadGate(loadState, pressed) {
+  if (loadState === 'dismissed' || loadState === 'absent') return null;
+  return pressed && (pressed.a || pressed.x) ? 'dismiss' : 'block';
+}
