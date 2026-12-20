@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   ELI, CREST_SVG, ELI_HOLDS_BACK, RUTH_LETTER, INTRO_LINES, TITLE_INTRO, NATHAN_CHOICES,
   defaultStoryState, normalizeStoryState, maybeOfferNathanContact,
-  applyNathanChoice, storyObjective, advanceEarlyStory, NPC_DIALOGUES, npcDialogueFor, applyNpcDialogue, earlyObjective, earlyTarget, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES,
+  applyNathanChoice, storyObjective, advanceEarlyStory, NPC_DIALOGUES, npcDialogueFor, applyNpcDialogue, applyHunterMeleeHit, HUNTER_BEAT_HITS, HUNTER_BREAK_LINE, earlyObjective, earlyTarget, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES,
 } from '../../web/story_state.js';
 
 let n = 0;
@@ -31,6 +31,8 @@ eq(normalizeStoryState(null), defaultStoryState());
 eq(normalizeStoryState({ toldNathan: 'bogus', wanted: 99 }).toldNathan, 'unset');
 eq(normalizeStoryState({ wanted: 99 }).wanted, 5);
 eq(normalizeStoryState({ samTrust: -99 }).samTrust, -10);
+eq(normalizeStoryState({}).hunterHits, 0, 'old saves start hunter hits at 0');
+eq(normalizeStoryState({ hunterHits: 9 }).hunterHits, HUNTER_BEAT_HITS);
 
 // First five frozen: no story objective before the sedan runs
 eq(storyObjective(defaultStoryState(), false), null);
@@ -72,7 +74,9 @@ ok(!/chemical/i.test(game.split('\n').filter((l) => !l.trim().startsWith('//')).
 // First Bible early arc order/timing
 let e=defaultStoryState();
 e=advanceEarlyStory(e,{day:1,progress:.6}).state; eq(e.early,'help1'); eq(e.helpDay,1);
+eq(earlyTarget(e),HELP_SITE);
 eq(advanceEarlyStory(e,{day:2,progress:.9}).event,null);
+eq(advanceEarlyStory({...e},{day:1,x:HELP_SITE.x,y:HELP_SITE.y}).state.early,'investigate');
 e=advanceEarlyStory(e,{day:3,progress:.4}).state; eq(e.early,'help2');
 e=advanceEarlyStory(e,{day:4,progress:.1}).state; eq(e.early,'investigate');
 ok(earlyObjective(e,4).includes('outskirts'),'investigate outskirts');
@@ -86,7 +90,13 @@ eq(earlyTarget(e),TOWN_SITE);
 eq(advanceEarlyStory(e,{day:4,x:TOWN_SITE.x,y:TOWN_SITE.y}).event,null); // hunter must arrive too
 e=advanceEarlyStory(e,{day:4,hunterNearTown:true}).state; eq(e.early,'town');
 e=advanceEarlyStory(e,{day:4,action:'question'}).state; eq(e.early,'silent');
-e=advanceEarlyStory(e,{day:4,action:'beat'}).state; eq(e.early,'week'); eq(e.hunterDeadline,11);
+eq(earlyTarget(e),TOWN_SITE,'silent wayfinding points at the captured hunter in town');
+let hit=applyHunterMeleeHit(e,{day:4}); eq(hit.hits,1); eq(hit.state.early,'silent'); eq(hit.broke,false);
+hit=applyHunterMeleeHit(hit.state,{day:4}); eq(hit.hits,2); eq(hit.state.hunterHits,2);
+hit=applyHunterMeleeHit(hit.state,{day:4}); eq(hit.broke,true); eq(hit.state.early,'week'); eq(hit.state.hunterHits,HUNTER_BEAT_HITS);
+ok(hit.line.includes('One week'),'third melee hit makes him talk');
+eq(HUNTER_BREAK_LINE,'More are coming. One week.');
+e=hit.state; eq(e.hunterDeadline,11);
 ok(earlyObjective(e,5).includes('6 days left'),'week countdown');
 ok(EARLY_LINES.watching.includes('watching Eli'),'Hallow watching');
 ok(game.includes('tickEarlyStory')&&game.includes('make hunter talk'),'game wiring');
@@ -125,7 +135,10 @@ for(const [id,d] of Object.entries(NPC_DIALOGUES)){
 }
 let nd={...defaultStoryState(),early:'town'}; eq(npcDialogueFor(nd),'hunter');
 let r=applyNpcDialogue(nd,'hunter','power',{day:4}); eq(r.state.early,'silent'); eq(r.state.hunterAsk,'power'); eq(r.state.trustHunter,1);
-r=applyNpcDialogue(r.state,'hunter-beat','beat',{day:4}); eq(r.state.early,'week'); eq(r.state.hunterDeadline,11); ok(r.reply.includes('week'),'beat reveal');
+r=applyNpcDialogue(r.state,'hunter-beat','beat',{day:4}); eq(r.state.early,'week'); eq(r.state.hunterDeadline,11); eq(r.state.hunterHits,HUNTER_BEAT_HITS); ok(r.reply.includes('week'),'beat reveal');
+eq(applyHunterMeleeHit({...defaultStoryState(),early:'town'},{day:4}).event,null,'melee hits only count during silent');
+ok(game.includes('tryHunterMelee')&&game.includes('applyHunterMeleeHit'),'physical hunter melee wiring');
+ok(game.includes("hit: (hunterPos.hitT||0)>0"),'hunter HitReact on melee');
 for(const c of NPC_DIALOGUES.nathan.choices){const q=applyNpcDialogue({...defaultStoryState(),early:'week'},'nathan',c.id,{day:5,x:NATHAN_SITE.x,y:NATHAN_SITE.y});
   eq(q.state.early,'nathan'); eq(q.state.nathanReaction,c.id); ok(q.state.trustNathan>0,'nathan trust'); ok(!/Ruth is (dead|gone)/.test(q.reply),'nathan not told');}
 for(const c of NPC_DIALOGUES.della.choices){const q=applyNpcDialogue({...defaultStoryState(),early:'nathan'},'della',c.id,{day:5,x:DELLA_SITE.x,y:DELLA_SITE.y});

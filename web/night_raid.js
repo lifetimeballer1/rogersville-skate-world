@@ -15,7 +15,10 @@ import { normalizeReport, raidHitDamage } from './siege.js';
 import { raiderMaxHp, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { bindAnimPack, peekAnimPack } from './anim_pack.js';
-import { resolveClipName } from './anim_manifest.js';
+import { resolveClipName, ONE_SHOT_CLIPS, clipFadeFor } from './anim_manifest.js';
+import {
+  raiderShouldAggro, RAIDER_TELEGRAPH, RAIDER_CHASE_SPEED, RAIDER_PLAYER_DAMAGE,
+} from './combat_feel.js';
 
 export const RAIDER_HIT_DAMAGE = 3;
 export const RAIDER_HIT_INTERVAL = 2.5;
@@ -182,6 +185,12 @@ export function createNightRaid(opts = {}) {
   const extraObstacles = () => {
     try { return opts.getObstacles ? (opts.getObstacles() || []) : []; } catch (e) { return []; }
   };
+  const playerNow = () => {
+    try { return typeof opts.getPlayer === 'function' ? opts.getPlayer() : null; } catch (e) { return null; }
+  };
+  const hitPlayer = (payload) => {
+    try { if (typeof opts.onPlayerHit === 'function') opts.onPlayerHit(payload); } catch (e) { /* combat HUD is best-effort */ }
+  };
   const collideBody = (x, y, r) => {
     if (typeof opts.collideBody !== 'function') return [0, 0, false];
     try {
@@ -319,7 +328,8 @@ export function createNightRaid(opts = {}) {
       return true;
     }
     const prev = a.currentAnim && a.actions ? a.actions[a.currentAnim] : null;
-    const once = name === 'Point' || name === 'MeleeSwing' || name === 'MeleeHeavy';
+    const once = ONE_SHOT_CLIPS.has(name) || name === 'Point' || name === 'MeleeSwing' || name === 'MeleeHeavy';
+    const fade = clipFadeFor(name) || RAID_CLIP_FADE;
     next.reset();
     next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     next.clampWhenFinished = once;
@@ -327,11 +337,15 @@ export function createNightRaid(opts = {}) {
     next.setEffectiveTimeScale(opts.timeScale != null ? opts.timeScale : 1);
     next.play();
     if (prev && prev !== next) {
-      next.fadeIn(RAID_CLIP_FADE);
-      prev.fadeOut(RAID_CLIP_FADE);
+      next.fadeIn(fade);
+      prev.fadeOut(fade);
     } else if (!a.currentAnim) {
-      next.fadeIn(Math.min(RAID_CLIP_FADE, 0.12));
+      next.fadeIn(Math.min(fade, 0.12));
     }
+    if (once) {
+      const clip = next.getClip ? next.getClip() : null;
+      a.oneShotT = (clip && clip.duration) || 0.7;
+    } else a.oneShotT = 0;
     a.currentAnim = name;
     return true;
   }
@@ -348,12 +362,26 @@ export function createNightRaid(opts = {}) {
         if (a.pointT > 0) return;
       }
     }
-    if (moving) {
+    if (a.hitReactT > 0) {
+      a.hitReactT = Math.max(0, a.hitReactT - dt);
+      playActorClip(a, 'HitReact');
+      if (a.hitReactT > 0) { a.mixer.update(dt); return; }
+    }
+    if (a.oneShotT > 0 && (a.currentAnim === 'MeleeSwing' || a.currentAnim === 'MeleeHeavy' || a.currentAnim === 'HitReact')) {
+      a.oneShotT = Math.max(0, a.oneShotT - dt);
+      if (a.oneShotT > 0) { a.mixer.update(dt); return; }
+    }
+    if (a.state === 'hunting' || a.state === 'telegraph') {
+      if (a.state === 'telegraph') playActorClip(a, 'MeleeHeavy');
+      else playActorClip(a, speed > 3.1 ? 'Sprint' : 'Run', { timeScale: Math.max(0.4, speed / 1.6) });
+    } else if (moving) {
       playActorClip(a, speed > 2.4 ? 'Run' : 'Walk', { timeScale: Math.max(0.25, speed / RAID_WALK_CLIP_SPEED) });
     } else if (a.state === 'attacking') {
       playActorClip(a, 'MeleeSwing');
+    } else if (a.hp > 0 && a.maxHp && a.hp / a.maxHp < 0.28) {
+      playActorClip(a, 'SurrenderHandsUp');
     } else {
-      playActorClip(a, a.actions && a.actions.GuardIdle ? 'GuardIdle' : 'Idle');
+      playActorClip(a, a.actions && (a.actions.PatrolLookout || a.actions.GuardIdle) ? (a.index % 2 ? 'PatrolLookout' : 'GuardIdle') : 'Idle');
     }
   }
 
@@ -708,6 +736,7 @@ export function createNightRaid(opts = {}) {
         materials: mesh.materials, sharedModel: !!mesh.sharedModel,
         mixer: mesh.mixer || null, actions: mesh.actions || null, clipRoot: mesh.clipRoot || null,
         currentAnim: '', pointT: 0, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
+        huntT: 0, telegraphT: 0, hitReactT: 0, oneShotT: 0,
         walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
         standX: sx, standY: sy, leaveT: 0, leaveAngle: ang,
         hp: actorHp, maxHp: actorHp, kvx: 0, kvy: 0,
@@ -842,6 +871,8 @@ export function createNightRaid(opts = {}) {
         if (a.state === 'attacking') a.state = 'walking';
         a.hitSwing = 0;
         a.pointT = 0;
+        a.hitReactT = 0.38;
+        playActorClip(a, 'HitReact', { restart: true });
       }
     }
     if (hits && !actors.length && active) {
@@ -894,6 +925,22 @@ export function createNightRaid(opts = {}) {
       }
       const staggered = !!(a.kvx || a.kvy)
         && Math.hypot(a.kvx || 0, a.kvy || 0) > 0.05;
+      const pl = playerNow();
+      if (!staggered && pl && Number.isFinite(pl.x) && a.state !== 'leaving' && a.state !== 'toStash') {
+        const dist = Math.hypot(pl.x - a.x, pl.y - a.y);
+        const hunting = a.state === 'hunting' || a.state === 'telegraph';
+        if (raiderShouldAggro(dist, !!pl.crouch, hunting)) {
+          if (!hunting) {
+            a.state = dist < 1.85 ? 'telegraph' : 'hunting';
+            a.telegraphT = RAIDER_TELEGRAPH;
+            a.path = null;
+            banner('Raider spotted you — dodge or swing', 2.2);
+          }
+        } else if (hunting) {
+          a.state = 'walking';
+          a.path = null;
+        }
+      }
       if (staggered) {
         const focus = (a.state === 'toStash' && stashIndex >= 0)
           ? byIndex.get(stashIndex)
@@ -902,6 +949,30 @@ export function createNightRaid(opts = {}) {
         if (fp) face(a, fp.cx, fp.cy, step);
         else if (a.state === 'leaving') face(a, a.leaveX, a.leaveY, step);
         syncActorPosition(a, step);
+      } else if (a.state === 'hunting' || a.state === 'telegraph') {
+        const prey = playerNow();
+        if (!prey) { a.state = 'walking'; }
+        else {
+          const dx = prey.x - a.x, dy = prey.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          face(a, prey.x, prey.y, step);
+          if (a.state === 'telegraph' || dist < 1.85) {
+            a.state = 'telegraph';
+            a.telegraphT = Math.max(0, (a.telegraphT || RAIDER_TELEGRAPH) - step);
+            a.vx = 0; a.vy = 0;
+            syncActorPosition(a, step);
+            if (a.telegraphT <= 0 && dist < 2.05) {
+              hitPlayer({ damage: RAIDER_PLAYER_DAMAGE, x: a.x, y: a.y, index: a.index });
+              a.telegraphT = RAIDER_TELEGRAPH + 0.55;
+              a.hitSwing = 0.35;
+            } else if (dist >= 2.05) {
+              a.state = 'hunting';
+            }
+          } else {
+            moveToward(a, prey.x, prey.y, RAIDER_CHASE_SPEED, step);
+            syncActorPosition(a, step);
+          }
+        }
       } else if (a.state === 'walking') {
         const target = byIndex.get(a.targetIndex != null ? a.targetIndex : targetIndex);
         if (!target || target.hp <= 0) { a.state = phase === 'toStash' ? 'toStash' : 'leaving'; if (a.state === 'leaving') beginLeaving(a); }
@@ -993,8 +1064,9 @@ export function createNightRaid(opts = {}) {
 
     for (const a of actors) {
       const moving = a.state === 'walking' || a.state === 'toStash'
-        || a.state === 'leaving' || a.state === 'idle';
+        || a.state === 'leaving' || a.state === 'idle' || a.state === 'hunting';
       const speed = a.state === 'leaving' ? RAIDER_LEAVE_SPEED
+        : a.state === 'hunting' ? RAIDER_CHASE_SPEED
         : (a.state === 'idle' ? RAIDER_WALK_SPEED * 0.7 : RAIDER_WALK_SPEED);
       tickActorClip(a, moving, speed, step);
       if (a.mixer) a.mixer.update(step);

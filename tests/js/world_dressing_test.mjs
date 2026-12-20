@@ -197,6 +197,7 @@ ok(nearBase.length >= 2 && nearStrip.length >= 2,
 const deep = (x, y) => guardViolation(model, 'tree', x, y);
 ok(deep(26, -630) === 'keep-clear-spawn', 'spawn keep-clear fires');
 ok(deep(150, -685) === 'keep-clear-home', 'home keep-clear fires');
+ok(deep(2317.7, -2553.1) === 'keep-clear-story', 'town story pad keep-clear fires');
 ok(deep(88, -657.5) === 'guided-route', 'guided-route keep-clear fires');
 ok(deep(2196, -2446) === 'base-lot', 'base lot guard fires');
 const firstBoard = map => map.values().next().value;

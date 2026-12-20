@@ -241,6 +241,25 @@ body.build-mode #rsw-touch { display: none !important; }
   background: linear-gradient(180deg, rgba(255,190,70,.88), rgba(255,157,77,.88));
   border-color: #ffe19a; color: #241a0c;
 }
+/* Slice actions sit in a compact rail above the two ride orbs. */
+#rsw-slice {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: 8px; max-width: 196px;
+}
+.rsw-orb.rsw-slice {
+  width: 52px; height: 52px;
+  font-size: 10px; letter-spacing: .04em;
+  text-transform: none;
+}
+body:not(.survival-mode) #rsw-slice { display: none; }
+body.rsw-touch.survival-mode #use-btn { display: none !important; }
+body.rsw-touch.survival-mode #rsw-slice { display: block; position: static; width: 0; height: 0; max-width: none; }
+body.rsw-touch.survival-mode #rsw-use { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-swing { right: calc(70px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-dodge { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-crouch { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-radio { right: calc(70px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
+
 /* Walk is the small mode switch above the two action orbs; it lights when
    the rider is on foot. */
 .rsw-orb.rsw-small {
@@ -309,6 +328,13 @@ export function createTouchHud({ input, status } = {}) {
       <div id="rsw-knob"></div>
     </div>
     <div id="rsw-actions">
+      <div id="rsw-slice">
+        <button id="rsw-radio" class="rsw-orb rsw-slice c-control" aria-label="Radio and letter">Radio</button>
+        <button id="rsw-use" class="rsw-orb rsw-slice c-control" aria-label="Use or interact">Use</button>
+        <button id="rsw-crouch" class="rsw-orb rsw-slice c-control" aria-label="Crouch and sneak">Sneak</button>
+        <button id="rsw-dodge" class="rsw-orb rsw-slice c-control" aria-label="Dodge">Dodge</button>
+        <button id="rsw-swing" class="rsw-orb rsw-slice c-control" aria-label="Swing">Swing</button>
+      </div>
       <button id="rsw-walk" class="rsw-orb rsw-small c-control" aria-label="Walk on foot" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><circle cx="15" cy="4" r="2" fill="#2e2419"/><path d="M13 8l-3 5 3 3 1 5M10 13l-4 2M13 16l4 2 1 4M13 8l4 3 3 1"/></svg></button>
       <button id="rsw-ollie" class="rsw-orb c-control" aria-label="Ollie"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V6M6 11l6-6 6 6"/><path d="M4 21h16" stroke="#b5502a"/></svg></button>
       <button id="rsw-go" class="rsw-orb rsw-primary c-control" aria-label="Push off"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="1.8" stroke-linecap="round"><path d="M2 13c1 2 4 3 8 3h7c3 0 5-1 5-3-4 1-8 1-12 0-3-1-6-1-8 0z" fill="#b5502a"/><circle cx="7" cy="19" r="2" fill="#f4ead3"/><circle cx="17" cy="19" r="2" fill="#f4ead3"/><path d="M7 16v1M17 16v1"/></svg></button>
@@ -322,6 +348,11 @@ export function createTouchHud({ input, status } = {}) {
   const goBtn = stage.querySelector('#rsw-go');
   const ollieBtn = stage.querySelector('#rsw-ollie');
   const walkBtn = stage.querySelector('#rsw-walk');
+  const useBtnHud = stage.querySelector('#rsw-use');
+  const crouchBtn = stage.querySelector('#rsw-crouch');
+  const dodgeBtn = stage.querySelector('#rsw-dodge');
+  const swingBtn = stage.querySelector('#rsw-swing');
+  const radioBtn = stage.querySelector('#rsw-radio');
 
   document.body.classList.add('rsw-touch');
 
@@ -458,6 +489,38 @@ export function createTouchHud({ input, status } = {}) {
   }
   bindOrb(goBtn, 'gas');
   bindOrb(ollieBtn, 'ollie');
+  bindOrb(crouchBtn, 'crouch');
+  function tapOrb(el, fn) {
+    if (!el) return;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      el.classList.add('rsw-held');
+      document.body.classList.add('rsw-touching');
+      try { fn(); } catch (err) { /* game hook optional */ }
+    });
+    for (const ev of ['pointerup', 'pointercancel']) {
+      el.addEventListener(ev, () => el.classList.remove('rsw-held'));
+    }
+  }
+  tapOrb(useBtnHud, () => {
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.pressUse === 'function') rsw.pressUse();
+    else input.use = true;
+  });
+  tapOrb(swingBtn, () => {
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.playerSwing === 'function') rsw.playerSwing();
+    else input.swing = true;
+  });
+  tapOrb(dodgeBtn, () => {
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.playerDodge === 'function') rsw.playerDodge();
+    else input.dodge = true;
+  });
+  tapOrb(radioBtn, () => {
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.openStoryPanel === 'function') rsw.openStoryPanel();
+  });
   // The old pad's Walk button goes with the pad, so the mode switch lives
   // here: a tap toggles on foot and the button lights while walking.
   walkBtn.addEventListener('click', () => {
@@ -507,6 +570,7 @@ export function createTouchHud({ input, status } = {}) {
       walkBtn.classList.toggle('rsw-on', rsw.onFoot);
       walkBtn.setAttribute('aria-pressed', String(rsw.onFoot));
     }
+    if (crouchBtn) crouchBtn.classList.toggle('rsw-on', !!input.crouch);
   }
 
   const tickId = setInterval(tick, 125);

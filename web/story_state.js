@@ -92,6 +92,7 @@ export function defaultStoryState() {
     helpDay: 0, hunterDeadline: 0, hallowWatched: false,
     trustNathan: 0, trustDella: 0, trustCouncil: 0, trustHunter: 0,
     dellaJob: 'none', nathanReaction: 'none', hunterAsk: 'none', councilPledge: 'none',
+    hunterHits: 0, // solid melee hits on the silent captured hunter; 3 breaks him
   };
 }
 
@@ -115,6 +116,7 @@ export function normalizeStoryState(raw) {
     nathanReaction: ['none','silent','mama','transmitter'].includes(src.nathanReaction)?src.nathanReaction:'none',
     hunterAsk: ['none','sent','coming','power','beat','beat-ask','water-then-beat'].includes(src.hunterAsk)?src.hunterAsk:'none',
     councilPledge: ['none','thanks','warn','work'].includes(src.councilPledge)?src.councilPledge:'none',
+    hunterHits: clampInt(src.hunterHits, 0, HUNTER_BEAT_HITS),
   };
 }
 
@@ -162,10 +164,26 @@ export function storyObjective(state, sedanUnlocked, day=1) {
 // silent -> beat him up -> more hunters, one week to prepare.
 export const HELP_SITE = Object.freeze({ x: 420, y: -980 }); // outskirts, not town
 export const TOWN_SITE = Object.freeze({ x: 2317.7, y: -2553.1 });
-export const NATHAN_SITE = Object.freeze({ x: TOWN_SITE.x + 34, y: TOWN_SITE.y + 18 }); // transmitter edge of town
+// Old offset (TOWN+34,+18) sat inside a downtown footprint. This pad is the
+// nearest walkable transmitter ground so Nathan, the marker, and talk range agree.
+export const NATHAN_SITE = Object.freeze({ x: TOWN_SITE.x + 34, y: TOWN_SITE.y + 6 });
 export const DELLA_SITE = Object.freeze({ x: TOWN_SITE.x - 28, y: TOWN_SITE.y - 14 }); // Last Stop bar
 export const GENERATOR_SITE = Object.freeze({ x: TOWN_SITE.x + 12, y: TOWN_SITE.y - 30 });
 export const HOME_SITE = Object.freeze({ x: 154, y: -683 }); // 1205 Turner Lindsey, only base plot
+// Silent interrogation: three solid in-world melee hits, or the hunter-beat
+// dialogue choice, and he talks. Old saves without hunterHits start at 0.
+export const HUNTER_BEAT_HITS = 3;
+export const HUNTER_BREAK_LINE = 'More are coming. One week.';
+// Century overgrowth and dressing trees stay off these meeting pads so the
+// animated cast, hunter trap, and Hallow street fight stay readable.
+export const STORY_CLEARINGS = Object.freeze([
+  Object.freeze({ x: HELP_SITE.x, y: HELP_SITE.y, mature: 16, brush: 7 }),
+  Object.freeze({ x: HELP_SITE.x + 55, y: HELP_SITE.y + 18, mature: 12, brush: 5 }),
+  Object.freeze({ x: TOWN_SITE.x, y: TOWN_SITE.y, mature: 16, brush: 7 }),
+  Object.freeze({ x: NATHAN_SITE.x, y: NATHAN_SITE.y, mature: 14, brush: 6 }),
+  Object.freeze({ x: DELLA_SITE.x, y: DELLA_SITE.y, mature: 14, brush: 6 }),
+  Object.freeze({ x: GENERATOR_SITE.x, y: GENERATOR_SITE.y, mature: 12, brush: 5 }),
+]);
 export const EARLY_LINES = Object.freeze({
   help1: 'Bag radio, barely there through static: “…help…” Then nothing. Outskirts, not town.',
   help2: 'Again. Two days later, same broken voice: “…help…” Whoever it is, they are still out there.',
@@ -193,6 +211,9 @@ export function advanceEarlyStory(state, ctx = {}) {
   const near = (site, r) => Number.isFinite(ctx.x) && Math.hypot(ctx.x-site.x, ctx.y-site.y) <= r;
   const go = (early, extra={}) => ({ state:{...s,early,...extra}, event:early, line:EARLY_LINES[early] });
   if (s.early==='none' && prog>=0.5) return go('help1',{helpDay:day});
+  // Fail-forward: riding to the outskirts after the first broken call still
+  // opens the trap beat, so a waiting player is never stuck on dead air.
+  if ((s.early==='help1' || s.early==='help2') && near(HELP_SITE,18)) return go('investigate');
   if (s.early==='help1' && day>=s.helpDay+2 && prog>=0.35) return go('help2');
   if (s.early==='help2' && day>=s.helpDay+3) return go('investigate');
   if (s.early==='investigate' && near(HELP_SITE,18)) return go('trap');
@@ -200,7 +221,7 @@ export function advanceEarlyStory(state, ctx = {}) {
   if (s.early==='hunter-coming' && ctx.action==='hunter-caught') return go('caught');
   if (s.early==='caught' && ctx.hunterNearTown) return go('town');
   if (s.early==='town' && ctx.action==='question') return go('silent');
-  if (s.early==='silent' && ctx.action==='beat') return go('week',{hunterDeadline:day+7});
+  if (s.early==='silent' && ctx.action==='beat') return go('week',{hunterDeadline:day+7, hunterHits:HUNTER_BEAT_HITS});
   if (s.early==='week' && ctx.action==='meet-nathan' && near(NATHAN_SITE,6)) return go('nathan');
   if (s.early==='nathan' && ctx.action==='meet-della' && near(DELLA_SITE,6)) return go('della');
   if (s.early==='della') return go('defend');
@@ -213,8 +234,8 @@ export function advanceEarlyStory(state, ctx = {}) {
 }
 export function earlyObjective(state, day=1) {
   const s=normalizeStoryState(state);
-  return { help1:'That broken “help” — outskirts. Not yet',
-    help2:'“Help” again — investigate tomorrow',
+  return { help1:'That broken “help” — outskirts. Ride out, or wait for the next call',
+    help2:'“Help” again — ride to the outskirts, or wait until morning',
     investigate:'Investigate the “help” signal — outskirts',
     trap:'Set your own trap at the radio bait',
     'hunter-coming':'Wait by your trap — hunter coming',
@@ -234,8 +255,8 @@ export function earlyObjective(state, day=1) {
 }
 
 export function earlyTarget(state){const s=normalizeStoryState(state);
- return s.early==='investigate'||s.early==='trap'||s.early==='hunter-coming'?HELP_SITE:
- s.early==='caught'||s.early==='council'?TOWN_SITE:
+ return s.early==='help1'||s.early==='help2'||s.early==='investigate'||s.early==='trap'||s.early==='hunter-coming'?HELP_SITE:
+ s.early==='caught'||s.early==='town'||s.early==='silent'||s.early==='council'?TOWN_SITE:
  s.early==='week'?NATHAN_SITE:s.early==='nathan'?DELLA_SITE:
  s.early==='power-out'?GENERATOR_SITE:
  s.early==='power'||s.early==='home'?HOME_SITE:null;}
@@ -292,6 +313,44 @@ export function applyNpcDialogue(state,npcId,choiceId,ctx={}){
   if(npcId==='nathan'){extra.trustNathan=Math.max(-5,Math.min(5,s.trustNathan+c.trust));extra.nathanReaction=c.id;}
   if(npcId==='della'){extra.trustDella=Math.max(-5,Math.min(5,s.trustDella+c.trust));extra.dellaJob=c.id;}
   if(npcId==='council'){extra.trustCouncil=Math.max(-5,Math.min(5,s.trustCouncil+c.trust));extra.councilPledge=c.id;}
+  if(npcId==='hunter-beat') extra.hunterHits=HUNTER_BEAT_HITS;
   const r=advanceEarlyStory({...s,...extra},{...ctx,action:d.action});
   return {state:r.state,choice:c,event:r.event,line:r.line,reply:c.reply};
+}
+
+// Physical melee on the tied hunter during silent. Each solid hit counts;
+// the third hit (or the hunter-beat dialogue choice) advances silent -> week.
+export function applyHunterMeleeHit(state, ctx = {}) {
+  const s = normalizeStoryState(state);
+  if (s.early !== 'silent') {
+    return { state: s, event: null, line: null, hits: s.hunterHits, broke: false, reply: null };
+  }
+  const hits = Math.min(HUNTER_BEAT_HITS, s.hunterHits + 1);
+  if (hits >= HUNTER_BEAT_HITS) {
+    const r = advanceEarlyStory({
+      ...s,
+      hunterHits: hits,
+      hunterAsk: s.hunterAsk === 'none' ? 'beat' : s.hunterAsk,
+      trustHunter: Math.max(-5, s.trustHunter - 2),
+    }, { ...ctx, action: 'beat' });
+    return {
+      state: r.state,
+      event: r.event,
+      line: HUNTER_BREAK_LINE,
+      hits,
+      broke: true,
+      reply: 'He breaks. “More are coming. One week.”',
+    };
+  }
+  const line = hits === 1
+    ? 'He takes the hit and stays silent. (1/' + HUNTER_BEAT_HITS + ')'
+    : 'He staggers. Still silent. (' + hits + '/' + HUNTER_BEAT_HITS + ')';
+  return {
+    state: { ...s, hunterHits: hits },
+    event: 'hunter-hit',
+    line,
+    hits,
+    broke: false,
+    reply: null,
+  };
 }

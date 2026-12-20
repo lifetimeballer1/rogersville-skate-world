@@ -73,6 +73,7 @@ for (const mesh of meshes) {
     mesh.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
     ok(Math.hypot(v.x - 154, -v.z + 683) > 17, 'mature clear of 1205 lot');
     ok(Math.hypot(v.x - 26, -v.z + 630) > 12, 'mature clear of spawn');
+    ok(Math.hypot(v.x - 2317.7, -v.z - 2553.1) > 15, 'mature clear of town story pad');
   }
 }
 og.setQuality(2);

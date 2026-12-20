@@ -88,6 +88,11 @@ import {
 import { doorAssistDelta, houseCameraZone, houseInteriorCamera } from './house_interior.js';
 import { createChaseCameraSolver, footprintPoly, cameraCrossesShell, cameraClearance, cameraInsideAny, playerInsideAny, pushCameraClearOfAabbs, pointInCollider } from './chase_camera.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
+import { attachStoryRig, playBoundClip, rebindStoryPack, storyClipFor } from './story_actors.js';
+import {
+  createCombatState, tickCombat, tryDodge, incomingDamage, dodgeOffset,
+  HALLOW_LUNGE_RANGE, HALLOW_TELEGRAPH,
+} from './combat_feel.js';
 import {
   loadAnimPack, bindAnimPack, peekAnimPack, animPackReport,
 } from './anim_pack.js';
@@ -129,7 +134,7 @@ import { applySurface, surfaceTexture } from './surface_textures.js';
 import {
   normalizeStoryState, maybeOfferNathanContact, applyNathanChoice,
   storyObjective, RUTH_LETTER, INTRO_LINES, NATHAN_CHOICES, CREST_SVG, ELI_HOLDS_BACK,
-  advanceEarlyStory, NPC_DIALOGUES, applyNpcDialogue, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES, earlyTarget,
+  advanceEarlyStory, NPC_DIALOGUES, applyNpcDialogue, applyHunterMeleeHit, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES, earlyTarget,
 } from './story_state.js';
 import { createMapChunkLayer } from './map_chunks.js';
 import { batchStaticMeshes, collapseStaticClone } from './static_batch.js';
@@ -2570,10 +2575,10 @@ function applyAnimPackEverywhere() {
   for (const ped of pedestrians) {
     if (ped && ped.mixer && ped.actions) bindAnimPack(ped.mixer, ped.actions, pack.clips);
   }
-  for (const fig of [earlyHunter, earlyNathan, earlyDella]) {
+  for (const fig of [earlyHunter, earlyNathan, earlyDella, ...earlyCouncil, ...hallowFight.map((h) => h && h.fig)]) {
     if (fig && fig.userData && fig.userData.mixer && fig.userData.actions) {
       bindAnimPack(fig.userData.mixer, fig.userData.actions, pack.clips);
-    }
+    } else if (fig) rebindStoryPack(fig);
   }
 }
 
@@ -3048,6 +3053,105 @@ function playActionClip(name, opts = {}) {
 }
 window.__rsw.playActionClip = playActionClip;
 window.__rsw.animActionClip = ACTION_CLIP;
+function playerDodge() {
+  if (state.mode !== 'play' || buildMode) return false;
+  if (!tryDodge(combat)) return false;
+  const steer = input.steer != null ? input.steer : ((input.right ? 1 : 0) - (input.left ? 1 : 0));
+  const off = dodgeOffset(player.h, steer);
+  player.x += off.dx; player.y += off.dy;
+  playActionClip('DodgeStep');
+  return true;
+}
+function playerSwing() {
+  if (state.mode !== 'play' || !state.survival) return false;
+  playActionClip(input.block ? 'MeleeHeavy' : 'MeleeSwing');
+  if (weapons) weapons.attack();
+  if (storyState.early === 'defend') earlyStoryAction('swing-hallow');
+  tryHunterMelee();
+  return true;
+}
+window.__rsw.playerDodge = playerDodge;
+window.__rsw.playerSwing = playerSwing;
+window.__rsw.tryHunterMelee = tryHunterMelee;
+window.__rsw.combatState = () => ({ ...combat });
+window.__rsw.playerAnim = () => {
+  const rig = rigs[player.vehType || player.type];
+  return rig ? { clip: rig.currentAnim || '', actionT: rig.actionT || 0, onFoot: player.type === 'walk' } : null;
+};
+window.__rsw.debugSlice = {
+  setStory( partial ) {
+    storyState = normalizeStoryState({ ...storyState, ...partial });
+    persistStory();
+    try { ensureEarlyWorld(); } catch (e) {}
+    if (['town','silent','week','nathan','della','defend','council'].includes(storyState.early)) {
+      standHunterInTown();
+    }
+    if (storyState.early === 'defend' && !hallowFight.length) {
+      const hx = Number.isFinite(player.x) ? player.x : DELLA_SITE.x;
+      const hy = Number.isFinite(player.y) ? player.y : DELLA_SITE.y;
+      const fx = Math.sin(player.h || 0), fy = Math.cos(player.h || 0);
+      const rx = Math.cos(player.h || 0), ry = -Math.sin(player.h || 0);
+      for (let i = 0; i < 3; i++) {
+        const f = makeHallowFigure(); scene.add(f);
+        const side = (i - 1) * 1.5;
+        hallowFight.push({
+          fig: f,
+          x: hx + fx * 4.2 + rx * side,
+          y: hy + fy * 4.2 + ry * side,
+          hp: 2, walk: i * 2, hitT: 0, telegraphT: 0, lunge: false,
+        });
+      }
+    }
+    return { ...storyState };
+  },
+  teleport(x, y, faceX, faceY) {
+    player.x = x; player.y = y;
+    player.z = groundHeight(x, y);
+    if (Number.isFinite(faceX) && Number.isFinite(faceY)) {
+      player.h = Math.atan2(faceX - x, faceY - y);
+    }
+    try { chaseCam.reset(); } catch (e) {}
+    return { x: player.x, y: player.y, h: player.h };
+  },
+  hunter: () => ({ ...hunterPos, hits: storyState.hunterHits || 0 }),
+  beatHunter: () => tryHunterMelee(),
+  cast() {
+    const dump = (f) => {
+      if (!f) return null;
+      let meshes = 0, visibleMeshes = 0;
+      f.traverse((o) => {
+        if (!o.isMesh && !o.isSkinnedMesh) return;
+        meshes += 1;
+        if (o.visible) visibleMeshes += 1;
+      });
+      return {
+        visible: !!f.visible,
+        parent: !!f.parent,
+        x: f.position.x,
+        y: -f.position.z,
+        z: f.position.y,
+        upgraded: !!f.userData.storyUpgraded,
+        clip: f.userData.currentAnim || '',
+        skinned: !!f.userData.skinned,
+        meshes, visibleMeshes,
+        scale: f.scale.x,
+      };
+    };
+    return {
+      nathan: dump(earlyNathan),
+      della: dump(earlyDella),
+      hunter: dump(earlyHunter),
+      council: earlyCouncil.map(dump),
+      hallows: hallowFight.map((h) => h && ({ ...dump(h.fig), hx: h.x, hy: h.y, hp: h.hp })),
+      player: { x: player.x, y: player.y, h: player.h, type: player.type },
+    };
+  },
+  hideMarker() {
+    debugHideStoryMarker = true;
+    if (earlyMarker) earlyMarker.visible = false;
+    return true;
+  },
+};
 
 // Walk-up greeting prompt: a clickable HUD pill that appears only when a
 // walker is close enough to answer a wave. The V key / Wave pause button still
@@ -3261,6 +3365,25 @@ function tickPlayerAnimations(dt) {
     rig.walkSpeed = lerp(rig.walkSpeed === undefined ? fs : rig.walkSpeed, fs,
       1 - Math.exp(-dt * 10));
   }
+  tickCombat(combat, dt, {
+    crouch: !!(input.crouch || (player.type === 'walk' && input.brake && Math.abs(player.v) < 1.15)),
+    block: !!input.block,
+  });
+  if (combat.hitReactT > 0 && rig.actions && rig.actions.HitReact) {
+    playClip(rig, 'HitReact', { once: true });
+    rig.mixer.update(dt);
+    return;
+  }
+  if (combat.dodgeT > 0 && rig.actions && rig.actions.DodgeStep) {
+    playClip(rig, 'DodgeStep', { once: true });
+    rig.mixer.update(dt);
+    return;
+  }
+  if (combat.blocking && rig.actions && rig.actions.BlockGuard) {
+    playClip(rig, 'BlockGuard');
+    rig.mixer.update(dt);
+    return;
+  }
   // Emote override: hold the emote clip until its dt timer runs out (or a
   // trick state cancels it), then fall through to the normal per-frame
   // selection below so locomotion resumes cleanly in every rig category.
@@ -3332,7 +3455,12 @@ function tickPlayerAnimations(dt) {
     const speed = Math.abs(player.v);
     const smoothed = rig.walkSpeed || 0;
     const moving = speed > 0.12 || smoothed > 0.16 || !!input.gas;
-    const crouch = !!input.brake && speed < 1.15;
+    const crouch = !!(input.crouch || input.brake) && speed < 1.15;
+    if (trick.air > 0.0001 || (player.lift || 0) > 0.12) {
+      playClip(rig, (player.lift || 0) > 0.35 || trick.airV > 0.4 ? 'Jump' : 'Fall');
+      rig.mixer.update(dt);
+      return;
+    }
     if (!moving) {
       if (speed < 0.05 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
       else rig.idleT = 0;
@@ -4978,7 +5106,8 @@ function syncPlayerShadow() {
 }
 window.__rsw.playerShadow = playerShadow;
 const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false,
-                steer: null };
+                steer: null, crouch: false, dodge: false, block: false, swing: false };
+const combat = createCombatState();
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 // Survival modules, built once the town data is in. The entrance set piece and
 // its barricades are gameplay additions, not map data, so they live outside
@@ -7566,6 +7695,8 @@ function setVeh(type) {
   // Mount/dismount starts from a standstill; same-mode refresh and other ride
   // swaps keep momentum.
   if (prevType !== type && (type === 'walk' || prevType === 'walk')) player.v = 0;
+  if (prevType !== type && type === 'walk') playActionClip('SkatePickupBoard');
+  if (prevType === 'walk' && type !== 'walk') playActionClip('SkateDropBoard');
   else player.v = Math.min(player.v, VEH[type].maxV);
   // Only a board or a bike grinds and hops: switching clears any carry-over.
   if (player.type !== 'skate') grind = null;
@@ -7633,6 +7764,7 @@ function toggleOnFoot() {
   setVeh(cur === 'walk' ? back : 'walk');
 }
 window.__rsw.toggleOnFoot = toggleOnFoot;
+window.__rsw.pressUse = pressUse;
 
 const KEYS = {
   ArrowLeft: 'left', a: 'left', A: 'left',
@@ -7687,7 +7819,7 @@ window.addEventListener('keydown', e => {
         return;
       }
     }
-    weapons.attack();
+    playerSwing();
   }
   if ((e.key === 'x' || e.key === 'X') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && weapons) {
@@ -7700,6 +7832,9 @@ window.addEventListener('keydown', e => {
   if (e.key === '4') setVeh('pickup');
   if (e.key === '5') setVeh('suv');
   if (e.key === 'g' || e.key === 'G') { toggleOnFoot(); e.preventDefault(); }
+  if ((e.key === 'Shift') && !e.repeat && state.mode === 'play' && !buildMode) { playerDodge(); e.preventDefault(); }
+  if (e.key === 'Control') { input.block = true; e.preventDefault(); }
+  if ((e.key === 'q' || e.key === 'Q') && state.survival) { /* existing attack path below still runs */ }
   // Extra vehicles on Shift+digits (plain digits 1-5 are base types, 6-0 riders).
   if (e.shiftKey) {
     const extraVeh = { Digit1: 'police', Digit2: 'taxi', Digit3: 'farm', Digit4: 'trail',
@@ -7732,6 +7867,7 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => {
   if (KEYS[e.key]) input[KEYS[e.key]] = false;
+  if (e.key === 'Control') input.block = false;
 });
 
 document.querySelectorAll('[data-k]').forEach(b => {
@@ -8010,7 +8146,7 @@ function pollGamepad(dt) {
     const doorHit = nearestBuildingDoorHere();
     const d = doorHit && doorHit.index != null ? doorBook.get(doorHit.index) : null;
     if (d && d.state === DOOR_BARRICADED && !d.broken) enterOrLeaveBuilding();
-    else weapons.attack();
+    else playerSwing();
   }
   if (p.ls) startEmote('EmoteWave');
   if (p.rs) togglePhotoMode();
@@ -11574,7 +11710,13 @@ function showNight3Figure() {
 let earlyHunter=null, earlyMarker=null, earlyProps=null;
 let earlyNathan=null, earlyDella=null, earlyCouncil=[], earlyHallows=[], earlyGenerator=null, earlyTownLights=null;
 const hallowFight=[]; let townSwingT=0;
-const hunterPos={x:HELP_SITE.x+55,y:HELP_SITE.y+18,heading:0,walk:0,beatT:0};
+let debugHideStoryMarker=false;
+const hunterPos={x:HELP_SITE.x+55,y:HELP_SITE.y+18,heading:0,walk:0,beatT:0,hitT:0,hitCd:0};
+function standHunterInTown(){
+ if(Math.hypot(hunterPos.x-TOWN_SITE.x,hunterPos.y-TOWN_SITE.y)>40){
+  hunterPos.x=TOWN_SITE.x+2.4; hunterPos.y=TOWN_SITE.y;
+ }
+}
 function makeFigure(color,eyeColor){
  const g=new THREE.Group(); const mat=new THREE.MeshBasicMaterial({color});
  const limbs=[];
@@ -11593,29 +11735,44 @@ function storyClip(tpl, moving){
  const want=moving?'Walk':'Idle';
  return clips.find(c=>c.name===want) || clips.find(c=>c.name==='Idle') || clips[0] || null;
 }
+function storyModelTemplate(modelId){
+ // modelPack.peek() returns the shared template scene; clips live on scene.animations.
+ const scene=modelPack.peek(modelId);
+ if(!scene) return null;
+ return { scene, animations: scene.animations || [] };
+}
 function upgradeStoryFigure(fig, modelId, moving){
  if(!fig || fig.userData.storyUpgraded) return false;
- const tpl=modelPack.peek(modelId);
- if(!tpl || !tpl.scene) return false;
- const keep=fig.children.filter(c=>c.userData && c.userData.keepStoryProp);
- while(fig.children.length) fig.remove(fig.children[0]);
- const holder=new THREE.Group();
- holder.rotation.y=Math.PI; // GLB faces -Z; story figures use the old +Z box facing
- const clone=cloneSkinnedScene(tpl.scene);
- try{ enhanceModelLook(clone, { pedestrian:true }); }catch(e){}
- holder.add(clone); fig.add(holder);
- for(const k of keep) fig.add(k);
- const mixer=new THREE.AnimationMixer(clone);
- const clip=storyClip(tpl, moving);
- if(clip){ const a=mixer.clipAction(clip); a.play(); fig.userData.storyAction=a; }
- fig.userData.mixer=mixer; fig.userData.storyTpl=tpl; fig.userData.storyUpgraded=true;
- fig.userData.storyFallback=false; fig.userData.limbs=null;
- fig.userData.storyModelId=modelId;
- return true;
+ const tpl=storyModelTemplate(modelId);
+ if(!tpl) return false;
+ const ok=attachStoryRig(fig, tpl, THREE, {
+  enhance: (clone) => enhanceModelLook(clone, { pedestrian:true }),
+  idleClip: moving ? 'Walk' : 'Idle',
+ });
+ if(ok) fig.userData.storyModelId=modelId;
+ return ok;
 }
-function tickStoryFigure(fig, dt, moving){
+function retryStoryCastUpgrade(){
+ if(earlyHunter) upgradeStoryFigure(earlyHunter, MODEL_IDS.storyNpcs.hunter, false);
+ if(earlyNathan) upgradeStoryFigure(earlyNathan, MODEL_IDS.storyNpcs.nathan, false);
+ if(earlyDella) upgradeStoryFigure(earlyDella, MODEL_IDS.storyNpcs.della, false);
+ const councilIds=[MODEL_IDS.storyNpcs.mayDoss, MODEL_IDS.storyNpcs.curtisHale, MODEL_IDS.storyNpcs.leonWard];
+ earlyCouncil.forEach((f,i)=>upgradeStoryFigure(f, councilIds[i], false));
+}
+function tickStoryFigure(fig, dt, moving, clipName){
  if(!fig) return;
- if(fig.userData.mixer){
+ if(fig.userData.mixer && fig.userData.actions){
+  const opts = {};
+  if (clipName === 'HitReact') {
+    opts.returnClip = moving ? 'Walk' : (fig.userData.idleClip || 'Idle');
+    if (fig.userData.forceHitReact) {
+      fig.userData.currentAnim = '';
+      fig.userData.oneShotT = 0;
+      fig.userData.forceHitReact = false;
+    }
+  }
+  playBoundClip(fig, clipName || (moving ? 'Walk' : 'Idle'), dt, THREE, opts);
+ }else if(fig.userData.mixer){
   const tpl=fig.userData.storyTpl;
   const clip=storyClip(tpl, moving);
   if(clip && (!fig.userData.storyAction || fig.userData.storyAction.getClip()!==clip)){
@@ -11647,7 +11804,7 @@ function requestLateStoryCast(){
  modelPack.ensure(MODEL_IDS.lateStoryNpcs || []).catch(()=>{});
 }
 function makeHallowFigure(){
- const hollowTpl=modelPack.peek(MODEL_IDS.hollow);
+ const hollowTpl=storyModelTemplate(MODEL_IDS.hollow);
  if(hollowTpl && hollowTpl.scene){
   const g=new THREE.Group();
   const holder=new THREE.Group(); holder.rotation.y=Math.PI;
@@ -11655,18 +11812,45 @@ function makeHallowFigure(){
   try{ enhanceModelLook(clone, { pedestrian:true }); }catch(e){}
   holder.add(clone); g.add(holder);
   const mixer=new THREE.AnimationMixer(clone);
-  const clip=storyClip(hollowTpl, true);
-  if(clip) mixer.clipAction(clip).play();
-  g.userData.mixer=mixer; g.userData.storyTpl=hollowTpl; g.userData.limbs=null;
+  const actions={};
+  for (const clip of (hollowTpl.animations || [])) {
+    if (clip && clip.name) actions[clip.name] = mixer.clipAction(clip);
+  }
+  const pack=peekAnimPack();
+  if (pack && pack.clips) bindAnimPack(mixer, actions, pack.clips);
+  const start=actions.HallowStalk || actions.Walk || actions.Idle;
+  if(start) start.play();
+  g.userData.mixer=mixer; g.userData.actions=actions; g.userData.storyTpl=hollowTpl; g.userData.limbs=null;
+  g.userData.currentAnim=start ? (actions.HallowStalk ? 'HallowStalk' : 'Walk') : '';
   g.userData.rswSharedModel=true;
+  g.userData.storyUpgraded=true;
+  g.userData.skinned=true;
+  g.userData.storyFallback=false;
   return g;
  }
  if(PHONE_BOOT) modelPack.load(MODEL_IDS.hollow).catch(()=>{});
  return makeFigure(0x14181c,0xdfeaff);
 }
+function standClear(x, y, radius=0.55){
+ if(!Number.isFinite(x) || !Number.isFinite(y)) return { x, y };
+ const hit=collideBodyPush(x, y, radius);
+ if(!hit[2]) return { x, y };
+ const pushed={ x:x+hit[0], y:y+hit[1] };
+ if(!collideBodyPush(pushed.x, pushed.y, radius)[2]) return pushed;
+ for(let rad=1; rad<=18; rad++){
+  for(let a=0;a<16;a++){
+   const ang=a/16*Math.PI*2;
+   const px=x+Math.cos(ang)*rad, py=y+Math.sin(ang)*rad;
+   if(!collideBodyPush(px, py, radius)[2]) return { x:px, y:py };
+  }
+ }
+ return pushed;
+}
 function placeEarly(obj,x,y,faceX,faceY,bob=0){
- const gz=groundHeight(x,y); obj.position.set(x,(Number.isFinite(gz)?gz:0)+bob,-y);
- if(faceX!==undefined)obj.rotation.y=Math.atan2(faceX-x,faceY-y);
+ const stand=standClear(x,y);
+ const gz=groundHeight(stand.x,stand.y); obj.position.set(stand.x,(Number.isFinite(gz)?gz:0)+bob,-stand.y);
+ if(faceX!==undefined)obj.rotation.y=Math.atan2(faceX-stand.x,faceY-stand.y);
+ return stand;
 }
 function trySkinStoryActor(fig, role) {
   if (!fig || fig.userData.skinned) return fig;
@@ -11742,18 +11926,27 @@ function ensureEarlyWorld(){
   earlyHunter=makeFigure(0x3a2d20,0xffe9a8); earlyHunter.visible=false; scene.add(earlyHunter);
   earlyHunter.userData.storyModelId=MODEL_IDS.storyNpcs.hunter;
   trySkinStoryActor(earlyHunter, 'hunter');
+  const hunterShadow=createContactShadow(0.48,0.26); hunterShadow.position.y=0.01;
+  hunterShadow.userData.keepStoryProp=true; earlyHunter.add(hunterShadow);
  }
  if(!earlyNathan){earlyNathan=makeFigure(0x2d4a5a,0xffffff);placeEarly(earlyNathan,NATHAN_SITE.x,NATHAN_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyNathan.visible=false;scene.add(earlyNathan);
   earlyNathan.userData.storyModelId=MODEL_IDS.storyNpcs.nathan;
   trySkinStoryActor(earlyNathan, 'nathan');
   // transmitter mast prop
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.14,11,5),new THREE.MeshBasicMaterial({color:0x333a40}));
-  mast.position.set(2.2,5.5,0); mast.userData.keepStoryProp=true; earlyNathan.add(mast);}
+  mast.position.set(2.2,5.5,0); mast.userData.keepStoryProp=true; earlyNathan.add(mast);
+  const nathanShadow=createContactShadow(0.48,0.26); nathanShadow.position.y=0.01;
+  nathanShadow.userData.keepStoryProp=true; earlyNathan.add(nathanShadow);}
  if(!earlyDella){earlyDella=makeFigure(0x6a2d3a,0xffffff);placeEarly(earlyDella,DELLA_SITE.x,DELLA_SITE.y,TOWN_SITE.x,TOWN_SITE.y);earlyDella.visible=false;scene.add(earlyDella);
   earlyDella.userData.storyModelId=MODEL_IDS.storyNpcs.della;
-  trySkinStoryActor(earlyDella, 'della');}
+  trySkinStoryActor(earlyDella, 'della');
+  const dellaShadow=createContactShadow(0.48,0.26); dellaShadow.position.y=0.01;
+  dellaShadow.userData.keepStoryProp=true; earlyDella.add(dellaShadow);}
  if(!earlyCouncil.length){for(let i=0;i<3;i++){const f=makeFigure([0x445533,0x554433,0x334455][i],0xffffff);
-   placeEarly(f,TOWN_SITE.x-3+i*3,TOWN_SITE.y+4,TOWN_SITE.x,TOWN_SITE.y-10);f.visible=false;scene.add(f);earlyCouncil.push(f);}}
+   placeEarly(f,TOWN_SITE.x-3+i*3,TOWN_SITE.y,TOWN_SITE.x,TOWN_SITE.y-10);f.visible=false;scene.add(f);
+   const councilShadow=createContactShadow(0.48,0.26); councilShadow.position.y=0.01;
+   councilShadow.userData.keepStoryProp=true; f.add(councilShadow);
+   earlyCouncil.push(f);}}
  requestStoryCast();
  if(!PHONE_BOOT || ['home','early-done'].includes(storyState.early)) requestLateStoryCast();
  if(!earlyGenerator){earlyGenerator=new THREE.Group();
@@ -11765,12 +11958,47 @@ function ensureEarlyWorld(){
    bulb.position.set(-15+i*6,4.2,(i%2?6:-6));earlyTownLights.add(bulb);}
   placeEarly(earlyTownLights,TOWN_SITE.x,TOWN_SITE.y);earlyTownLights.visible=false;scene.add(earlyTownLights);}
 }
+function tryHunterMelee(){
+ if(!state.survival||!survival) return false;
+ if(storyState.early!=='silent') return false;
+ if(!earlyHunter||!earlyHunter.visible) return false;
+ const d=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
+ if(d>3.4) return false;
+ const now=performance.now();
+ if(hunterPos.hitCd && now<hunterPos.hitCd) return false;
+ hunterPos.hitCd=now+420;
+ hunterPos.hitT=.85;
+ hunterPos.beatT=.9;
+ if(earlyHunter.userData){
+  earlyHunter.userData.forceHitReact=true;
+  earlyHunter.userData.idleClip='TiedCapturedIdle';
+ }
+ const r=applyHunterMeleeHit(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
+ try{ sound('hit'); }catch(e){}
+ vfxHitFx(hunterPos.x,hunterPos.y);
+ if(typeof actionFlash==='function') actionFlash('rgba(255,190,90,.45)',280);
+ if(r.broke){
+  if(npcDialogueOpen){
+   const box=document.getElementById('npc-dialogue');
+   if(box) box.className='';
+   npcDialogueOpen=false;
+  }
+  applyEarlyEvent(r);
+ }else{
+  storyState=r.state; persistStory();
+  if(survival.hud) survival.hud.toast(r.line,2.2);
+  else raidSay(r.line,2.4);
+  syncUseButton();
+ }
+ return true;
+}
 function earlyUseAction(){
  if(npcDialogueOpen)return null;
  if(!state.survival||!survival)return null;
  const dHelp=Math.hypot(player.x-HELP_SITE.x,player.y-HELP_SITE.y);
  const dHunter=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
  if(storyState.early==='trap'&&dHelp<8)return{kind:'story-set-trap',label:'Set your trap'};
+ if(storyState.early==='hunter-coming'&&dHelp<8)return{kind:'story-check-trap',label:'Check the trap'};
  if(storyState.early==='town'&&dHunter<4)return{kind:'story-question',label:'Talk: interrogate hunter'};
  if(storyState.early==='silent'&&dHunter<4)return{kind:'story-beat',label:'Talk: make hunter talk'};
  const nearSite=(site,r)=>Math.hypot(player.x-site.x,player.y-site.y)<r;
@@ -11837,6 +12065,7 @@ function earlyStoryAction(action){
  ensureEarlyWorld();
  const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','talk-council':'talk-council','repair-power':'repair-power','make-home':'make-home'};
  if(action==='set-trap') playActionClip('SetTrap');
+ if(action==='check-trap'){ playActionClip('CheckTrap', { once: false, hold: 1.1 }); return true; }
  if(action==='beat') playActionClip('MeleeSwing');
  if(action==='repair-power') playActionClip('RepairTech', { once: false, hold: 1.3 });
  if(action==='swing-hallow'){ playActionClip('MeleeSwing'); const h=hallowFight.filter(e=>e.hp>0).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
@@ -11854,13 +12083,20 @@ function earlyStoryAction(action){
 function tickEarlyStory(dt=0.016){
  if(!state.survival||!survival)return;
  ensureEarlyWorld();
+ retryStoryCastUpgrade();
  const stage=storyState.early;
  // Hunter movement: walks into snare, then follows Eli on escort, then stands in town.
  let moving=false;
  if(stage==='hunter-coming'){
   const tx=HELP_SITE.x+2.4,ty=HELP_SITE.y,dx=tx-hunterPos.x,dy=ty-hunterPos.y,d=Math.hypot(dx,dy);
   if(d<.7){applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'hunter-caught'}));}
-  else{const sp=Math.min(d,4.2*dt);hunterPos.x+=dx/d*sp;hunterPos.y+=dy/d*sp;moving=true;}
+  else{
+   const playerD=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
+   const spotted=playerD<9.5 && !(input.crouch || (player.type==='walk' && input.brake));
+   hunterPos.waitT=(hunterPos.waitT||0)+dt;
+   if(spotted && hunterPos.waitT<10){ moving=false; }
+   else {const hesitate=spotted?2.1:4.2; const sp=Math.min(d,hesitate*dt);hunterPos.x+=dx/d*sp;hunterPos.y+=dy/d*sp;moving=true;}
+  }
  }else if(stage==='caught'){
   const dx=player.x-hunterPos.x,dy=player.y-hunterPos.y,d=Math.hypot(dx,dy);
   if(d>55){hunterPos.x=player.x-dx/d*18;hunterPos.y=player.y-dy/d*18;} // car catch-up, no soft-lock
@@ -11868,44 +12104,56 @@ function tickEarlyStory(dt=0.016){
    hunterPos.x+=dx/d*sp;hunterPos.y+=dy/d*sp;moving=true;}
   const hunterNearTown=Math.hypot(hunterPos.x-TOWN_SITE.x,hunterPos.y-TOWN_SITE.y)<120;
   if(hunterNearTown)applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),hunterNearTown:true}));
+ }else if(['town','silent','week','nathan','della','defend','council'].includes(stage)){
+  standHunterInTown();
  }
  hunterPos.walk=moving?hunterPos.walk+dt*8:0;
  hunterPos.beatT=Math.max(0,hunterPos.beatT-dt);
+ hunterPos.hitT=Math.max(0,(hunterPos.hitT||0)-dt);
  const showHunter=['hunter-coming','caught','town','silent','week','nathan','della','defend','council'].includes(storyState.early);
  earlyHunter.visible=showHunter;
  if(showHunter){
   const bob=moving?Math.abs(Math.sin(hunterPos.walk))*.08:0;
   const face=stage==='hunter-coming'?HELP_SITE:player;
-  placeEarly(earlyHunter,hunterPos.x,hunterPos.y,face.x,face.y,bob);
+  const hunterStand=placeEarly(earlyHunter,hunterPos.x,hunterPos.y,face.x,face.y,bob);
+  hunterPos.x=hunterStand.x; hunterPos.y=hunterStand.y;
   earlyHunter.rotation.z=hunterPos.beatT>0?Math.sin(hunterPos.beatT*18)*.18:0;
   earlyHunter.userData.walkPhase=hunterPos.walk;
-  tickStoryFigure(earlyHunter, dt, moving);
-  const hunterClip = (stage==='caught'||stage==='town'||stage==='silent') ? 'TiedCapturedIdle'
-    : moving ? 'Walk' : 'GuardIdle';
-  playStoryActorClip(earlyHunter, hunterClip, dt);
+  earlyHunter.userData.idleClip=(stage==='caught'||stage==='town'||stage==='silent')?'TiedCapturedIdle':'GuardIdle';
+  const hunterClip = storyClipFor('hunter', { stage, moving, talking: npcDialogueOpen, hit: (hunterPos.hitT||0)>0 });
+  tickStoryFigure(earlyHunter, dt, moving, hunterClip);
  }
- if (earlyNathan && earlyNathan.visible) playStoryActorClip(earlyNathan, 'RepairTech', dt);
- if (earlyDella && earlyDella.visible) playStoryActorClip(earlyDella, 'BartendWipe', dt);
+ const talkingNathan = npcDialogueOpen && storyState.early==='week';
+ const talkingDella = npcDialogueOpen && storyState.early==='nathan';
+ if (earlyNathan && earlyNathan.visible) tickStoryFigure(earlyNathan, dt, false, storyClipFor('nathan', { talking: talkingNathan, radio: storyState.early==='week' && !talkingNathan }));
+ if (earlyDella && earlyDella.visible) tickStoryFigure(earlyDella, dt, false, storyClipFor('della', { talking: talkingDella }));
  // Town cast + Hallow defense + power, all in-world.
  const st2=storyState.early;
  earlyNathan.visible=['week','nathan','della','defend','council','power-out','power'].includes(st2);
  earlyDella.visible=['nathan','della','defend','council','power-out','power'].includes(st2);
  earlyCouncil.forEach(f=>f.visible=['defend','council','power-out','power'].includes(st2));
- tickStoryFigure(earlyNathan, dt, false);
- tickStoryFigure(earlyDella, dt, false);
- earlyCouncil.forEach(f=>tickStoryFigure(f, dt, false));
+ earlyCouncil.forEach((f,i)=>tickStoryFigure(f, dt, false, storyClipFor('council', { index:i, talking: npcDialogueOpen && storyState.early==='council' })));
  earlyGenerator.visible=['power-out','power'].includes(st2);
  earlyTownLights.visible=['council','power'].includes(st2); // dark during power-out
  if(st2==='defend'){
    townSwingT-=dt;
    for(const h of hallowFight){if(h.hp<=0)continue;
-     const tx=TOWN_SITE.x,ty=TOWN_SITE.y,dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy)||1;
-     if(d>4){h.x+=dx/d*2.6*dt;h.y+=dy/d*2.6*dt;h.walk+=dt*7;}
+     const dx=player.x-h.x,dy=player.y-h.y,d=Math.hypot(dx,dy)||1;
+     h.telegraphT=Math.max(0,(h.telegraphT||0)-dt);
+     if(d>HALLOW_LUNGE_RANGE){h.x+=dx/d*2.8*dt;h.y+=dy/d*2.8*dt;h.walk+=dt*7;h.lunge=false;}
+     else if(!h.lunge){h.lunge=true;h.telegraphT=HALLOW_TELEGRAPH;}
+     if(h.lunge && h.telegraphT<=0 && d<1.7){
+       const hit=incomingDamage(combat, 8);
+       if(hit.damage>0){ state.health=Math.max(0,state.health-hit.damage); if(survival.hud) survival.hud.toast(hit.blocked?'Blocked the Hallow.':'Hallow hit you.',1.2); }
+       h.lunge=false; h.telegraphT=1.1;
+       if(state.health<=0) finishRun('death');
+     }
      h.hitT=Math.max(0,h.hitT-dt);h.fig.visible=true;
-     placeEarly(h.fig,h.x,h.y,player.x,player.y,Math.abs(Math.sin(h.walk))*.07);
+     const hallowStand=placeEarly(h.fig,h.x,h.y,player.x,player.y,Math.abs(Math.sin(h.walk))*.07);
+     h.x=hallowStand.x; h.y=hallowStand.y;
      h.fig.rotation.z=h.hitT>0?Math.sin(h.hitT*20)*.22:0;
      h.fig.userData.walkPhase=h.walk;
-     tickStoryFigure(h.fig, dt, true);
+     tickStoryFigure(h.fig, dt, d>1.4, storyClipFor('hallow', { moving:d>1.4, lunge:!!h.lunge, hit:h.hitT>0, dist:d }));
      if(h.fig.userData.storyFallback) upgradeStoryFigure(h.fig, MODEL_IDS.hollow, true);}
    // Townspeople fight beside Eli: periodic swing damages nearest Hallow.
    if(townSwingT<=0){townSwingT=2.4;const h=hallowFight.find(e=>e.hp>0&&Math.hypot(e.x-TOWN_SITE.x,e.y-TOWN_SITE.y)<16);
@@ -11915,7 +12163,7 @@ function tickEarlyStory(dt=0.016){
  }
  earlyProps.visible=['investigate','trap','hunter-coming','caught'].includes(storyState.early);
  const target=earlyTarget(storyState);
- earlyMarker.visible=!!target;
+ earlyMarker.visible=!!target && !debugHideStoryMarker;
  if(target){placeEarly(earlyMarker,target.x,target.y);
   earlyMarker.rotation.y+=dt*1.4;
   const pulse=1+Math.sin(performance.now()*.004)*.08; earlyMarker.scale.set(pulse,1,pulse);}
@@ -12434,7 +12682,7 @@ function updateSurvivalHud() {
   if (raidLine) objText = raidLine;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
-  else if (!night && ['investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
+  else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
   else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
   else if (!night && storyObjective(storyState, starterCar.unlocked, raidDayNow())) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow());
   else if (guideOwns) objText = night ? nightObjectiveText(swarm)
@@ -13696,7 +13944,7 @@ function update(dt, clockDt) {
           const doorHit = nearestBuildingDoorHere();
           const d = doorHit && doorHit.index != null ? doorBook.get(doorHit.index) : null;
           if (d && d.state === DOOR_BARRICADED && !d.broken) enterOrLeaveBuilding();
-          else { playActionClip('MeleeSwing'); weapons.attack(); }
+          else playerSwing();
         }
         else if (act.kind === 'sleep') sleepUntilMorning();
       else if (act.kind.startsWith('story-')) earlyStoryAction(act.kind.slice(6)); // keyboard Use sleeps too
@@ -15048,8 +15296,13 @@ function createSwarm() {
       e.hitCd = Math.max(0, e.hitCd - dt);
       if (d < 1.35 && e.hitCd <= 0) {
         e.hitCd = hollowHitInterval;
-        state.health = Math.max(0, state.health - hollowDamage);
-        if (survival && survival.hud) survival.hud.toast('Hollow hit you.', 1.2);
+        const hit = incomingDamage(combat, hollowDamage);
+        if (hit.damage <= 0) {
+          if (survival && survival.hud) survival.hud.toast(hit.dodged ? 'Dodged the Hallow.' : 'Hallow hit you.', 1.1);
+          continue;
+        }
+        state.health = Math.max(0, state.health - hit.damage);
+        if (survival && survival.hud) survival.hud.toast(hit.blocked ? 'Blocked the Hallow.' : 'Hallow hit you.', 1.2);
         sound('hurt');
         if (comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y) + 0.9, -player.y, 1.05);
         if (state.health <= 0) { finishRun('death'); return; } // swarm death = B+ death path (merge resolution)
@@ -15653,6 +15906,17 @@ function initSurvival(poisData, siteData) {
     footprintOf: (p) => raidFootprintOf(p),
         getObstacles: () => housePathObstacles(),
     collideBody: (x, y, r) => collideBodyPush(x, y, r),
+    getPlayer: () => ({ x: player.x, y: player.y, crouch: !!(input.crouch || combat.crouch) }),
+    onPlayerHit: (hit) => {
+      const res = incomingDamage(combat, hit && hit.damage);
+      if (res.damage <= 0) {
+        if (survival && survival.hud) survival.hud.toast(res.dodged ? 'Dodged the raider.' : 'Raider missed.', 1.1);
+        return;
+      }
+      state.health = Math.max(0, state.health - res.damage);
+      if (survival && survival.hud) survival.hud.toast(res.blocked ? 'Blocked the raider.' : 'Raider hit you.', 1.2);
+      if (state.health <= 0) finishRun('death');
+    },
     actorModel: (index) => {
       const keys = ['night', 'nightB', 'nightC'];
       const id = MODEL_IDS.raiders[keys[index % keys.length]];
