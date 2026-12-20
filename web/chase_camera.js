@@ -1,6 +1,11 @@
 // Collision-aware third-person camera boom.
 // Pure helpers (no THREE, no DOM) so Node tests can walk a rider along walls
 // and assert the lens never teleports, clips, or sits inside a footprint.
+// Optional juice: pass `input.juice` (a createGameJuice / camera impulse) to
+// apply a clamped kick after the collision-safe pose. Solver state stays
+// unshaken so the next frame still starts from the legal boom.
+
+import { applyChaseJuice } from './game_juice.js';
 
 export const CAM_WALL_MARGIN_M = 0.22;
 // Roof eaves on 1205 stick ~0.35 m past the wall. Keep the lens outside that
@@ -986,7 +991,7 @@ export function createChaseCameraSolver() {
       state.dist = 3.7;
       state.snapped = true;
     }
-    return {
+    const pose = {
       camX: state.camX,
       camY: state.camY,
       camH: state.camH,
@@ -1002,7 +1007,37 @@ export function createChaseCameraSolver() {
       enteringInterior,
       leavingInterior,
     };
+    // Juice is a post-solve offset. Keep `state` on the collision-safe boom
+    // so shake never accumulates into the next frame's wall tests.
+    if (input && input.juice) {
+      applyChaseJuiceHook(pose, input.juice, {
+        px, py, bbs, interior: !!interior, roofCam,
+      });
+      pose.dist = Math.hypot(pose.camX - px, pose.camY - py);
+    }
+    return pose;
   }
 
   return { state, reset, step };
+}
+
+// Wall-safe juice hook. Shake is applied to the returned pose only; a
+// candidate that would enter a shell or cross a wall is scaled down or
+// dropped so the boom never clips.
+export function applyChaseJuiceHook(pose, juice, ctx = {}) {
+  if (!pose || !juice) return pose;
+  const bbs = Array.isArray(ctx.bbs) ? ctx.bbs : [];
+  const px = Number.isFinite(ctx.px) ? ctx.px : pose.lookX;
+  const py = Number.isFinite(ctx.py) ? ctx.py : pose.lookY;
+  const interior = !!ctx.interior;
+  return applyChaseJuice(pose, juice, {
+    isSafe: (x, y) => {
+      if (interior || ctx.roofCam) return true;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+      if (cameraInsideAny(x, y, bbs, 0.02)) return false;
+      if (Number.isFinite(px) && Number.isFinite(py)
+          && cameraCrossesShell(x, y, px, py, bbs, 0.02)) return false;
+      return true;
+    },
+  });
 }
