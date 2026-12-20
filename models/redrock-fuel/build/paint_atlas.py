@@ -50,6 +50,15 @@ FRAME = ((192, 196, 192), (158, 162, 158), (122, 126, 124))
 GLASSW_L = ((255, 238, 210), (230, 208, 176), (188, 166, 138))
 STOCK_L = ((252, 226, 194), (216, 230, 206), (244, 206, 182), (255, 246, 228), (236, 214, 188))
 CONC_L = ((250, 246, 236), (230, 224, 212), (198, 192, 180))
+# P1 pass 3 (W4): final palettes written AFTER mean normalization, so the 3 fill
+# bands never clip. L: CLAP_FINAL 255 / 247 / 236 (8 and 11 apart). The light
+# field 0..0.64 keeps the pass-2 white zone, the mid 0.64..0.84 band is
+# brighter than the old dark band, and the dark 0.84..1 band keeps the exact
+# pass-2 dark colour (245,236,216): no tile pixel is darker than pass 2;
+# CONC_FINAL 251 / 240 / 225 (11 and 15 apart); ink 59.
+INK_FINAL = (69, 57, 47)
+CLAP_FINAL = ((255, 255, 255), (252, 246, 240), (245, 236, 216))
+CONC_FINAL = ((255, 251, 242), (248, 239, 222), (234, 224, 206))
 
 
 class T:
@@ -154,15 +163,23 @@ def steel_tile(t):
     t.rect(0.46, 0.0, 0.50, 1.0, STEEL[0])
 
 
-def clapboard_tile(t):
+def clapboard_tile(t, ramp=None, ink=None, v1=0.30, v2=0.64):
     """Cream painted clapboard: 3 value bands, horizontal lap lines, ordered
-    hatch on the dark band only. Lifted to CLAP (shadow-side wall, P1-2)."""
-    band3_h(t, CLAP, 0.30, 0.64, spacing=hs(t))
+    hatch on the dark band only. Lifted ramp CLAP (shadow-side wall, P1-2); the
+    shipped tile is repainted after normalization with CLAP_FINAL (P1 pass 3,
+    W4) so the light / mid / dark bands stay distinct (>= 8 L apart). The final
+    tile uses v1 0.64 / v2 0.84: the light field 0..0.64 keeps the pass-2 white
+    zone, the mid 0.64..0.84 band is brighter than the old dark band, and the
+    dark 0.84..1 band keeps the exact pass-2 dark colour (245,236,216), so no
+    tile pixel is darker than the pass-2 tile and the night east-wall
+    readability of pass 2 is kept."""
+    r = ramp or CLAP
+    band3_h(t, r, v1, v2, spacing=hs(t), ink=ink or INK)
     n = 7
     for i in range(n):
         v = (i + 0.82) / float(n)
-        t.rect(0.0, v, 1.0, v + 0.025, CLAP[2])
-        t.rect(0.0, v + 0.025, 1.0, v + 0.050, CLAP[0])
+        t.rect(0.0, v, 1.0, v + 0.025, r[2])
+        t.rect(0.0, v + 0.025, 1.0, v + 0.050, r[0])
 
 
 def brick_tile(t):
@@ -336,6 +353,14 @@ def backwin_tile(t):
     t.rect(0.16, 0.15, 0.47, 0.26, GLASSW_L[0])
 
 
+def step_tile(t, ramp=None, ink=None):
+    """Entry concrete step: 3 value bands, dark nosing band at the top, hatch
+    on the dark band only. Repainted after normalization with CONC_FINAL."""
+    r = ramp or CONC_L
+    band3_h(t, r, 0.34, 0.68, spacing=hs(t, 4.0), ink=ink or INK)
+    t.rect(0.0, 0.0, 1.0, 0.18, r[2])
+
+
 def trim_tile(t):
     band3_h(t, RUST, 0.34, 0.68, spacing=hs(t, 5.0))
 
@@ -473,8 +498,7 @@ def paint_tile(name, t):
     elif style == "doorframe":
         band3_h(t, FRAME, 0.34, 0.68, spacing=hs(t))
     elif style == "step":
-        band3_h(t, CONC_L, 0.34, 0.68, spacing=hs(t, 4.0))
-        t.rect(0.0, 0.0, 1.0, 0.18, CONC_L[2])
+        step_tile(t)
     else:
         raise RuntimeError("no painter for %s (%s)" % (name, style))
 
@@ -507,6 +531,20 @@ def main():
         if mask.any():
             sc = 50.0 / np.maximum(g[mask], 1.0)
             rgb[mask] = np.clip(rgb[mask] * sc[:, None], 0, 255)
+    # P1 pass 3 (W4): root cause of the 2-tone Store_Body tile: the shadow-side
+    # lift put CLAP light/mid above 255 after the mean-normalization gain, so
+    # both clipped to white and only the dark band survived. Repaint the two
+    # clipped tiles AFTER normalization with final ramps, so the 3 fill bands
+    # (>= 8 L apart) are exact and do not clip.
+    for _nm, _ramp, _fn in (("Store_Body", CLAP_FINAL, clapboard_tile),
+                            ("Store_Door_Threshold", CONC_FINAL, step_tile)):
+        _x0, _y0, _x1, _y1 = rects[_nm]
+        _t = T(_x1 - _x0, _y1 - _y0)
+        if _nm == "Store_Body":
+            clapboard_tile(_t, ramp=_ramp, ink=INK_FINAL, v1=0.64, v2=0.84)
+        else:
+            step_tile(_t, ramp=_ramp, ink=INK_FINAL)
+        rgb[_y0:_y1, _x0:_x1] = np.asarray(_t.img, dtype=np.float32)
     atlas = Image.fromarray(rgb.astype("uint8"), "RGB")
     atlas.save(OUT, optimize=True)
     gv = np.asarray(atlas.convert("L"), dtype=np.float32)
@@ -522,6 +560,13 @@ def main():
         x0, y0, x1, y1 = rects[rn]
         rv = gv[y0:y1, x0:x1]
         print("ROOF TILE %s min=%d mean=%.1f max=%d" % (rn, int(rv.min()), float(rv.mean()), int(rv.max())))
+    for rn in ("Store_Body", "Store_Door_Threshold"):
+        x0, y0, x1, y1 = rects[rn]
+        rv = gv[y0:y1, x0:x1]
+        fill = rv[rv >= 70.0]
+        vals, cnt = np.unique(fill.astype(int), return_counts=True)
+        top = sorted(((int(k), int(v)) for v, k in zip(vals, cnt)), reverse=True)[:4]
+        print("FILL TONES %s %dx%d: %s" % (rn, x1 - x0, y1 - y0, ", ".join("L %d = %d px" % (v, k) for k, v in top)))
 
 
 if __name__ == "__main__":

@@ -127,6 +127,58 @@ out("blend %d B  paint tris %d  ink tris %d  total %d  materials %d %s  images %
     os.path.getsize(gp) if os.path.isfile(gp) else -1,
     tris.get("RedrockFuel_Paint", 0), tris.get("RedrockFuel_ink", 0),
     sum(tris.values()), len(mats), mats, len(imgs), emb == png))
+# P1 pass 3 (W4) per-tile fill-tone check: count NON-INK paint fills only.
+# Ink lines sit at L ~59 (ink #2A1C14 after normalization); fills are L >= 70.
+# A fill band counts when it holds at least max(4, 1%% of tile px); values closer
+# than 8 L merge into one band. A tile passes with >= 3 distinct fill bands.
+sys.path.insert(0, HERE)
+import layout as L  # tile rects only
+from PIL import Image
+import numpy as np
+gi = None
+rects = {}
+fill_report = []
+tones_by_tile = {}
+tile_tones_ok = {}
+fill_error = None
+try:
+    gi = np.asarray(Image.open(io.BytesIO(emb)).convert("L"), dtype=np.float32)
+    rects = L.tile_rects()
+    def fill_tones(t):
+        flat = t.ravel()
+        flat = flat[flat >= 70.0]
+        if flat.size == 0:
+            return []
+        vals, cnt = np.unique(flat.astype(int), return_counts=True)
+        thr = max(4, int(0.01 * t.size))
+        keep = sorted(((int(v), int(k)) for v, k in zip(vals, cnt) if k >= thr), key=lambda x: x[0])
+        bands = []
+        for v, k in keep:
+            if bands and v - bands[-1][0] < 8:
+                if k > bands[-1][1]:
+                    bands[-1] = (v, k)
+            else:
+                bands.append((v, k))
+        return bands
+    for n in sorted(rects):
+        x0, y0, x1, y1 = rects[n]
+        t = gi[y0:y1, x0:x1]
+        b = fill_tones(t)
+        tones_by_tile[n] = b
+        tile_tones_ok[n] = len(b) >= 3
+        fill_report.append("FILLTONES %-24s %3dx%-3d fill tones %d: %s; ink px %d; %s" % (
+            n, x1 - x0, y1 - y0, len(b),
+            ", ".join("L%d=%dpx" % (v, k) for v, k in b),
+            int((t < 70.0).sum()), "PASS" if len(b) >= 3 else "FAIL"))
+except Exception as e:  # noqa
+    fill_error = e
+out("PER-TILE FILL TONES (non-ink paint fills, L >= 70; ink L ~59 excluded; bands >= 8 L apart, >= max(4, 1%% tile px))")
+for s in fill_report:
+    out("  " + s)
+n_ok_tiles = sum(1 for v in tile_tones_ok.values() if v)
+_bad_tiles = [n for n in sorted(tile_tones_ok) if not tile_tones_ok[n]]
+out("TILE FILL-TONE SUMMARY: %d/%d tiles with >= 3 non-ink fill tones%s" % (
+    n_ok_tiles, len(tile_tones_ok), (" (FAIL: " + ", ".join(_bad_tiles) + ")") if _bad_tiles else ""))
 out("=" * 132)
 
 # RF-01 apron
@@ -241,13 +293,7 @@ row("RF-14", ok, "front display windows x2", "2x %.2f w x %.2f h, sill %.2f head
     sz(wl)[0], sz(wl)[1], wl["y0"], wl["y1"], cen(wl)[0], cen(wr)[0], wl["z1"] - 1.0),
     "2x 1.90 w (1.6-2.2), h RULED 1.80 (ledger text says 2.00 h but sill 0.80/head 2.60 = 1.80; self-conflict, ruled value tested), sill 0.80, head 2.60, centres +-2.9, proud <= 0.08")
 # RF-15 glass flat art
-sys.path.insert(0, HERE)
-import layout as L  # tile rect only
 try:
-    from PIL import Image
-    import numpy as np
-    gi = np.asarray(Image.open(io.BytesIO(emb)).convert("L"), dtype=np.float32)
-    rects = L.flat_tile_rects() if hasattr(L, "flat_tile_rects") else L.tile_rects()
     glass_names = ["Store_Door_L", "Store_Door_R", "Store_Window_L", "Store_Window_R",
                    "Store_Window_E", "Store_Window_W1", "Store_Window_W2", "Store_Window_B"]
     bad = []
@@ -279,9 +325,12 @@ row("RF-17", ok, "brick wainscot, 4 sides", "5 runs: F_L/F_R (stop at door x +-0
     bb("Wainscot_E")["y1"], bb("Wainscot_F_L")["y1"], -proud_ws),
     "0.80 high (0.65-0.95) on all 4 sides, proud ~0.06, front stops at door")
 # RF-18 clapboard
-row("RF-18", "Store_Body" in P and bb("Store_Body")["y1"] > 3.0, "cream clapboard upper wall, 4 sides",
-    "Store_Body 4-sided box y 0..%.2f (upper wall tile), front header 3.10" % bb("Store_Body")["y1"],
-    "clapboard 0.80 to eave/roof on E/W/B, header+piers on front, 3 tones")
+sb_tones = tones_by_tile.get("Store_Body", [])
+row("RF-18", "Store_Body" in P and bb("Store_Body")["y1"] > 3.0 and len(sb_tones) >= 3,
+    "cream clapboard upper wall, 4 sides, 3 non-ink fill tones",
+    "Store_Body 4-sided box y 0..%.2f, front header 3.10; tile fill tones %d: %s (non-ink fills L >= 70, >= 8 L apart)" % (
+        bb("Store_Body")["y1"], len(sb_tones), ", ".join("L%d (%d px)" % (v, k) for v, k in sb_tones)),
+    "clapboard 0.80 to eave/roof on E/W/B, header+piers on front; Store_Body tile >= 3 distinct non-ink fill tones >= 8 L apart (ink excluded)")
 # RF-19 east window
 ew = bb("Store_Window_E")
 ok = (near(sz(ew)[2], 2.20, 0.1) and 1.5 <= sz(ew)[1] <= 1.9 and near(ew["y0"], 0.90, 0.02)
@@ -411,14 +460,22 @@ row("RF-40", not any(k in names_low for k in ("shelf", "interior", "counter")),
 row("RF-41", not any("utility" in n.lower() or "wire" in n.lower() for n in node_names),
     "utility pole omitted", "no utility pole/wire node", "not built")
 # RF-42 G7 clean
-g = gi if "gi" in dir() else None
-if g is not None:
+g = gi
+if g is not None and tile_tones_ok:
     mn, mean, mx = float(g.min()), float(g.mean()), float(g.max())
-    row("RF-42", mn >= 44 and 95.0 <= mean <= 115.0, "G7 clean finish (atlas 3 value bands)",
-        "atlas 1024, PIL L min %.0f max %.0f mean %.2f; 3 bands per tile, no blobs/cracks/hatch" % (mn, mx, mean),
-        "L min >= 44, mean 95-115; zero dirty helpers")
+    nall = len(tile_tones_ok)
+    nok = sum(1 for v in tile_tones_ok.values() if v)
+    min_tones = min(len(b) for b in tones_by_tile.values())
+    worst = min(sorted(tile_tones_ok), key=lambda n: len(tones_by_tile[n]))
+    ok42 = mn >= 44 and 95.0 <= mean <= 115.0 and nall == len(P) and nok == nall
+    row("RF-42", ok42, "G7 clean finish: atlas + >= 3 non-ink fill tones per tile",
+        "atlas 1024, PIL L min %.0f max %.0f mean %.2f; tiles with >= 3 non-ink fill tones (>= 8 L apart): %d/%d, min %d (%s)%s; Store_Body %s" % (
+            mn, mx, mean, nok, nall, min_tones, worst,
+            (" FAIL: " + ", ".join(_bad_tiles)) if _bad_tiles else "",
+            "/".join("L%d" % v for v, k in tones_by_tile.get("Store_Body", []))),
+        "L min >= 44, mean 95-115; every tile >= 3 non-ink fill tones >= 8 L apart (ink L ~59 excluded); per-tile FILLTONES report above")
 else:
-    row("RF-42", False, "G7 clean finish", "atlas not read", "L min >= 44, mean 95-115")
+    row("RF-42", False, "G7 clean finish", "atlas not read (%r)" % (fill_error,), "L min >= 44, mean 95-115; every tile >= 3 non-ink fill tones")
 # RF-43 G10
 na("RF-43", "G10 sign art allow-list", "NOT-APPLICABLE-CHECKER: paint/text-only row; checker cannot read letters/emblems from the GLB; this pass removed the emblem and dark band from the Pylon_Sign_Low tile in paint_atlas.py and kept the emblem only on the pylon brand board and pump header (verified in tile source, not by this script)",
     "Q9 allow-list only (paint lane)")
