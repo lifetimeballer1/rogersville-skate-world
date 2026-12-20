@@ -752,6 +752,18 @@ const SUN_OFFSET = new THREE.Vector3(-70, 118, 55);
 let atmosphere = null, lighting = null, post = null, dressing = null, worldDressing = null, overgrowth = null, filmicPost = null;
 try { atmosphere = createAtmosphere({ scene, renderer, sun, sky, camera }); }
 catch (err) { window.__rsw.visualError = 'atmosphere: ' + err.message; }
+// Keep the sky dome, clouds and moon centred on the camera that draws the
+// frame. update(dt, camera) runs once per tick, so any camera that moves for
+// the draw itself (probe views, render hooks) would leave the dome off-centre;
+// its far side then passes CAMERA_FAR and is clipped, showing the pale scene
+// background as a huge curved dome over the sky.
+if (atmosphere) {
+  const rswSkyRenderBase = renderer.render.bind(renderer);
+  renderer.render = function (rswScene, rswCam) {
+    if (rswScene === scene && rswCam === camera && rswCam.position) atmosphere.update(0, rswCam);
+    return rswSkyRenderBase(rswScene, rswCam);
+  };
+}
 try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight: (x, y) => groundHeight(x, y) }); }
 catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
 try {
