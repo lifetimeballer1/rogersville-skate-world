@@ -104,3 +104,12 @@
 
 <!-- fixpass7-bank-the-vault-ground -->
 <!-- fixpass1-bank-the-vault-spec -->
+
+## roof region rebuild (stage 1, base `97863056`, branch `model/bank-the-vault`)
+
+- Roof region BV-01..BV-12 rebuilt fresh to the new bar (ledger `docs/audits/bank-the-vault-ledger.md`), live in Blender stages 0-4. Old pass roof rows above are superseded.
+- Stage 1 parts (15): Ground_Slab, Foundation, Body, Roof, Roof_Seams, Chimney_R, Chimney_Cap, Chimney_Pot, Canopy, Canopy_Seams, Canopy_Fascia, Canopy_Bracket_1, Canopy_Bracket_2, Canopy_Column_1, Canopy_Column_2.
+- Bounds x -7.70..+7.70, y 0..5.60, z -5.00..+5.00. Body centre x +2.00; canopy on -X; chimney at x +5.20, z +1.60, top 5.60.
+- Paint 1,060 tris, ink 1,060 tris, total 2,120; 2 materials, 2 draws; GLB 197,788 B < 1.2 MB; ink `#2A1C14`, growth <= 0.0212 m on bounds (max displacement 0.0300 m).
+- Atlas 1024 sRGB, 11 tiles; atlas L min 59.6, mean 108.57; Roof tile L min 71.7, mean 124.81, 3 bands + ordered hatch on the dark band only.
+- Open: placement row `bank-the-vault` in `data/game/building_overrides.json` (code lane) for E3/E6 and the G9 night gate; remaining regions (doors, walls, ground) are not built in this stage. See `models/README.md` bank section for full measured numbers.
