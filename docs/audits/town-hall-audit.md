@@ -1,15 +1,27 @@
 # Town-hall audit (new bar) — fix pass 1 re-audit
 
 - **Audited:** PR #325, branch `model/town-hall-new-bar`, head `654e651332b62ceb00e5adfd574e511d18dc7a7f`, base `feat/rogersville-skate-world` (`f45c92cd03a993c330d20cbb7e97af2068cb1657`, contains the first audit). One model: `town-hall`.
-- **Ledger:** `docs/audits/town-hall-ledger.md` at base. **Bar:** `docs/building-audit-bar.md`, unchanged.
+- **Ledger:** `docs/audits/town-hall-ledger.md` at base (closed rulings 20 Dec 2026, see Addendum). **Bar:** `docs/building-audit-bar.md` at base; amended 20 Dec 2026 by Section 5 and Section 8.2 (camera-arm evidence ruling).
 - **PR state:** open, not merged. This audit PR is docs-only.
 - **Sheet:** Drive `roger-town-hall-the-ledger-ref-sheet.webp` (id `1rP4iM8l1A7ior2ZhSPuK-GMnj0bqM_Mi`, 797,596 B, 1792 x 1344). Direct download failed with HTTP 403 `SignatureDoesNotMatch` on the prior audit and was not retried; sheet targets come from the committed ledger pixel boxes. Model, atlas and render values below are my own measurements on head `654e6513`.
 
 ## 1. Verdict
 
-**FAIL / BLOCKED — 6 / 10.** Must-fix: **4 P1** (three are blocked evidence items), 5 P2, 6 P3. Hard evidence E2 left/back, E3 front slope/pitch and E4 fail, so gates are 0. The window X-board pattern fails on three windows (worker-actionable). Do not merge PR #325.
+**FAIL / BLOCKED — 6 / 10.** Fix-pass-1 must-fix: **4 P1** (three were blocked evidence items), 5 P2, 6 P3. Hard evidence E2 left/back, E3 front slope/pitch and E4 failed under the old bar, so gates are 0. The window X-board pattern fails on three windows (worker-actionable). Do not merge PR #325.
+
+**Post-ruling status (20 Dec 2026):** bar Section 8.2 closes the three evidence P1s as bar defects. **Only one model P1 remains: TH-32.** See Addendum below.
 
 **Target correction:** the previous audit's pediment height target **3.50 m was wrong**. Base 5.20 to apex 8.80 is **3.60 m**. Corrected in TH-03 and C3/TH-03 below.
+
+## Addendum (20 Dec 2026) — evidence-gate ruling and closed ledger items
+
+Bar amended by Section 5 and Section 8.2. Under that ruling:
+
+- Evidence P1 items 2-4 in Section 8 are **closed as evidence-bar defects, not model defects**. The new camera arms are in bar Section 5.1; the resolved town-hall set is in bar Section 5.2. Retake E2/E3/E4 at those arms for a future evidence pass. Frozen dressing is shown and logged; QA day renders and the atlas prove finish/form.
+- **Only one model P1 remains: TH-32** X-board pattern on `Win_Front_R1`, `Win_E2`, `Win_B2`.
+- **Ledger closed:** (a) TH-15 ridge cap 0.44 m vs sheet 0.25 m is **P2, not P1** (+0.19 m, inside 2x size tolerance); (b) E6 underscore filenames `probe_town_hall.*` / `town_hall_*` are **P2** (content PASS), not gates 0; (c) TH-03 pediment target is **3.60 m** (base 5.20, apex 8.80; 3.50 corrected in this doc and in the ledger).
+- Numbers in this doc that bar Section 5.2 depends on: `C=(2318,-12.302,2554)`; W 20.10, D 14.40, Ww 19.20, Dw 9.70, eave 5.60, H 8.80, Lf 3.85, Lp 7.20, Lw 3.15, Lb 6.55; pediment 3.60. They match bar Section 5.2. Bar Section 5.2 also resolves E1-close to look (2314.85, -9.502, 2554.00) at the front wall centre; that replaces the historical look (2318.00, -9.30, 2554.00) in Section 5.1.
+- Fix-pass-1 score table and region scores (roof 9, doors 10, walls 8, ground 10) stand as the merged record. Verdict stays FAIL until TH-32 and the cheap text/size fixes land.
 
 ## 2. Score table
 
@@ -81,7 +93,9 @@
 
 Opened by eye this turn: E1 street day/night + street_close day/night + front_close day/night; E2 left/right/back day/night + all three `_wide_` day shots + wide night shots; E3 roof day/night; E4 34 day/night; E5 line-up day/night; phone day/night; QA `town_hall_{front,back,west_side,east_side,roof,three_quarter,three_quarter_east,night}.png`; atlas/pediment/window crops (front R1 X tile, front L1 straight tile, plain E1 tile, front door, pediment clock).
 
-### 5.1 Blocked evidence ruling and exact cameras
+### 5.1 Blocked evidence ruling and exact cameras (fix-pass-1 record; superseded by bar Section 8.2 and bar Section 5.1/5.2 cameras)
+
+**Ruled 20 Dec 2026:** under bar Section 8.2, the E2/E3/E4 fail labels in this subsection are closed as evidence-bar defects. Use the arms in bar Section 5.1/5.2. This subsection stays as the historical fix-pass-1 record.
 
 **E2 left/back — real fail of the evidence set (acceptable limit only for model finish, not for E2).** The probe cameras are the exact bar metrics and need no change: left (2318, -10.70, 2540.90) look (2318, -9.70, 2554); right (2318, -10.70, 2567.10) look (2318, -9.70, 2554); back (2327.80, -10.70, 2554) look (2318, -9.70, 2554). World trees block left; back is unlit at both presets (allowed as a G13 lighting note, not a model fail). Replacement QA renders (`west_side`, `back` 1100x760/1400x800, ortho, custom sun/world) are **not enough** as E2: not 390x844, not the real game, not the game Noon/Night presets. To sign off, either (1) allow a probe-only in-memory hide of the forest/tree layer (no `web/` or layout edit) and retake the same six cameras, or (2) record a written owner waiver and accept QA 390x844 day/night renders at those cameras with game presets (Noon exposure 0.94; Night no lift). If a full side is wanted instead of a 2.2 m slice, the bar's 3-4 m off rule must change; full 9.7 m side at 34.7 deg hFOV needs >= 15.54 m off wall: left (2319.70, -10.70, 2528.86) look (2319.70, -6.50, 2544.40); right (2319.70, -10.70, 2579.14) look (2319.70, -6.50, 2563.60); back (2356.72, -10.70, 2554) look (2324.55, -6.50, 2554).
 
@@ -179,6 +193,8 @@ Targets: heights absolute metres. Plan positions scale by wall fraction to the b
 
 ### P1 — hard gate fail, missing must-have, wrong count/shape, or off place > 2x tolerance
 
+**Status 20 Dec 2026:** item 1 (TH-32) remains model P1; items 2-4 are closed as evidence-bar defects under bar Section 8.2 and are kept below as historical record.
+
 1. **[walls/paint TH-32] X-board pattern wrong on 3 windows:** `Win_Front_R1`, `Win_E2`, `Win_B2` (the `winboardx` tile) draw two planks that share the top-left start (-0.06, 0.14) and diverge to (1.06, 0.76) and (1.06, -0.16): a sideways V that only touches at the left edge, not a crossing X. Tile 56x92 px; confirmed in QA front-right window crop. Ledger TH-32 requires front W3, east middle and back W2 = **2 X planks** each. Fix the second plank to start at bottom-left (e.g. (-0.06, 0.72) -> (1.06, -0.16), thickness 0.12, clipped) so both planks cross near tile centre; keep 14 planks total (12 front/back + 2 east middle), 6 boarded / 4 plain. Also fix spec prose that says R1 "3 straight" (see P2).
 2. **[gates/E2, BLOCKED] Left/back shots fail content:** left day/night blocked by world trees (dark/green canopy); back day unlit black (allowed G13 lighting note) and night dark; right night near-black; at 3.5 m off only 2.19 m of a 9.7 m wall is in frame. Metric cameras are correct: left (2318,-10.70,2540.90), right (2318,-10.70,2567.10), back (2327.80,-10.70,2554), looks (2318,-9.70,2554), eye 1.602 m, 3.50/3.50/3.25 m off wall planes. Replacement QA renders are **not enough** (not 390x844, not game presets). Needs probe-only tree hide (no `web/`/layout edit) or owner waiver + QA 390x844 game-preset renders; full-side cameras at 15.54/32.17 m in 5.1 if the bar distance changes.
 3. **[gates/E3, BLOCKED] Roof shots fail pitch and front slope:** cam (2338,-1.30,2564) look (2318,-8.30,2554) = 11.00 m high but only **17.4 deg down**, not ~45 deg; shows rear slope/ridge/chimney/vent only; front slope hidden and trees in foreground. At 11 m high the 30.5 deg roof pitch hides the front slope unless within 3.74 m of the ridge, while 20.1 m width needs >= 32.2 m at 34.7 deg hFOV. Replacement QA roof is **not enough** as E3. Feasible full-roof ~45 deg camera: pos (2340.80, 26.90, 2576.80), look (2318.00, -5.10, 2554.00) = 39.2 m above ground, 44.8 deg down; requires owner/bar waiver on the 10-12 m arm.
@@ -186,8 +202,8 @@ Targets: heights absolute metres. Plan positions scale by wall fraction to the b
 
 ### P2 — must fix; exact deltas
 
-1. **[evidence] Filenames:** use exact bar/ledger names `town-hall_*_390x844.png`, `probe_town-hall.py`, `probe_town-hall.log` (current `town_hall_*`, `probe_town_hall.*`); rename all 41 files/references.
-2. **[roof] TH-15 ridge cap width:** 0.44 vs 0.25 (+0.19, over 0.15 tolerance); side eave overhang is now 0.45 (fixed); ridge centring axis 1.70 vs 1.675 (+0.025, fixed).
+1. **[evidence] Filenames (ruled P2, ledger closed):** use exact bar/ledger names `town-hall_*_390x844.png`, `probe_town-hall.py`, `probe_town-hall.log` (current `town_hall_*`, `probe_town_hall.*`); rename all 41 files/references. Underscore names are P2, not gates 0.
+2. **[roof] TH-15 ridge cap width (ruled P2, not P1):** 0.44 vs 0.25 (+0.19, over 0.15 tolerance, inside 2x size tolerance); side eave overhang is now 0.45 (fixed); ridge centring axis 1.70 vs 1.675 (+0.025, fixed).
 3. **[spec] `models/specs/town-hall.md` stale targets:** part table says Pediment "height 3.50" while size is 11.5 x 3.6; front-elevation row and region text say `Win_Front_R1 ... 3 straight planks` while part table says winboardx and ledger TH-32 says front W3 **2 X** (model has 2 planks); `pediment_tile` docstring and clock mapping still use 3.50. Update to 3.60 and R1 2 X.
 4. **[evidence/QA] Replacement QA renders are not bar-preset shots:** `render_shots.py` uses custom sun/world, night exposure 0.4 (not no-lift) and 1100-1400 px landscape, not 390x844. They are valid supporting QA (G13/roof form) only; any replacement evidence needs 390x844 with game Noon 0.94 / Night no-lift and a written waiver.
 5. **[spec/build] `pediment_tile` clock centre uses 3.50 denominator:** code docstring "11.5 x 3.5 m" and cv=(8.80-6.55)/3.50 put clock at y 6.48 vs 6.55 (-0.07, inside tolerance) and bezel 2.04 vs 1.85 (+0.19 boundary). Clean up with the 3.60 target.
@@ -210,7 +226,9 @@ Targets: heights absolute metres. Plan positions scale by wall fraction to the b
 - **(e) Rear roof split into 3 parts — ACCEPTED.** `Roof_Back_A/B/C` (x -10.05..-5.60, -5.60..-1.00, -1.00..10.05; 72x97, 74x97, 176x97 px tiles) let the chimney and vent stand clear of the hidden-part AABB rule; each tile has the same 3-band rows (0-31 / 32-64 / 65-96) and dark-band hatch, means 100.18 / 100.86 / 100.19, minL 62; cuts at -5.60 and -1.00 run through the chimney and vent; bands and seams read continuous in QA roof. No item.
 - **(f) Cornice dentils painted on cornice tiles — ACCEPTED.** Geometry has 4 cornice runs 0.35 x 0.45 on all four eaves; dentils are flat ornament painted on the cornice tile (same class as flat trim art), not a functional 3D element (lamp/pipe/step/lintel/door/window). All four cornices exist in geometry and read in QA side/front renders. No item.
 
-## 10. Rulings on blocked evidence and E1
+## 10. Rulings on blocked evidence and E1 (fix-pass-1 record; evidence gates superseded by bar Section 8.2)
+
+**Ruled 20 Dec 2026:** bar Section 8.2 replaces the E1-E4 arms with reachable arms (bar Section 5.1; town-hall values in bar Section 5.2) and closes the E2/E3/E4 fail labels below as bar defects. Model facts below stand.
 
 - **E1:** acceptable limit per owner: 36 m + eye 1.6 m + 2.5 m extra; exact cameras in 5.1. Bar's 2-3 m off front wall is impossible for a 20.1 m front at 34.7 deg hFOV.
 - **E2 left/back:** **real fail** of the evidence set; metric cameras already correct; tree cover and unlit back are outside model geometry, but QA replacements are not enough under the bar. Needs probe-only in-memory tree hide or written waiver + QA 390x844 game-preset renders. Model finish is still verifiable in QA day sides (G13 ruling).
@@ -285,4 +303,4 @@ Not run / blocked:
 
 ### Waivers and skips
 
-- No waivers on record. Optional skips: TH-19 antenna (P3), TH-30 hose bracket (P3), TH-35 overgrowth (P3), C8 ridge drift fixed (+0.025). Kiosk -0.69 m resolved by C14 revision/Q8. Blocked evidence E2/E3/E4 needs an owner/bar ruling (tree hide or waiver), not a model waiver.
+- No waivers on record. Optional skips: TH-19 antenna (P3), TH-30 hose bracket (P3), TH-35 overgrowth (P3), C8 ridge drift fixed (+0.025). Kiosk -0.69 m resolved by C14 revision/Q8. Blocked evidence E2/E3/E4 is closed by the bar Section 8.2 camera-arm ruling (not a model waiver); retake at the new arms when convenient.

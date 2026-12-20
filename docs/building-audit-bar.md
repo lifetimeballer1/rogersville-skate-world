@@ -86,7 +86,7 @@ Five parts. Two points each. Total out of 10.
 
 | Score | Condition |
 |---|---|
-| 2 | At 390x844, day and night, from the street: the building reads as a fire station at one glance. The 3/4 view matches sheet 02: stepped parapet, shield block, sign band, two wide bays (each about 1/3 of the front), pedestrian door, tower above the roof. Bay 2 reads open: dark recess with the faded red truck silhouette and hose rack. All four sides finished (atlas + QA day renders; 390x844 side shots read the lit sides - see G13). The roof top reads in the roof shot. In the line-up beside two rebuilt buildings the tone and scale sit together. No floating part, no hole, no z-fight. |
+| 2 | At 390x844, day and night, from the street: the building reads as a fire station at one glance. The 3/4 view matches sheet 02: stepped parapet, shield block, sign band, two wide bays (each about 1/3 of the front), pedestrian door, tower above the roof. Bay 2 reads open: dark recess with the faded red truck silhouette and hose rack. All four sides finished (atlas + QA day renders; E2 side shots show only the reachable, lit sides and frozen obstructions - see G13). Roof planes visible in E3 read clean; hidden roof planes and the roof top read in the QA roof render. The 3/4 matches sheet 02 (QA 3/4 when frozen dressing blocks E4). In the line-up beside the named rebuilt buildings (Section 5.3) the tone and scale sit together. No floating part, no hole, no z-fight. |
 | 1 | Reads as a fire station by day. One of: night loses the tower read or the roof read (not a G9 fail), the 3/4 lacks the landmark read, one side reads plain (P3). |
 | 0 | Does not read as a fire station at phone size. Silhouette wrong (gable kept, tower missing or too low). Bay 2 closed. A side unfinished. Night unreadable. |
 
@@ -263,11 +263,11 @@ Any value outside the window = gates part 0 and verdict FAIL. No averaging. The 
 | G6 | GLB size | < 1.2 MB (1,228,800 B) | >= 1.5 MB (1,572,864 B / 1,536 KB), or non-plain GLB (Draco/meshopt) | file size, GLB header |
 | G7 | Atlas | one 1024x1024 sRGB PNG, identical to the embedded image; 3 flat value bands (light/mid/dark) on every material tile; clean ordered ink hatch on the dark band only; flat-art tiles 3 tones, no hatch; zero dirty helpers | not one 1024 atlas, dirty helper on a main tile (wavy hatch, blobs, wear, ellipses, grain, cracks, streaks), broad tile with < 3 tones. 1-2 tiles below 3 tones = P3; 3+ tiles = P2 and the part cannot score 2. "Broad tile" = a wall, roof, door or ground field tile (>= 96 px side or a full field); a 48 px step/pad tile with < 3 tones is a P2 gap, not a gate fail | atlas PNG inspect + compare against embedded |
 | G8 | Atlas PIL L | min >= 44 (0 px under 44) **and** mean 100.0-110.0 | min < 44 (any px), or mean outside 95.0-115.0 | Python PIL `convert('L')` histogram on the atlas PNG. Rec.709 mean and min recorded, not gated. |
-| G9 | Near-black roof | roof tile PIL L min >= 60, mean >= 95; Night preset no-lift roof-plane median >= 22 with >= 55 % of roof pixels > 18 | roof tile min < 50 or mean < 85, or night median < 20, or < 50 % above 18 | atlas roof tile histogram + pixel mask of the roof top in the night roof shot. Roof tile min >= 60 needs a hatch ink at L >= 60 on the roof tile; global INK hatch (L 50) on the other tiles caps those at 50, inside G8 (min >= 44). Precedent: bank Roof tile 62/194/133.1; fixed plane night median 22.1, 61.9 % > 18; old base-house failed at 5.0, 23.8 % > 18. |
-| G10 | Lettering | only the original sign art: "FIRE STATION No. 2", numerals "1" and "2", shield emblem without added letters | any other letter or digit on any side or on the roof | atlas + all four side shots + roof shot |
+| G9 | Near-black roof | roof tile PIL L min >= 60, mean >= 95; Night preset no-lift roof-plane median >= 22 with >= 55 % of roof pixels > 18 | roof tile min < 50 or mean < 85, or night median < 20, or < 50 % above 18 | atlas roof tile histogram + pixel mask of the visible roof plane in the E3 night roof shot (log the mask rect). Roof tile min >= 60 needs a hatch ink at L >= 60 on the roof tile; global INK hatch (L 50) on the other tiles caps those at 50, inside G8 (min >= 44). Precedent: bank Roof tile 62/194/133.1; fixed plane night median 22.1, 61.9 % > 18; old base-house failed at 5.0, 23.8 % > 18. |
+| G10 | Lettering | only the original sign art: "FIRE STATION No. 2", numerals "1" and "2", shield emblem without added letters | any other letter or digit on any side or on the roof | atlas + E1-E3 shots + QA views |
 | G11 | Footprint and bounds | W 15.47-17.60 m, D 10.80-12.25 m (old model +-10 % and README footprint +-10 %); heights from the sheet's own height lines +-10 %: main parapet top 6.48-7.92 m (sheet 7.2 m; raised steps may rise to the model max Y, which stays <= tower top); tower top 10.44-12.76 m (sheet 11.6 m); origin centre x/z +-0.002, min y 0 +-0.002. A README height row is not a gate source: the rebuild PR updates it to the sheet, and the audit checks it against the measured model. | outside any window or off origin | paint bounds, GLB accessor min/max |
 | G12 | No baked ground pads | no terrain, road, sidewalk, apron or grass outside the footprint rect; weeds/tufts only on the building or inside the rect; skips <= 0.20 m; hull part min dim >= 0.064 m; gap <= 0.020 m | any ground geometry outside the rect (paint bounds) | paint bounds, hull manifest, gap check |
-| G13 | Four sides finished | every side has brick, stone plinth, stone coping and ink; no bare, empty or placeholder face | any side bare or unfinished | atlas + QA day side renders; 390x844 side shots read the lit sides (fixed page presets leave the north/back face unlit at Noon and Night; a black shadow-side 390x844 shot is a page-lighting note, not a G13 fail) |
+| G13 | Four sides finished | every side has brick, stone plinth, stone coping and ink; no bare, empty or placeholder face | any side bare or unfinished | atlas + QA day side renders finish all four sides; E2 shots record the reachable/lit sides and any frozen obstruction. Fixed page presets leave the north/back face unlit at Noon and Night (west unlit at Noon, east at Night); a dark shadow-side shot is a page-lighting note, not a G13 fail. |
 | G14 | Node names and manifest | all 155 old mesh names kept as empties at bbox centres (or a documented mapping); `models/manifest.json` entry has the new bytes (the manifest stores id/file/bytes only; SHA is checked by the probe log and the README row); `buildingOverrides.report()` lists the row with no warning | a name missing, manifest stale, or a warning for the id | manifest, probe log |
 | G15 | Sheet ledger | every must-have row FS-01..FS-48 at count/size/place (Section 3.2); every conflict resolved by 3.3 and logged | any must-have row missing, wrong count, or off by > 2x tolerance | ledger table (Section 3.5) with sheet and model values |
 
@@ -282,26 +282,58 @@ Clean ordered ink hatch lines on the dark value band only. Allowed on roof, wall
 
 ## 5. Phone evidence (390x844)
 
-All renders are 390x844 portrait PNG. Put them in `renders/<id>/` with these names. Day = Noon preset (exposure 0.94). Night = Night preset, no lift (the game preset from `web/visual_grade.js`: exposure 0.97 on base 2be9b1f; 0.86 on older bases). Use the real `/index.html` for the probe shots. Renders from a standalone viewer must use the same lights and presets as the game.
+All renders are 390x844 portrait PNG. Put them in `renders/<id>/` with these names. Day = Noon preset (exposure 0.94). Night = Night preset, no lift (the game preset from `web/visual_grade.js`: exposure 0.97 on base 2be9b1f; 0.86 on older bases). Use the real `/index.html` for probe shots. Renders from a standalone viewer must use the same lights and presets as the game.
 
-### 5.1 Shots (E1-E3)
+**Evidence ruling (20 Dec 2026, option 2):** the probe may **not** hide, cull, or exclude world-dressing props for a shot. Every probe shot shows what a player sees at a real lot point, including frozen trees, poles, signs, terrain and lot edges. The camera arms below are reachable at the portrait 390x844 field of view (hFOV 34.7 deg; 2 tan 17.35 deg = 0.625; `K = 1.60`) and state what each shot proves and cannot prove. If frozen dressing blocks the target, keep the camera on the arm and show the obstruction; the log names the blocking axis and distance. Model finish, hidden roof planes and the sheet 3/4 form then come from QA day renders and the atlas under G13/G7/G9. No shot is asked for that cannot exist.
 
-| # | File | What it shows |
-|---|---|---|
-| E1 | `<id>_day_street_390x844.png`, `<id>_night_street_390x844.png` | From the street, eye 1.6 m, 2-3 m off the front wall, full front in frame. Front = -Z. |
-| E2 | `<id>_day_left_390x844.png`, `<id>_day_right_390x844.png`, `<id>_day_back_390x844.png` and the same three `_night_` | Each side from the street or yard strip, eye 1.6 m, square to the wall, 3-4 m off. Left = west, right = east, back = north. |
-| E3 | `<id>_day_roof_390x844.png`, `<id>_night_roof_390x844.png` | Elevated 3/4 from above the parapet: camera 10-12 m high, about 45 deg down, all roof surfaces and the tower in frame. |
-| E4 | `<id>_day_34_390x844.png`, `<id>_night_34_390x844.png` | SW corner from the street, matching sheet 02: front, west side and tower in one frame. |
+### 5.1 Exact camera arms for every building (building class)
 
-### 5.2 Line-up (E5)
+Resolve every camera from that building's placement row (`anchor`, `yaw` in `data/game/building_overrides.json`) and measured paint bounds and wall planes. Log every parameter and every resolved position in `probe_<id>.log`. No fixed world coordinates apply across buildings.
 
-`<id>_lineup_day_390x844.png` and `<id>_lineup_night_390x844.png`: the building beside **two rebuilt buildings from the other set**, same camera distance, in one frame. Name both ids in the audit and record their atlas means. Default pair: `storage-units-the-lockers` (plain box, tone match) and `library-the-archive` (civic, height match, atlas 105.55). A 3/4 elevated line-up may be added, not substituted.
+Terms (probe world = `rootWorldThree` frame: X east, Y up, Z = -map north):
+- `C` = placement anchor on the ground (`rootWorldThree`), `g` = its ground Y.
+- `f` = horizontal unit vector from the building to the street/front (probe `frontThree`). `l` = horizontal unit vector to the viewer's left when facing the front from outside = `f x up`; `r = -l` (viewer's right). Town hall: `C = (2318, -12.302, 2554)`, `f = (-1,0,0)`, `l = (0,0,-1)`, `r = (0,0,1)`.
+- `e = 1.60 m` eye height; `K = 1.60`.
+- `W` = overall width along the front face including roof eaves/cornice; `D` = overall depth including portico/steps/stoop; `Ww` = front/back wall width; `Dw` = side wall length front to back; `he` = eave/wall-top height; `H` = overall top/apex height above ground.
+- `Lf` = distance from `C` along `f` to the front roof eave plane; `Lp` = distance from `C` along `f` to the frontmost step/porch plane; `Lw` = distance from `C` along `f` to the front wall plane; `Lb` = distance from `C` along `-f` to the back wall plane.
+- Wall-centre offset `c_w = (Lw - Lb) / 2` along `f`; wall centre `Wc = C + f*c_w`; side wall planes at `Wc + l * (Ww/2)` and `Wc + r * (Ww/2)`.
+- Distances are horizontal. Angle down is positive down; negative is up.
 
-### 5.3 In-game probe (E6)
+| Shot / files | Position (probe world) | Look | Eye / camera height | Horizontal distance | Angle down | Must show | May not show / cannot prove | Gate satisfied |
+|---|---|---|---|---|---|---|---|---|
+| **E1 street** `<id>_{day,night}_street_390x844.png` | `C + f*(Lf + K*W)`, y=`g+e` | `C` at `g+H/2` | eye 1.60 m | `Lf+K*W` from anchor; `K*W = 1.60W` off front eave | `-atan((H/2-e)/(Lf+K*W))` (up) | full front width edge-to-edge; entry, windows, sign/clock, columns; HUD; night base line | hidden dressing; side or roof proof | **E1**; G10 front; form street read; ground check 5 |
+| **E1-close** `<id>_{day,night}_front_close_390x844.png` | `C + f*(Lp + 2.50)`, y=`g+e` | `C + f*Lw` at `g+he/2` | eye 1.60 m | `Lp+2.50` from anchor; **2.50 m off frontmost step/porch**; `Lp+2.50-Lw` to wall | `-atan((he/2-e)/(Lp+2.50-Lw))` (up) | entry door, surround, transom, hardware, threshold, wall detail | full front width; roof; hidden dressing | **E1 extra**; TH door/detail |
+| **E2 left** `<id>_{day,night}_left_390x844.png` | `Wc + l*(Ww/2 + K*Dw)`, y=`g+e` | `Wc + l*(Ww/2)` at `g+he/2` | eye 1.60 m | `K*Dw = 1.60Dw` off left wall; `sqrt(c_w^2+(Ww/2+K*Dw)^2)` from anchor | `-atan((he/2-e)/(K*Dw))` (up) | full wall length `Dw` from the reachable lot point, or the frozen obstruction in frame named in log | hidden dressing; QA/ortho as probe; silent crop of wall | **E2**; G13 obstruction/lit-side record |
+| **E2 right** `<id>_{day,night}_right_390x844.png` | `Wc + r*(Ww/2 + K*Dw)`, y=`g+e` | `Wc + r*(Ww/2)` at `g+he/2` | eye 1.60 m | same as left, right wall | same as left | same as left on right wall | same as left | **E2**; G13 |
+| **E2 back** `<id>_{day,night}_back_390x844.png` | `C - f*(Lb + K*W)`, y=`g+e` | `C - f*Lb` at `g+he/2` | eye 1.60 m | `K*W = 1.60W` off back wall; `Lb+K*W` from anchor | `-atan((he/2-e)/(K*W))` (up) | full back wall and roof width from reachable yard point, or frozen obstruction in frame named in log | hidden dressing; silent crop; back-wall finish when unlit or blocked | **E2**; G13 |
+| **E3 roof** `<id>_{day,night}_roof_390x844.png` | rear-right: `C - f*(1.90W/1.414) + r*(1.90W/1.414)`, y=`g+H+2.60`; rear-left mirror uses `l` | `C` at `g+0.75H` | camera 11.4 m for town hall (`H+2.60`), not eye height | `R3 = 1.90W` from anchor on a 45 deg rear corner diagonal | `atan((H+2.60-0.75H)/(1.90W))` (down) | full roof span, roof planes facing that rear corner, ridge, all attachments on visible planes, eave/wall joint; enough visible roof for G9 night mask | hidden dressing; front/far slope or far-side attachments; claiming all roof surfaces | **E3**; G9 night visible plane; roof clean (visible planes) |
+| **E4 3/4** `<id>_{day,night}_34_390x844.png` | `C + f*R4*cos30 + l*R4*sin30`, y=`g+e`, `R4 = 1.60*(W*cos30 + D*sin30)` | `C` at `g+H/2` | eye 1.60 m | `R4` from anchor; front-left (SW) 30 deg off front axis | `-atan((H/2-e)/R4)` (up) | SW corner approach at eye level: front, left side, roof mass/portico/gable as the frozen lot allows; if a tree blocks, frame shows it and log says so | hidden dressing; claiming blocked front/side silhouette; QA as probe | **E4**; form 3/4 (QA 3/4 if blocked) |
+| **E5 line-up** `<id>_{day,night}_lineup_390x844.png` | lineup scene camera; same distance for every named building; log pos/look | lineup scene look | as logged | same for all named buildings; one 390x844 frame | as logged | all named buildings fully in frame and unobstructed; each named building >= 120 px wide and >= 100 px tall | hiding, omitting or cropping a named building; closer substitute | **E5**; scale/tone line-up |
+| **E6 probe** `probe_<id>.py`, `probe_<id>.log` | not a shot; log resolved `C, f, l, W, D, Ww, Dw, he, H, Lf, Lp, Lw, Lb` and each shot's pos/look/eye/height/distance/angle/preset | - | - | - | - | every field in Section 5.4; obstruction entries for blocked arms | hiding/excluding props; missing camera or obstruction fields | **E6** |
+
+### 5.2 Worked exact camera set: town-hall (C = (2318, -12.302, 2554), yaw 90)
+
+Parameters measured on PR #325 head `654e6513`: `f=(-1,0,0)`, `l=(0,0,-1)`, `W=20.10`, `D=14.40`, `Ww=19.20`, `Dw=9.70`, `he=5.60`, `H=8.80`, `Lf=3.85`, `Lp=7.20`, `Lw=3.15`, `Lb=6.55`; roof pitch 30.3 deg front / 30.5 deg back. This reproduces the accepted E1 camera (2281.99 ~ 2282.00), the 2.5 m extra (2308.30) and the 205 x 102 px line-up.
+
+| Shot | Position | Look | Eye / camera height | Horizontal distance | Angle down |
+|---|---|---|---|---|---|
+| E1 street | (2281.99, -10.702, 2554.00) | (2318.00, -7.902, 2554.00) | eye 1.60 m | 36.01 m from anchor; 32.16 m off front eave; frame 20.10 m | -4.45 deg (4.45 up) |
+| E1-close | (2308.30, -10.702, 2554.00) | (2314.85, -9.502, 2554.00) | eye 1.60 m | 9.70 m from anchor; 2.50 m off frontmost stair/porch; 6.55 m to wall | -10.38 deg (10.38 up) |
+| E2 left | (2319.70, -10.702, 2528.88) | (2319.70, -9.502, 2544.40) | eye 1.60 m | 15.52 m off wall; 25.18 m from anchor; frame 9.70 m | -4.42 deg (4.42 up) |
+| E2 right | (2319.70, -10.702, 2579.12) | (2319.70, -9.502, 2563.60) | eye 1.60 m | 15.52 m off wall; 25.18 m from anchor; frame 9.70 m | -4.42 deg (4.42 up) |
+| E2 back | (2356.71, -10.702, 2554.00) | (2324.55, -9.502, 2554.00) | eye 1.60 m | 32.16 m off wall; 38.71 m from anchor; frame 20.10 m | -2.14 deg (2.14 up) |
+| E3 roof | (2345.00, -0.902, 2581.00); mirror (2345.00, -0.902, 2527.00) | (2318.00, -5.702, 2554.00) | camera 11.40 m above ground | 38.19 m from anchor; frame 23.86 m; roof projection 21.67 m | +7.16 deg (down) |
+| E4 3/4 | (2283.90, -10.702, 2534.31) | (2318.00, -7.902, 2554.00) | eye 1.60 m | 39.37 m from anchor; frame 24.60 m; box projection 24.61 m | -4.07 deg (4.07 up) |
+
+### 5.3 Line-up (E5)
+
+`<id>_lineup_day_390x844.png` and `<id>_lineup_night_390x844.png`: the building beside the rebuilt buildings named for that audit, at the same camera distance, in one frame. Name every building id and record each atlas mean. Default pair: `storage-units-the-lockers` (plain box, tone match, atlas 101.55) and `library-the-archive` (civic, height match, atlas 105.55); the town-hall ledger names three companions (`fire-station`, `library-the-archive`, `storage-units-the-lockers`), so all four buildings must show there. **Line-up size gate stays 120 x 100 per named building:** each named building must be at least 120 px wide and at least 100 px tall, fully in frame and unobstructed, day and night. Town hall measures 205 x 102 px (2 px tall margin) and passes. A 3/4 elevated line-up may be added, not substituted.
+
+### 5.4 In-game probe (E6)
 
 Files: `renders/<id>/probe_<id>.py` and `renders/<id>/probe_<id>.log`.
 
-Setup: real `/index.html`, viewport 390x844. Building in place in the frozen layout: placement read from `data/game/building_overrides.json` with **no edits** to anchor, yaw, footprint, clear, pad or old.
+Setup: real `/index.html`, viewport 390x844. Building in place in the frozen layout: placement read from `data/game/building_overrides.json` with **no edits** to anchor, yaw, footprint, clear, pad or old. The probe may not hide, cull, or exclude world-dressing props; use the Section 5.1 arms.
 
 The log must record:
 
@@ -310,11 +342,12 @@ The log must record:
 - Fetched GLB URL, byte count and SHA-256 equal the local GLB and the manifest bytes.
 - `errors: []` (console and page errors).
 - HUD visible in the probe shots.
-- Camera position, distance and height for every probe shot.
-- Probe shots at 390x844 saved from the real game: street day, street night, each side, roof, 3/4.
+- Resolved camera parameters (`C, f, l, W, D, Ww, Dw, he, H, Lf, Lp, Lw, Lb, R4, R3`) and, for every shot, position, look, eye/camera height, horizontal distance, angle down, and time preset.
+- Obstruction log per shot: every frozen prop that blocks a target, with its name/axis and distance; say which target is blocked and which proof moves to QA day renders/atlas.
+- Probe shots at 390x844 saved from the real game: E1 street day/night + E1-close day/night, E2 left/right/back day/night, E3 roof day/night, E4 3/4 day/night, E5 line-up day/night.
 - Old model gone from every shot: no old meshes in scene; old names only as empties.
 
-Failure rule: a missing, wrong-size or wrong-preset shot, or a missing probe field, makes the gates part 0. A shot that was not rendered is an unverified claim and cannot score 2.
+Failure rule: a missing shot, wrong-size or wrong-preset shot, missing probe field, hidden/excluded world dressing, or a shot that does not show the required target or its named frozen obstruction makes the gates part 0. A shot that was not rendered is an unverified claim and cannot score 2. A filename mismatch that still resolves to the right shot (underscore instead of hyphen in `probe_town_hall.*` / `town_hall_*`) is **P2**, not a gates 0 failure.
 
 ## 6. Region order for buildings
 
@@ -340,7 +373,7 @@ Checks: (1) base sits at y 0, no floating part (gap <= 0.020 m); (2) no baked gr
 
 ### 6.5 Re-check rule
 
-After a fix, re-run only the fixed region and the shots that show it (E1-E3 + probe). Do not re-run the whole set. The region loop runs roof, doors, walls, ground, then stops.
+After a fix, re-run only the fixed region and the shots that show it (E1-E3 arms from Section 5.1 + probe). Do not re-run the whole set. The region loop runs roof, doors, walls, ground, then stops.
 
 ## 7. Audit output template
 
@@ -350,7 +383,7 @@ Use this order. Short sentences. Numbers, not adjectives.
 2. **Verdict** - PASS or FAIL, score out of 10, count of must-fix (P1/P2/P3).
 3. **Score table** - gates, spec, style, paint, form with 0/1/2 and the one-line reason.
 4. **Hard gates table** - G1-G15: measured value, band, pass/fail.
-5. **Evidence table** - E1-E6: file, exists, size, preset, probe field results.
+5. **Evidence table** - E1-E6: file, exists, size, preset, probe field results, resolved camera values, obstruction log.
 6. **Sheet ledger** - FS-01..FS-48: sheet value, model value, delta, OK / P3 / must-fix.
 7. **Region tables** - roof, doors, walls, ground: 5 checks each with 0/1/2 and measured values.
 8. **Must-fix list** - P1 then P2, one line each. Put P3 last.
@@ -390,6 +423,16 @@ Examples at the new bar:
 - Front-elevation frame (re-audit 2, 19 Dec 2026): ledger x values are sheet metres on 18.4 m and map to the model by fraction (`s = x / 18.4 x 17.2`, `model x = 8.6 - s`), not by raw subtraction from 8.6. Rows FS-10, FS-11 and FS-12 were re-stated in sheet metres above; their old values (0-2.96, 3.0-9.3, 12.6-13.5, 15.9-17.2) were 17.2 m model metres. Wall-filling targets at this model width: centre block s 2.80-8.60, shield s 4.21-8.13, upper window s 14.02-15.42, pedestrian door s 14.30-16.03.
 - Downspout E1 (open question, re-audit 2): accepted when the pipe sits on the east wall face, clears the frozen front pier by >= 0.05 m, has its centre <= 0.15 m from the east wall's free corner on the free-wall side, and carries hopper, pipe and shoe in geometry. The runner's pipe at z -4.49..-4.37 clears the front pier (back face z -4.55) by 0.06 m and sits 0.12 m from the free corner; accepted, no item.
 - Line-up shot E5 (open question, re-audit 2): the 390x844 day/night line-up must show the fire station at >= 100 px tall (>= 12 % of 844) and >= 120 px wide, with all three named buildings fully in frame and unobstructed at the same camera distance. A closer 3/4 elevated line-up may be added, not substituted. The 22 px building in the current line-up does not meet E5.
+
+### 8.2 Evidence-gate ruling (20 Dec 2026)
+
+- **Chosen rule: option 2, per-class camera arms; no hiding or exclusion of world-dressing props.** Hiding frozen dressing shows a frame no player sees and does not fix the width/FOV conflicts; reachable arms plus exact proof limits keep the bar honest and still prove the player view.
+- **Repealed arms:** E1 `2-3 m off front wall`; E2 `3-4 m off side/back`; E3 `10-12 m high, about 45 deg down, all roof surfaces`; old E4. Use Section 5.1 and the town-hall worked values in Section 5.2.
+- **What each arm proves:** E1 street proves the full front edge-to-edge from `1.60W` off the front eave; E1-close proves entry detail from `2.50 m` off the frontmost step/porch; E2 proves one wall across its full wall length from `1.60` wall lengths off, square to the wall; E3 proves the roof planes facing the chosen rear corner from `1.90W` radius and `H+2.60 m` height; E4 proves the eye-level SW approach from `R4 = 1.60(W cos30 + D sin30)`; E5 proves scale/tone in the line-up; E6 proves the real-game log. E1/E2/E4 use eye 1.60 m; E3 uses camera height `H+2.60 m`, not eye height.
+- **What an arm cannot prove:** no side, roof plane or 3/4 silhouette that frozen dressing or the ridge hides. If dressing blocks the target, keep the camera on the arm and show the obstruction; log its name/axis/distance. The obstruction is not a model fail. Finish, hidden roof planes and blocked 3/4 form come from QA day side/roof/3/4 renders with game lights/presets plus the atlas under G13/G7/G9.
+- **E5 line-up gate stays 120 x 100 per named building** (not lowered): every named building >= 120 px wide and >= 100 px tall, fully in frame and unobstructed, day and night. Town hall measures 205 x 102 px (2 px tall margin) and passes.
+- **E6 filenames:** underscore names `probe_town_hall.*` / `town_hall_*` are **P2**, not gates 0, when they resolve to the correct files (content PASS).
+- **Ledger closed:** (a) TH-15 ridge cap 0.44 m vs sheet 0.25 m is **P2, not P1** (+0.19 m; inside 2x size tolerance); (b) E6 underscore filenames are **P2**; (c) TH-03 pediment target is **3.60 m** (base 5.20, apex 8.80). Audit doc and ledger use 3.60; old 3.50 is corrected.
 
 ## 9. Skills and sources
 
