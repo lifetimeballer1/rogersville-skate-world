@@ -106,7 +106,7 @@ import { createComicSprites } from './comic_sprites.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 import { createTouchHud } from './touch_hud.js';
-import { createPadTracker, padToInput, createMenuNav, createNavRepeater } from './gamepad.js';
+import { createPadTracker, padToInput, createMenuNav, createNavRepeater, padLoadGate } from './gamepad.js';
 import {
   normalizeStarterCar, serializeStarterCar, starterCarFootprint,
   canEnterStarterCar, canExitStarterCar, enterStarterCar, exitStarterCar,
@@ -7920,6 +7920,16 @@ function pollGamepad(dt) {
       if (padPrevInput.steer !== null) input.steer = null;
       padPrevInput = null;
     }
+    return;
+  }
+  // The opaque load screen covers the already-open title menu: route A/X
+  // to dismiss() (tap-to-start / retry; no-op while loading) and swallow
+  // the rest, so no pad press activates Begin invisibly behind it. The
+  // press edge is consumed here, so holding A through dismissal cannot
+  // fall through to the menu on the next frame either.
+  const loadGate = padLoadGate(loadScreen.state, snap.pressed);
+  if (loadGate) {
+    if (loadGate === 'dismiss') loadScreen.dismiss();
     return;
   }
   const driving = starterDriving || player.type === 'car'
