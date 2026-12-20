@@ -80,3 +80,199 @@ EXPORT stripped scene props: []
 EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.glb 579008 bytes (565.4 KB) sha256=8e0ded23d434466ec48d9a666c7166f0090f28072e088fe36f7eec5310c0e33e
 MANIFEST redrock-fuel bytes 579008
 BUILD_DONE
+=== STAGE 0 ===
+own scene reset: RedrockFuel objects=0 (all live scenes: ['CountryChurch', 'FireStation', 'RedrockFuel', 'TownHall'])
+stage 0 scene RedrockFuel ready, live scenes=['CountryChurch', 'FireStation', 'RedrockFuel', 'TownHall']
+=== STAGE 1 ===
+part Canopy_Roof        tris  164 faces  82 vol ok
+part Canopy_Fascia      tris   68 faces  34 vol ok
+part Canopy_Fascia_Back tris   68 faces  34 vol ok
+part Canopy_Fascia_Left tris   68 faces  34 vol ok
+part Canopy_Fascia_Right tris   68 faces  34 vol ok
+part Canopy             tris   68 faces  34 vol ok
+part Canopy_Light_0     tris   32 faces  24 vol ok
+part Canopy_Light_1     tris   32 faces  24 vol ok
+part Canopy_Light_2     tris   32 faces  24 vol ok
+part Canopy_Light_3     tris   32 faces  24 vol ok
+part Canopy_Emblem      tris   66 faces  32 vol ok
+part Store_Roof         tris  228 faces 114 vol ok
+part Store_Gutter       tris   68 faces  34 vol ok
+stage built 13 new parts, col steps [237, 72, 219]
+stage 1 built, objects=13
+=== STAGE 2 ===
+part Store_Door_Threshold tris   36 faces  18 vol ok
+part Store_Door_L       tris  104 faces  56 vol ok
+part Store_Door_R       tris  104 faces  56 vol ok
+part Store_Door_Head    tris   36 faces  18 vol ok
+part Store_Door_MidRail_L tris   20 faces  10 vol ok
+part Store_Door_MidRail_R tris   20 faces  10 vol ok
+part Store_Door_Handle_L tris   20 faces  10 vol ok
+part Store_Door_Handle_R tris   20 faces  10 vol ok
+part Store_Window_L     tris   88 faces  48 vol ok
+part Store_Window_R     tris   88 faces  48 vol ok
+part Store_Window_E     tris   72 faces  40 vol ok
+part Store_Window_W1    tris   56 faces  32 vol ok
+part Store_Window_W2    tris   56 faces  32 vol ok
+part Store_Window_B     tris   72 faces  40 vol ok
+part Store_Window_B_Sill tris   36 faces  18 vol ok
+part Store_Lamp_F1      tris   80 faces  48 vol ok
+part Store_Lamp_F1_Drop tris   12 faces   6 vol ok
+part Store_Lamp_F1_Arm  tris   12 faces   6 vol ok
+part Store_Lamp_F2      tris   80 faces  48 vol ok
+part Store_Lamp_F2_Drop tris   12 faces   6 vol ok
+part Store_Lamp_F2_Arm  tris   12 faces   6 vol ok
+part Store_Lamp_B       tris   80 faces  48 vol ok
+part Store_Lamp_B_Drop  tris   12 faces   6 vol ok
+part Store_Lamp_B_Arm   tris   12 faces   6 vol ok
+stage built 24 new parts, col steps [303, 32, 291]
+stage 2 built, objects=37
+=== STAGE 3 ===
+part Store_Body         tris  228 faces 114 vol ok
+part Wainscot_F_L       tris   68 faces  34 vol ok
+part Wainscot_F_R       tris   68 faces  34 vol ok
+part Wainscot_E         tris   36 faces  18 vol ok
+part Wainscot_W         tris   36 faces  18 vol ok
+part Wainscot_B         tris  100 faces  50 vol ok
+part Column_00          tris  104 faces  56 vol ok
+part Column_20          tris  104 faces  56 vol ok
+part Column_Plinth_0    tris   40 faces  24 vol ok
+part Column_Plinth_1    tris   40 faces  24 vol ok
+part Island_0           tris   68 faces  34 vol ok
+part Island_1           tris   68 faces  34 vol ok
+part Pump_00            tris   64 faces  36 vol ok
+part Pump_10            tris   64 faces  36 vol ok
+part Pump_Hose_00_A     tris   32 faces  24 vol ok
+part Pump_Nozzle_00_A   tris   12 faces   6 vol ok
+part Pump_Hose_00_B     tris   32 faces  24 vol ok
+part Pump_Nozzle_00_B   tris   12 faces   6 vol ok
+part Pump_Hose_10_A     tris   32 faces  24 vol ok
+part Pump_Nozzle_10_A   tris   12 faces   6 vol ok
+part Pump_Hose_10_B     tris   32 faces  24 vol ok
+part Pump_Nozzle_10_B   tris   12 faces   6 vol ok
+part Bollard_0          tris   48 faces  32 vol ok
+part Bollard_1          tris   48 faces  32 vol ok
+part Bollard_2          tris   48 faces  32 vol ok
+part Bollard_3          tris   48 faces  32 vol ok
+part Pylon_Base         tris   20 faces  10 vol ok
+part Pylon_Pole         tris   72 faces  40 vol ok
+part Pylon_Sign         tris   68 faces  34 vol ok
+part Pylon_Sign_Mid     tris   68 faces  34 vol ok
+part Pylon_Sign_Low     tris   68 faces  34 vol ok
+part Downspout_0        tris  144 faces  80 vol ok
+part Downspout_1        tris  144 faces  80 vol ok
+part Downspout_Shoe_0   tris   20 faces  10 vol ok
+part Downspout_Shoe_1   tris   20 faces  10 vol ok
+stage built 35 new parts, col steps [542, 68, 538]
+stage 3 built, objects=72
+=== STAGE 4 ===
+part Apron              tris   68 faces  34 vol ok
+stage built 1 new parts, col steps [9, 16, 9]
+stage 4 built, objects=73
+=== STAGE 5 ===
+PAINT bounds x -12.0000..12.0000 y 0.0000..7.8000 z -8.0000..8.0000
+INK src_verts=2287 src_tris=4282 -> verts=2287 tris=4282 maxdisp=0.0350 clamped=1992 grounded=253 dropped_inner=2336
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 205641 bytes (clean single scene RedrockFuel, 165 objects; 0 part names restored)
+GROUP Paint -> RedrockFuel_Paint parts=73 tris=4282 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.glb 668056 bytes (652.4 KB) sha256=c2a663b6f75468b8620ad31d326cabd4ecf9388d1d58360c269e0f317af187f1
+MANIFEST redrock-fuel bytes 668056
+BUILD_DONE
+=== STAGE 0 ===
+own scene reset: RedrockFuel objects=0 (all live scenes: ['CountryChurch', 'FireStation', 'RedrockFuel', 'TownHall'])
+stage 0 scene RedrockFuel ready, live scenes=['CountryChurch', 'FireStation', 'RedrockFuel', 'TownHall']
+=== STAGE 1 ===
+part Canopy_Roof        tris  164 faces  82 vol ok
+part Canopy_Fascia      tris   68 faces  34 vol ok
+part Canopy_Fascia_Back tris   68 faces  34 vol ok
+part Canopy_Fascia_Left tris   68 faces  34 vol ok
+part Canopy_Fascia_Right tris   68 faces  34 vol ok
+part Canopy             tris   68 faces  34 vol ok
+part Canopy_Light_0     tris   32 faces  24 vol ok
+part Canopy_Light_1     tris   32 faces  24 vol ok
+part Canopy_Light_2     tris   32 faces  24 vol ok
+part Canopy_Light_3     tris   32 faces  24 vol ok
+part Canopy_Emblem      tris   66 faces  32 vol ok
+part Store_Roof         tris  228 faces 114 vol ok
+part Store_Gutter       tris   68 faces  34 vol ok
+stage built 13 new parts, col steps [237, 72, 219]
+stage 1 built, objects=13
+=== STAGE 2 ===
+part Store_Door_Threshold tris   36 faces  18 vol ok
+part Store_Door_L       tris  104 faces  56 vol ok
+part Store_Door_R       tris  104 faces  56 vol ok
+part Store_Door_Head    tris   36 faces  18 vol ok
+part Store_Door_MidRail_L tris   20 faces  10 vol ok
+part Store_Door_MidRail_R tris   20 faces  10 vol ok
+part Store_Door_Handle_L tris   20 faces  10 vol ok
+part Store_Door_Handle_R tris   20 faces  10 vol ok
+part Store_Window_L     tris   88 faces  48 vol ok
+part Store_Window_R     tris   88 faces  48 vol ok
+part Store_Window_E     tris   72 faces  40 vol ok
+part Store_Window_W1    tris   56 faces  32 vol ok
+part Store_Window_W2    tris   56 faces  32 vol ok
+part Store_Window_B     tris   72 faces  40 vol ok
+part Store_Window_B_Sill tris   36 faces  18 vol ok
+part Store_Lamp_F1      tris   80 faces  48 vol ok
+part Store_Lamp_F1_Drop tris   12 faces   6 vol ok
+part Store_Lamp_F1_Arm  tris   12 faces   6 vol ok
+part Store_Lamp_F2      tris   80 faces  48 vol ok
+part Store_Lamp_F2_Drop tris   12 faces   6 vol ok
+part Store_Lamp_F2_Arm  tris   12 faces   6 vol ok
+part Store_Lamp_B       tris   80 faces  48 vol ok
+part Store_Lamp_B_Drop  tris   12 faces   6 vol ok
+part Store_Lamp_B_Arm   tris   12 faces   6 vol ok
+stage built 24 new parts, col steps [303, 32, 291]
+stage 2 built, objects=37
+=== STAGE 3 ===
+part Store_Body         tris  228 faces 114 vol ok
+part Wainscot_F_L       tris   68 faces  34 vol ok
+part Wainscot_F_R       tris   68 faces  34 vol ok
+part Wainscot_E         tris   36 faces  18 vol ok
+part Wainscot_W         tris   36 faces  18 vol ok
+part Wainscot_B         tris  100 faces  50 vol ok
+part Column_00          tris  104 faces  56 vol ok
+part Column_20          tris  104 faces  56 vol ok
+part Column_Plinth_0    tris   40 faces  24 vol ok
+part Column_Plinth_1    tris   40 faces  24 vol ok
+part Island_0           tris   68 faces  34 vol ok
+part Island_1           tris   68 faces  34 vol ok
+part Pump_00            tris   64 faces  36 vol ok
+part Pump_10            tris   64 faces  36 vol ok
+part Pump_Hose_00_A     tris   32 faces  24 vol ok
+part Pump_Nozzle_00_A   tris   12 faces   6 vol ok
+part Pump_Hose_00_B     tris   32 faces  24 vol ok
+part Pump_Nozzle_00_B   tris   12 faces   6 vol ok
+part Pump_Hose_10_A     tris   32 faces  24 vol ok
+part Pump_Nozzle_10_A   tris   12 faces   6 vol ok
+part Pump_Hose_10_B     tris   32 faces  24 vol ok
+part Pump_Nozzle_10_B   tris   12 faces   6 vol ok
+part Bollard_0          tris   48 faces  32 vol ok
+part Bollard_1          tris   48 faces  32 vol ok
+part Bollard_2          tris   48 faces  32 vol ok
+part Bollard_3          tris   48 faces  32 vol ok
+part Pylon_Base         tris   20 faces  10 vol ok
+part Pylon_Pole         tris   72 faces  40 vol ok
+part Pylon_Sign         tris   68 faces  34 vol ok
+part Pylon_Sign_Mid     tris   68 faces  34 vol ok
+part Pylon_Sign_Low     tris   68 faces  34 vol ok
+part Downspout_0        tris  144 faces  80 vol ok
+part Downspout_1        tris  144 faces  80 vol ok
+part Downspout_Shoe_0   tris   20 faces  10 vol ok
+part Downspout_Shoe_1   tris   20 faces  10 vol ok
+stage built 35 new parts, col steps [542, 68, 538]
+stage 3 built, objects=72
+=== STAGE 4 ===
+part Apron              tris   68 faces  34 vol ok
+stage built 1 new parts, col steps [9, 16, 9]
+stage 4 built, objects=73
+=== STAGE 5 ===
+PAINT bounds x -12.0000..12.0000 y 0.0000..7.8000 z -8.0000..8.0000
+INK src_verts=2287 src_tris=4282 -> verts=2287 tris=4282 maxdisp=0.0350 clamped=1992 grounded=253 dropped_inner=2336
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 205047 bytes (clean single scene RedrockFuel, 165 objects; 0 part names restored)
+GROUP Paint -> RedrockFuel_Paint parts=73 tris=4282 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.glb 667788 bytes (652.1 KB) sha256=0fae71f451eb2d332ffaf76782df288b2f89d3016004349ceae01c55d48fe998
+MANIFEST redrock-fuel bytes 667788
+BUILD_DONE

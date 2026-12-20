@@ -585,6 +585,10 @@ def finalize(painted_mat, ink_mat):
         root["source_tris"] = L.HULL_TRIS
         root["source_bounds"] = [L.BOUNDS[0], L.BOUNDS[2], L.BOUNDS[4], L.BOUNDS[1], L.BOUNDS[3], L.BOUNDS[5]]
         root["paint_parts"] = json.dumps(paint_parts)
+        root["part_aabbs"] = json.dumps([
+            [p[0], round(p[3][0] - p[2][0] / 2.0, 4), round(p[3][0] + p[2][0] / 2.0, 4),
+             round(p[3][1] - p[2][1] / 2.0, 4), round(p[3][1] + p[2][1] / 2.0, 4),
+             round(p[3][2] - p[2][2] / 2.0, 4), round(p[3][2] + p[2][2] / 2.0, 4)] for p in L.PARTS])
         root["hull_skips"] = "[]"
         root["dropped_parts"] = "[]"
         root["preserved_nodes"] = json.dumps(records)

@@ -1,5 +1,5 @@
-"""Palette lineup: redrock-fuel centred next to storage-units-the-lockers,
-library-the-archive and fire-station (all four rebuilt buildings), day and
+"""Palette lineup: redrock-fuel centred next to fire-station,
+town-hall and country-church (Q15 cast, all four rebuilt buildings), day and
 night, in the game's light presets (web/visual_grade.js Noon/Night).
 Runs renders/redrock-fuel/lineup.html in Playwright (software WebGL) and writes
 renders/redrock-fuel/lineup_day.png / lineup_night.png (1600x900), the E5 phone
@@ -87,20 +87,20 @@ def main():
         log("presets: day = Noon (sky #dcc8a4, sun #ffd2a0 I 3.25, sunDir [-40, 78, -85], hemi sky #aeb8b8 ground #6f6758 I 0.48, exposure 0.94); "
             "night = Night (sky #0c1826, sun #b4c6da I 1.74, sunDir [42, 60, 78], hemi sky #6d8098 ground #47545f I 1.26, exposure 0.97)")
         log("weather: clear (seeded weather plan seed 439041101 day 1: Noon clear, Night clear; same as probe shots)")
-        log("layout (world x, z, y 0): redrock-fuel (0.00, 0.00), storage-units-the-lockers (-27.50, 125.00), "
-            "library-the-archive (-40.00, 225.00), fire-station (25.00, 120.00)")
+        log("layout (world x, z, y 0): redrock-fuel (0.00, 0.00), fire-station (-28.00, 62.00), "
+            "town-hall (-73.00, 112.00), country-church (-8.00, 164.00)")
         from PIL import Image
         import numpy as _np
         try:
             _means = {}
-            for _n in ("redrock-fuel", "storage-units-the-lockers", "library-the-archive", "fire-station"):
+            for _n in ("redrock-fuel", "fire-station", "town-hall", "country-church"):
                 _p = os.path.join(REPO, "models", _n, _n + "-paint.png")
                 if os.path.isfile(_p):
                     _means[_n] = round(float(_np.asarray(Image.open(_p).convert("L"), dtype="float32").mean()), 2)
             log("atlas means (PIL L): " + ", ".join("%s %.2f" % (k, v) for k, v in _means.items()))
         except Exception as _e:
             log("atlas means: unavailable %r" % (_e,))
-        names = ["redrock-fuel", "storage-units-the-lockers", "library-the-archive", "fire-station"]
+        names = ["redrock-fuel", "fire-station", "town-hall", "country-church"]
         all_ok = True
         for phase in ("day", "night"):
             bx = results[phase].get("boxes") or {}

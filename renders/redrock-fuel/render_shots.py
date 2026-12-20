@@ -107,6 +107,11 @@ def _render(scn, which="all"):
         shot("redrock-fuel_qa_roof", (1300, 950), (0, 0.02, 50), (0, 0, 3.9), ortho=28.0)
         shot("redrock-fuel_qa_three_quarter", (1400, 800), (22.0, 26.0, 11.0), (0.0, 0.0, 3.4), lens=32)
         shot("redrock-fuel_qa_three_quarter_west", (1400, 800), (-22.0, 26.0, 11.0), (-0.5, 0.0, 3.4), lens=32)
+        # M26 QA: day-lit east/entry surfaces with a frontal sun (-0.5, 0.6, 0.5); game Noon shadows these sides.
+        sun.rotation_euler = Vector((-0.5, 0.6, 0.5)).normalized().to_track_quat("Z", "Y").to_euler()
+        shot("redrock-fuel_qa_side_daylit", (1200, 700), (-40, 0, 3.9), (0, 0, 3.9), ortho=19.0)
+        shot("redrock-fuel_qa_entry_daylit", (1200, 800), (0, 12, 1.7), (0, 0, 1.55), lens=30)
+        sun.rotation_euler = Vector((0.4, 0.5, 0.75)).normalized().to_track_quat("Z", "Y").to_euler()
     if which in ("all", "night"):
         set_night()
         shot("redrock-fuel_qa_night", (1400, 800), (22.0, 26.0, 11.0), (0.0, 0.0, 3.4), lens=32)

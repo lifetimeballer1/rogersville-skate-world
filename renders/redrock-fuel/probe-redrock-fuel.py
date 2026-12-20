@@ -15,7 +15,7 @@ the town, reads its live placement and world bounds from the scene, sets the
 free-skate time of day with the game's own T key (Noon = day, Night = night),
 and screenshots the real page at 390 x 844:
   redrock-fuel_{day,night}_street_390x844.png       E1 street
-  redrock-fuel_{day,night}_front_close_390x844.png  E1-close (2.50 m off the door step plane)
+  redrock-fuel_{day,night}_front_close_390x844.png  E1-close (3.50 m off the door step plane, C + f*3.10, look g+1.55, 0.70 deg down, frame 2.56 m)
   redrock-fuel_{day,night}_left_390x844.png         E2 left  (store west side, K*Dw off the wall plane)
   redrock-fuel_{day,night}_right_390x844.png        E2 right (store east side, K*Dw off the wall plane)
   redrock-fuel_{day,night}_back_390x844.png         E2 back  (store back wall, K*W off the back plane)
@@ -34,10 +34,11 @@ from the loaded world AABB of the rebuilt GLB in its own frame; model planes
 from the spec / layout (spec +X = sheet-left = west = viewer's left off the
 street, front = -Z): Ww = 12.00 (store front wall width x -6..+6), Dw = 7.00
 (store side wall length z +1..+8), he = 5.20 (canopy top / eave line),
-Lf = 8.00 (canopy front roof edge plane z -8.0), Lp = 0.435 (frontmost step
-plane = Store_Door_Threshold front face z +0.435), Lw = -1.00 (storefront wall
-plane z +1.0, 1.0 m behind the anchor), Lb = 8.00 (store back wall plane
-z +8.0), c_w = (Lw - Lb)/2 = -4.50, Wc = C + f*c_w (store centre, spec z +4.5),
+Lf = 8.00 (canopy front roof edge plane z -8.0), Lp = -0.40 (step plane =
+Store_Door_Threshold front face z +0.40, Q14 ruling), Lw = -1.00 (storefront
+wall plane z +1.0, 1.0 m behind the anchor), Lb = 7.70 (store back wall plane
+z +7.70, as-built recessed back wall), c_w = (Lw - Lb)/2 = -4.35, Wc = C + f*c_w
+(store centre),
 R3 = 1.90W, R4 = 1.60*(W*cos30 + D*sin30). The resolved values are logged in
 the camera params line. No fixed world coordinate from another building is used.
 Views place the page camera in the same scene through a probe-only hook on
@@ -48,6 +49,7 @@ is ray-cast against every other visible mesh in the scene (incl. instanced
 meshes); the nearest mesh in front of a target is an obstruction, logged with
 object name, axis (side of the building + distance outside the wall) and
 distance from the camera.
+M26: day east wall and front_close use the game's own Noon light; per-shot whole-frame luma median and share > 18 sRGB are logged, and the night shots (game Night lights front + east) prove the surface; QA day renders with a frontal sun are in render_shots.py.
 G9: night roof-plane median luma and share above 18 sRGB measured on the
 night roof shot inside ROOF_RECT (log the rect and whether an obstruction
 covers it).
@@ -503,9 +505,9 @@ def main():
             # (rake trim front plane z -8.04) -> Lf 8.04; frontmost step z -9.30 -> Lp 9.30;
             # wall width Ww 10.00 (x -5..5), side wall length Dw 15.40 (z -7.2..8.2),
             # eave / wall-top height he 5.60.
-            Ww, Dw, he = 12.0, 7.0, 5.20
-            Lf, Lp, Lw, Lb = 8.00, 0.435, -1.00, 8.00
-            CW = round((Lw - Lb) / 2.0, 3)          # wall-centre offset along f = -0.50
+            Ww, Dw, he = 18.00, 16.00, 5.20
+            Lf, Lp, Lw, Lb = 8.00, -0.40, -1.00, 7.70
+            CW = round((Lw - Lb) / 2.0, 3)          # store-centre offset along f = -4.35
             R3 = round(1.90 * W, 2)                  # rear 45 deg corner diagonal distance from C
             R4 = round(1.60 * (W * math.cos(math.radians(30.0)) + D * 0.5), 2)
             log("resolved placement bounds: aabbThree %s localAabb %s centre %s ground %.3f front %s left %s W %.2f D %.2f H %.2f" % (
@@ -514,7 +516,7 @@ def main():
                 json.dumps(C), json.dumps(F), json.dumps(L), Ww, Dw, he, H, Lf, Lp, Lw, Lb, CW, R3, R4, EYE, K))
             # obstruction target points on the building surface (spec/world planes)
             def _roof_y(df):
-                return 4.62 + (df + 0.70) * (1.50 / 7.30)
+                return 3.10 + (-1.0 - df) * (1.50 / 6.70)
             T_FRONT = ([_pt(Lw + 0.05, dl, y) for dl in (-4.5, -3.0, 0.0, 3.0, 4.5) for y in (1.2, 2.4, 3.6, 4.4)] +
                        [_pt(8.05, dl, 5.0) for dl in (-7.0, 0.0, 7.0)] + [_pt(Lf + 0.05, 0.0, 4.7)])
             T_DOOR = [_pt(Lw + 0.07, dl, y) for dl in (-1.4, -0.6, 0.0, 0.6, 1.4) for y in (0.6, 1.4, 2.2, 3.0, 3.7, 4.3)]
@@ -524,14 +526,14 @@ def main():
                       [_pt(-(Lb + 0.05), 0.0, 4.4)])
             T_ROOF = ([_pt(df, dl, 5.25) for df in (-7.5, -4.0, 0.5) for dl in (-8.5, -4.0, 0.0, 4.0, 8.5)] +
                       [_pt(df, dl, _roof_y(df)) for df in (-1.0, -3.0, -5.0, -7.0) for dl in (-5.0, -2.5, 0.0, 2.5, 5.0)] +
-                      [_pt(7.6, 0.0, 5.7), _pt(6.55, 10.84, 7.8), _pt(6.55, -10.84, 7.8)])
+                      [_pt(7.6, 0.0, 5.7), _pt(6.60, 10.84, 7.8)])
             T_34 = T_FRONT + [_pt(df, Ww / 2.0 + 0.05, y) for df in (-7.0, -4.0, -1.0) for y in (0.8, 2.0, 3.2)]
 
             def _ang_up(dy, dx):
                 return "%.2f deg up (down %.2f)" % (math.degrees(math.atan2(dy, dx)), -math.degrees(math.atan2(dy, dx)))
 
             d_street = Lf + K * W
-            d_close = Lp + 2.50
+            d_close = Lp + 3.50
             d_side = Ww / 2.0 + K * Dw
             d_back = Lb + K * W
             d_roofh = R3
@@ -541,18 +543,18 @@ def main():
                 ("street", _pt(d_street, 0.0, EYE), _pt(0.0, 0.0, H / 2.0), "eye 1.60 m",
                  "%.2f m off front roof eave plane (Lf + K*W = %.2f + %.2f), %.2f m from anchor; frame %.2f m" % (K * W, Lf, K * W, d_street, 0.625 * d_street),
                  _ang_up(H / 2.0 - EYE, d_street), T_FRONT),
-                ("front_close", _pt(d_close, 0.0, EYE), _pt(Lw, 0.0, he / 2.0), "eye 1.60 m",
-                 "%.2f m from anchor, 2.50 m off frontmost step plane (Lp + 2.50 = %.2f + 2.50), %.2f m to front wall (Lw %.2f)" % (d_close, Lp, d_close - Lw, Lw),
-                 _ang_up(he / 2.0 - EYE, d_close - Lw), T_DOOR),
+                ("front_close", _pt(d_close, 0.0, EYE), _pt(Lw, 0.0, 1.55), "eye 1.60 m",
+                 "C + f*3.10: 3.50 m off the step plane (Lp %.2f + 3.50 = %.2f), %.2f m to front wall (Lw %.2f), frame %.2f m" % (Lp, d_close, d_close - Lw, Lw, 0.625 * (d_close - Lw)),
+                 _ang_up(1.55 - EYE, d_close - Lw), T_DOOR),
                 ("left", _pt(CW, d_side, EYE), _pt(CW, Ww / 2.0, he / 2.0), "eye 1.60 m",
                  "%.2f m off left wall plane (K*Dw = %.2f), %.2f m from anchor; frame %.2f m = Dw %.1f" % (K * Dw, K * Dw, math.hypot(CW, d_side), 0.625 * K * Dw, Dw),
                  _ang_up(he / 2.0 - EYE, K * Dw), T_LEFT),
                 ("right", _pt(CW, -d_side, EYE), _pt(CW, -Ww / 2.0, he / 2.0), "eye 1.60 m",
                  "%.2f m off right wall plane (K*Dw = %.2f), %.2f m from anchor; frame %.2f m = Dw %.1f" % (K * Dw, K * Dw, math.hypot(CW, d_side), 0.625 * K * Dw, Dw),
                  _ang_up(he / 2.0 - EYE, K * Dw), T_RIGHT),
-                ("back", _pt(-d_back, 0.0, EYE), _pt(-Lb, 0.0, he / 2.0), "eye 1.60 m",
-                 "%.2f m off back wall plane (K*W = %.2f), %.2f m from anchor; frame %.2f m" % (K * W, K * W, d_back, 0.625 * d_back),
-                 _ang_up(he / 2.0 - EYE, K * W), T_BACK),
+                ("back", _pt(-d_back, 0.0, EYE), _pt(-Lb, 0.0, 2.30), "eye 1.60 m",
+                 "%.2f m off back wall plane (K*W = %.2f), %.2f m from anchor; frame %.2f m; look g+2.30 at Lb as-built %.2f" % (K * W, K * W, d_back, 0.625 * d_back, Lb),
+                 _ang_up(2.30 - EYE, K * W), T_BACK),
                 ("roof", _pt(-d_roofh / 1.41421356, -d_roofh / 1.41421356, cam_roof_y), _pt(0.0, 0.0, look_roof_y),
                  "camera %.2f m above ground (H + 2.60)" % cam_roof_y,
                  "rear-right 45 deg diagonal, R3 = 1.90*W = %.2f m horizontal from anchor (%.2f/%.2f m)" % (R3, d_roofh / 1.41421356, d_roofh / 1.41421356),
@@ -572,14 +574,14 @@ def main():
             params = {"C": list(C), "f": list(F), "l": list(L), "W": W, "D": D, "Ww": Ww, "Dw": Dw, "he": he, "H": H,
                       "Lf": Lf, "Lp": Lp, "Lw": Lw, "Lb": Lb, "eye": EYE, "R3": R3, "R4": R4, "c_w": CW, "K": K, "ground_y": G,
                       "placement": {"anchor": [2476.8, -2668.4], "yaw_deg": 258.4, "footprint": [24, 16], "clear": [43, 24], "pad": 1.0, "yOffset": -0.03},
-                      "arms": ("Section 5.1 arms resolved from this placement row + loaded world AABB (W %.2f, D %.2f, H %.2f): "
+                      "arms": ("Section 5.1 arms resolved from this placement row + loaded world AABB (W %.2f, D %.2f, H %.2f; ledger RF targets Ww 18.00, Dw 16.00, Lp -0.40, Lw -1.00, Lb 7.70 as-built): "
                                "street C + f*(Lf + K*W) = C + f*%.2f (%.2f m off front roof eave plane Lf %.2f); "
-                               "front_close C + f*(Lp + 2.50) = C + f*%.2f (2.50 m off the door threshold step plane Lp %.3f, %.2f m to the storefront wall plane Lw %.2f); "
+                               "front_close C + f*(Lp + 3.50) = C + f*%.2f (3.50 m off the door step plane Lp %.2f, %.2f m to the storefront wall plane Lw %.2f, look g+1.55, 0.70 deg down, frame 2.56 m); "
                                "left/right Wc +- l*(Ww/2 + K*Dw) = Wc +- l*%.2f (%.2f m off wall, Wc offset c_w %.2f, frame %.2f m = Dw %.1f); "
                                "back C - f*(Lb + K*W) = C - f*%.2f (%.2f m off back wall Lb %.2f); "
                                "roof C - f*(R3/1.414) +- l*(R3/1.414), y = g + H + 2.60 = g + %.2f, look g + 0.75H = g + %.2f, R3 = 1.90W = %.2f m, 45 deg down %.2f deg; "
                                "34 C + f*R4*cos30 + l*R4*sin30, R4 = 1.60*(W*cos30 + D*sin30) = %.2f m, look g + H/2 = g + %.2f, down %.2f deg")
-                              % (W, D, H, Lf + K * W, K * W, Lf, Lp + 2.50, Lp, Lp + 2.50 - Lw, Lw,
+                              % (W, D, H, Lf + K * W, K * W, Lf, Lp + 3.50, Lp, Lp + 3.50 - Lw, Lw,
                                  Ww / 2.0 + K * Dw, K * Dw, CW, 0.625 * K * Dw, Dw, Lb + K * W, K * W, Lb,
                                  H + 2.60, 0.75 * H, R3, math.degrees(math.atan2((H + 2.60) - 0.75 * H, R3)),
                                  R4, H / 2.0, math.degrees(math.atan2(H / 2.0 - EYE, R4))),
@@ -600,8 +602,10 @@ def main():
                     todnow = page.evaluate("window.__rsw.timeOfDay")
                     page.screenshot(path=SHOT(name))
                     im = Image.open(SHOT(name))
-                    log("SHOT %s: pos %s look %s; height %s; distance %s; angle %s; preset %s; weather %s; page camera %s; %dx%d"
-                        % (name, json.dumps(v["pos"]), json.dumps(v["look"]), hgt, dist, ang, todnow, json.dumps(wx), json.dumps(cam), im.size[0], im.size[1]))
+                    arr_l = np.asarray(im.convert("L"), dtype=np.float32)
+                    luma = {"median": round(float(np.median(arr_l)), 1), "share_above_18_pct": round(float((arr_l > 18).mean() * 100.0), 1)}
+                    log("SHOT %s: pos %s look %s; height %s; distance %s; angle %s; preset %s; weather %s; page camera %s; %dx%d; luma median %.1f share>18 %.1f%%"
+                        % (name, json.dumps(v["pos"]), json.dumps(v["look"]), hgt, dist, ang, todnow, json.dumps(wx), json.dumps(cam), im.size[0], im.size[1], luma["median"], luma["share_above_18_pct"]))
                     hits = page.evaluate(JS_OBSTRUCT, [list(pos), targets])
                     blockers = summarise_obstructions(hits, log, payload, name)
                     if name.endswith("night_roof_390x844"):
@@ -617,7 +621,7 @@ def main():
                             json.dumps(pr), json.dumps(pv), json.dumps(ROOF_RECT)))
 
                     payload.setdefault("shots", {})[name] = {"label": label, "pos": list(pos), "look": list(look), "height": hgt, "distance": dist,
-                                                              "angle": ang, "preset": todnow, "weather": wx, "camera_three": cam,
+                                                              "angle": ang, "preset": todnow, "weather": wx, "camera_three": cam, "luma": luma,
                                                               "size": list(im.size), "obstructions": blockers}
             page.evaluate(JS_VIEW_CLEAR)
             browser.close()

@@ -305,9 +305,9 @@ if os.path.isfile(ap):
         len(_recs), _tot, _med, _mn, _mx_all, _mx_big, len(_big), max(_recs, key=lambda z: z[1])[2]))
     if _med > 1.2 or _mx_big > 2.0:
         fail("UV anisotropy median %.3f max(area>=0.5m2) %.3f" % (_med, _mx_big))
-    _keys = ("Canopy_Roof", "Canopy_Fascia", "Store_Roof", "Store_Body", "Store_Door",
-             "Store_Window_L", "Store_Sign_Band", "Pump_00", "Pylon_Sign", "Apron",
-             "Column_00", "Store_Plinth", "Dumpster", "Island_0", "Store_Door_Threshold")
+    _keys = ("Canopy_Roof", "Store_Roof", "Store_Body", "Store_Door_L",
+             "Store_Window_L", "Store_Window_E", "Pump_00", "Pylon_Sign", "Apron",
+             "Column_00", "Column_Plinth_0", "Island_0", "Store_Door_Threshold", "Wainscot_F_L")
     for _k in _keys:
         _ar, _sd, _aw, _ah, _uw, _uh, _sc = _covers[_k]
         _rx0, _ry0, _rx1, _ry1 = rects[_k]
