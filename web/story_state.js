@@ -107,11 +107,16 @@ export function defaultStoryState() {
     nathanContact: 'none', // none | pending | done
     samTrust: 0, // defined now, used by the Shepherds/Sam arc later
     wanted: 0, // defined now, used by crime/wanted later
-    early: 'none', // none|help1|help2|investigate|trap|hunter-coming|caught|town|silent|week|nathan|della|defend|council|power-out|power|home|early-done
+    early: 'none', // none|help1|help2|investigate|trap|hunter-coming|caught|hunter-dead|hunter-escaped|town|silent|week|nathan|della|defend|council|power-out|power|home|early-done
     helpDay: 0, hunterDeadline: 0, hallowWatched: false,
     trustNathan: 0, trustDella: 0, trustCouncil: 0, trustHunter: 0,
     dellaJob: 'none', nathanReaction: 'none', hunterAsk: 'none', councilPledge: 'none',
     hunterHits: 0, // solid melee hits on the silent captured hunter; 3 breaks him
+    // Slice 2 fail-forward + week counter. Old saves without these fields
+    // default cleanly (none / false / 0).
+    hunterOutcome: 'none', // none | caught | dead | escaped
+    hunterLostDay: 0, fallbackLead: false, fallbackNoteDay: 0, fallbackNoteRead: false,
+    weekExpired: false, weekExpiredDay: 0,
   };
 }
 
@@ -127,7 +132,7 @@ export function normalizeStoryState(raw) {
       ? src.nathanContact : d.nathanContact,
     samTrust: clampInt(src.samTrust, -10, 10),
     wanted: clampInt(src.wanted, 0, 5),
-    early: ['none','help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(src.early)?src.early:'none',
+    early: ['none','help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(src.early)?src.early:'none',
     helpDay: clampInt(src.helpDay,0,999), hunterDeadline: clampInt(src.hunterDeadline,0,999),
     hallowWatched: !!src.hallowWatched,
     trustNathan: clampInt(src.trustNathan,-5,5), trustDella: clampInt(src.trustDella,-5,5),
@@ -137,6 +142,13 @@ export function normalizeStoryState(raw) {
     hunterAsk: ['none','sent','coming','power','beat','beat-ask','water-then-beat'].includes(src.hunterAsk)?src.hunterAsk:'none',
     councilPledge: ['none','thanks','warn','work'].includes(src.councilPledge)?src.councilPledge:'none',
     hunterHits: clampInt(src.hunterHits, 0, HUNTER_BEAT_HITS),
+    hunterOutcome: HUNTER_OUTCOMES.includes(src.hunterOutcome) ? src.hunterOutcome : 'none',
+    hunterLostDay: clampInt(src.hunterLostDay, 0, 999),
+    fallbackLead: !!src.fallbackLead,
+    fallbackNoteDay: clampInt(src.fallbackNoteDay, 0, 999),
+    fallbackNoteRead: !!src.fallbackNoteRead,
+    weekExpired: !!src.weekExpired,
+    weekExpiredDay: clampInt(src.weekExpiredDay, 0, 999),
   };
 }
 
@@ -167,7 +179,7 @@ export function applyNathanChoice(state, choiceId) {
 
 // Slice 1 helpers: arrival card gate, letter read, help stage and replay.
 // All pure: game.js persists the returned state in profile.flags.story.
-const HELP_HEARD = new Set(['help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done']);
+const HELP_HEARD = new Set(['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done']);
 
 export function shouldShowArrival(state) {
   const s = normalizeStoryState(state);
@@ -222,7 +234,7 @@ export function radioReplayFor(state) {
 // help1/help2 speak before the sedan runs (Slice 1); the rest waits for it.
 export function storyObjective(state, sedanUnlocked, day=1) {
   const s = normalizeStoryState(state);
-  if (['help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(s.early)) return earlyObjective(s, day);
+  if (EARLY_STAGES.includes(s.early)) return earlyObjective(s, day);
   if (!sedanUnlocked) return null;
   if (s.nathanContact === 'pending') {
     return 'Bag radio crackles — Nathan? Pause to answer';
@@ -247,6 +259,27 @@ export const HOME_SITE = Object.freeze({ x: 154, y: -683 }); // 1205 Turner Lind
 // dialogue choice, and he talks. Old saves without hunterHits start at 0.
 export const HUNTER_BEAT_HITS = 3;
 export const HUNTER_BREAK_LINE = 'More are coming. One week.';
+// Slice 2 (Bible E3-E5). One-week deadline never fails the player: at zero it
+// records a soft Shepherd arrival and the beat chain keeps going.
+export const WEEK_DAYS = 7;
+export const WEEK_COUNTER_TITLE = 'ONE WEEK TO PREPARE';
+export const HUNTER_OUTCOMES = Object.freeze(['none', 'caught', 'dead', 'escaped']);
+export const LOST_HUNTER_STAGES = Object.freeze(['hunter-dead', 'hunter-escaped']);
+export const AFTER_WEEK_STAGES = Object.freeze(['week', 'nathan', 'della', 'defend', 'council', 'power-out', 'power', 'home', 'early-done']);
+export const EARLY_STAGES = Object.freeze(['help1', 'help2', 'investigate', 'trap', 'hunter-coming', 'caught', 'hunter-dead', 'hunter-escaped', 'town', 'silent', 'week', 'nathan', 'della', 'defend', 'council', 'power-out', 'power', 'home', 'early-done']);
+// Fallback when the hunter dies or escapes (plan section 6, F6): the torn
+// Shepherd slate and tracks at the trap, then a note at 1205 next morning.
+// No money, no unique item, no living friendly contact is needed.
+export const FALLBACK_LEAD_LINE = 'Torn Shepherd slate and tracks at the trap: “More are coming. One week.”';
+export const FALLBACK_NOTE_LINE = 'Shepherd note at 1205: “More are coming. One week.”';
+export const WEEK_UP_LINE = 'The week is up. Shepherds ride the ridge — no walls fall, no game over.';
+export const FALLBACK_LINES = Object.freeze({
+  'hunter-dead': 'The hunter is dead. A torn Shepherd slate and tracks lead away from the trap.',
+  'hunter-escaped': 'The hunter broke free and ran. A torn Shepherd slate and tracks are left at the trap.',
+  'fallback-lead': FALLBACK_LEAD_LINE,
+  'fallback-note': FALLBACK_NOTE_LINE,
+  'week-expired': WEEK_UP_LINE,
+});
 // Century overgrowth and dressing trees stay off these meeting pads so the
 // animated cast, hunter trap, and Hallow street fight stay readable.
 export const STORY_CLEARINGS = Object.freeze([
@@ -276,13 +309,15 @@ export const EARLY_LINES = Object.freeze({
   home: 'Back to 1205 Turner Lindsey — the only house plot. Make it home.',
   'early-done': '1205 is home, outside town, own grid. One week until more hunters. Prepare.',
   watching: 'A Hallow, close and still — watching Eli. Not chasing. Watching.',
+  'hunter-dead': FALLBACK_LINES['hunter-dead'],
+  'hunter-escaped': FALLBACK_LINES['hunter-escaped'],
 });
 export function advanceEarlyStory(state, ctx = {}) {
   const s = normalizeStoryState(state);
   const day = Math.max(1, Math.round(Number(ctx.day)) || 1);
   const prog = Number(ctx.progress) || 0;
   const near = (site, r) => Number.isFinite(ctx.x) && Math.hypot(ctx.x-site.x, ctx.y-site.y) <= r;
-  const go = (early, extra={}) => ({ state:{...s,early,...extra}, event:early, line:EARLY_LINES[early] });
+  const go = (early, extra={}, line) => ({ state:{...s,early,...extra}, event:early, line:line || EARLY_LINES[early] });
   if (s.early==='none' && prog>=0.5) return go('help1',{helpDay:day});
   // Fail-forward: riding to the outskirts after the first broken call still
   // opens the trap beat, so a waiting player is never stuck on dead air.
@@ -291,10 +326,27 @@ export function advanceEarlyStory(state, ctx = {}) {
   if (s.early==='help2' && day>=s.helpDay+3) return go('investigate');
   if (s.early==='investigate' && near(HELP_SITE,18)) return go('trap');
   if (s.early==='trap' && ctx.action==='set-trap' && near(HELP_SITE,8)) return go('hunter-coming');
-  if (s.early==='hunter-coming' && ctx.action==='hunter-caught') return go('caught');
+  if (s.early==='hunter-coming' && ctx.action==='hunter-caught') return go('caught',{hunterOutcome:'caught'});
+  // Slice 2: hunter dies or escapes -> torn Shepherd slate and tracks at the
+  // trap, then a note at 1205 next morning. No money, item or NPC needed.
+  if ((s.early==='hunter-coming' || s.early==='caught') && ctx.action==='hunter-killed') {
+    return go('hunter-dead',{hunterOutcome:'dead', hunterLostDay:day, fallbackNoteDay:day+1, fallbackLead:false, fallbackNoteRead:false});
+  }
+  if ((s.early==='hunter-coming' || s.early==='caught') && ctx.action==='hunter-escaped') {
+    return go('hunter-escaped',{hunterOutcome:'escaped', hunterLostDay:day, fallbackNoteDay:day+1, fallbackLead:false, fallbackNoteRead:false});
+  }
+  if (LOST_HUNTER_STAGES.includes(s.early) && !s.fallbackLead
+      && ((ctx.action==='read-fallback' && near(HELP_SITE,8)) || near(HELP_SITE,5))) {
+    return { state:{...s, fallbackLead:true}, event:'fallback-lead', line:FALLBACK_LEAD_LINE };
+  }
+  if (LOST_HUNTER_STAGES.includes(s.early) && s.fallbackLead
+      && day>=s.fallbackNoteDay && near(HOME_SITE,14)) {
+    return { state:{...s, early:'week', hunterDeadline:day+WEEK_DAYS, fallbackNoteRead:true, hunterHits:0, hunterAsk:'none'},
+      event:'fallback-note', line:FALLBACK_NOTE_LINE };
+  }
   if (s.early==='caught' && ctx.hunterNearTown) return go('town');
   if (s.early==='town' && ctx.action==='question') return go('silent');
-  if (s.early==='silent' && ctx.action==='beat') return go('week',{hunterDeadline:day+7, hunterHits:HUNTER_BEAT_HITS});
+  if (s.early==='silent' && ctx.action==='beat') return go('week',{hunterDeadline:day+WEEK_DAYS, hunterHits:HUNTER_BEAT_HITS});
   if (s.early==='week' && ctx.action==='meet-nathan' && near(NATHAN_SITE,6)) return go('nathan');
   if (s.early==='nathan' && ctx.action==='meet-della' && near(DELLA_SITE,6)) return go('della');
   if (s.early==='della') return go('defend');
@@ -303,19 +355,60 @@ export function advanceEarlyStory(state, ctx = {}) {
   if (s.early==='power-out' && ctx.action==='repair-power' && near(GENERATOR_SITE,6)) return go('power');
   if (s.early==='power') return go('home');
   if (s.early==='home' && ctx.action==='make-home' && near(HOME_SITE,14)) return go('early-done');
+  // Soft deadline: one week after the confession the Shepherds arrive. Never a
+  // fail state; fires once, persists, and the beat chain keeps running.
+  if (AFTER_WEEK_STAGES.includes(s.early) && s.hunterDeadline>0 && !s.weekExpired && day>=s.hunterDeadline) {
+    return { state:{...s, weekExpired:true, weekExpiredDay:day}, event:'week-expired', line:WEEK_UP_LINE };
+  }
   return { state:s, event:null, line:null };
+}
+// Slice 2 HUD counter: visible days left, or the soft "Shepherds here" state.
+// Null outside the one-week window so old saves never show a stray counter.
+export function weekLeft(state, day=1) {
+  const s=normalizeStoryState(state);
+  const d=Math.max(1, Math.round(Number(day))||1);
+  if (!(s.hunterDeadline>0) || !AFTER_WEEK_STAGES.includes(s.early)) return null;
+  return Math.max(0, s.hunterDeadline - d);
+}
+export function weekCounter(state, day=1) {
+  const left=weekLeft(state, day);
+  if (left===null) return null;
+  const s=normalizeStoryState(state);
+  const up=!!s.weekExpired || left<=0;
+  const value=up ? 'SHEPHERDS HERE' : (left + (left===1 ? ' DAY LEFT' : ' DAYS LEFT'));
+  return {
+    title: WEEK_COUNTER_TITLE,
+    value,
+    daysLeft: left,
+    expired: up,
+    noFail: true,
+    text: up ? 'ONE WEEK UP · SHEPHERDS HERE' : ('ONE WEEK · ' + left + (left===1 ? ' DAY LEFT' : ' DAYS LEFT')),
+  };
+}
+// Save-beat label for slice 2 (each beat change persists profile.flags.story).
+export function storySaveBeat(state) {
+  const s=normalizeStoryState(state);
+  return ({ help2:'help2', investigate:'investigate', trap:'investigate', 'hunter-coming':'trap-set', caught:'hunter-caught',
+    'hunter-dead':'hunter-dead', 'hunter-escaped':'hunter-escaped', town:'town', silent:'silent', week:'talk' })[s.early] || null;
 }
 export function earlyObjective(state, day=1) {
   const s=normalizeStoryState(state);
+  const dd=Math.max(1, Math.round(Number(day))||1);
+  const lost=!s.fallbackLead ? 'Read the Shepherd slate and tracks at the trap'
+    : (dd>=s.fallbackNoteDay ? 'Read the Shepherd note at 1205' : 'Note at 1205 in the morning — Shepherd warning');
+  const up=s.weekExpired || (s.hunterDeadline>0 && dd>=s.hunterDeadline);
+  const week=up ? 'Week is up — Shepherds here. Give Ruth\u2019s letter to Nathan'
+    : 'Give Ruth\u2019s letter to Nathan at the transmitter ('+Math.max(0,s.hunterDeadline-dd)+' days left)';
   return { help1:'Broken “help” — outskirts. Ride out or wait',
     help2:'“Help” again — outskirts, or wait until morning',
     investigate:'Investigate the “help” signal — outskirts',
     trap:'Set your own trap at the radio bait',
     'hunter-coming':'Wait by your trap — hunter coming',
     caught:'Escort the hunter to town — he follows',
+    'hunter-dead':lost, 'hunter-escaped':lost,
     town:'Question the hunter',
     silent:'Beat him up — make him talk',
-    week:'Give Ruth\u2019s letter to Nathan at the transmitter ('+Math.max(0,s.hunterDeadline-day)+' days left)',
+    week,
     nathan:'Meet Della at the Last Stop bar',
     della:'Hallows in the street!',
     defend:'Defend the town — swing at the Hallows!',
@@ -323,12 +416,15 @@ export function earlyObjective(state, day=1) {
     'power-out':'Restore town power at the generator',
     power:'Head home to 1205',
     home:'Make 1205 Turner Lindsey home — own grid',
-    'early-done':'Prepare 1205 — more hunters in '+Math.max(0,s.hunterDeadline-day)+' days',
+    'early-done':up ? 'Shepherds are here. Prepare 1205'
+      : 'Prepare 1205 — more hunters in '+Math.max(0,s.hunterDeadline-dd)+' days',
   }[s.early] || null;
 }
 
-export function earlyTarget(state){const s=normalizeStoryState(state);
+export function earlyTarget(state, day=1){const s=normalizeStoryState(state);
+ const dd=Math.max(1, Math.round(Number(day))||1);
  return s.early==='help1'||s.early==='help2'||s.early==='investigate'||s.early==='trap'||s.early==='hunter-coming'?HELP_SITE:
+ (s.early==='hunter-dead'||s.early==='hunter-escaped') ? (s.fallbackLead && dd>=s.fallbackNoteDay ? HOME_SITE : HELP_SITE) :
  s.early==='caught'||s.early==='town'||s.early==='silent'||s.early==='council'?TOWN_SITE:
  s.early==='week'?NATHAN_SITE:s.early==='nathan'?DELLA_SITE:
  s.early==='power-out'?GENERATOR_SITE:
@@ -426,4 +522,106 @@ export function applyHunterMeleeHit(state, ctx = {}) {
     broke: false,
     reply: null,
   };
+}
+
+// Slice 2 fail-forward walker (node): plays the whole early trap-to-warning
+// chain under combined failures. Debug only sets the failure context; the
+// route itself is played through the normal pure functions.
+// Combined failures in every case: 0 chits, no car, empty pack, wanted 5,
+// every important NPC dead (no living friendly contact, no hostile helper).
+export const SLICE2_WALKER_FAILURES = Object.freeze({
+  chits: 0, money: 0, car: false, items: Object.freeze([]), keys: Object.freeze([]),
+  wanted: 5,
+  deadContacts: Object.freeze(['npc-nathan','npc-della','npc-may-doss','npc-curtis-hale','npc-leon-ward','npc-red-hollis','npc-sam','npc-vernon-pike','npc-hunter']),
+  hostileContacts: Object.freeze([]),
+});
+export function walkSlice2FailForward(opts = {}) {
+  const outcome = ['caught', 'dead', 'escaped'].includes(opts.outcome) ? opts.outcome : 'dead';
+  const rideEarly = opts.waitForSecond === false; // true: ride outside after help1
+  const failures = SLICE2_WALKER_FAILURES;
+  const steps = [];
+  const mismatches = [];
+  let s = normalizeStoryState(defaultStoryState());
+  const push = (name, day, r, expectStage) => {
+    const ev = r && r.event !== undefined ? r.event : null;
+    steps.push({ step: name, day, event: ev, early: r && r.state ? r.state.early : s.early });
+    if (r && r.state) s = r.state;
+    if (expectStage && s.early !== expectStage) mismatches.push(name + ': early=' + s.early + ', expected ' + expectStage);
+    if (r && r.event === null && expectStage !== false) mismatches.push(name + ': no event');
+    return r;
+  };
+  // Beat 1: first broken "help" at 0.5 of Day 1.
+  push('help1', 1, advanceEarlyStory(s, { day: 1, progress: 0.5 }), 'help1');
+  // Beat 2: wait two days for the second call, or ride to HELP_SITE now.
+  let day = 1;
+  if (rideEarly) {
+    push('ride-help-site', 1, advanceEarlyStory(s, { day: 1, x: HELP_SITE.x, y: HELP_SITE.y }), 'investigate');
+    day = 1;
+  } else {
+    push('wait-day2', 2, advanceEarlyStory(s, { day: 2, progress: 0.5 }), false);
+    day = 3;
+    push('help2', 3, advanceEarlyStory(s, { day: 3, progress: 0.4 }), 'help2');
+    day = 4;
+    push('next-morning', day, advanceEarlyStory(s, { day, progress: 0.1 }), 'investigate');
+  }
+  // Beat 3: ride to the outskirts (HELP_SITE 420, -980); trap, set the snare.
+  const help = { x: HELP_SITE.x, y: HELP_SITE.y };
+  if (!rideEarly) push('investigate-site', day, advanceEarlyStory(s, { day, ...help }), 'trap');
+  else push('investigate-site', day, advanceEarlyStory(s, { day, ...help }), 'trap');
+  push('trap-set', day, advanceEarlyStory(s, { day, ...help, action: 'set-trap' }), 'hunter-coming');
+  // Beat 4: hunter caught, killed or escaped.
+  if (outcome === 'caught') {
+    push('hunter-caught', day, advanceEarlyStory(s, { day, action: 'hunter-caught' }), 'caught');
+    push('escort-to-town', day, advanceEarlyStory(s, { day, hunterNearTown: true }), 'town');
+    const q = applyNpcDialogue(s, 'hunter', 'power', { day, ...help });
+    steps.push({ step: 'town-question', day, event: q.event, early: q.state.early });
+    s = q.state;
+    if (s.early !== 'silent') mismatches.push('town-question: early=' + s.early);
+    // Beat 5: make him talk (three melee hits).
+    for (let i = 1; i <= HUNTER_BEAT_HITS; i++) {
+      const r = applyHunterMeleeHit(s, { day, ...help });
+      steps.push({ step: 'melee-' + i, day, event: r.event, early: r.state.early, hit: r.hits, broke: !!r.broke });
+      s = r.state;
+    }
+    if (s.early !== 'week') mismatches.push('melee-fight: early=' + s.early);
+  } else {
+    const action = outcome === 'dead' ? 'hunter-killed' : 'hunter-escaped';
+    const lostStage = outcome === 'dead' ? 'hunter-dead' : 'hunter-escaped';
+    push(outcome === 'dead' ? 'hunter-dead' : 'hunter-escaped', day, advanceEarlyStory(s, { day, action }), lostStage);
+    push('slate-and-tracks', day, advanceEarlyStory(s, { day, ...help, action: 'read-fallback' }), lostStage);
+    // Same day at 1205: no note yet.
+    const sameDay = advanceEarlyStory(s, { day, x: HOME_SITE.x, y: HOME_SITE.y });
+    steps.push({ step: 'note-same-day', day, event: sameDay.event, early: sameDay.state.early });
+    if (sameDay.event !== null || sameDay.state.early !== lostStage) mismatches.push('note arrived too early');
+    // Next morning: the Shepherd note at 1205 advances to week.
+    day += 1;
+    const note = advanceEarlyStory(s, { day, x: HOME_SITE.x, y: HOME_SITE.y });
+    steps.push({ step: 'note-next-morning', day, event: note.event, early: note.state.early });
+    s = note.state;
+    if (note.event !== 'fallback-note' || s.early !== 'week') mismatches.push('fallback note did not advance to week');
+  }
+  const discoveryLine = s.early === 'week'
+    ? (outcome === 'caught' ? HUNTER_BREAK_LINE : FALLBACK_NOTE_LINE) : null;
+  const weekDay = day;
+  const counter = weekCounter(s, weekDay);
+  const ok = mismatches.length === 0
+    && s.early === 'week'
+    && s.hunterDeadline === weekDay + WEEK_DAYS
+    && !!discoveryLine && discoveryLine.includes(HUNTER_BREAK_LINE)
+    && !!counter && counter.daysLeft === WEEK_DAYS && counter.value.includes('7 DAYS LEFT')
+    && storySaveBeat(s) === 'talk'
+    && failures.chits === 0 && failures.car === false && failures.deadContacts.length >= 8;
+  return {
+    ok, outcome, route: rideEarly ? 'ride-early' : 'wait-two-days',
+    failures: { chits: failures.chits, car: failures.car, npcs: 'all-dead', wanted: failures.wanted },
+    discovery: { required: HUNTER_BREAK_LINE, line: discoveryLine, daysLeft: counter ? counter.daysLeft : null, counter: counter ? counter.value : null },
+    state: s, steps, mismatches, beat: storySaveBeat(s),
+  };
+}
+export function walkSlice2AllCases() {
+  const out = [];
+  for (const outcome of ['dead', 'escaped', 'caught']) {
+    for (const waitForSecond of [true, false]) out.push(walkSlice2FailForward({ outcome, waitForSecond }));
+  }
+  return out;
 }

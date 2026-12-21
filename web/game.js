@@ -144,7 +144,7 @@ import {
   normalizeStoryState, maybeOfferNathanContact, applyNathanChoice,
   storyObjective, RUTH_LETTER, INTRO_LINES, NATHAN_CHOICES, CREST_SVG, ELI_HOLDS_BACK,
   advanceEarlyStory, NPC_DIALOGUES, applyNpcDialogue, applyHunterMeleeHit, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES, earlyTarget,
-  ARRIVAL_CARD, shouldShowArrival, markArrivalSeen, markLetterRead, helpCardFor, radioReplayFor,
+  ARRIVAL_CARD, shouldShowArrival, markArrivalSeen, markLetterRead, helpCardFor, radioReplayFor, weekCounter,
 } from './story_state.js';
 import { createMapChunkLayer } from './map_chunks.js';
 import { batchStaticMeshes, collapseStaticClone } from './static_batch.js';
@@ -3242,6 +3242,7 @@ function playerSwing() {
     tryHunterMelee();
   } else {
     gameJuice.kick('melee', Math.sin(player.h), Math.cos(player.h), 0.85);
+    tryHunterGunshot(); // a shot on the hunter kills him -> Shepherd slate fallback
   }
   return true;
 }
@@ -8513,6 +8514,9 @@ if (window.__rsw) {
   };
   window.__rsw.openArrivalCard = () => openArrivalCard();
   window.__rsw.replayRadioCall = () => replayRadioCall();
+  window.__rsw.weekHud = () => weekCounter(storyState, raidDayNow());
+  window.__rsw.syncWeekHud = () => { lastWeekHudKey=''; syncWeekHud(); return window.__rsw.weekHud(); };
+  window.__rsw.tryHunterGunshot = () => tryHunterGunshot();
   window.__rsw.showHelpCard = (ev) => showRadioCallCard(ev || 'help1');
   window.__rsw.closeStoryCards = () => { if (survival && survival.hud && survival.hud.closeCards) survival.hud.closeCards(); };
 }
@@ -12264,11 +12268,34 @@ function ensureEarlyWorld(){
    bulb.position.set(-15+i*6,4.2,(i%2?6:-6));earlyTownLights.add(bulb);}
   placeEarly(earlyTownLights,TOWN_SITE.x,TOWN_SITE.y);earlyTownLights.visible=false;scene.add(earlyTownLights);}
 }
-function tryHunterMelee(){
+function hunterLostByAction(action){
+ const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y,action});
+ if(r.event){ vfxHitFx(hunterPos.x,hunterPos.y); applyEarlyEvent(r); return true; }
+ return false;
+}
+function tryHunterGunshot(){
  if(!state.survival||!survival) return false;
- if(storyState.early!=='silent') return false;
+ if(storyState.early!=='hunter-coming'&&storyState.early!=='caught') return false;
  if(!earlyHunter||!earlyHunter.visible) return false;
  const d=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
+ if(d>14) return false;
+ return hunterLostByAction('hunter-killed');
+}
+function tryHunterMelee(){
+ if(!state.survival||!survival) return false;
+ if(!earlyHunter||!earlyHunter.visible) return false;
+ const d=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
+ // Slice 2: a melee hit on the hunter before or during the escort kills him;
+ // the torn Shepherd slate and 1205 note still carry the one-week warning.
+ if(storyState.early==='hunter-coming'||storyState.early==='caught'){
+  if(d>3.4) return false;
+  const now=performance.now();
+  if(hunterPos.hitCd && now<hunterPos.hitCd) return false;
+  hunterPos.hitCd=now+420; hunterPos.hitT=.85;
+  try{ sound('hit'); }catch(e){}
+  return hunterLostByAction('hunter-killed');
+ }
+ if(storyState.early!=='silent') return false;
  if(d>3.4) return false;
  const now=performance.now();
  if(hunterPos.hitCd && now<hunterPos.hitCd) return false;
@@ -12308,6 +12335,10 @@ function earlyUseAction(){
  if(storyState.early==='town'&&dHunter<4)return{kind:'story-question',label:'Talk: interrogate hunter'};
  if(storyState.early==='silent'&&dHunter<4)return{kind:'story-beat',label:'Talk: make hunter talk'};
  const nearSite=(site,r)=>Math.hypot(player.x-site.x,player.y-site.y)<r;
+ if(storyState.early==='hunter-dead'||storyState.early==='hunter-escaped'){
+   if(!storyState.fallbackLead&&dHelp<8)return{kind:'story-read-fallback',label:'Read slate and tracks'};
+   if(storyState.fallbackLead&&nearSite(HOME_SITE,14)&&raidDayNow()>=storyState.fallbackNoteDay)return{kind:'story-read-note',label:'Read the Shepherd note'};
+ }
  if(storyState.early==='week'&&nearSite(NATHAN_SITE,6))return{kind:'story-meet-nathan',label:'Talk to Nathan — give letter'};
  if(storyState.early==='nathan'&&nearSite(DELLA_SITE,6))return{kind:'story-meet-della',label:'Talk to Della Price'};
  if(storyState.early==='defend'){const h=hallowFight.find(e=>e.hp>0&&Math.hypot(player.x-e.x,player.y-e.y)<3.2);
@@ -12435,7 +12466,7 @@ function earlyStoryAction(action){
  if(npcByAction[action]&&!npcDialogueOpen) return openNpcDialogue(npcByAction[action]);
  ensureEarlyWorld();
  if (action === 'midlate') return applyMidLateUse();
- const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','talk-council':'talk-council','repair-power':'repair-power','make-home':'make-home'};
+ const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','talk-council':'talk-council','repair-power':'repair-power','make-home':'make-home','read-fallback':'read-fallback','read-note':'read-note'};
  if(action==='set-trap') playActionClip('SetTrap');
  if(action==='check-trap'){ playActionClip('CheckTrap', { once: false, hold: 1.1 }); return true; }
  if(action==='beat') playActionClip('MeleeSwing');
@@ -12461,14 +12492,18 @@ function tickEarlyStory(dt=0.016){
  let moving=false;
  if(stage==='hunter-coming'){
   const tx=HELP_SITE.x+2.4,ty=HELP_SITE.y,dx=tx-hunterPos.x,dy=ty-hunterPos.y,d=Math.hypot(dx,dy);
-  if(d<.7){applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'hunter-caught'}));}
-  else{
-   const playerD=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
-   const spotted=playerD<9.5 && !(input.crouch || (player.type==='walk' && input.brake));
-   hunterPos.waitT=(hunterPos.waitT||0)+dt;
-   if(spotted && hunterPos.waitT<10){ moving=false; }
-   else {const hesitate=spotted?2.1:4.2; const sp=Math.min(d,hesitate*dt);hunterPos.x+=dx/d*sp;hunterPos.y+=dy/d*sp;moving=true;}
-  }
+  const playerD=Math.hypot(player.x-hunterPos.x,player.y-hunterPos.y);
+  // Hide (crouch or walk+brake) to let him reach the snare. Stay in the open
+  // in sight for 10 s and he spooks and runs -> hunter-escaped fallback.
+  const spotted=playerD<9.5 && !(input.crouch || (player.type==='walk' && input.brake));
+  hunterPos.waitT=spotted?(hunterPos.waitT||0)+dt:0;
+  if(spotted && hunterPos.waitT>=10){
+   hunterPos.waitT=0;
+   applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y,action:'hunter-escaped'}));
+  } else if(d<.7&&!spotted){
+   applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y,action:'hunter-caught'}));
+  } else if(spotted){ moving=false; }
+  else {const sp=Math.min(d,4.2*dt);hunterPos.x+=dx/d*sp;hunterPos.y+=dy/d*sp;moving=true;}
  }else if(stage==='caught'){
   const dx=player.x-hunterPos.x,dy=player.y-hunterPos.y,d=Math.hypot(dx,dy);
   if(d>55){hunterPos.x=player.x-dx/d*18;hunterPos.y=player.y-dy/d*18;} // car catch-up, no soft-lock
@@ -12533,14 +12568,15 @@ function tickEarlyStory(dt=0.016){
        if(hallowFight.every(e=>e.hp<=0))applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'defended'}));}}
    earlyCouncil.forEach((f,i)=>{f.rotation.z=Math.sin(performance.now()*.008+i*2)*.14;});
  }
- earlyProps.visible=['investigate','trap','hunter-coming','caught'].includes(storyState.early);
- const target=earlyTarget(storyState);
+ earlyProps.visible=['investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped'].includes(storyState.early);
+ const target=earlyTarget(storyState, raidDayNow());
  earlyMarker.visible=!!target && !debugHideStoryMarker;
  if(target){placeEarly(earlyMarker,target.x,target.y);
   earlyMarker.rotation.y+=dt*1.4;
   const pulse=1+Math.sin(performance.now()*.004)*.08; earlyMarker.scale.set(pulse,1,pulse);}
  const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
  applyEarlyEvent(r);
+ syncWeekHud();
  tickTownLife(dt);
  tickMidLateStory(dt);
  tickWantedHud();
@@ -12982,7 +13018,18 @@ function storageUseHere(kind) {
   syncUseButton();
   return true;
 }
-function earlyDistanceText(){const t=earlyTarget(storyState);if(!t)return'';const d=Math.round(Math.hypot(player.x-t.x,player.y-t.y));return ' — '+d+' m';}
+// Slice 2: one-week counter on the HUD. Event-driven: only writes when the
+// text changes, survives reload because it reads persisted storyState.
+let lastWeekHudKey='';
+function syncWeekHud(){
+ if(!survival||!survival.hud||typeof survival.hud.setWeek!=='function') return;
+ const wc=weekCounter(storyState, raidDayNow());
+ const key=wc?(wc.title+'|'+wc.value+'|'+(wc.expired?1:0)):'';
+ if(key===lastWeekHudKey) return;
+ lastWeekHudKey=key;
+ survival.hud.setWeek(wc);
+}
+function earlyDistanceText(){const t=earlyTarget(storyState, raidDayNow());if(!t)return'';const d=Math.round(Math.hypot(player.x-t.x,player.y-t.y));return ' — '+d+' m';}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   const storyAct = earlyUseAction(); if (storyAct) return storyAct;
@@ -13243,7 +13290,7 @@ function updateSurvivalHud() {
   else if (helpObjectiveHold) objText = helpObjectiveHold;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
-  else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
+  else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
   else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
   else if (!night && storyObjective(storyState, starterCar.unlocked, raidDayNow())) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow());
   else if (guideOwns) objText = night ? nightObjectiveText(swarm)

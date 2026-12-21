@@ -487,7 +487,7 @@
   #story-panel .crest svg { width: 100%; height: 100%; }
   #story-panel button { display: block; width: 100%; margin-top: 6px; }
   #npc-dialogue { display:none; position:fixed; left:50%; transform:translateX(-50%);
-    top: calc(118px + env(safe-area-inset-top, 0px)); z-index:60;
+    top: calc(118px + env(safe-area-inset-top, 0px)); z-index:60; box-sizing:border-box;
     width:min(560px,92vw); max-height: min(42vh, 360px); overflow-y: auto;
     background:rgba(10,12,16,.94); color:#f2ead8; border:1px solid #8a7a52;
     border-radius:14px; padding:14px 16px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.6);
@@ -495,8 +495,9 @@
   #npc-dialogue.open { display:block; }
   #npc-dialogue h2 { margin:0 0 6px; font-size:16px; letter-spacing:.04em; }
   #npc-dialogue p { margin:0 0 10px; font-size:15px; line-height:1.45; }
-  #npc-dialogue button { display:block; width:100%; margin-top:8px; min-height:48px; padding:12px 12px; font-size:16px;
-    background:#1c222b; color:#f2ead8; border:1px solid #8a7a52; border-radius:10px; }
+  #npc-dialogue button { display:block; width:100%; box-sizing:border-box; margin-top:8px; min-height:48px; padding:12px 12px; font-size:16px;
+    background:#1c222b; color:#f2ead8; border:1px solid #8a7a52; border-radius:10px; touch-action:manipulation; cursor:pointer; }
+  #npc-dialogue button:focus-visible { outline:3px solid #ffe2a0; outline-offset:2px; }
   @media (max-width: 430px) {
     #npc-dialogue { width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
       top: calc(112px + env(safe-area-inset-top, 0px)); max-height: min(38vh, 320px); padding: 12px; }
@@ -986,6 +987,10 @@
  body.survival-mode #guide-help{flex:0 0 30px;width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;border:2px solid var(--ink2);background:radial-gradient(circle at 50% 35%,#fffaf0,var(--paper2));color:var(--ink2);font:900 15px Georgia,serif}
  body.survival-mode #rsw-survival-hud .sh-goal,body.survival-mode #rsw-survival-hud .sh-raid{top:calc(108px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(52vw,204px)!important;padding:5px 10px!important;background:linear-gradient(170deg,#f8f0da,#e7d8b4)!important;border:0!important;color:var(--ink2)!important;font:700 11.5px Georgia,serif;clip-path:polygon(1% 15%,6% 0,96% 4%,100% 40%,97% 95%,88% 100%,4% 96%,0 60%)}
  body.survival-mode #rsw-survival-hud .sh-raid{background:linear-gradient(170deg,#8c3a22,#6e2a16)!important;color:#ffe9d2!important}
+ /* Slice 2: one-week counter as a torn paper chip under the objective plate. */
+ body.survival-mode #rsw-survival-hud .sh-week{top:calc(108px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;right:auto!important;width:min(56vw,218px,calc(100vw - 182px))!important;min-height:44px;padding:5px 10px!important;background:linear-gradient(170deg,#f8f0da,#e7d8b4)!important;border:0!important;border-radius:4px 14px 4px 12px!important;color:var(--ink2)!important;box-shadow:none!important;clip-path:polygon(1% 8%,5% 0,97% 3%,100% 28%,98% 94%,92% 100%,4% 97%,0 72%);filter:drop-shadow(0 3px 3px rgba(30,20,10,.45))}
+ body.survival-mode #rsw-survival-hud .sh-week-k{color:#8c3a22}
+ body.survival-mode #rsw-survival-hud .sh-week-v{color:var(--ink2)}
  /* --- clock dial + dark brush plate --- */
  body.survival-mode #rsw-survival-hud .sh-clock{top:calc(48px + env(safe-area-inset-top,0px))!important;left:auto!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:154px;max-width:154px;height:62px;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:3px 12px 3px 3px!important;background:linear-gradient(100deg,transparent 0 34px,rgba(38,32,24,.88) 52px,rgba(38,32,24,.82))!important;border:0!important;border-radius:34px 10px 12px 30px;color:#f4ead3!important;backdrop-filter:none!important}
  body.survival-mode #rsw-survival-hud .sh-dial{grid-row:1/3;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#fff8e6 0 62%,#eadfc4 78%,#cbb98f);border:3px solid var(--ink2);box-shadow:inset 0 0 0 2px rgba(46,36,25,.35),0 3px 4px rgba(0,0,0,.4);display:flex}
