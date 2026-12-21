@@ -159,7 +159,8 @@ body.rsw-touch.survival-mode #use-btn {
 /* Overlays, photo mode and the title own the screen: the stick gets out. */
 body:has(.overlay.open) #rsw-touch,
 body.photo-mode #rsw-touch,
-body.build-mode #rsw-touch { display: none !important; }
+body.build-mode #rsw-touch,
+body.npc-talking #rsw-touch { display: none !important; }
 
 /* ----------------------------------------------------------------- stick -- */
 #rsw-stick {
