@@ -52,18 +52,83 @@ const QUALITY_CAPS = [180, COMIC_PHONE_SPRITE_BUDGET, 900];
 const MAX_SPRITES = 900;
 const QUALITY_FACTOR = [0.35, 0.6, 1];
 
+// S6: comic VFX sizes in world metres (read at 390 px phone framing).
+export const COMIC_SIZES = Object.freeze({
+  impactStar: Object.freeze([0.9, 1.3]),      // star burst quad at full size
+  landingDustRing: Object.freeze([0.7, 1.1]), // overall landing dust ring diameter
+  muzzleFlash: 0.45,                          // muzzle flash quad at full size
+  muzzleSparks: 5,                            // spark sprites per shot
+  fireSmokePuff: Object.freeze([1.2, 1.8]),   // smoke puff quad at full size
+  fireSmokeRateMax: 6,                        // smoke puffs per second, hard cap
+  rainSplash: Object.freeze([0.12, 0.22]),    // rain ring quad at full size
+});
+
 export function comicCapsForQuality(level) {
   const q = Math.min(2, Math.max(0, Math.round(Number(level) || 0)));
   return { quality: q, cap: QUALITY_CAPS[q], drawCalls: 1, sheetTaps: 1 };
 }
 
+// Pure size mappers (S6), exported so headless tests can check the ranges.
+export function comicImpactStarSize(size) {
+  const s = clamp(Number(size) || 1, 0.4, 2.4);
+  // Floor at 0.95 so the visible peak stays inside the 0.9-1.3 m window.
+  return clamp(0.95 * s, 0.95, COMIC_SIZES.impactStar[1]);
+}
+export function comicLandingRingSize(power) {
+  const p = clamp(Number(power) || 1, 0.3, 2.2);
+  return clamp(0.62 + 0.34 * p, COMIC_SIZES.landingDustRing[0], COMIC_SIZES.landingDustRing[1]);
+}
+export function comicRainSplashSize(radius) {
+  const r = clamp(Number(radius) || 0.16, 0.04, 0.6);
+  const t = clamp((r - 0.08) / 0.28, 0, 1);
+  return COMIC_SIZES.rainSplash[0]
+    + (COMIC_SIZES.rainSplash[1] - COMIC_SIZES.rainSplash[0]) * t;
+}
+
+// S6 tints. Day puffs warm sand #E8D9C3, night smoke slate #5B6566 with
+// warm #F5D9A0 embers, storm dust dark #3D403C. Rain rings take the S5
+// variant rain colour (setRainLook), with a desaturated fallback.
+const TINT_SAND = [232 / 255, 217 / 255, 195 / 255];       // #E8D9C3
+const TINT_SLATE = [91 / 255, 101 / 255, 102 / 255];       // #5B6566
+const TINT_EMBER = [245 / 255, 217 / 255, 160 / 255];      // #F5D9A0
+const TINT_STORM_DUST = [61 / 255, 64 / 255, 60 / 255];    // #3D403C
+const TINT_RAIN_FALLBACK = [199 / 255, 211 / 255, 216 / 255]; // #C7D3D8
+const TINT_NIGHT_RAIN = [126 / 255, 143 / 255, 160 / 255]; // #7E8FA0
 const PRESETS = {
-  Dawn:   { dust: [0.88, 0.82, 0.72], smoke: [0.64, 0.63, 0.60], ember: [1.00, 0.70, 0.36], spark: [1.00, 0.86, 0.55], wet: [0.72, 0.86, 0.93] },
-  Noon:   { dust: [0.87, 0.83, 0.75], smoke: [0.68, 0.67, 0.64], ember: [1.00, 0.62, 0.25], spark: [1.00, 0.84, 0.50], wet: [0.70, 0.86, 0.95] },
-  Golden: { dust: [0.90, 0.80, 0.64], smoke: [0.70, 0.65, 0.59], ember: [1.00, 0.60, 0.22], spark: [1.00, 0.82, 0.48], wet: [0.80, 0.86, 0.80] },
-  Dusk:   { dust: [0.80, 0.73, 0.68], smoke: [0.57, 0.55, 0.53], ember: [1.00, 0.58, 0.24], spark: [1.00, 0.78, 0.46], wet: [0.64, 0.75, 0.82] },
-  Night:  { dust: [0.66, 0.70, 0.76], smoke: [0.45, 0.48, 0.53], ember: [1.00, 0.64, 0.30], spark: [1.00, 0.78, 0.44], wet: [0.58, 0.72, 0.80] },
+  Dawn:   { dust: TINT_SAND, smoke: [0.64, 0.63, 0.60], ember: [1.00, 0.70, 0.36], spark: [1.00, 0.86, 0.55], wet: TINT_RAIN_FALLBACK },
+  Noon:   { dust: TINT_SAND, smoke: [0.68, 0.67, 0.64], ember: [1.00, 0.62, 0.25], spark: [1.00, 0.84, 0.50], wet: TINT_RAIN_FALLBACK },
+  Golden: { dust: TINT_SAND, smoke: [0.70, 0.65, 0.59], ember: [1.00, 0.60, 0.22], spark: [1.00, 0.82, 0.48], wet: TINT_RAIN_FALLBACK },
+  Dusk:   { dust: [0.80, 0.73, 0.68], smoke: [0.57, 0.55, 0.53], ember: [1.00, 0.58, 0.24], spark: [1.00, 0.78, 0.46], wet: TINT_RAIN_FALLBACK },
+  Night:  { dust: [0.66, 0.70, 0.76], smoke: TINT_SLATE, ember: TINT_EMBER, spark: [1.00, 0.78, 0.44], wet: TINT_NIGHT_RAIN },
 };
+// Per-variant overrides on top of the time-of-day preset (S6).
+const VARIANT_TINTS = {
+  storm: { dust: TINT_STORM_DUST },
+  moonlitNight: { smoke: TINT_SLATE, ember: TINT_EMBER },
+};
+
+function rgbHex(c) {
+  const b = (v) => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0');
+  return '#' + b(c[0]) + b(c[1]) + b(c[2]);
+}
+// Keep rain rings desaturated: pull any colour with saturation above 0.28
+// toward its own luminance, so a ring can never read as saturated cyan.
+function calmRainColor(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const c = mx - mn;
+  const sat = mx > 0 ? c / mx : 0;
+  if (sat <= 0.28) return [r, g, b];
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const target = 0.25;
+  // Scale chroma so (max - min) / max lands on the target after the move.
+  const denom = c - target * (mx - lum);
+  const k = denom > 1e-6 ? clamp((target * lum) / denom, 0, 1) : 0;
+  return [
+    clamp(lum + (r - lum) * k, 0, 1),
+    clamp(lum + (g - lum) * k, 0, 1),
+    clamp(lum + (b - lum) * k, 0, 1),
+  ];
+}
 
 const INK = 'rgba(26,21,17,0.96)';
 
@@ -327,6 +392,8 @@ export function createComicSprites({ scene, camera, ground } = {}) {
   let enabled = true;
   let disposed = false;
   let preset = 'Noon';
+  let variant = null;
+  let rainColor = null;
   let caps = comicCapsForQuality(2);
   const stats = { spawned: 0, dropped: 0 };
 
@@ -399,7 +466,20 @@ export function createComicSprites({ scene, camera, ground } = {}) {
 
   function capNow() { return caps.cap; }
   function qf() { return QUALITY_FACTOR[quality]; }
-  function colors(kind) { return (PRESETS[preset] || PRESETS.Noon)[kind]; }
+  function colors(kind) {
+    if (kind === 'wet' && rainColor) return rainColor;
+    const vt = variant && VARIANT_TINTS[variant];
+    if (vt && vt[kind]) return vt[kind];
+    return (PRESETS[preset] || PRESETS.Noon)[kind];
+  }
+  function setVariant(id) {
+    variant = id && VARIANT_TINTS[id] ? id : null;
+  }
+  function setRainLook(hex) {
+    if (typeof hex !== 'number' || !Number.isFinite(hex)) { rainColor = null; return; }
+    const n = Math.max(0, Math.min(0xffffff, Math.round(hex)));
+    rainColor = calmRainColor(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+  }
 
   function spawn(x, y, z, sx, sy, sz, r, g, b, cell, s0, s1, rot, rv, life, a0, a1, drag, grav) {
     if (!enabled || disposed) return -1;
@@ -452,32 +532,36 @@ export function createComicSprites({ scene, camera, ground } = {}) {
   }
 
   // Landing dust: a ring of puffs around the feet, stronger on hard falls.
+  // S6: overall ring diameter 0.7-1.1 m, puffs sized from that diameter.
   function landingDust(x, y, z, power = 1) {
     if (!enabled || disposed) return;
     const col = colors('dust');
     const p = clamp(power, 0.3, 2.2);
+    const ring = comicLandingRingSize(p);
     const n = Math.max(2, Math.round(9 * qf()));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rng() * 0.5;
-      const rad = 0.18 + rng() * 0.32 * p;
-      const sp = (0.45 + rng() * 0.8) * p;
+      const rad = ring * (0.12 + rng() * 0.20);
+      const sp = (0.45 + rng() * 0.8) * p * (ring / 1.0);
       const cell = i % 3 === 0 ? COMIC_SPRITES.dustB : COMIC_SPRITES.dust;
       spawn(x + Math.cos(a) * rad, y + 0.04 + rng() * 0.08, z + Math.sin(a) * rad,
         Math.cos(a) * sp, 0.18 + rng() * 0.34 * p, Math.sin(a) * sp,
         col[0], col[1], col[2], cell,
-        0.16 * p, (0.50 + rng() * 0.18) * Math.min(1.4, p), rng() * Math.PI * 2, (rng() - 0.5) * 1.6,
+        ring * 0.20, ring * (0.36 + rng() * 0.12), rng() * Math.PI * 2, (rng() - 0.5) * 1.6,
         0.48 + rng() * 0.26, 0.62, 0, 2.0, 0.08);
     }
   }
 
   // Impact star: a drawn star burst plus an expanding ink ring.
+  // S6: the star quad grows to 0.9-1.3 m at full size.
   function impactStar(x, y, z, size = 1) {
     if (!enabled || disposed) return;
     const s = clamp(size, 0.4, 2.4);
     const sp = colors('spark');
+    const starEnd = comicImpactStarSize(s);
     spawn(x, y + 0.05, z, 0, 0.10, 0,
       sp[0], sp[1], sp[2], COMIC_SPRITES.star,
-      0.55 * s, 1.05 * s, rng() * Math.PI * 2, 0,
+      starEnd * 0.72, starEnd, rng() * Math.PI * 2, 0,
       0.17, 1, 0, 0, 0);
     spawn(x, y + 0.02, z, 0, 0.02, 0,
       0.98, 0.95, 0.86, COMIC_SPRITES.ring,
@@ -495,30 +579,31 @@ export function createComicSprites({ scene, camera, ground } = {}) {
     }
   }
 
-  // Muzzle flash: bright jagged flash at the barrel plus two short sparks.
+  // Muzzle flash: bright jagged flash at the barrel (0.45 m) plus 5 sparks.
+  // S6: the 5 sparks show at every quality, including the Q0 floor.
   function muzzleFlash(x, y, z, dirX = 0, dirZ = -1) {
     if (!enabled || disposed) return;
     let dx = Number(dirX) || 0, dz = Number(dirZ) || 0;
     const dl = Math.hypot(dx, dz) || 1;
     dx /= dl; dz /= dl;
     const sp = colors('spark');
+    const flash = COMIC_SIZES.muzzleFlash;
     spawn(x + dx * 0.20, y + 0.02, z + dz * 0.20, dx * 0.6, 0.15, dz * 0.6,
       1.0, 0.88, 0.60, COMIC_SPRITES.muzzle,
-      0.36, 0.58, Math.atan2(dx, dz), 0,
+      flash * 0.67, flash, Math.atan2(dx, dz), 0,
       0.075, 1, 0.2, 0, 0);
     spawn(x + dx * 0.12, y, z + dz * 0.12, 0, 0.05, 0,
       0.94, 0.92, 0.84, COMIC_SPRITES.ring,
-      0.16, 0.44, 0, 0,
+      0.14, 0.32, 0, 0,
       0.10, 0.7, 0, 0, 0);
-    if (quality >= 1) {
-      for (let i = 0; i < 2; i++) {
-        const side = (i ? 1 : -1) * (0.35 + rng() * 0.35);
-        spawn(x + dx * 0.16, y, z + dz * 0.16,
-          dx * (2.2 + rng()) - dz * side, 0.5 + rng() * 0.6, dz * (2.2 + rng()) + dx * side,
-          sp[0], sp[1], sp[2], i ? COMIC_SPRITES.spark : COMIC_SPRITES.dot,
-          0.12, 0.04, rng() * Math.PI * 2, 0,
-          0.12 + rng() * 0.08, 1, 0.2, 0.8, 1.0);
-      }
+    for (let i = 0; i < COMIC_SIZES.muzzleSparks; i++) {
+      const side = (i % 2 ? 1 : -1) * (0.25 + rng() * 0.55);
+      const spread = 0.8 + rng() * 0.9;
+      spawn(x + dx * 0.16, y, z + dz * 0.16,
+        dx * (2.2 + rng() * 1.2) - dz * side * spread, 0.4 + rng() * 0.8, dz * (2.2 + rng() * 1.2) + dx * side * spread,
+        sp[0], sp[1], sp[2], i % 3 === 0 ? COMIC_SPRITES.dot : COMIC_SPRITES.spark,
+        0.12, 0.04, rng() * Math.PI * 2, 0,
+        0.12 + rng() * 0.10, 1, 0.2, 0.8, 1.0);
     }
   }
 
@@ -597,15 +682,20 @@ export function createComicSprites({ scene, camera, ground } = {}) {
     return {
       update(dt) {
         if (!live || !enabled || disposed) return;
-        acc += 3.4 * qf() * clamp(Number(dt) || 0, 0, 0.05);
+        // S6: puff rate stays at or under 6 per second (4/s at quality 2).
+        const rate = Math.min(COMIC_SIZES.fireSmokeRateMax, 4.0 * qf());
+        acc += rate * clamp(Number(dt) || 0, 0, 0.05);
         const col = colors('smoke');
         while (acc >= 1) {
           acc -= 1;
           const cell = rng() < 0.5 ? COMIC_SPRITES.smoke : (rng() < 0.5 ? COMIC_SPRITES.smokeB : COMIC_SPRITES.puff);
+          // S6: each puff grows to 1.2-1.8 m (times the emitter scale).
+          const puff = (COMIC_SIZES.fireSmokePuff[0]
+            + rng() * (COMIC_SIZES.fireSmokePuff[1] - COMIC_SIZES.fireSmokePuff[0])) * sc;
           spawn(x + (rng() - 0.5) * 0.36 * sc, y + rng() * 0.1, z + (rng() - 0.5) * 0.36 * sc,
             (rng() - 0.5) * 0.20, 0.42 + rng() * 0.28, (rng() - 0.5) * 0.20,
             col[0], col[1], col[2], cell,
-            0.30 * sc, 1.10 * sc, rng() * Math.PI * 2, (rng() - 0.5) * 0.45,
+            puff * 0.35, puff, rng() * Math.PI * 2, (rng() - 0.5) * 0.45,
             1.25 + rng() * 0.75, 0.46, 0, 0.45, -0.10);
         }
       },
@@ -626,9 +716,11 @@ export function createComicSprites({ scene, camera, ground } = {}) {
           acc -= 1;
           const a = rng() * Math.PI * 2;
           const cell = rng() < 0.45 ? COMIC_SPRITES.emberB : (rng() < 0.8 ? COMIC_SPRITES.ember : COMIC_SPRITES.burst);
+          // S6: use the preset/variant ember tint as-is so night embers
+          // read the warm #F5D9A0 daub, not a boosted white-yellow.
           spawn(x + Math.cos(a) * 0.14 * sc, y + 0.02, z + Math.sin(a) * 0.14 * sc,
             Math.cos(a) * 0.22, 0.70 + rng() * 0.55, Math.sin(a) * 0.22,
-            Math.min(1, col[0] * 1.25), Math.min(1, col[1] * 1.15), col[2] * 1.05, cell,
+            col[0], col[1], col[2], cell,
             0.13 * sc, 0.035 * sc, a, (rng() - 0.5) * 3,
             0.55 + rng() * 0.55, 0.95, 0.25, 0.55, -0.25);
         }
@@ -638,13 +730,15 @@ export function createComicSprites({ scene, camera, ground } = {}) {
   }
 
   // One rain splash ring at a map-frame point (world x, y, z).
+  // S6: ring quad expands to 0.12-0.22 m and follows the variant rain
+  // colour set through setRainLook (S5 rain data), never saturated cyan.
   function rainSplash(x, y, z, radius = 0.16) {
     if (!enabled || disposed) return;
     const col = colors('wet');
-    const r = clamp(radius, 0.04, 0.6);
+    const sz = comicRainSplashSize(radius);
     spawn(x, y + 0.04, z, 0, 0.04, 0,
       col[0], col[1], col[2], COMIC_SPRITES.rainRing,
-      r * 1.6 + 0.10, r * 3.0 + 0.26, rng() * Math.PI * 2, 0,
+      sz * 0.65, sz, rng() * Math.PI * 2, 0,
       0.26 + rng() * 0.10, 0.78, 0, 0, 0.02);
   }
 
@@ -764,6 +858,15 @@ export function createComicSprites({ scene, camera, ground } = {}) {
       enabled,
       quality,
       preset,
+      variant,
+      rainColor: rainColor ? rgbHex(rainColor) : null,
+      tints: {
+        dust: rgbHex(colors('dust')),
+        smoke: rgbHex(colors('smoke')),
+        ember: rgbHex(colors('ember')),
+        wet: rgbHex(colors('wet')),
+      },
+      sizes: COMIC_SIZES,
       live: count,
       cap: capNow(),
       caps: { ...caps },
@@ -794,6 +897,8 @@ export function createComicSprites({ scene, camera, ground } = {}) {
     update,
     setQuality,
     setPreset,
+    setVariant,
+    setRainLook,
     setEnabled,
     clear,
     dispose,

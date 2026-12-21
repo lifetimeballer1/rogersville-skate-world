@@ -989,8 +989,12 @@ window.__rsw.gameJuice = () => ({
 function juiceNow() { return performance.now(); }
 function juiceBurstLive(kind, x, y, lift, dirX, dirY) {
   const pt = vfxPoint(x, y, lift == null ? 0.08 : lift);
+  // S6 one owner per event: when comic sprites are live they own the dust
+  // for landings, bail, footsteps/skate push and steer. vfx keeps the kinds
+  // with no comic sprite (ink, grind sparks, speed lines).
+  const comicOwns = !!comicVfx && (kind === 'land' || kind === 'bail' || kind === 'push' || kind === 'asphalt');
   try {
-    if (vfx && typeof vfx.juiceBurst === 'function') {
+    if (!comicOwns && vfx && typeof vfx.juiceBurst === 'function') {
       vfx.juiceBurst(kind, pt, { dirX: dirX || 0, dirZ: -(dirY || 0), dir: { x: dirX || 0, z: -(dirY || 1) } });
     }
   } catch (e) { /* juice vfx optional */ }
@@ -1037,6 +1041,11 @@ try {
   comicVfx = createComicSprites({ scene, camera, ground: (x, z) => groundHeight(x, -z) });
   comicVfx.setPreset('Noon');
   window.__rsw.comicVfx = () => comicVfx.debug();
+  // QA probe: fire the real event owner for the bail event (bail()).
+  window.__rsw.comicEvent = (kind) => {
+    if (kind === 'bail') { bail(); return true; }
+    return false;
+  };
   // QA probe: fire any comic sprite kind at a map point (x, y map frame, lift).
   window.__rsw.comicBurst = (kind, x, y, lift = 0.1) => {
     if (!comicVfx || !Number.isFinite(x) || !Number.isFinite(y)) return null;
@@ -1082,31 +1091,37 @@ try {
 const vfxPoint = (x, y, lift = 0) => ({ x, y: groundHeight(x, y) + lift, z: -y });
 let vfxBailAt = 0;
 function vfxBailFx() {
-  if (!vfx) return;
+  if (!vfx && !comicVfx) return;
   const now = performance.now();
   if (now - vfxBailAt < 400) return; // bail() can re-fire on wall contact
   vfxBailAt = now;
   const pt = vfxPoint(player.x, player.y, 0.05);
-  vfx.dust(pt, { count: 26, power: 1.5, radius: 0.55 });
-  vfx.gravel(pt, { count: 18, power: 2.8 });
-  vfx.ring(pt, { radius: 1.15 });
+  // S6 one owner per event: comic sprites draw the dust ring and impact
+  // star; vfx keeps only extras with no comic sprite (gravel, ring).
+  if (vfx) {
+    vfx.gravel(pt, { count: 18, power: 2.8 });
+    vfx.ring(pt, { radius: 1.15 });
+  }
   if (comicVfx) {
     comicVfx.landingDust(pt.x, pt.y, pt.z, 1.4);
     comicVfx.impactStar(pt.x, pt.y + 0.35, pt.z, 1.3);
   }
 }
 function vfxLandingFx(fallV) {
-  if (!vfx) return;
+  if (!vfx && !comicVfx) return;
   const pt = vfxPoint(player.x, player.y, 0.05);
   if (vfxInWater(player.x, player.y)) {
-    vfx.splash(pt, { count: 30, power: 1.6 + fallV * 0.25 });
+    // S6: the comic rain ring owns the water splash; no doubled vfx.splash.
     if (comicVfx) comicVfx.rainSplash(pt.x, pt.y, pt.z, 0.26 + Math.min(0.3, fallV * 0.03));
     return;
   }
   const hard = Math.min(1, fallV / 7);
-  vfx.dust(pt, { count: 12 + Math.round(20 * hard), power: 0.9 + hard, radius: 0.45 });
-  if (fallV > 3.2) vfx.gravel(pt, { count: 12, power: 2.2 });
-  if (fallV > 4.5) vfx.ring(pt, { radius: 0.9 + hard * 0.5 });
+  // S6: comic sprites own landing dust + impact star; vfx keeps the
+  // physics extras only (gravel chips, hard-fall ring).
+  if (vfx) {
+    if (fallV > 3.2) vfx.gravel(pt, { count: 12, power: 2.2 });
+    if (fallV > 4.5) vfx.ring(pt, { radius: 0.9 + hard * 0.5 });
+  }
   if (comicVfx) {
     comicVfx.landingDust(pt.x, pt.y, pt.z, 0.65 + hard * 1.1);
     if (fallV > 3.2) comicVfx.impactStar(pt.x, pt.y + 0.22, pt.z, 0.95);
@@ -1189,7 +1204,8 @@ function tickVfx(dt) {
       const keep = new Set(chosen.map(f => f.key));
       for (const [key, e] of vfxFireEmitters) {
         if (!keep.has(key)) {
-          e.smoke.stop(); e.embers.stop();
+          if (e.smoke) e.smoke.stop();
+          if (e.embers) e.embers.stop();
           if (e.comicSmoke) e.comicSmoke.stop();
           if (e.comicEmbers) e.comicEmbers.stop();
           vfxFireEmitters.delete(key);
@@ -1199,9 +1215,12 @@ function tickVfx(dt) {
         if (!vfxFireEmitters.has(f.key)) {
           const cp = vfxPoint(f.x, f.y, 0.55);
           const cep = vfxPoint(f.x, f.y, 0.3);
+          // S6 one owner: the existing comic fireSmoke/fireEmbers handles draw
+          // campfire smoke + embers on the nearest two fires; vfx smoke/embers
+          // stay only as the fallback when comic sprites are unavailable.
           vfxFireEmitters.set(f.key, {
-            smoke: vfx.smoke(cp, { rate: 5, life: 3.2 }),
-            embers: vfx.embers(cep, { rate: 10, life: 1.4 }),
+            smoke: comicVfx ? null : vfx.smoke(cp, { rate: 5, life: 3.2 }),
+            embers: comicVfx ? null : vfx.embers(cep, { rate: 10, life: 1.4 }),
             comicSmoke: comicVfx ? comicVfx.fireSmoke(cp.x, cp.y, cp.z, 1) : null,
             comicEmbers: comicVfx ? comicVfx.fireEmbers(cep.x, cep.y, cep.z, 1) : null,
           });
@@ -1210,7 +1229,8 @@ function tickVfx(dt) {
       window.__rsw.vfxFires = vfxFireEmitters.size;
     }
     for (const e of vfxFireEmitters.values()) {
-      e.smoke.update(dt); e.embers.update(dt);
+      if (e.smoke) e.smoke.update(dt);
+      if (e.embers) e.embers.update(dt);
       if (e.comicSmoke) e.comicSmoke.update(dt);
       if (e.comicEmbers) e.comicEmbers.update(dt);
     }
@@ -1666,6 +1686,12 @@ function tickAtmosphere(dt) {
       const rl = rainLookFor(g.progress, wxLook || weatherState || null, g.variant);
       atmoRainLook = rl ? { id: rl.id, color: rl.color, opacity: rl.opacity } : null;
       atmoWindBoost = Math.max(0, Math.min(1, (wxLook || wx || {}).windBoost || 0));
+      // S6: comic sprite tints follow the variant (storm dust dark, night
+      // smoke slate) and rain rings follow the S5 variant rain colour.
+      if (comicVfx) {
+        comicVfx.setVariant(g.variant);
+        comicVfx.setRainLook(atmoRainLook ? atmoRainLook.color : null);
+      }
       // S5 wet road (Storm): vertex colours on the existing road paint mesh.
       // Darken + wet seam line follow wetGrade(); no new pass, no puddles.
       const wetW = wetGrade ? wetGrade.wetness : 0;
@@ -12214,7 +12240,7 @@ function landTrick() {
   if (air < 0.16) return;
   vfxLandingFx(fallV);
   juiceImpactLive('land', { impact: Math.min(1.3, 0.6 + fallV / 8), dirX: Math.sin(player.h), dirY: Math.cos(player.h) });
-  if (vfx && vfx.asphaltDust) vfx.asphaltDust(vfxPoint(player.x, player.y, 0.05), { kind: 'land' });
+  if (vfx && !comicVfx && vfx.asphaltDust) vfx.asphaltDust(vfxPoint(player.x, player.y, 0.05), { kind: 'land' });
   const spins = Math.round(spin / 180) * 180; // scoring keeps the rounded value
   // Labels stay honest to the ACTUAL yaw (spin, degrees): 180 only at >=165,
   // 360 only at >=330 — the old rounding labelled anything past 90 deg a 180.

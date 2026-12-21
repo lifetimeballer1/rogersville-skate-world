@@ -56,7 +56,8 @@ globalThis.document = {
 globalThis.window = globalThis.window || {};
 
 const mod = await import(pathToFileURL(process.cwd() + '/web/comic_sprites.js').href);
-const { createComicSprites, COMIC_SHEET, COMIC_SPRITES, COMIC_PHONE_SPRITE_BUDGET, comicCapsForQuality } = mod;
+const { createComicSprites, COMIC_SHEET, COMIC_SPRITES, COMIC_SIZES, COMIC_PHONE_SPRITE_BUDGET,
+  comicCapsForQuality, comicImpactStarSize, comicLandingRingSize, comicRainSplashSize } = mod;
 const THREE = await import('three');
 
 // ---- sheet + budgets -------------------------------------------------------
@@ -204,6 +205,204 @@ sprites.dispose();
 ok(!scene.children.includes(sprites.group), 'dispose removes the group from the scene');
 ok(sprites.debug().live === 0, 'debug works after dispose');
 
+// ---- S6: sizes in metres, per-variant tints, single owner ---------------
+ok(COMIC_SIZES.impactStar[0] === 0.9 && COMIC_SIZES.impactStar[1] === 1.3, 'S6 impact star range 0.9-1.3 m');
+ok(COMIC_SIZES.landingDustRing[0] === 0.7 && COMIC_SIZES.landingDustRing[1] === 1.1, 'S6 landing dust ring range 0.7-1.1 m');
+ok(COMIC_SIZES.muzzleFlash === 0.45 && COMIC_SIZES.muzzleSparks === 5, 'S6 muzzle flash 0.45 m + 5 sparks');
+ok(COMIC_SIZES.fireSmokePuff[0] === 1.2 && COMIC_SIZES.fireSmokePuff[1] === 1.8, 'S6 smoke puff 1.2-1.8 m');
+ok(COMIC_SIZES.fireSmokeRateMax <= 6, 'S6 smoke rate cap <= 6 per second');
+ok(COMIC_SIZES.rainSplash[0] === 0.12 && COMIC_SIZES.rainSplash[1] === 0.22, 'S6 rain splash range 0.12-0.22 m');
+for (const s of [0.4, 0.95, 1.0, 1.1, 1.3, 2.4]) {
+  const v = comicImpactStarSize(s);
+  ok(v >= 0.9 && v <= 1.3, 'S6 star mapper stays in 0.9-1.3 for ' + s + ' (' + v.toFixed(3) + ')');
+}
+for (const p of [0.3, 0.65, 1, 1.4, 1.75, 2.2]) {
+  const v = comicLandingRingSize(p);
+  ok(v >= 0.7 && v <= 1.1, 'S6 landing ring mapper stays in 0.7-1.1 for ' + p + ' (' + v.toFixed(3) + ')');
+}
+for (const r of [0.04, 0.08, 0.12, 0.16, 0.18, 0.26, 0.36, 0.6]) {
+  const v = comicRainSplashSize(r);
+  ok(v >= 0.12 && v <= 0.22, 'S6 rain splash mapper stays in 0.12-0.22 for ' + r + ' (' + v.toFixed(3) + ')');
+}
+
+const s6scene = new THREE.Scene();
+const s6 = createComicSprites({ scene: s6scene, camera });
+const geom = s6.group.children[0].geometry;
+const liveSizes = (cell) => {
+  const sz = geom.attributes.aSize.array, cl = geom.attributes.aCell.array;
+  const out = [];
+  for (let i = 0; i < geom.instanceCount; i++) if (cell === undefined || cl[i] === cell) out.push(sz[i]);
+  return out;
+};
+const maxSizeOverLife = (cell, frames = 24, dt = 0.02) => {
+  let m = 0;
+  for (let f = 0; f < frames; f++) {
+    s6.update(dt);
+    for (const v of liveSizes(cell)) if (v > m) m = v;
+  }
+  return m;
+};
+s6.setQuality(2);
+s6.clear();
+
+// impact star quad max size in 0.9-1.3 for hard and soft callers
+s6.impactStar(0, 0, 0, 1.3);
+const starHard = maxSizeOverLife(COMIC_SPRITES.star);
+ok(starHard >= 0.9 && starHard <= 1.3, 'S6 impact star (hard) quad max 0.9-1.3 m: ' + starHard.toFixed(3));
+s6.clear();
+s6.impactStar(0, 0, 0, 0.95);
+const starSoft = maxSizeOverLife(COMIC_SPRITES.star);
+ok(starSoft >= 0.9 && starSoft <= 1.3, 'S6 impact star (soft) quad max 0.9-1.3 m: ' + starSoft.toFixed(3));
+s6.clear();
+
+// landing dust ring: puff centres inside ring radius, puffs sized from ring
+s6.landingDust(0, 0, 0, 1.4);
+s6.update(0);
+{
+  const sizes = liveSizes(COMIC_SPRITES.dust).concat(liveSizes(COMIC_SPRITES.dustB));
+  const cen = geom.attributes.aCenter.array;
+  let maxR = 0;
+  for (let i = 0; i < geom.instanceCount; i++) maxR = Math.max(maxR, Math.hypot(cen[i * 3], cen[i * 3 + 2]));
+  ok(sizes.length >= 2, 'S6 landing dust spawns a ring of puffs');
+  ok(maxR <= 0.40 && sizes.every(v => v <= 1.1 && v >= 0.1), 'S6 landing dust ring fits 0.7-1.1 m');
+  ok(comicLandingRingSize(1.4) >= 0.7 && comicLandingRingSize(1.4) <= 1.1, 'S6 bail landing ring 0.7-1.1 m');
+}
+s6.clear();
+
+// muzzle: flash quad 0.45 m, exactly 7 sprites = flash + ring + 5 sparks
+s6.muzzleFlash(0, 1, 0, 1, 0);
+d = s6.debug();
+ok(d.live === 7, 'S6 muzzle set is 7 sprites (flash + ring + 5 sparks): ' + d.live);
+s6.update(0);
+{
+  const cl = geom.attributes.aCell.array;
+  let sparks = 0;
+  for (let i = 0; i < geom.instanceCount; i++) {
+    if (cl[i] === COMIC_SPRITES.spark || cl[i] === COMIC_SPRITES.dot) sparks++;
+  }
+  ok(sparks === COMIC_SIZES.muzzleSparks, 'S6 muzzle spawns exactly 5 sparks: ' + sparks);
+}
+const muzzleMax = maxSizeOverLife(COMIC_SPRITES.muzzle, 20, 0.004);
+ok(muzzleMax > 0.44 && muzzleMax <= 0.45, 'S6 muzzle flash quad reaches 0.45 m: ' + muzzleMax.toFixed(3));
+s6.clear();
+
+// fire smoke: rate <= 6/s and puff size 1.2-1.8 m
+{
+  s6.setQuality(2);
+  s6.setPreset('Noon');
+  s6.setVariant(null);
+  const before = s6.debug().spawned;
+  const em = s6.fireSmoke(0, 0.5, 0, 1);
+  for (let i = 0; i < 60; i++) { em.update(0.05); s6.update(0.05); }
+  em.stop();
+  const puffs = s6.debug().spawned - before;
+  ok(puffs > 0 && puffs / 3 <= 6, 'S6 smoke rate <= 6 per second: ' + (puffs / 3).toFixed(2));
+  s6.clear();
+  const one = s6.fireSmoke(0, 0.5, 0, 1);
+  for (let i = 0; i < 20 && s6.debug().live === 0; i++) one.update(0.05);
+  one.stop();
+  ok(s6.debug().live === 1, 'S6 single smoke puff spawned');
+  let puffMax = 0;
+  for (let f = 0; f < 80 && s6.debug().live > 0; f++) {
+    s6.update(0.02);
+    for (const v of liveSizes()) if (v > puffMax) puffMax = v;
+  }
+  ok(puffMax >= 1.15 && puffMax <= 1.8, 'S6 smoke puff grows to 1.2-1.8 m: ' + puffMax.toFixed(3));
+  s6.clear();
+}
+
+// tints: day dust sand, night smoke slate + warm embers, storm dust dark
+const rgbOf = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]];
+const near = (a, b, eps = 0.012) => a.every((v, k) => Math.abs(v - b[k]) <= eps);
+s6.setQuality(2);
+s6.setPreset('Noon');
+s6.setVariant(null);
+d = s6.debug();
+ok(d.tints.dust === '#e8d9c3', 'S6 day dust tint is warm sand #E8D9C3: ' + d.tints.dust);
+s6.footstep(0, 0, 0, 1);
+s6.update(0);
+ok(near(rgbOf(geom.attributes.aColor.array, 0), [232 / 255, 217 / 255, 195 / 255]), 'S6 day footstep puff spawns in sand');
+s6.clear();
+s6.setPreset('Night');
+s6.setVariant('moonlitNight');
+d = s6.debug();
+ok(d.tints.smoke === '#5b6566', 'S6 night smoke tint is slate #5B6566: ' + d.tints.smoke);
+ok(d.tints.ember === '#f5d9a0', 'S6 night ember tint is warm #F5D9A0: ' + d.tints.ember);
+{
+  const em = s6.fireSmoke(0, 0.5, 0, 1);
+  for (let i = 0; i < 20 && s6.debug().live === 0; i++) em.update(0.05);
+  em.stop();
+  s6.update(0);
+  ok(near(rgbOf(geom.attributes.aColor.array, 0), [91 / 255, 101 / 255, 102 / 255]), 'S6 night smoke puffs spawn in slate');
+  s6.clear();
+  const eb = s6.fireEmbers(0, 0.3, 0, 1);
+  for (let i = 0; i < 30 && s6.debug().live === 0; i++) eb.update(0.05);
+  eb.stop();
+  s6.update(0);
+  ok(near(rgbOf(geom.attributes.aColor.array, 0), [245 / 255, 217 / 255, 160 / 255]), 'S6 night embers spawn in warm #F5D9A0');
+  s6.clear();
+}
+s6.setPreset('Noon');
+s6.setVariant('storm');
+d = s6.debug();
+ok(d.variant === 'storm' && d.tints.dust === '#3d403c', 'S6 storm dust tint is dark #3D403C: ' + d.tints.dust);
+s6.footstep(0, 0, 0, 1);
+s6.update(0);
+ok(near(rgbOf(geom.attributes.aColor.array, 0), [61 / 255, 64 / 255, 60 / 255]), 'S6 storm dust puffs spawn dark');
+s6.clear();
+s6.setVariant(null);
+
+// rain ring colour follows the S5 variant rain colour, never saturated cyan
+s6.setPreset('Noon');
+s6.setVariant('storm');
+s6.setRainLook(0xb9c4cc);
+d = s6.debug();
+ok(d.rainColor === '#b9c4cc' && d.tints.wet === '#b9c4cc', 'S6 storm rain ring colour is S5 #B9C4CC: ' + d.rainColor);
+s6.rainSplash(1, 0, -1, 0.18);
+s6.update(0);
+ok(near(rgbOf(geom.attributes.aColor.array, 0), [185 / 255, 196 / 255, 204 / 255]), 'S6 rain ring spawns in storm rain colour');
+s6.clear();
+s6.setRainLook(0x7e8fa0);
+ok(s6.debug().rainColor === '#7e8fa0', 'S6 moonlit rain ring colour is S5 #7E8FA0');
+s6.setRainLook(0x00ffff);
+{
+  const hex = s6.debug().rainColor;
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  const sat = (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b);
+  ok(hex !== '#00ffff' && sat <= 0.26, 'S6 saturated cyan rain colour is desaturated: ' + hex + ' sat ' + sat.toFixed(2));
+}
+s6.setRainLook(null);
+s6.setPreset('Noon');
+ok(s6.debug().tints.wet === '#c7d3d8', 'S6 fallback rain ring colour is calm #C7D3D8');
+
+// every kind still shows at Q0 (caps stay 180 / 420 / 900)
+ok(comicCapsForQuality(0).cap === 180 && comicCapsForQuality(1).cap === 420 && comicCapsForQuality(2).cap === 900,
+  'S6 pool caps stay 180 / 420 / 900');
+s6.setQuality(0);
+s6.clear();
+s6.footstep(0, 0, 0, 1); ok(s6.debug().live > 0, 'S6 Q0 footstep shows'); s6.clear();
+s6.landingDust(0, 0, 0, 1.4); ok(s6.debug().live > 0, 'S6 Q0 landing shows'); s6.clear();
+s6.impactStar(0, 0, 0, 1.2); ok(s6.debug().live > 0, 'S6 Q0 impact star shows'); s6.clear();
+s6.muzzleFlash(0, 1, 0, 1, 0); ok(s6.debug().live === 7, 'S6 Q0 muzzle shows 5 sparks + flash + ring: ' + s6.debug().live); s6.clear();
+s6.hitSparks(0, 1, 0, 8, 1.2); ok(s6.debug().live > 0, 'S6 Q0 hit sparks show'); s6.clear();
+s6.bloodSplatter(0, 1, 0, 1.1); ok(s6.debug().live > 0, 'S6 Q0 blood shows'); s6.clear();
+s6.raidDust(0, 0, 0, 1.5); ok(s6.debug().live > 0, 'S6 Q0 raid dust shows'); s6.clear();
+{
+  const sm = s6.fireSmoke(0, 0.5, 0, 1);
+  for (let i = 0; i < 25; i++) sm.update(0.05);
+  sm.stop();
+  ok(s6.debug().live > 0, 'S6 Q0 campfire smoke shows');
+  s6.clear();
+  const eb = s6.fireEmbers(0, 0.3, 0, 1);
+  for (let i = 0; i < 25; i++) eb.update(0.05);
+  eb.stop();
+  ok(s6.debug().live > 0, 'S6 Q0 campfire embers show');
+  s6.clear();
+}
+s6.rainSplash(1, 0, -1, 0.18); ok(s6.debug().live === 1, 'S6 Q0 rain splash shows'); s6.clear();
+ok(s6.group.children.length === 1 && canvases.length === 2, 'S6 still one mesh and one sheet per pool (no new atlas)');
+s6.dispose();
+
 // ---- game.js wiring source guards ------------------------------------------
 const game = readFileSync('web/game.js', 'utf8');
 const weapons = readFileSync('web/weapons.js', 'utf8');
@@ -230,6 +429,22 @@ ok(weapons.includes('opts.onShot(') && weapons.includes('opts.onHit('), 'weapon 
 ok(weapons.indexOf('opts.onShot(') < weapons.indexOf('lastHit.hitStop = appliedHitStop;'), 'onShot fires before lastHit closes');
 ok(game.includes('onShot: (sx, sy, sz, dx, dy) =>') && game.includes('onHit: (hx, hyUp, hz, hits, kills, impact) =>'), 'game wires weapon callbacks');
 ok(!/per-hit|allocate/.test(game.slice(game.indexOf('comicVfx = createComicSprites'), game.indexOf('const vfxPoint'))), 'game comic setup stays small');
+// S6: one owner per event, comic sprites own bail/landing/footstep/rain splash.
+const bailFn = game.slice(game.indexOf('function vfxBailFx()'), game.indexOf('function vfxLandingFx('));
+const landFn = game.slice(game.indexOf('function vfxLandingFx('), game.indexOf('function vfxBuildDust('));
+ok(bailFn.length > 50 && !bailFn.includes('vfx.dust('), 'S6 bail drops doubled vfx.dust');
+ok(bailFn.includes('vfx.gravel(') && bailFn.includes('vfx.ring('), 'S6 bail keeps vfx gravel + ring extras');
+ok(bailFn.includes('comicVfx.landingDust(') && bailFn.includes('comicVfx.impactStar('), 'S6 bail comic dust + star kept');
+ok(landFn.length > 50 && !landFn.includes('vfx.dust('), 'S6 landing drops doubled vfx.dust');
+ok(!landFn.includes('vfx.splash('), 'S6 water landing drops doubled vfx.splash');
+ok(landFn.includes('comicVfx.rainSplash('), 'S6 water landing uses the comic rain ring');
+ok(landFn.includes('vfx.gravel(') && landFn.includes('vfx.ring('), 'S6 landing keeps vfx gravel + ring extras');
+ok(game.includes("const comicOwns = !!comicVfx && (kind === 'land' || kind === 'bail' || kind === 'push' || kind === 'asphalt');"), 'S6 juice dust burst yields to comic sprites');
+ok(game.includes('!comicOwns && vfx && typeof vfx.juiceBurst') && game.includes('vfx.juiceBurst(kind, pt'), 'S6 vfx keeps juice kinds with no comic sprite');
+ok(game.includes('if (vfx && !comicVfx && vfx.asphaltDust)'), 'S6 landing asphaltDust only without comic sprites');
+ok((game.match(/comicVfx\.fireSmoke\(/g) || []).length === 2 && (game.match(/comicVfx\.fireEmbers\(/g) || []).length === 2, 'S6 no new campfire emitters');
+ok(game.includes('smoke: comicVfx ? null : vfx.smoke(cp, { rate: 5, life: 3.2 }),') && game.includes('embers: comicVfx ? null : vfx.embers(cep, { rate: 10, life: 1.4 }),'), 'S6 campfire vfx smoke/embers are fallback only');
+ok(game.includes('comicVfx.setVariant(g.variant);') && game.includes('comicVfx.setRainLook(atmoRainLook ? atmoRainLook.color : null);'), 'S6 variant tint + S5 rain colour wired');
 
 if (fails.length) {
   console.error(`\n${fails.length} of ${checks} checks failed`);

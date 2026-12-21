@@ -1,0 +1,1775 @@
+{
+  "baseUrl": "http://127.0.0.1:8088",
+  "label": "s6_before",
+  "when": "2026-12-21T19:49:53.773Z",
+  "events": {
+    "landing": {
+      "before": {
+        "counted": {
+          "calls": 185,
+          "tris": 253698
+        },
+        "player": {
+          "x": 26,
+          "y": -630,
+          "v": 0,
+          "type": "walk",
+          "health": 100
+        },
+        "comic": {
+          "live": 0,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 0,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 0,
+          "glow": 0,
+          "solid": 0,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 0,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 0,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {}
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 187,
+          "tris": 253758
+        },
+        "player": {
+          "x": 26,
+          "y": -630,
+          "v": 0,
+          "type": "walk",
+          "health": 100
+        },
+        "comic": {
+          "live": 7,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 7,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 23,
+          "glow": 0,
+          "solid": 23,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 0,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 7,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "dustB": {
+              "count": 1,
+              "minSize": 0.332,
+              "maxSize": 0.332,
+              "colors": {
+                "#e0d1b8": 1
+              }
+            },
+            "dust": {
+              "count": 2,
+              "minSize": 0.318,
+              "maxSize": 0.342,
+              "colors": {
+                "#e0d1b8": 2
+              }
+            },
+            "star": {
+              "count": 1,
+              "minSize": 0.942,
+              "maxSize": 0.942,
+              "colors": {
+                "#ffdb8c": 1
+              }
+            },
+            "ring": {
+              "count": 1,
+              "minSize": 0.902,
+              "maxSize": 0.902,
+              "colors": {
+                "#faf2db": 1
+              }
+            },
+            "spark": {
+              "count": 1,
+              "minSize": 0.078,
+              "maxSize": 0.078,
+              "colors": {
+                "#ffdb8c": 1
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.083,
+              "maxSize": 0.083,
+              "colors": {
+                "#ffdb8c": 1
+              }
+            }
+          }
+        }
+      },
+      "settled": {
+        "spawned": 7,
+        "live": 3,
+        "vsolid": 23,
+        "vglow": 0,
+        "vstreak": 0,
+        "vlive": 23,
+        "hp": 100,
+        "v": 0,
+        "type": "walk",
+        "fires": 0,
+        "clip": "Idle"
+      }
+    },
+    "bail": {
+      "before": {
+        "counted": {
+          "calls": 186,
+          "tris": 253740
+        },
+        "player": {
+          "x": 26,
+          "y": -630,
+          "v": 0,
+          "type": "walk",
+          "health": 100
+        },
+        "comic": {
+          "live": 0,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 7,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 21,
+          "glow": 0,
+          "solid": 21,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 0,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 0,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {}
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 188,
+          "tris": 253862
+        },
+        "player": {
+          "x": 26,
+          "y": -630,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 10,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 17,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 28,
+          "glow": 0,
+          "solid": 28,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 0,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 10,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "ring": {
+              "count": 2,
+              "minSize": 0.542,
+              "maxSize": 1.235,
+              "colors": {
+                "#6b0f0d": 1,
+                "#faf2db": 1
+              }
+            },
+            "burst": {
+              "count": 2,
+              "minSize": 0.106,
+              "maxSize": 0.139,
+              "colors": {
+                "#850d0a": 1,
+                "#ffdb8c": 1
+              }
+            },
+            "puff": {
+              "count": 1,
+              "minSize": 0.128,
+              "maxSize": 0.128,
+              "colors": {
+                "#8d0d0a": 1
+              }
+            },
+            "dustB": {
+              "count": 1,
+              "minSize": 0.383,
+              "maxSize": 0.383,
+              "colors": {
+                "#e0d1b8": 1
+              }
+            },
+            "dust": {
+              "count": 2,
+              "minSize": 0.36,
+              "maxSize": 0.376,
+              "colors": {
+                "#e0d1b8": 2
+              }
+            },
+            "star": {
+              "count": 1,
+              "minSize": 1.289,
+              "maxSize": 1.289,
+              "colors": {
+                "#ffdb8c": 1
+              }
+            },
+            "spark": {
+              "count": 1,
+              "minSize": 0.117,
+              "maxSize": 0.117,
+              "colors": {
+                "#ffdb8c": 1
+              }
+            }
+          }
+        }
+      },
+      "settled": {
+        "spawned": 17,
+        "live": 1,
+        "vsolid": 22,
+        "vglow": 0,
+        "vstreak": 0,
+        "vlive": 22,
+        "hp": 92,
+        "v": 0,
+        "type": "walk",
+        "fires": 0,
+        "clip": "Idle"
+      }
+    },
+    "gun": {
+      "before": {
+        "counted": {
+          "calls": 187,
+          "tris": 253742
+        },
+        "player": {
+          "x": 26,
+          "y": -630,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 0,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 17,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 16,
+          "glow": 0,
+          "solid": 16,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 0,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 0,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {}
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 187,
+          "tris": 253728
+        },
+        "player": {
+          "x": 26,
+          "y": -630,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 0,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 19,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 9,
+          "glow": 0,
+          "solid": 9,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 0,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 0,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {}
+        }
+      },
+      "settled": {
+        "spawned": 19,
+        "live": 0,
+        "vsolid": 1,
+        "vglow": 0,
+        "vstreak": 0,
+        "vlive": 1,
+        "hp": 92,
+        "v": 0,
+        "type": "walk",
+        "fires": 0,
+        "clip": "Idle"
+      }
+    },
+    "campfire": {
+      "before": {
+        "counted": {
+          "calls": 190,
+          "tris": 257942
+        },
+        "player": {
+          "x": 26,
+          "y": -630,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 0,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 19,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 0,
+          "glow": 0,
+          "solid": 0,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 0,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 0,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {}
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 101,
+          "tris": 198440
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 2,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 21,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 2,
+          "glow": 2,
+          "solid": 0,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 2,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 2,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "ember": {
+              "count": 1,
+              "minSize": 0.122,
+              "maxSize": 0.122,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "emberB": {
+              "count": 1,
+              "minSize": 0.125,
+              "maxSize": 0.125,
+              "colors": {
+                "#ffcd60": 1
+              }
+            }
+          }
+        }
+      },
+      "steady": {
+        "counted": {
+          "calls": 102,
+          "tris": 198452
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 4,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 23,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 6,
+          "glow": 4,
+          "solid": 2,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 2,
+        "variant": "clearDawn",
+        "sprite": {
+          "live": 4,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "ember": {
+              "count": 2,
+              "minSize": 0.063,
+              "maxSize": 0.117,
+              "colors": {
+                "#ffcd60": 2
+              }
+            },
+            "emberB": {
+              "count": 2,
+              "minSize": 0.093,
+              "maxSize": 0.118,
+              "colors": {
+                "#ffcd60": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "campfireNight": {
+      "counted": {
+        "calls": 103,
+        "tris": 198386
+      },
+      "player": {
+        "x": 154,
+        "y": -683,
+        "v": 0,
+        "type": "walk",
+        "health": 92
+      },
+      "comic": {
+        "live": 5,
+        "cap": 180,
+        "quality": 0,
+        "preset": "Dawn",
+        "variant": "(n/a)",
+        "rainColor": "(n/a)",
+        "tints": null,
+        "sizes": null,
+        "spawned": 25,
+        "dropped": 0,
+        "drawCalls": 1,
+        "sheetTaps": 1,
+        "sheet": {
+          "size": 256,
+          "cols": 4,
+          "rows": 4,
+          "cell": 64,
+          "cells": 16
+        }
+      },
+      "vfx": {
+        "live": 6,
+        "glow": 4,
+        "solid": 2,
+        "streak": 0,
+        "quality": 0,
+        "preset": "Dawn"
+      },
+      "fires": 2,
+      "variant": "moonlitNight",
+      "sprite": {
+        "live": 5,
+        "groupVisible": true,
+        "meshVisible": true,
+        "cells": {
+          "smoke": {
+            "count": 2,
+            "minSize": 0.354,
+            "maxSize": 0.363,
+            "colors": {
+              "#a3a199": 2
+            }
+          },
+          "emberB": {
+            "count": 2,
+            "minSize": 0.075,
+            "maxSize": 0.095,
+            "colors": {
+              "#ffcd60": 2
+            }
+          },
+          "ember": {
+            "count": 1,
+            "minSize": 0.092,
+            "maxSize": 0.092,
+            "colors": {
+              "#ffcd60": 1
+            }
+          }
+        }
+      }
+    },
+    "rain_storm": {
+      "want": "storm",
+      "before": {
+        "counted": {
+          "calls": 104,
+          "tris": 198476
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 21,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 41,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 8,
+          "glow": 6,
+          "solid": 2,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 2,
+        "variant": "storm",
+        "sprite": {
+          "live": 21,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "smoke": {
+              "count": 2,
+              "minSize": 0.57,
+              "maxSize": 0.616,
+              "colors": {
+                "#a3a199": 2
+              }
+            },
+            "emberB": {
+              "count": 4,
+              "minSize": 0.039,
+              "maxSize": 0.119,
+              "colors": {
+                "#ffcd60": 4
+              }
+            },
+            "ember": {
+              "count": 2,
+              "minSize": 0.041,
+              "maxSize": 0.07,
+              "colors": {
+                "#ffcd60": 2
+              }
+            },
+            "rainRing": {
+              "count": 10,
+              "minSize": 0.272,
+              "maxSize": 0.623,
+              "colors": {
+                "#b8dbed": 10
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.115,
+              "maxSize": 0.115,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "drop": {
+              "count": 2,
+              "minSize": 0.083,
+              "maxSize": 0.084,
+              "colors": {
+                "#b8dbed": 2
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 104,
+          "tris": 198526
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 44,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 67,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 10,
+          "glow": 6,
+          "solid": 4,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 2,
+        "variant": "storm",
+        "sprite": {
+          "live": 44,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "smoke": {
+              "count": 2,
+              "minSize": 0.651,
+              "maxSize": 0.711,
+              "colors": {
+                "#a3a199": 2
+              }
+            },
+            "drop": {
+              "count": 7,
+              "minSize": 0.063,
+              "maxSize": 0.079,
+              "colors": {
+                "#b8dbed": 7
+              }
+            },
+            "rainRing": {
+              "count": 31,
+              "minSize": 0.279,
+              "maxSize": 0.861,
+              "colors": {
+                "#b8dbed": 31
+              }
+            },
+            "ember": {
+              "count": 1,
+              "minSize": 0.048,
+              "maxSize": 0.048,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "emberB": {
+              "count": 2,
+              "minSize": 0.062,
+              "maxSize": 0.103,
+              "colors": {
+                "#ffcd60": 2
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.093,
+              "maxSize": 0.093,
+              "colors": {
+                "#ffcd60": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "rain_gathering": {
+      "want": "gathering",
+      "before": {
+        "counted": {
+          "calls": 104,
+          "tris": 198538
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 43,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 131,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 10,
+          "glow": 6,
+          "solid": 4,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 2,
+        "variant": "gathering",
+        "sprite": {
+          "live": 43,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "smoke": {
+              "count": 3,
+              "minSize": 0.399,
+              "maxSize": 0.963,
+              "colors": {
+                "#a3a199": 3
+              }
+            },
+            "ember": {
+              "count": 2,
+              "minSize": 0.121,
+              "maxSize": 0.125,
+              "colors": {
+                "#ffcd60": 2
+              }
+            },
+            "emberB": {
+              "count": 2,
+              "minSize": 0.059,
+              "maxSize": 0.097,
+              "colors": {
+                "#ffcd60": 2
+              }
+            },
+            "puff": {
+              "count": 1,
+              "minSize": 0.386,
+              "maxSize": 0.386,
+              "colors": {
+                "#a3a199": 1
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.091,
+              "maxSize": 0.091,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "rainRing": {
+              "count": 27,
+              "minSize": 0.388,
+              "maxSize": 1.082,
+              "colors": {
+                "#b8dbed": 27
+              }
+            },
+            "drop": {
+              "count": 7,
+              "minSize": 0.061,
+              "maxSize": 0.079,
+              "colors": {
+                "#b8dbed": 7
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 118,
+          "tris": 211098
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 8,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Dawn",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 133,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 12,
+          "glow": 6,
+          "solid": 6,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Dawn"
+        },
+        "fires": 2,
+        "variant": "gathering",
+        "sprite": {
+          "live": 8,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "emberB": {
+              "count": 3,
+              "minSize": 0.054,
+              "maxSize": 0.109,
+              "colors": {
+                "#ffcd60": 3
+              }
+            },
+            "ember": {
+              "count": 2,
+              "minSize": 0.045,
+              "maxSize": 0.076,
+              "colors": {
+                "#ffcd60": 2
+              }
+            },
+            "smoke": {
+              "count": 1,
+              "minSize": 0.622,
+              "maxSize": 0.622,
+              "colors": {
+                "#a3a199": 1
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.041,
+              "maxSize": 0.041,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "puff": {
+              "count": 1,
+              "minSize": 0.58,
+              "maxSize": 0.58,
+              "colors": {
+                "#a3a199": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "rain_night": {
+      "want": "night",
+      "before": {
+        "counted": {
+          "calls": 125,
+          "tris": 656416
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 27,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Night",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 156,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 16,
+          "glow": 8,
+          "solid": 8,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Night"
+        },
+        "fires": 2,
+        "variant": "storm",
+        "sprite": {
+          "live": 27,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "emberB": {
+              "count": 2,
+              "minSize": 0.066,
+              "maxSize": 0.067,
+              "colors": {
+                "#ffcd60": 2
+              }
+            },
+            "puff": {
+              "count": 1,
+              "minSize": 0.752,
+              "maxSize": 0.752,
+              "colors": {
+                "#a3a199": 1
+              }
+            },
+            "drop": {
+              "count": 8,
+              "minSize": 0.077,
+              "maxSize": 0.085,
+              "colors": {
+                "#94b8cc": 8
+              }
+            },
+            "smoke": {
+              "count": 3,
+              "minSize": 0.384,
+              "maxSize": 0.821,
+              "colors": {
+                "#a3a199": 3
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.078,
+              "maxSize": 0.078,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "ember": {
+              "count": 1,
+              "minSize": 0.096,
+              "maxSize": 0.096,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "rainRing": {
+              "count": 11,
+              "minSize": 0.291,
+              "maxSize": 0.723,
+              "colors": {
+                "#94b8cc": 11
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 125,
+          "tris": 656468
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 54,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Night",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 185,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 15,
+          "glow": 7,
+          "solid": 8,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Night"
+        },
+        "fires": 2,
+        "variant": "storm",
+        "sprite": {
+          "live": 54,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "emberB": {
+              "count": 3,
+              "minSize": 0.05,
+              "maxSize": 0.108,
+              "colors": {
+                "#ffcd60": 2,
+                "#ffbc50": 1
+              }
+            },
+            "puff": {
+              "count": 1,
+              "minSize": 0.817,
+              "maxSize": 0.817,
+              "colors": {
+                "#a3a199": 1
+              }
+            },
+            "drop": {
+              "count": 12,
+              "minSize": 0.062,
+              "maxSize": 0.083,
+              "colors": {
+                "#94b8cc": 12
+              }
+            },
+            "smoke": {
+              "count": 3,
+              "minSize": 0.447,
+              "maxSize": 0.895,
+              "colors": {
+                "#a3a199": 3
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.053,
+              "maxSize": 0.053,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "ember": {
+              "count": 2,
+              "minSize": 0.079,
+              "maxSize": 0.106,
+              "colors": {
+                "#ffcd60": 1,
+                "#ffbc50": 1
+              }
+            },
+            "rainRing": {
+              "count": 32,
+              "minSize": 0.318,
+              "maxSize": 1.019,
+              "colors": {
+                "#94b8cc": 32
+              }
+            }
+          }
+        }
+      }
+    },
+    "stormDust": {
+      "before": {
+        "counted": {
+          "calls": 126,
+          "tris": 657386
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 50,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Night",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 274,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 17,
+          "glow": 7,
+          "solid": 10,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Night"
+        },
+        "fires": 2,
+        "variant": "storm",
+        "sprite": {
+          "live": 50,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "rainRing": {
+              "count": 34,
+              "minSize": 0.276,
+              "maxSize": 0.792,
+              "colors": {
+                "#94b8cc": 34
+              }
+            },
+            "puff": {
+              "count": 1,
+              "minSize": 1.032,
+              "maxSize": 1.032,
+              "colors": {
+                "#a3a199": 1
+              }
+            },
+            "ember": {
+              "count": 1,
+              "minSize": 0.08,
+              "maxSize": 0.08,
+              "colors": {
+                "#ffbc50": 1
+              }
+            },
+            "drop": {
+              "count": 8,
+              "minSize": 0.06,
+              "maxSize": 0.084,
+              "colors": {
+                "#94b8cc": 8
+              }
+            },
+            "smoke": {
+              "count": 2,
+              "minSize": 0.656,
+              "maxSize": 0.668,
+              "colors": {
+                "#a3a199": 2
+              }
+            },
+            "emberB": {
+              "count": 4,
+              "minSize": 0.036,
+              "maxSize": 0.125,
+              "colors": {
+                "#ffbc50": 4
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 131,
+          "tris": 669630
+        },
+        "player": {
+          "x": 154,
+          "y": -683,
+          "v": 0,
+          "type": "walk",
+          "health": 92
+        },
+        "comic": {
+          "live": 62,
+          "cap": 180,
+          "quality": 0,
+          "preset": "Night",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "spawned": 326,
+          "dropped": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1,
+          "sheet": {
+            "size": 256,
+            "cols": 4,
+            "rows": 4,
+            "cell": 64,
+            "cells": 16
+          }
+        },
+        "vfx": {
+          "live": 21,
+          "glow": 7,
+          "solid": 14,
+          "streak": 0,
+          "quality": 0,
+          "preset": "Night"
+        },
+        "fires": 2,
+        "variant": "storm",
+        "sprite": {
+          "live": 62,
+          "groupVisible": true,
+          "meshVisible": true,
+          "cells": {
+            "rainRing": {
+              "count": 40,
+              "minSize": 0.297,
+              "maxSize": 1.213,
+              "colors": {
+                "#94b8cc": 40
+              }
+            },
+            "ember": {
+              "count": 1,
+              "minSize": 0.044,
+              "maxSize": 0.044,
+              "colors": {
+                "#ffbc50": 1
+              }
+            },
+            "drop": {
+              "count": 14,
+              "minSize": 0.061,
+              "maxSize": 0.085,
+              "colors": {
+                "#94b8cc": 14
+              }
+            },
+            "smoke": {
+              "count": 2,
+              "minSize": 0.76,
+              "maxSize": 0.776,
+              "colors": {
+                "#a3a199": 2
+              }
+            },
+            "emberB": {
+              "count": 3,
+              "minSize": 0.062,
+              "maxSize": 0.102,
+              "colors": {
+                "#ffbc50": 3
+              }
+            },
+            "smokeB": {
+              "count": 2,
+              "minSize": 0.406,
+              "maxSize": 0.435,
+              "colors": {
+                "#737a87": 2
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "shots": {
+    "idle_clear": "/tmp/cap_s6_before/idle_clear_390x844.png",
+    "landing_day_dust": "/tmp/cap_s6_before/landing_day_dust_390x844.png",
+    "bail": "/tmp/cap_s6_before/bail_390x844.png",
+    "gun_muzzle": "/tmp/cap_s6_before/gun_muzzle_390x844.png",
+    "campfire_day": "/tmp/cap_s6_before/campfire_day_390x844.png",
+    "campfire_night": "/tmp/cap_s6_before/campfire_night_390x844.png",
+    "rain_storm": "/tmp/cap_s6_before/rain_storm_390x844.png",
+    "rain_gathering": "/tmp/cap_s6_before/rain_gathering_390x844.png",
+    "rain_night": "/tmp/cap_s6_before/rain_night_390x844.png",
+    "landing_storm_dust": "/tmp/cap_s6_before/landing_storm_dust_390x844.png"
+  },
+  "idle": {
+    "counted": {
+      "calls": 185,
+      "tris": 253700
+    },
+    "player": {
+      "x": 26,
+      "y": -630,
+      "v": 0,
+      "type": "walk",
+      "health": 100
+    },
+    "comic": {
+      "live": 0,
+      "cap": 180,
+      "quality": 0,
+      "preset": "Dawn",
+      "variant": "(n/a)",
+      "rainColor": "(n/a)",
+      "tints": null,
+      "sizes": null,
+      "spawned": 0,
+      "dropped": 0,
+      "drawCalls": 1,
+      "sheetTaps": 1,
+      "sheet": {
+        "size": 256,
+        "cols": 4,
+        "rows": 4,
+        "cell": 64,
+        "cells": 16
+      }
+    },
+    "vfx": {
+      "live": 0,
+      "glow": 0,
+      "solid": 0,
+      "streak": 0,
+      "quality": 0,
+      "preset": "Dawn"
+    },
+    "fires": 0,
+    "variant": "clearDawn",
+    "sprite": {
+      "live": 0,
+      "groupVisible": true,
+      "meshVisible": true,
+      "cells": {}
+    }
+  },
+  "idleDraw": {
+    "withSprites": {
+      "calls": 185,
+      "tris": 253700
+    },
+    "hiddenSprites": {
+      "calls": 185,
+      "tris": 253700
+    },
+    "deltaCalls": 0
+  },
+  "gunGrant": {
+    "ok": true,
+    "item": "pistol",
+    "visual": "stand-in",
+    "hand": true
+  },
+  "campfirePlace": {
+    "method": "base.load (3 campfire pieces)",
+    "site": "turner-1205-white-house",
+    "centroid": [
+      154,
+      -683
+    ],
+    "loadOk": true,
+    "entered": true,
+    "pieces": 3,
+    "campfires": [
+      {
+        "x": 149,
+        "y": -683
+      },
+      {
+        "x": 154,
+        "y": -683
+      },
+      {
+        "x": 159,
+        "y": -683
+      }
+    ],
+    "player": {
+      "x": 154,
+      "y": -683,
+      "z": 0.65
+    }
+  },
+  "campfireDraw": {
+    "withSprites": {
+      "calls": 102,
+      "tris": 198452
+    },
+    "hiddenSprites": {
+      "calls": 101,
+      "tris": 198444
+    },
+    "deltaCalls": 1
+  },
+  "rainDraw": {
+    "withSprites": {
+      "calls": 129,
+      "tris": 1107448
+    },
+    "hiddenSprites": {
+      "calls": 128,
+      "tris": 1107320
+    },
+    "deltaCalls": 1
+  },
+  "rainSnap": {
+    "counted": {
+      "calls": 132,
+      "tris": 1116750
+    },
+    "player": {
+      "x": 154,
+      "y": -683,
+      "v": 0,
+      "type": "walk",
+      "health": 92
+    },
+    "comic": {
+      "live": 64,
+      "cap": 180,
+      "quality": 0,
+      "preset": "Night",
+      "variant": "(n/a)",
+      "rainColor": "(n/a)",
+      "tints": null,
+      "sizes": null,
+      "spawned": 436,
+      "dropped": 0,
+      "drawCalls": 1,
+      "sheetTaps": 1,
+      "sheet": {
+        "size": 256,
+        "cols": 4,
+        "rows": 4,
+        "cell": 64,
+        "cells": 16
+      }
+    },
+    "vfx": {
+      "live": 19,
+      "glow": 8,
+      "solid": 11,
+      "streak": 0,
+      "quality": 0,
+      "preset": "Night"
+    },
+    "fires": 2,
+    "variant": "storm",
+    "sprite": {
+      "live": 64,
+      "groupVisible": true,
+      "meshVisible": true,
+      "cells": {
+        "rainRing": {
+          "count": 43,
+          "minSize": 0.297,
+          "maxSize": 1.192,
+          "colors": {
+            "#94b8cc": 43
+          }
+        },
+        "drop": {
+          "count": 12,
+          "minSize": 0.062,
+          "maxSize": 0.085,
+          "colors": {
+            "#94b8cc": 12
+          }
+        },
+        "smoke": {
+          "count": 2,
+          "minSize": 0.991,
+          "maxSize": 1.014,
+          "colors": {
+            "#a3a199": 2
+          }
+        },
+        "smokeB": {
+          "count": 2,
+          "minSize": 0.641,
+          "maxSize": 0.731,
+          "colors": {
+            "#737a87": 2
+          }
+        },
+        "emberB": {
+          "count": 3,
+          "minSize": 0.052,
+          "maxSize": 0.107,
+          "colors": {
+            "#ffbc50": 3
+          }
+        },
+        "ember": {
+          "count": 2,
+          "minSize": 0.052,
+          "maxSize": 0.072,
+          "colors": {
+            "#ffbc50": 2
+          }
+        }
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}
