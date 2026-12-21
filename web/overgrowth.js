@@ -37,6 +37,7 @@
 // Visual only: no collision, trunks keep off the asphalt and off the
 // 1295/1205 lots so routes stay readable and unblocked.
 import * as THREE from 'three';
+import { extractNatureParts } from './nature_glb_swap.js';
 import { STORY_CLEARINGS } from './story_state.js';
 
 // Wilder pass: ~2.3x the instances of slice 1 at the same phone tri
@@ -706,6 +707,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     grass: { geo: grassGeometry(), cap: OVERGROWTH_TIERS.grass[2], shadow: false },
   };
   const meshes = {};
+  const extraDisposables = [];
   for (const [name, k] of Object.entries(kinds)) {
     const mesh = new THREE.InstancedMesh(k.geo, mat, k.cap);
     mesh.name = 'Overgrowth_' + name;
@@ -768,6 +770,13 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     }
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
+    const inkTwin = mesh.userData && mesh.userData.rswInkTwin;
+    if (inkTwin) {
+      inkTwin.instanceMatrix.array.set(mesh.instanceMatrix.array);
+      inkTwin.count = n;
+      inkTwin.instanceMatrix.needsUpdate = true;
+      if (typeof inkTwin.computeBoundingSphere === 'function') inkTwin.computeBoundingSphere();
+    }
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
     return n;
@@ -901,10 +910,52 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
         tiers: OVERGROWTH_TIERS, center: { ...center },
       };
     },
+    applyNatureModels(pack) {
+      if (disposed || !pack || typeof pack.get !== 'function') return { swapped: 0 };
+      const map = {
+        matureA: { id: 'nature-oak-tree', scale: 1.28 },
+        matureB: { id: 'nature-gnarl-oak', scale: 1.28 },
+        brush:   { id: 'nature-bush-cluster', scale: 1.12 },
+        log:     { id: 'nature-stump-log', scale: 1.35 },
+      };
+      let swapped = 0;
+      for (const [key, spec] of Object.entries(map)) {
+        const mesh = meshes[key];
+        if (!mesh || (mesh.userData && mesh.userData.rswNatureSwapped)) continue;
+        const gltf = pack.get(spec.id);
+        if (!gltf || !gltf.scene) continue;
+        const parts = extractNatureParts(gltf.scene, { scale: spec.scale });
+        if (!parts || !parts.body) continue;
+        mesh.userData.rswNatureSwapped = true;
+        mesh.geometry = parts.body.geometry;
+        mesh.material = parts.body.material;
+        extraDisposables.push(parts.body.geometry, parts.body.material);
+        if (parts.ink) {
+          const cap = mesh.instanceMatrix.count;
+          const inkMesh = new THREE.InstancedMesh(parts.ink.geometry, parts.ink.material, cap);
+          inkMesh.name = mesh.name + '_ink';
+          inkMesh.castShadow = false;
+          inkMesh.receiveShadow = false;
+          inkMesh.frustumCulled = true;
+          inkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          inkMesh.instanceMatrix.array.set(mesh.instanceMatrix.array);
+          inkMesh.count = mesh.count;
+          inkMesh.instanceMatrix.needsUpdate = true;
+          if (typeof inkMesh.computeBoundingSphere === 'function') inkMesh.computeBoundingSphere();
+          mesh.userData.rswInkTwin = inkMesh;
+          group.add(inkMesh);
+          meshes[key + '_ink'] = inkMesh;
+          extraDisposables.push(parts.ink.geometry, parts.ink.material);
+        }
+        swapped += 1;
+      }
+      return { swapped };
+    },
     dispose() {
       disposed = true;
       if (group.parent) group.parent.remove(group);
       for (const mesh of Object.values(meshes)) mesh.geometry.dispose();
+      for (const d of extraDisposables) { if (d && typeof d.dispose === 'function') d.dispose(); }
       mat.dispose();
       shadeMat.dispose();
     },
