@@ -201,3 +201,142 @@ captures and all draw-call probes.
   part is still only grey-white (the variant's cloud tint).
 - Re-took `gathering_390x844.png`, `gathering_heading15_390x844.png` and
   `cloud_atlas_1024.png` at the same road spot (390x844, Q2 forced).
+
+## Final return pass (S2, last return): congestus cell rebuilt by hand + ceiling streaks removed
+
+Head before this pass: `5644d57c`. This pass supersedes the "ragged column wipe"
+in the section above (that wipe was the cause of the vertical ceiling streaks).
+
+### Must-fix 1 — gathering congestus cell rebuilt by hand (`paintCongestus`)
+
+**Why the body came out translucent (root cause).**
+- The old cell was a generic heap: its fill was fine, but every brush stroke,
+  wash and rim was drawn *unclipped*, so strokes spilled outside the
+  silhouette (hairy edges, thin threads) and steep strokes (tilt up to ~54 deg)
+  crossed the body as near-vertical light/dark threads, which the eye reads as
+  see-through cloth.
+- Low fill contrast: a flat steel/slate band ran across the whole lower body
+  while the top stayed white, so the middle read as a grey "band showing
+  through".
+- The virga hem quad overlapped the tower base as a dark horizontal band
+  through the lower third.
+**What changed so it cannot happen again.**
+- `paintCongestus` (new, hand-built): ONE closed silhouette; ONE opaque fill
+  (`bandFill`, every stop alpha 1, cream top -> cool base); every overlay
+  (shade gradient, cream-left light, warm/cool strokes, right rim, hatch) is
+  drawn inside `g.save(); clipToPoly(g, shape); ... g.restore();` — a stroke can
+  no longer leave the shape or thin the body.
+- `clipToPoly` is also applied to `paintHeap`, the altostratus strokes/washes/
+  rim/hatch and the heap rim path; `brushTexture` tilt is clamped to +-0.6 rad.
+- Colours: bright cream on the lit left and top (`lit` gradient over the left
+  55 %, cream/sand strokes on the left 45 %, cream top band), grey-blue on the
+  shaded right (`shade` gradient to rgba(104,126,146,0.74) at the right edge,
+  cool mid/steel strokes on the right, right-flank rim).
+- Virga: the `VIRGA` card (its own atlas cell, `virga`) is placed under the
+  tower (az 21, y 56, dist 595, w 60, h 108) and the tower base keeps the 17 %
+  taper into haze; nothing dark crosses the body.
+
+**Why the sides came out straight (root cause).**
+- The old heap tower used a tiny width change (78 -> 58 -> 66 px over 346 px of
+  height, a 2.4 % per-10-px taper) with a nearly flat profile, and a crown only
+  ~22 px tall sitting on a 78-px shoulder: the outline was two almost vertical
+  lines with a low flat cap. Its edge texture was smooth value noise of +-1 px
+  on a 19-px wavelength, which a 0.5-px collinearity tolerance still fits.
+**What changed so it cannot happen again.**
+- Shape plan (`CONGESTUS_SPEC`, exported): base half-width `baseW 60`, waist
+  `waistW 45` with a smooth `pinch 25 * sin(pi t)` curve to `crownW 84` at the
+  shoulder (`t^0.72` growth), rounded shoulder corners (quarter ellipse 8 x 14
+  px), three crown lobes inset 4.5 px from their slots with a shallow U floor
+  (not a knife slit), crown top `crownTop 10`, and a 17 % base taper
+  (`fadeBase 0.17`).
+- `sideEdge`/crown/corner/hem run a **triangle-wave crimp displaced along the
+  outward normal** (1.9-3 px, 10-24 px waves) — sampled at 220 points per flank
+  and 48 per lobe — and the finished outline is resampled every 2.6 px with an
+  alternating +-1.9 px normal crimp (`triEdge`, `paintCongestus`). A sine was
+  not used for the crimp: a sine's inflection point is locally straight (a
+  10-px chord can sit within 0.5 px of it); a triangle wave turns every ~5 px.
+- The floating second shape is gone: the extra quad was the gathering
+  layout's slot 1 (altostratus) at t = -0.5, visible at cover 0.75. All
+  non-hero gathering slots now sit at t >= 0.80 (tower at -0.5, az 21), so
+  cover 0.75 draws exactly one cloud (1 cloud draw, Q0/Q1 = 1).
+
+**Proof (run: `edge_check.mjs`, output `alpha_check.json`; atlas regenerated from
+the shipped `web/cloud_sky.js`).** Alpha-edge check = marching-squares
+alpha=128 outline (linear interpolation of the AA alpha, sub-pixel), longest
+chord with all outline points within tol of it:
+- single shape: 1 component (area 38294 px, >= 30 px), no second shape.
+- crown 169 px vs narrowest shaft 95 px: **1.78 x** (rule >= 1.4).
+- body opaque: 33548 pixels >= 4 px inside the silhouette above the taper,
+  **0 holes, min alpha 255** (alpha 1).
+- straight silhouette runs above the 17 % taper: **max 5.5 px at tol 0.5**
+  (rule <= 8 px; 1.1 % of the 496-px cell height); 8.2 px at tol 1.0
+  (1.7 %). Full outline incl. the designed base fade: 20.6 px at tol 0.5,
+  all of it inside the taper zone (y 388..393).
+- 3x crop of the tower: `gathering_tower_crop3x.png`; shot:
+  `gathering_heading21_390x844.png` (390x844, heading 21, Q2 forced,
+  clouds drawn = 1). At 390 px: one tall bright tower, three-lobe crown wider
+  than the stem, cream left/top, grey-blue right flank, opaque body, hazy base
+  with virga hanging under it, open sky to the right.
+
+### Must-fix 2 — Misty Morning ceiling: no vertical streaks
+
+**Root causes (two).**
+1. `eraseBottom`'s ragged wipe filled 34 independent per-column
+   `fillRect` gradients -> a visible alpha seam between adjacent columns (a
+   vertical stripe in the underside).
+2. `heapOutline`'s `rim` array jumped from the left base back up to the left
+   shoulder (`...left.slice(0, 3)`), and `wetRim` stroked that jump as a thin
+   straight vertical line through every stratocumulus / cumulusHumilis cell —
+   visible as a hairline "rain shaft" hanging from each ceiling sheet (found
+   in the 3x crop; `dbg_rim.mjs` showed an 87-121 px jump in the rim path).
+**Fixes.**
+- `eraseBottom` ragged branch: smooth bottom fade (one linear gradient) + 22
+  2D-value-noise radial bites (value noise + rng jitter, clamped inside the
+  cell bleed and below the taper top) + 60 small fluffy scallop blobs along
+  the top of the wipe. No per-column fill; no clamped flat-ended blobs.
+- `heapOutline` rim is now one continuous polyline (right shoulder -> right
+  base -> base -> left base -> left shoulder); `wallOutline` rim likewise.
+  Verified: zero gaps > 20 px in any rim.
+**Proof.**
+- atlas cells (alpha): longest vertical column stripe (adjacent columns with
+  an alpha step > 12 that keeps the same alpha row to row, 26..234 px inside
+  the sheet) = **1 px** for stratocumulus and **1 px** for altostratus.
+- 390x844 frame, sky region x 10..234, y 25..270: longest vertical line of
+  constant brightness on both sides of a luma step > 5 = **9 px** (old
+  column-wipe shot: 8 px in the same metric, but with the old wipe the
+  row-to-row alpha seam was 26 px in the cell and the rim hairlines were
+  plainly visible; the new 3x crop `misty_ceiling_crop3x.png` shows soft
+  blobby undersides with no vertical line).
+- 3x crop: `misty_ceiling_crop3x.png` (x 20..220, y 40..240, 3x).
+- Also saved: `q0_phone_mistyMorning_390x844.png`,
+  `q0_phone_misty_ceiling_crop3x.png`, `q0_phone_storm_3clouds_390x844.png`.
+
+### Pool / draw calls (unchanged)
+
+One instanced cloud pool, one atlas material, one draw call for clouds; mist
+is still one pool / one draw. `s2final_q2_report.json`: gathering `clouds: 1`,
+calls 329 (Q2), `s2final_q0_report.json` calls 186 (Q0, 3-cloud cap), console
+errors 0, page errors 0, `visualError` null. Frame time (SwiftShader only):
+Q2 median 800 ms / Q0 median 310 ms — not a phone measurement.
+
+### Tests
+
+`node --check web/cloud_sky.js` ok. On this branch (S2) the suite:
+ambient_air 4251, mobile_crash_budget 50, atmosphere_clouds 29524,
+atmosphere_variants 15499, vfx_fog_sky 43, visual_grade 55, night_ramp 68,
+weather_teeth 36132, day_cycle 104 checks — all pass. (`atmosphere_mist_test`
+exists only on the S3 branch, not here.) `atmosphere_clouds_test.mjs` was
+updated for the new gathering layout (1 cloud at cover 0.75, side alto at
+0.86), `CONGESTUS_SPEC.crownW/waistW >= 1.4`, cream / grey-blue gradient
+stops, single opaque fill + clipped rects.
+
+### Still weak (own review at 390 px)
+
+- The right-side grey-blue shading is real in the cell but reads subtle at
+  390 px; the tower is mostly cream-white with a cool right edge.
+- The crown still reads as three rounded bumps on a fairly level cap rather
+  than billowing cauliflower; the tower is a clean club/column shape.
+- In Q0 (3-cloud cap) Misty Morning, the ragged underside of the strato
+  sheet is deeper and hangs as soft grey tongues; it is the accepted ceiling
+  look, not a column wipe, but it is more visible than in Q2 where more sheets
+  overlap.

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   ATLAS_SIZE, COLS, ROWS, CELL_W, CELL_H, BLEED, CELL_BAND, CLOUD_CELL_NAMES, CLOUD_CELLS,
-  CLOUD_LAYOUTS, CLOUD_SLOTS, CLOUD_TIER_CAP, Q0_ALPHA_CAP, VARIANT_COVER,
+  CLOUD_LAYOUTS, CLOUD_SLOTS, CLOUD_TIER_CAP, Q0_ALPHA_CAP, VARIANT_COVER, CONGESTUS_SPEC,
   ROAD_VIEW_AZ, ROAD_BANK_AZ, OPEN_RIGHT_AZ, MOON_AZ, VIRGA, BIRDS, PRESENCE_MIN,
   cellByName, paintCloudAtlas, paintCloudCell, slotPresence, cloudPlan, smoothstep,
 } from '../../web/cloud_sky.js';
@@ -260,32 +260,48 @@ ok(sigs.size === 6, 'six distinct layouts');
   ok((src.match(/raggedBase: 0\.34/g) || []).length === 1 && (src.match(/eraseBottom\(g, xl/g) || []).length >= 2, 'strato, alto and nimbus lower edges dissolve');
 }
 
-// gathering: one hero congestus tower, one lower alto band to its side, virga
-// under the tower; right side open.
+// gathering: one hero congestus tower with virga under it, open sky to the
+// right; every other slot waits past cover 0.80, so no second quad floats
+// beside the tower at the variant cover.
 {
   const lay = CLOUD_LAYOUTS.gathering;
   ok(lay.every(s => !(s.az > OPEN_RIGHT_AZ[0] && s.az < OPEN_RIGHT_AZ[1])), 'gathering: right side open');
   ok(lay.filter(s => s.az >= ROAD_BANK_AZ[0] && s.az <= ROAD_BANK_AZ[1]).length === 14, 'gathering: all slots in the road-view bank');
   const p = cloudPlan('gathering', VARIANT_COVER.gathering, 2);
   const vis = p.slots.filter(s => s.visible);
-  ok(p.count === 2, `gathering @cover 0.75: 2 clouds, one tower + one band (got ${p.count})`);
-  ok(vis.filter(s => s.cell === 'cumulusCongestus').length === 1, 'gathering: exactly one congestus tower');
-  ok(vis[0].cell === 'cumulusCongestus', 'gathering: the tower leads the list');
-  ok(vis[1].cell === 'altostratus' && vis[1].az > vis[0].az, 'gathering: one alto band to the side of the tower');
-  ok(vis[1].y < lay[2].y, 'gathering: the side alto band sits lower than the filler alto slots');
+  ok(p.count === 1, `gathering @cover 0.75: 1 cloud, the hero tower only (got ${p.count})`);
+  ok(vis.length === 1 && vis[0].cell === 'cumulusCongestus', 'gathering: the tower is the only cloud in the sky');
+  ok(vis[0].az === lay[0].az, 'gathering: the tower sits on the bank az');
+  ok(lay.slice(1).every(s => slotPresence(s, VARIANT_COVER.gathering) === 0), 'gathering: no second quad draws beside the tower at cover 0.75');
   ok(p.nimbus === 0, 'gathering @0.75: nimbus not yet');
   ok(p.virga.visible === true && p.virga.opacity > 0.3, 'gathering: virga card on under the tower');
   ok(p.virga.cell === 'virga' && p.virga.az === lay[0].az, 'gathering: virga under the hero congestus');
   ok(p.virga.y + p.virga.h <= lay[0].y, 'gathering: virga hem hangs below the tower centre');
   ok(p.birds.visible === false, 'gathering: no birds');
   const q0 = cloudPlan('gathering', VARIANT_COVER.gathering, 0);
-  ok(q0.count === 2 && q0.slots.filter(s => s.visible).map(s => s.cell).join() === 'cumulusCongestus,altostratus', 'gathering Q0: tower + side band');
+  ok(q0.count === 1 && q0.slots.filter(s => s.visible).map(s => s.cell).join() === 'cumulusCongestus', 'gathering Q0: tower only');
   ok(q0.virga.visible === false, 'gathering Q0: virga off (phone keeps 3 clouds)');
   const q1 = cloudPlan('gathering', VARIANT_COVER.gathering, 1);
   ok(q1.virga.visible === true, 'gathering Q1: virga on');
-  ok(q1.count === 2, 'gathering Q1: 2 clouds');
+  ok(q1.count === 1, 'gathering Q1: 1 cloud (tower) + virga');
   ok(cloudPlan('gathering', 0.2, 2).virga.visible === false, 'gathering: no virga before the bank gathers');
   ok(p.slots.some(s => s.cell === 'cumulusNimbus' && !s.visible), 'gathering: nimbus exists only for full cover');
+  const pc = cloudPlan('gathering', 0.86, 2);
+  ok(pc.count >= 2 && pc.slots.some(s => s.visible && s.cell === 'altostratus'), 'gathering @0.86: the side alto band arrives as cover builds');
+}
+
+// congestus cell (S2 final fix): hand-built tower silhouette rules.
+{
+  const cell = cellByName('cumulusCongestus');
+  ok(CONGESTUS_SPEC.crownW / CONGESTUS_SPEC.waistW >= 1.4, `congestus: crown ${CONGESTUS_SPEC.crownW * 2} px >= 1.4x the shaft ${CONGESTUS_SPEC.waistW * 2} px`);
+  ok(CONGESTUS_SPEC.fadeBase === 0.17, 'congestus: 17 % base taper kept');
+  const rec = recorder();
+  paintCloudCell(rec, cell.index);
+  const stops = rec.styles.join('|');
+  ok(/248,240,222|242,234,216|244,232,210/.test(stops), 'congestus: bright cream on the lit top/left');
+  ok(/104,126,146|120,138,154|96,114,130/.test(stops), 'congestus: grey-blue shade on the right');
+  ok(rec.fills.length >= 1 && rec.rects.length >= 4, 'congestus: opaque body fill + clipped light/shade rects');
+  ok(rec.strokes.length >= 300 && rec.strokes.length <= 900, `congestus: ${rec.strokes.length} strokes`);
 }
 
 // storm: full cover all round, 14 at 1.0 incl 5 nimbus.

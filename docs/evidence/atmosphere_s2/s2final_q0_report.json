@@ -1,8 +1,8 @@
 {
-  "baseUrl": "http://127.0.0.1:8080",
+  "baseUrl": "http://127.0.0.1:8084",
   "mode": "q0",
-  "label": "s3_q0",
-  "when": "2026-12-21T16:22:01.454Z",
+  "label": "s2final0",
+  "when": "2026-12-21T17:19:43.072Z",
   "notes": [],
   "tier": {
     "tier": 0,
@@ -30,34 +30,7 @@
         "birds": 0,
         "atlas": 1024
       },
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 0,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 6,
-        "target": 6,
-        "cap": 6,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 6,
-        "cards": 6,
-        "far": 140,
-        "fogFarCap": 220,
-        "wake": 3,
-        "color": "#e3ddcd",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      },
+      "mist": null,
       "look": {
         "id": "mistyMorning",
         "name": "Misty Morning",
@@ -66,7 +39,7 @@
         "progress": 0.08,
         "fog": "#c7c6ba",
         "fogNear": 35,
-        "fogFar": 220,
+        "fogFar": 419,
         "cloudCover": 0.45,
         "visibilityM": 400,
         "fogAmount": 0.6,
@@ -95,15 +68,15 @@
       },
       "fog": {
         "near": 35,
-        "far": 220,
+        "far": 419,
         "color": "#c7c6ba"
       },
       "stats": {
-        "countedCalls": 191,
-        "countedTris": 246864,
+        "countedCalls": 186,
+        "countedTris": 247724,
         "tier": 0
       },
-      "file": "/tmp/cap_s3_q0/mistyMorning_390x844.png"
+      "file": "/tmp/cap_s2final3/mistyMorning_390x844.png"
     },
     "storm": {
       "heading": 90,
@@ -121,34 +94,7 @@
         "birds": 0,
         "atlas": 1024
       },
-      "mist": {
-        "variant": "storm",
-        "quality": 0,
-        "layers": [
-          "L2",
-          "L4"
-        ],
-        "activeLayers": [
-          "L2",
-          "L4"
-        ],
-        "count": 6,
-        "target": 6,
-        "cap": 6,
-        "max": 24,
-        "alphaMax": 0.34,
-        "quads": 6,
-        "cards": 6,
-        "far": 90,
-        "fogFarCap": 250,
-        "wake": 4,
-        "color": "#a4abae",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 250
-      },
+      "mist": null,
       "look": {
         "id": "storm",
         "name": "Storm",
@@ -157,7 +103,7 @@
         "progress": 0.7,
         "fog": "#7b8184",
         "fogNear": 35,
-        "fogFar": 250,
+        "fogFar": 320,
         "cloudCover": 0.97,
         "visibilityM": 400,
         "fogAmount": 0.82,
@@ -185,20 +131,20 @@
       },
       "fog": {
         "near": 35,
-        "far": 250,
-        "color": "#7a8184"
+        "far": 320,
+        "color": "#7b8184"
       },
       "stats": {
-        "countedCalls": 191,
-        "countedTris": 246802,
+        "countedCalls": 186,
+        "countedTris": 247662,
         "tier": 0
       },
-      "file": "/tmp/cap_s3_q0/storm_390x844.png"
+      "file": "/tmp/cap_s2final3/storm_390x844.png"
     }
   },
   "ft_after": {
-    "medianMs": 441.6,
-    "p95Ms": 483.7,
+    "medianMs": 309.7,
+    "p95Ms": 407.8,
     "frames": 20
   },
   "consoleErrors": [],

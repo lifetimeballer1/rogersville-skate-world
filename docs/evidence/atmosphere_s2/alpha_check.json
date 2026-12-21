@@ -1,0 +1,108 @@
+{
+  "congestus": {
+    "components_area30": [
+      37973
+    ],
+    "single_shape": true,
+    "opaque_checked": 33548,
+    "opaque_holes": 0,
+    "opaque_min_alpha": 255,
+    "crown_w_px": 169,
+    "shaft_w_px": 95,
+    "crown_over_shaft": 1.78,
+    "shape_top": 64,
+    "shape_bottom_alpha128": 397,
+    "taper_top": 383,
+    "cell_height_px": 496,
+    "outline_points": 1808,
+    "alpha_edge_runs": {
+      "whole_outline_tol_0_5": {
+        "arc_px": 20.6,
+        "at": [
+          [
+            646,
+            392.7
+          ],
+          [
+            666,
+            388.4
+          ]
+        ]
+      },
+      "whole_outline_tol_1_0": {
+        "arc_px": 47.8,
+        "at": [
+          [
+            596,
+            387.6
+          ],
+          [
+            643,
+            393.1
+          ]
+        ]
+      },
+      "above_taper_tol_0_5": {
+        "arc_px": 5.5,
+        "at": [
+          [
+            721.5,
+            107
+          ],
+          [
+            725,
+            102.9
+          ]
+        ]
+      },
+      "above_taper_tol_1_0": {
+        "arc_px": 8.2,
+        "at": [
+          [
+            614,
+            94.5
+          ],
+          [
+            611,
+            88.4
+          ]
+        ]
+      }
+    },
+    "max_run_px": 5.5,
+    "max_run_pct_of_cell_height": 1.1,
+    "max_run_tol_1_0_pct_of_cell_height": 9.6
+  },
+  "ceiling": {
+    "strato_stripe_max_run_px": {
+      "run": 1,
+      "where": [
+        112,
+        280
+      ]
+    },
+    "alto_stripe_max_run_px": {
+      "run": 1,
+      "where": [
+        91,
+        789
+      ]
+    },
+    "shots_vertical_line_max_run_px": {
+      "old_misty_s2.png": {
+        "run": 8,
+        "where": [
+          105,
+          233
+        ]
+      },
+      "mistyMorning_390x844.png": {
+        "run": 9,
+        "where": [
+          58,
+          199
+        ]
+      }
+    }
+  }
+}
