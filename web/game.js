@@ -122,6 +122,7 @@ import { createWeatherSystems, createWeatherSceneApplier } from './weather_syste
 import { createRainHook } from './rain_hook.js';
 import { createEffects, selectNearestFires } from './vfx.js';
 import { createComicSprites } from './comic_sprites.js';
+import { composeRaidCards } from './raid_light_cards.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE, rainWindDrift, rainCapForQuality } from './rain_particles.js';
 import { createRainShaft } from './rain_shaft.js';
@@ -1530,6 +1531,76 @@ function atmoForcedWeather() {
   };
 }
 
+// S7 raid lighting adapter (game side; night_raid.js stays pure logic).
+// Reads the gate/fence pieces, the raid actor list, the boarded base-house
+// openings and the night factor, then hands flat card descriptors to
+// visual_lighting.setRaidCards() (one instanced mesh, no real lights).
+let raidLightT = 0;
+let raidLightLast = null;
+const raidLightOut = { cards: [], counts: {} };
+function raidGateAnchor() {
+  let gate = null;
+  const posts = [];
+  try {
+    if (base && base.isLoaded && base.isLoaded()) {
+      const pieces = base.listPieces();
+      for (const p of pieces) {
+        if (!p || !(p.hp > 0)) continue;
+        if (p.type === 'gate' && !gate) {
+          const fp = base.footprint(p.type, p.cell, p.rot);
+          if (fp) gate = { x: fp.cx, y: fp.cy };
+        }
+      }
+      if (gate) {
+        for (const p of pieces) {
+          if (!p || p.type !== 'fence' || !(p.hp > 0)) continue;
+          const fp = base.footprint(p.type, p.cell, p.rot);
+          if (fp && Math.hypot(fp.cx - gate.x, fp.cy - gate.y) < 7) posts.push({ x: fp.cx, y: fp.cy });
+        }
+      }
+    }
+  } catch (e) { /* base is optional */ }
+  if (!gate) {
+    let d = null;
+    try { d = baseHouse && baseHouse.worldDoor ? baseHouse.worldDoor() : null; } catch (e) { d = null; }
+    gate = d ? { x: d.x + 1.6, y: d.y } : { x: 2196.6, y: -2446 };
+    if (!posts.length) posts.push({ x: gate.x - 0.25, y: gate.y - 1.4 }, { x: gate.x - 0.25, y: gate.y + 1.4 });
+  }
+  return { gate, posts };
+}
+function tickRaidLights(step, night01) {
+  raidLightT -= step;
+  if (raidLightT > 0) return;
+  raidLightT = 0.08;
+  try {
+    const an = raidGateAnchor();
+    const raid = survival && survival.nightRaid;
+    const on = !!(raid && raid.isActive && raid.isActive());
+    const actors = on && raid.listActors ? (raid.listActors() || []) : [];
+    let spec = BASE_HOUSE_SPEC.openings;
+    try { if (baseHouse && baseHouse.spec && baseHouse.spec.openings) spec = baseHouse.spec.openings; } catch (e) { /* default spec */ }
+    let openings = [];
+    try { if (baseHouse && baseHouse.getOpenings) openings = baseHouse.getOpenings() || []; } catch (e) { openings = []; }
+    const out = composeRaidCards({
+      now: atmoT, gate: an.gate, posts: an.posts, actors, openings, spec,
+      groundAt: (x, y) => groundHeight(x, y), night: night01,
+    }, raidLightOut);
+    let lit = null;
+    if (lighting && lighting.setRaidCards) lit = lighting.setRaidCards(out.cards);
+    if (roadsBuilt()) setRoadNightLook(night01, an.gate);
+    raidLightLast = {
+      night: out.night, flicker: out.flicker,
+      flood: out.counts.flood, beams: out.counts.beams, gaps: out.counts.gaps,
+      total: out.counts.total, maxAlpha: out.counts.maxAlpha,
+      gate: [ +an.gate.x.toFixed(2), +an.gate.y.toFixed(2) ], posts: an.posts.length,
+      raidActive: on,
+      visible: lit ? !!lit.total : false,
+      drawCalls: lit ? 1 : 0,
+    };
+  } catch (e) { raidLightLast = { error: String(e && e.message || e) }; }
+}
+function roadsBuilt() { return roadWetRecords.length > 0; }
+
 function tickAtmosphere(dt) {
   try {
     const step = Math.min(0.1, Math.max(0, dt || 0));
@@ -1706,6 +1777,10 @@ function tickAtmosphere(dt) {
       hemi.intensity = g.hemiI;
       if (sky && sky.material && sky.material.color) sky.material.color.setHex(g.sky);
       if (atmosphere && atmosphere.setVariant) atmosphere.setVariant(g.variant, g);
+      // S7 night raid lighting (hatch gate pool/cone/wedge, raider flashlights,
+      // boarded-window gaps) + night road vertex colours. Driven by the same
+      // night factor (0 in day, 1 at night) so every card hides in daylight.
+      tickRaidLights(step, night01);
       // S3 mist: L3/L4 variants close the far town (~200-250 m). Runtime cap
       // only; the variant table numbers stay as tested.
       const mistCap = mistFogFarCap(g.variant);
@@ -1739,6 +1814,18 @@ function tickAtmosphere(dt) {
   } catch (e) { /* atmosphere is never a requirement */ }
 }
 
+// QA probe (S7): raid light cards + night road readback.
+window.__rsw.raidLight = () => raidLightLast;
+window.__rsw.roadNight = () => roadNightApplied;
+window.__rsw.raidEvent = (kind) => {
+  if (kind === 'start' && survival && survival.nightRaid && survival.nightRaid.start) {
+    return !!survival.nightRaid.start(Math.max(4, Number(raidDayNow && raidDayNow()) || 4), { wave: 4 });
+  }
+  if (kind === 'stop' && survival && survival.nightRaid && survival.nightRaid.cancel) {
+    return !!survival.nightRaid.cancel();
+  }
+  return false;
+};
 // QA/screenshot probe: force phase/weather, read the whole layer back.
 window.__rsw.atmosphere = {
   // QA probe (S1): the active variant look, the numbers actually written.
@@ -5839,15 +5926,29 @@ let roadWetVerts = 0;
 let roadWetLastW = -1;
 let roadWetApplied = { w: 0, darken01: 0, seam01: 0, verts: 0, records: 0 };
 const ROAD_WET_SEAM = Object.freeze({ r: 0.60, g: 0.67, b: 0.74, mix: 0.85 });
-function setRoadWetness(w, darken01, seam01) {
-  const ww = Math.max(0, Math.min(1, Number(w) || 0));
-  const dark = Math.max(0, Math.min(0.6, Number(darken01) || 0));
-  const seamK = Math.max(0, Math.min(1, Number(seam01) || 0)) * ROAD_WET_SEAM.mix;
+// S7 night road: wet asphalt #3A4448, a weak warm streak under the gate pool
+// and a weak cool streak toward the moon (NW). Vertex colours on the same
+// road mesh (no new pass, no planar reflection).
+const ROAD_NIGHT = Object.freeze({
+  asphalt: Object.freeze({ r: 0x3A / 255, g: 0x44 / 255, b: 0x48 / 255 }),
+  warm: Object.freeze({ r: 0.96, g: 0.85, b: 0.63, k: 0.30, radius: 4.6, shift: 2.2 }),
+  cool: Object.freeze({ r: 0.74, g: 0.82, b: 0.90, k: 0.28, forward: 3, back: -16, halfW: 3.0, dirX: -0.707, dirY: -0.707 }),
+});
+let roadNight01 = 0;
+let roadNightGateX = NaN, roadNightGateY = NaN;
+let roadNightApplied = { night: 0, gate: null, warmVerts: 0, coolVerts: 0, verts: 0 };
+let roadWetNow = { w: 0, dark: 0, seamK: 0 };
+const roadSmooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+function applyRoadVertexColours() {
+  const ww = roadWetNow.w, dark = roadWetNow.dark, seamK = roadWetNow.seamK;
+  const nv = roadNight01;
+  let warmVerts = 0, coolVerts = 0;
+  const N = ROAD_NIGHT;
   if (roadWetRecords.length) {
     for (const rec of roadWetRecords) {
       const attr = rec.mesh.geometry.getAttribute('color');
       if (!attr) continue;
-      const arr = attr.array, dry = rec.dry, seam = rec.seam, n = rec.verts;
+      const arr = attr.array, dry = rec.dry, seam = rec.seam, pos = rec.pos, n = rec.verts;
       for (let i = 0; i < n; i++) {
         const i3 = i * 3;
         const r0 = dry[i3] / 255, g0 = dry[i3 + 1] / 255, b0 = dry[i3 + 2] / 255;
@@ -5860,6 +5961,36 @@ function setRoadWetness(w, darken01, seam01) {
           g += (ROAD_WET_SEAM.g - g) * k;
           b += (ROAD_WET_SEAM.b - b) * k;
         }
+        if (nv > 0.002) {
+          // Night wet asphalt base.
+          const nk = nv * 0.62;
+          r += (N.asphalt.r - r) * nk; g += (N.asphalt.g - g) * nk; b += (N.asphalt.b - b) * nk;
+          if (pos) {
+            const px = pos[i * 2], py = pos[i * 2 + 1];
+            if (Number.isFinite(roadNightGateX)) {
+              // Warm streak under the gate pool (slightly road-side of the gate).
+              const wx = px - (roadNightGateX + N.warm.shift), wy = py - roadNightGateY;
+              const wd = Math.hypot(wx, wy);
+              if (wd < N.warm.radius * 2.2) {
+                const wk = Math.exp(-(wd * wd) / (N.warm.radius * N.warm.radius)) * nv * N.warm.k;
+                if (wk > 0.01) {
+                  r += N.warm.r * wk; g += N.warm.g * wk; b += N.warm.b * wk; warmVerts += 1;
+                }
+              }
+              // Cool streak toward the moon (NW) from the gate.
+              const dx = px - roadNightGateX, dy = py - roadNightGateY;
+              const along = dx * N.cool.dirX + dy * N.cool.dirY;
+              const perp = -dx * N.cool.dirY + dy * N.cool.dirX;
+              if (along > N.cool.back && along < 60 && Math.abs(perp) < N.cool.halfW * 2.2) {
+                const band = roadSmooth(N.cool.back, N.cool.forward, along) * (1 - roadSmooth(30, 60, along));
+                const ck = Math.exp(-(perp * perp) / (N.cool.halfW * N.cool.halfW)) * band * nv * N.cool.k;
+                if (ck > 0.01) {
+                  r += N.cool.r * ck; g += N.cool.g * ck; b += N.cool.b * ck; coolVerts += 1;
+                }
+              }
+            }
+          }
+        }
         arr[i3] = r; arr[i3 + 1] = g; arr[i3 + 2] = b;
       }
       attr.needsUpdate = true;
@@ -5868,7 +5999,28 @@ function setRoadWetness(w, darken01, seam01) {
   let seamVerts = 0;
   for (const rec of roadWetRecords) seamVerts += rec.hasSeam;
   roadWetApplied = { w: +ww.toFixed(3), darken01: +dark.toFixed(3), seam01: +(seamK * ww).toFixed(3), verts: roadWetVerts, records: roadWetRecords.length, seamVerts };
+  roadNightApplied = { night: +nv.toFixed(3), gate: Number.isFinite(roadNightGateX) ? [+roadNightGateX.toFixed(1), +roadNightGateY.toFixed(1)] : null, warmVerts, coolVerts, verts: roadWetVerts };
   return roadWetApplied;
+}
+function setRoadWetness(w, darken01, seam01) {
+  roadWetNow = {
+    w: Math.max(0, Math.min(1, Number(w) || 0)),
+    dark: Math.max(0, Math.min(0.6, Number(darken01) || 0)),
+    seamK: Math.max(0, Math.min(1, Number(seam01) || 0)) * ROAD_WET_SEAM.mix,
+  };
+  return applyRoadVertexColours();
+}
+function setRoadNightLook(night, gate) {
+  const nv = Math.max(0, Math.min(1, Number(night) || 0));
+  const gx = gate && Number.isFinite(gate.x) ? gate.x : NaN;
+  const gy = gate && Number.isFinite(gate.y) ? gate.y : NaN;
+  const sameGate = (Number.isFinite(gx) && Number.isFinite(roadNightGateX))
+    ? (Math.hypot(gx - roadNightGateX, gy - roadNightGateY) < 0.4)
+    : (gx === roadNightGateX && gy === roadNightGateY);
+  if (sameGate && Math.abs(nv - roadNight01) < 0.008) return roadNightApplied;
+  roadNight01 = nv; roadNightGateX = gx; roadNightGateY = gy;
+  applyRoadVertexColours();
+  return roadNightApplied;
 }
 
 // A ribbon offset sideways from a centreline: kerbs, sidewalks, shoulders.
@@ -7767,6 +7919,14 @@ function buildWorld(data, rects) {
       const dry = new Uint8Array(n * 3);
       const seam = new Uint8Array(n);
       const carr = colAttr.array;
+      // S7: map-space x/y per vertex (position z = -map y) for the night streaks.
+      const posAttr = mesh.geometry.getAttribute('position');
+      let pos = null;
+      if (posAttr && posAttr.count === n) {
+        pos = new Float32Array(n * 2);
+        const parr = posAttr.array;
+        for (let i = 0; i < n; i++) { pos[i * 2] = parr[i * 3]; pos[i * 2 + 1] = -parr[i * 3 + 2]; }
+      }
       let hasSeam = 0;
       for (let i = 0; i < n; i++) {
         dry[i * 3] = Math.round(Math.max(0, Math.min(1, carr[i * 3])) * 255);
@@ -7775,7 +7935,7 @@ function buildWorld(data, rects) {
         seam[i] = paint.seam[i] ? 1 : 0;
         hasSeam += seam[i];
       }
-      roadWetRecords.push({ mesh, dry, seam, verts: n, hasSeam });
+      roadWetRecords.push({ mesh, dry, seam, pos, verts: n, hasSeam });
       roadWetVerts += n;
     }
   }

@@ -217,7 +217,7 @@ export const VARIANTS = Object.freeze({
     skyLook: Object.freeze({
       top: 0x101a28, mid: 0x1c2a3a, horizon: 0x2e4256, ground: 0x0c141c,
       haze: 0.36, farHaze: 0.22, cloud: 0x2a3a48, cloudOpacity: 0.16,
-      sunGlow: 0.0, star: 0.80, moon: 0.95, moonDir: Object.freeze([-0.55, 0.62, -0.56]),
+      sunGlow: 0.0, star: 0.80, moon: 0.95, moonDir: Object.freeze([-0.699, 0.310, -0.648]),
     }),
     post: Object.freeze({
       saturation: 0.44, temperature: -0.04, contrast: 1.05, vignette: 0.33,

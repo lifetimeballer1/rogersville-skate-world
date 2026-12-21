@@ -264,6 +264,146 @@ function makeCardMaterial(map, tint, gain) {
   });
 }
 
+// ---- S7 raid cards: one instanced mesh, one 4-cell atlas, one material ----
+// Cells: 0 ground pool, 1 beam/cone (bright at v=1, fades along v), 2 hard
+// shadow wedge (dark, premultiplied cut), 3 boarded-window slat gap.
+const RAID_CELLS = 4;
+const RAID_CELL_PX = 128;
+const RAID_ATLAS_W = RAID_CELLS * RAID_CELL_PX;
+const RAID_CARD_CAP = 16;
+const RAID_ATLAS = Object.freeze({ W: RAID_ATLAS_W, H: RAID_CELL_PX });
+export const RAID_CARD_LIMITS = Object.freeze({ cells: RAID_CELLS, atlas: [RAID_ATLAS_W, RAID_CELL_PX], cap: RAID_CARD_CAP });
+
+function makeRaidAtlas() {
+  const S = RAID_CELL_PX;
+  const canvas = document.createElement('canvas');
+  canvas.width = RAID_ATLAS_W;
+  canvas.height = S;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(RAID_ATLAS_W, S);
+  const data = img.data;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < RAID_ATLAS_W; x++) {
+      const cell = Math.floor(x / S);
+      const cx = (x % S + 0.5) / S;
+      const cy = (y + 0.5) / S; // canvas 0 = top = uv v 1
+      const v = 1 - cy;
+      const o = (y * RAID_ATLAS_W + x) * 4;
+      let a = 0;
+      if (cell === 0) {
+        // Warm ground pool: soft oval with dry-brush dapple.
+        const u = cx * 2 - 1, w = cy * 2 - 1;
+        const edge = 1 + 0.10 * (cardNoise(u * 2.2 + 1.7, w * 2.2 + 6.4) - 0.5);
+        const rad = Math.hypot(u, w) / Math.max(0.55, edge);
+        const fall = Math.pow(Math.max(0, 1 - rad), 1.6);
+        const dapple = 0.74 + 0.30 * cardNoise(u * 3.6 + 2.2, w * 3.6 + 7.7) + 0.12 * cardNoise(u * 8.1 + 0.6, w * 8.1 + 4.1);
+        a = clamp(fall * dapple * 0.95, 0, 1);
+      } else if (cell === 1) {
+        // Cone / beam: bright at the head (v=1), soft sides, streaks, fades
+        // along the beam.
+        const fall = 0.10 + 0.90 * Math.pow(Math.max(0, v), 1.35);
+        // Cone shape: narrow at the head (v=1), widening toward the far end.
+        const half = 0.06 + 0.44 * (1 - v);
+        const edge = Math.min(1, Math.min(cx, 1 - cx) / Math.max(0.02, half));
+        const side = edge * edge * (3 - 2 * edge);
+        const streak = 0.62 + 0.38 * cardNoise(cx * 5.2 + v * 1.7 + 3.1, v * 2.4 + 1.9);
+        const grit = 0.88 + 0.12 * cardNoise(cx * 11.3 + 4.4, v * 9.1 + 2.7);
+        a = clamp(fall * side * streak * grit, 0, 1);
+      } else if (cell === 2) {
+        // Hard shadow wedge: narrow at the fence line, wide at the road,
+        // hard edge (smoothstep 0.03) so it reads as a cut shadow.
+        const half = 0.10 + 0.40 * v;
+        const d = Math.abs(cx - 0.5);
+        a = 1 - Math.min(1, Math.max(0, (d - half) / 0.03 + 0.5));
+        a = clamp(a, 0, 1) * clamp(v * 24, 0, 1) * clamp((1 - v) * 24, 0, 1);
+      } else {
+        // Window gap slat: soft rectangle with a painted slat break.
+        const eu = Math.min(1, Math.min(cx, 1 - cx) / 0.14);
+        const ev = Math.min(1, Math.min(cy, 1 - cy) / 0.28);
+        const soft = (eu * eu * (3 - 2 * eu)) * (ev * ev * (3 - 2 * ev));
+        const slat = 0.72 + 0.28 * cardNoise(cx * 6.5 + 2.3, 0.7);
+        a = clamp(soft * slat, 0, 1);
+      }
+      data[o] = 255; data[o + 1] = 255; data[o + 2] = 255;
+      data[o + 3] = Math.round(clamp(a, 0, 1) * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.name = 'rsw_raid_card_atlas';
+  tex.flipY = true;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeRaidCardGeometry() {
+  // Unit quad centred at origin: one geometry for every card kind; the
+  // instance matrix places and orients it, aCell picks the atlas cell.
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([
+    -0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0,
+  ], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  return g;
+}
+
+function makeRaidCardMaterial(map) {
+  return new THREE.ShaderMaterial({
+    name: 'rsw_raid_light_card',
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    // Premultiplied: glow adds and cuts a little, the dark wedge only cuts.
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uMap: { value: map },
+      uCells: { value: RAID_CELLS },
+    },
+    vertexShader: [
+      'attribute float aCell;',
+      'attribute vec3 aColor;',
+      'attribute float aAlpha;',
+      'uniform float uCells;',
+      'varying vec2 vUv;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'void main() {',
+      '  vUv = vec2((aCell + uv.x) / uCells, uv.y);',
+      '  vColor = aColor;',
+      '  vAlpha = aAlpha;',
+      '  vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);',
+      '  gl_Position = projectionMatrix * mv;',
+      '}',
+    ].join('\n'),
+    fragmentShader: [
+      'uniform sampler2D uMap;',
+      'varying vec2 vUv;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'void main() {',
+      '  vec4 t = texture2D(uMap, vUv);',
+      '  float a = t.a * vAlpha;',
+      '  if (a < 0.003) discard;',
+      '  gl_FragColor = vec4(t.rgb * vColor * a, a);',
+      '}',
+    ].join('\n'),
+  });
+}
+
 function makeEnvironmentScene() {
   const envScene = new THREE.Scene();
   const uniforms = {
@@ -420,6 +560,44 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   flameHalo.renderOrder = 7;
   lightGroup.add(lampCards, flameHalo);
   scene.add(lightGroup);
+
+  // S7 raid cards (gate pool/cone/wedge, raider flashlights, window gaps):
+  // one more instanced draw, one atlas, one material, no real lights. Visible
+  // at Q0 too (phone): max 8 flood/beam cards + 4 gaps.
+  const raidGroup = new THREE.Group();
+  raidGroup.name = 'rsw_raid_light_cards';
+  const raidAtlas = makeRaidAtlas();
+  const raidGeo = makeRaidCardGeometry();
+  const raidMat = makeRaidCardMaterial(raidAtlas);
+  const raidCellAttr = new THREE.InstancedBufferAttribute(new Float32Array(RAID_CARD_CAP), 1);
+  const raidColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(RAID_CARD_CAP * 3), 3);
+  const raidAlphaAttr = new THREE.InstancedBufferAttribute(new Float32Array(RAID_CARD_CAP), 1);
+  raidGeo.setAttribute('aCell', raidCellAttr);
+  raidGeo.setAttribute('aColor', raidColorAttr);
+  raidGeo.setAttribute('aAlpha', raidAlphaAttr);
+  const raidCards = new THREE.InstancedMesh(raidGeo, raidMat, RAID_CARD_CAP);
+  raidCards.name = 'rsw_raid_cards';
+  raidCards.count = 0;
+  raidCards.visible = false;
+  raidCards.castShadow = false;
+  raidCards.receiveShadow = false;
+  raidCards.renderOrder = 8;
+  raidCards.frustumCulled = false;
+  raidGroup.add(raidCards);
+  scene.add(raidGroup);
+  const raidStats = { total: 0, flood: 0, beams: 0, gaps: 0, maxAlpha: 0, night: 0 };
+  let raidFresh = false;
+  const _rcR = new THREE.Matrix4();
+  const _rcB = new THREE.Matrix4();
+  const _rcAxisX = new THREE.Vector3();
+  const _rcAxisY = new THREE.Vector3();
+  const _rcAxisZ = new THREE.Vector3();
+  const _rcCol = new THREE.Color();
+  const _rcYaw = new THREE.Quaternion();
+  const _rcTilt = new THREE.Quaternion();
+  const _rcUp = new THREE.Vector3(0, 1, 0);
+  const _rcTiltX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  const originalCastShadow = sun.castShadow !== false;
 
   // Reused objects: update() must not allocate.
   const lampAnchors = [];
@@ -587,6 +765,85 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     if (lampCards) lampCards.visible = !!(on && lampCards.count > 0);
     lampMat.uniforms.uOpacity.value = on ? clamp(nightAmount, 0, 1) * 0.98 : 0;
     if (flameHalo && !on) flameHalo.visible = false;
+    syncPhoneShadow();
+  }
+
+  // S7 phone budget: at Q0 the night path drops the sun shadow pass (the
+  // moon is low and weak, painted cards carry the night) so the one extra
+  // raid card draw stays under today's Q0 call count.
+  function syncPhoneShadow() {
+    const drop = quality === 0 && (nightAmount > 0.02 || raidStats.total > 0);
+    const want = drop ? false : originalCastShadow;
+    if (sun.castShadow !== want) { sun.castShadow = want; sun.shadow.needsUpdate = true; }
+  }
+
+  // S7: write the planned raid cards into the one instanced mesh. `cards` are
+  // pure descriptors from raid_light_cards.js; nothing allocates here.
+  function setRaidCards(cards) {
+    if (disposed) return raidStats;
+    const list = Array.isArray(cards) ? cards : [];
+    const cams = cameraRef && cameraRef.position ? cameraRef.position : null;
+    let n = 0, flood = 0, beams = 0, gaps = 0, maxAlpha = 0;
+    for (let i = 0; i < list.length && n < RAID_CARD_CAP; i++) {
+      const c = list[i];
+      if (!c || !Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.z)) continue;
+      const alpha = clamp(Number(c.alpha) || 0, 0, 0.45);
+      if (alpha <= 0.001) continue;
+      const kind = c.kind || 'pool';
+      if (kind === 'beam') {
+        // Local +y runs along the beam from the raider head toward the gate.
+        _rcAxisY.set(c.dx, 0, c.dz).normalize();
+        _rcAxisX.set(-_rcAxisY.z, 0, _rcAxisY.x);
+        _rcAxisZ.set(0, 1, 0);
+        _rcB.makeBasis(_rcAxisX, _rcAxisY, _rcAxisZ);
+        const half = (c.len || 6) * 0.5;
+        _rcR.makeTranslation(c.x + _rcAxisY.x * half, c.y, c.z + _rcAxisY.z * half);
+        _rcR.multiply(_rcB);
+        _rcR.scale(_cardS.set(c.w || 2.4, c.len || 6, 1));
+        beams += 1;
+        flood += 1; // beams count in the Q0 flood/lamp/cone budget
+      } else if (kind === 'gap') {
+        _rcYaw.setFromAxisAngle(_rcUp, Number.isFinite(c.yaw) ? c.yaw : Math.PI / 2);
+        _rcR.compose(_cardP.set(c.x, c.y, c.z), _rcYaw, _cardS.set(c.w || 0.9, c.h || 0.15, 1));
+        gaps += 1;
+      } else if (kind === 'pool' || kind === 'wedge') {
+        _rcYaw.setFromAxisAngle(_rcUp, Number.isFinite(c.yaw) ? c.yaw : 0);
+        _rcTilt.copy(_rcYaw).multiply(_rcTiltX);
+        _rcR.compose(_cardP.set(c.x, c.y, c.z), _rcTilt, _cardS.set(c.w || 4, c.d || 4, 1));
+        flood += 1;
+      } else {
+        // cone: upright billboard card from the lamp head down to the pool.
+        const h = c.h || 4;
+        const yaw = cams ? Math.atan2(cams.x - c.x, cams.z - c.z) : 0;
+        _rcYaw.setFromAxisAngle(_rcUp, yaw);
+        _rcR.compose(_cardP.set(c.x, c.y + h * 0.5, c.z), _rcYaw, _cardS.set(c.w || 2.4, h, 1));
+        flood += 1;
+      }
+      raidCards.setMatrixAt(n, _rcR);
+      raidCellAttr.array[n] = Number.isFinite(c.cell) ? c.cell : 0;
+      _rcCol.setHex(Number.isFinite(c.color) ? c.color : 0xffffff);
+      raidColorAttr.array[n * 3] = _rcCol.r;
+      raidColorAttr.array[n * 3 + 1] = _rcCol.g;
+      raidColorAttr.array[n * 3 + 2] = _rcCol.b;
+      raidAlphaAttr.array[n] = alpha;
+      if (alpha > maxAlpha) maxAlpha = alpha;
+      n += 1;
+    }
+    raidCards.count = n;
+    // Visibility follows the planner's night factor (tickRaidLights passes it):
+    // the list is empty in day, so every card is hidden in daylight.
+    raidCards.visible = n > 0;
+    raidStats.total = n; raidStats.flood = flood; raidStats.beams = beams; raidStats.gaps = gaps;
+    raidStats.maxAlpha = +maxAlpha.toFixed(3); raidStats.night = +nightAmount.toFixed(3);
+    if (n > 0) {
+      raidCards.instanceMatrix.needsUpdate = true;
+      raidCellAttr.needsUpdate = true;
+      raidColorAttr.needsUpdate = true;
+      raidAlphaAttr.needsUpdate = true;
+      if (!raidFresh) { raidCards.computeBoundingSphere(); raidFresh = true; }
+    }
+    syncPhoneShadow();
+    return raidStats;
   }
 
   // Day progress (0..1: dawn, noon, golden, dusk, night) to light amount.
@@ -878,6 +1135,12 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     if (bounce.dispose) bounce.dispose();
     if (lightGroup.parent) scene.remove(lightGroup);
     lightGroup.clear();
+    if (raidGroup.parent) scene.remove(raidGroup);
+    raidGroup.clear();
+    raidGeo.dispose();
+    raidMat.dispose();
+    raidAtlas.dispose();
+    if (sun.castShadow !== originalCastShadow) { sun.castShadow = originalCastShadow; sun.shadow.needsUpdate = true; }
     lampGeo.dispose();
     flameGeo.dispose();
     lampMat.dispose();
@@ -962,6 +1225,19 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
         drawCalls: (lampCards && lampCards.visible && lampCards.count > 0 ? 1 : 0) + (flameHalo && flameHalo.visible ? 1 : 0),
         atlas: LAMP_ATLAS_W + 'x' + LAMP_ATLAS_H,
       },
+      raidCards: {
+        total: raidStats.total,
+        flood: raidStats.flood,
+        beams: raidStats.beams,
+        gaps: raidStats.gaps,
+        maxAlpha: raidStats.maxAlpha,
+        night: raidStats.night,
+        visible: !!(raidCards && raidCards.visible && raidCards.count > 0),
+        drawCalls: (raidCards && raidCards.visible && raidCards.count > 0 ? 1 : 0),
+        atlas: RAID_ATLAS_W + 'x' + RAID_CELL_PX,
+        cells: RAID_CELLS,
+      },
+      phoneShadowOff: quality === 0 && (nightAmount > 0.02 || raidStats.total > 0),
     };
   }
 
@@ -970,5 +1246,5 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   setPreset('Noon', DEFAULT_PRESET);
 
   function setDread(t) { dreadLevel = clamp(Number(t) || 0, 0, 1); return dreadLevel; }
-  return { update, setPreset, setQuality, setNight, setWet, setDread, refreshLamps, dispose, debug };
+  return { update, setPreset, setQuality, setNight, setWet, setDread, refreshLamps, setRaidCards, dispose, debug };
 }
