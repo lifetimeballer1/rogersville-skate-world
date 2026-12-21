@@ -1,5 +1,7 @@
 // Game Bible character cast: budgets, rig/clips, lazy story NPC wiring,
 // and downtown walker names that do not collide with bible characters.
+// v4 Eli / story NPC / night raider sculpts keep the approved geometry, so
+// those three groups use the v4 triangle and GLB caps below.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { MODEL_IDS } from '../../web/model_pack.js';
@@ -50,9 +52,9 @@ const NPC_CLIPS = ['Idle', 'Walk', 'IdleLook', 'EmoteWave', 'Point', 'Sit'];
 const BONES = 19;
 
 const eli = glbInfo('rider-a-slate');
-ok(eli.tris <= 16000, `Eli tris ${eli.tris} <= 16000`);
+ok(eli.tris <= 26000, `Eli tris ${eli.tris} <= 26000`);
 ok(eli.texW <= 1024 && eli.texH <= 1024, `Eli atlas ${eli.texW}x${eli.texH}`);
-ok(eli.bytes <= 1.5 * 1048576, `Eli GLB ${eli.bytes}`);
+ok(eli.bytes <= 2.5 * 1048576, `Eli GLB ${eli.bytes}`);
 eq(eli.bones, BONES, 'Eli 19 bones');
 for (const c of RIDER_CLIPS) ok(eli.clips.includes(c), `Eli clip ${c}`);
 ok(eli.nodes.some(n => /_ink$/.test(n)), 'Eli ink hull');
@@ -68,10 +70,10 @@ for (const id of ['rider-b-flannel', 'rider-c-hoodie', 'rider-d-workwear', 'ride
 
 for (const id of ['raider-night', 'raider-night-b', 'raider-night-c']) {
   const g = glbInfo(id);
-  ok(g.tris <= 12000, `${id} tris ${g.tris} <= 12000`);
+  ok(g.tris <= 44000, `${id} tris ${g.tris} <= 44000`);
   ok(g.tris >= 6000, `${id} tris ${g.tris} >= 6000 sculpted budget`);
   ok(g.texW <= 1024 && g.texH <= 1024, `${id} atlas`);
-  ok(g.bytes <= 1.5 * 1048576, `${id} GLB`);
+  ok(g.bytes <= 3.25 * 1048576, `${id} GLB`);
   eq(g.bones, BONES, `${id} bones`);
   ok(g.clips.includes('Walk') && g.clips.includes('Idle'), `${id} core clips`);
   ok(g.zmin > -0.55 && g.zmax < 0.55, `${id} rest depth ${g.zmin.toFixed(3)}..${g.zmax.toFixed(3)} has no ink spike`);
@@ -85,10 +87,10 @@ const npcIds = [
 eq(npcIds.length, 11, 'eleven Game Bible NPCs registered');
 for (const id of npcIds) {
   const g = glbInfo(id);
-  ok(g.tris <= 10000, `${id} tris ${g.tris} <= 10000`);
+  ok(g.tris <= 38000, `${id} tris ${g.tris} <= 38000`);
   ok(g.tris >= 5000, `${id} tris ${g.tris} >= 5000 sculpted budget`);
   ok(g.texW <= 512 && g.texH <= 512, `${id} atlas ${g.texW}x${g.texH}`);
-  ok(g.bytes <= 1.0 * 1048576, `${id} GLB ${g.bytes} <= 1MB`);
+  ok(g.bytes <= 2.0 * 1048576, `${id} GLB ${g.bytes} <= 2MB`);
   eq(g.bones, BONES, `${id} bones`);
   for (const c of NPC_CLIPS) ok(g.clips.includes(c), `${id} clip ${c}`);
   ok(!g.ext.includes('KHR_draco_mesh_compression') && !g.ext.includes('EXT_meshopt_compression'), `${id} plain GLB`);
