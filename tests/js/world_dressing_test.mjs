@@ -8,6 +8,7 @@ import {
   GUARDS, BASE_LOT, LAMP_SPACING_M, LAMP_LIT_CAP, TREE_KINDS, TREE_PALETTE,
   LAMP_PALETTE, GRASS_PALETTE, GRASS_TIER_COUNTS, GRASS_RADIUS_M,
   GRASS_REBUILD_M, GRASS_CELL_M, TREE_CAP, TREE_CELL_M,
+  GRASS_TALL_MAX_H_M, GRASS_SHOULDER_SCALE, GRASS_SHOULDER_BAND_M,
   buildWorldDressingModel, validateWorldDressingModel, guardViolation,
   generateGrassCell, buildTreeGeometry, buildLampGeometry, buildLampLensGeometry,
   buildLampGlowGeometry, buildGrassGeometry, createWorldDressing,
@@ -179,8 +180,8 @@ ok(c.lampsDead > c.lamps * 0.98, `most lamps dead (${c.lampsDead}/${c.lamps})`);
 eq(c.badLampGaps, 0, 'lamp spacing is 25-40 m except at blocked verges');
 ok(c.blockedLampGaps <= 4, `blocked-gap exceptions small (${c.blockedLampGaps})`);
 ok(c.minLampGapM >= 25, `min lamp gap >= 25 m (${c.minLampGapM})`);
-eq(c.grassClumps, 1932, 'sampled grass clumps (1932)');
-eq(c.grassByKind.tall, 1482, 'sampled tall clumps (1482)');
+eq(c.grassClumps, 2518, 'sampled grass clumps (2518)');
+eq(c.grassByKind.tall, 2068, 'sampled tall clumps (2068)');
 eq(c.grassByKind.dry, 450, 'sampled dry weeds (450)');
 ok(c.grassByKind.tall > 0 && c.grassByKind.dry > 0, 'both tall clumps and dry weeds exist');
 
@@ -286,6 +287,59 @@ const sampledClumps = [];
         for (const clump of generateGrassCell(model, cx + dx, cy + dy)) sampledClumps.push(clump);
       }
     }
+  }
+}
+// S4 key-art foreground rules: sage/moss palette, shoulder scale band,
+// wildflowers ~15% of tall, 0.9 m shoulder height cap, shoulder guard.
+{
+  const tallPal = GRASS_PALETTE.tall;
+  eq(tallPal.base, '#465A4A', 'tall base is deep sage #465A4A');
+  eq(tallPal.mid, '#5F6F5A', 'tall mid is moss #5F6F5A');
+  eq(tallPal.tip, '#8A9A7B', 'tall tip is light sage #8A9A7B');
+  eq(tallPal.dryTip, '#A09468', 'tall dry tip is straw #A09468');
+  eq(GRASS_PALETTE.dry.base, '#7A5E46', 'dry stays umber');
+  eq(GRASS_PALETTE.dry.tip, '#D4C18C', 'dry stays sand');
+  eq(GRASS_SHOULDER_SCALE[0], 1.15, 'shoulder scale low 1.15');
+  eq(GRASS_SHOULDER_SCALE[1], 1.45, 'shoulder scale high 1.45');
+  eq(GRASS_SHOULDER_BAND_M, 3, 'shoulder band is 3 m');
+  let near = 0, far = 0, flowers = 0, tallN = 0, maxH = 0, badNear = 0, badFar = 0, badCap = 0, badLane = 0;
+  for (const cl of sampledClumps) {
+    const h = (cl.kind === 'dry' ? GRASS_TALL_MAX_H_M : GRASS_TALL_MAX_H_M) * cl.scale;
+    if (h > maxH) maxH = h;
+    if (h > 0.9 + 1e-6) badCap++;
+    const nr = model.guards.nearestRoad(cl.x, cl.y, 12);
+    const shoulderBand = nr && nr.gap <= 3 && !(nr.seg && nr.seg.strip);
+    if (cl.scale > 1.001) { near++; if (cl.scale < 1.15 - 1e-6 || cl.scale > 1.45 + 1e-6) badNear++; }
+    else { far++; if (Math.abs(cl.scale - 1) > 1e-9) badFar++; }
+    if (cl.kind === 'tall') { tallN++; if (cl.flower) flowers++; }
+    if (cl.shoulder) {
+      if (!nr || nr.gap < 0.45) badLane++;
+      if (!shoulderBand && !(nr && nr.seg && nr.seg.strip)) badLane++;
+    }
+  }
+  ok(near > 0 && far > 0, `both shoulder and field clumps exist (${near}/${far})`);
+  eq(badNear, 0, 'shoulder-band clumps all scale 1.15-1.45');
+  eq(badFar, 0, 'all other clumps scale 1.0');
+  ok(GRASS_TALL_MAX_H_M === 0.62, 'clump geometry tops out at 0.62 m');
+  ok(maxH <= 0.9 + 1e-6 && badCap === 0, `no clump passes the 0.9 m shoulder height cap (max ${maxH.toFixed(3)})`);
+  const share = flowers / tallN;
+  ok(share > 0.12 && share < 0.19, `wildflowers about 15% of tall clumps (${(share * 100).toFixed(1)}%, ${flowers}/${tallN})`);
+  eq(badLane, 0, 'shoulder clumps stay on the shoulder band (>= 0.45 m off the asphalt edge)');
+  // Guard: a shoulder clump stands inside the old 1.9 m 'grass' pad but
+  // never in the lane: plain 'grass' rejects that spot, 'grass-shoulder'
+  // allows it, and the lane centre is still rejected.
+  let tight = null;
+  for (const cl of sampledClumps) {
+    if (!cl.shoulder) continue;
+    const nr = model.guards.nearestRoad(cl.x, cl.y, 12);
+    if (nr && nr.gap > 0.45 && nr.gap < 1.9) { tight = { cl, nr }; break; }
+  }
+  ok(!!tight, 'a shoulder clump stands in the 0.45-1.9 m band outside the asphalt edge');
+  if (tight) {
+    eq(guardViolation(model, 'grass-shoulder', tight.cl.x, tight.cl.y), null, 'grass-shoulder allows the shoulder clump spot');
+    eq(guardViolation(model, 'grass', tight.cl.x, tight.cl.y), 'road', 'plain grass still rejects that spot (old 1.9 m pad)');
+    const sgm = tight.nr.seg;
+    eq(guardViolation(model, 'grass-shoulder', (sgm.ax + sgm.bx) / 2, (sgm.ay + sgm.by) / 2), 'road', 'grass-shoulder rejects the lane centre');
   }
 }
 const props = [];

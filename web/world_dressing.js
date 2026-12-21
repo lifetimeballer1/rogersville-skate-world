@@ -88,10 +88,17 @@ export const LAMP_PALETTE = Object.freeze({
   steel: '#585f63', steelDark: '#32383c', lensDead: '#24292c',
   lensLit: '#ffd6a0', emissive: '#ffb05a', glow: '#ffbe6e', ink: '#161310',
 });
+// S4 key-art foreground: heavy sage and moss (base deep sage, mid moss,
+// tip light sage, dry tip warm straw) -- no saturated green. Dry stays umber/sand.
 export const GRASS_PALETTE = Object.freeze({
-  tall: { base: '#4A6150', mid: '#6A7E5E', tip: '#A09468' },
+  tall: { base: '#465A4A', mid: '#5F6F5A', tip: '#8A9A7B', dryTip: '#A09468' },
   dry: { base: '#7A5E46', mid: '#B8965C', tip: '#D4C18C' },
 });
+// S4 caps: max blade height of the clump geometries (m) and the shoulder
+// scale band; 0.62 m x 1.45 = 0.899 m <= the 0.9 m shoulder height cap.
+export const GRASS_TALL_MAX_H_M = 0.62;
+export const GRASS_SHOULDER_SCALE = Object.freeze([1.15, 1.45]);
+export const GRASS_SHOULDER_BAND_M = 3;
 
 export const GRASS_CELL_M = 48;
 export const GRASS_REBUILD_M = 26;
@@ -443,7 +450,10 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
     return null;
   };
 
-  model.guards = { nearestRoad, buildingClear, waterClear, apronClear, propClear, inBaseLot, keepClear };
+  model.guards = {
+    nearestRoad, buildingClear, waterClear, apronClear, propClear, inBaseLot, keepClear,
+    roadSegments: (x, y, r) => grids.road.query(x, y, r),
+  };
 
   model.guardViolation = (kind, x, y) => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return 'bad-point';
@@ -487,11 +497,17 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
       }
       return null;
     }
-    if (kind === 'grass') {
+    if (kind === 'grass' || kind === 'grass-shoulder') {
       if (distPointSeg(x, y, model.spawn.x, model.spawn.y, model.home.x, model.home.y)
           <= GUARDS.grassTrailClearM) return 'trail';
       const nr = nearestRoad(x, y, 12);
-      const roadPad = nr && nr.seg && nr.seg.strip ? 2.9 : 1.9;
+      // S4 ragged edge: 'grass-shoulder' clumps may stand on the gravel
+      // shoulder band (>= 0.45 m beyond the asphalt edge, i.e. 0.6 m outside
+      // the painted white line); strip roads keep 2.95 m. The lane itself
+      // stays empty and plain 'grass' keeps the old 1.9 m pad.
+      const roadPad = kind === 'grass-shoulder'
+        ? (nr && nr.seg && nr.seg.strip ? 2.95 : 0.45)
+        : (nr && nr.seg && nr.seg.strip ? 2.9 : 1.9);
       if (nr && nr.gap <= roadPad) return 'road';
       if (apronClear(x, y, 0.15)) return 'driveway-apron';
       if (waterClear(x, y)) return 'water';
@@ -825,13 +841,86 @@ export function guardViolation(model, kind, x, y) {
 }
 
 // --------------------------------------------------------- grass cells -----
+// Deterministic clump hash / drift noise (no rng draws, so the existing
+// placement stream and counts stay identical).
+function clumpHash(x, y) {
+  const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+// 9 m drift cells: wildflowers come in patches (drifts), not an even dust.
+function flowerDrift(x, y) {
+  const gx = Math.floor(x / 9), gy = Math.floor(y / 9);
+  const fx = x / 9 - gx, fy = y / 9 - gy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = clumpHash(gx, gy), b = clumpHash(gx + 1, gy);
+  const c = clumpHash(gx, gy + 1), d = clumpHash(gx + 1, gy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
 export function generateGrassCell(model, ix, iy, cellSize = GRASS_CELL_M) {
   const rng = mulberry32(hashCell(model.seed ^ 0x6a55, ix, iy));
   const out = [];
   let tall = 0, dry = 0;
-  const MAX_TALL = 28, MAX_DRY = 11;
+  const MAX_TALL = 34, MAX_DRY = 11;
   const baseX = ix * cellSize, baseY = iy * cellSize;
   const g = model.guards;
+  // S4 shoulder pass: dense sage clumps and wildflower drifts along the
+  // road edge (gap 0.45-1.75 m beyond the asphalt edge: the gravel shoulder
+  // band, 0.6-1.9 m outside the painted white line; strip roads 3.0-4.3 m),
+  // deterministic from the segment coordinates and taken from the tall
+  // slots first so the cell cap (28 tall + 11 dry) holds. The lane stays
+  // empty: 'grass-shoulder' rejects anything inside 0.45 m of the edge.
+  const SHOULDER_QUOTA = 34;
+  let shoulderN = 0;
+  if (g.roadSegments) {
+    const inCell = (x, y) => x >= baseX && x < baseX + cellSize && y >= baseY && y < baseY + cellSize;
+    const segs = [];
+    for (const seg of g.roadSegments(baseX + cellSize / 2, baseY + cellSize / 2, cellSize * 0.75 + 8)) {
+      const len = Math.hypot(seg.bx - seg.ax, seg.by - seg.ay);
+      if (len < 1) continue;
+      // Only the part of the segment inside this cell earns slots.
+      let inside = 0;
+      for (let k = 0; k < 8; k++) {
+        const t = (k + 0.5) / 8;
+        if (inCell(seg.ax + (seg.bx - seg.ax) * t, seg.ay + (seg.by - seg.ay) * t)) inside += 1;
+      }
+      if (inside > 0) segs.push({ seg, len, ov: len * inside / 8 });
+    }
+    const totalOv = segs.reduce((n, o) => n + o.ov, 0);
+    // Spread the quota along the road by the in-cell length (main roads get
+    // more slots than short side stubs), both sides of the shoulder band.
+    for (const { seg, len, ov } of segs) {
+      if (shoulderN >= SHOULDER_QUOTA) break;
+      const sdx = seg.bx - seg.ax, sdy = seg.by - seg.ay;
+      const ux = sdx / len, uy = sdy / len, px = -uy, py = ux;
+      const gapMin = seg.strip ? 3.0 : 0.45;
+      const gapMax = gapMin + 1.3;
+      const nSeg = Math.max(1, Math.round(SHOULDER_QUOTA * ov / Math.max(1, totalOv)));
+      const stepS = len / nSeg;
+      for (let k = 0; k < nSeg && shoulderN < SHOULDER_QUOTA; k++) {
+        const s = (k + 0.5) * stepS;
+        for (const side of [1, -1]) {
+          if (shoulderN >= SHOULDER_QUOTA) break;
+          const h1 = clumpHash(seg.ax * 0.31 + s * 1.73 + side * 5.1, seg.ay * 0.27 + s * 0.61);
+          if (h1 > 0.86) continue;
+          const h2 = clumpHash(s * 2.3 + side * 7.7, seg.bx * 0.13 + s * 0.9);
+          const h3 = clumpHash(s * 3.1 + side * 2.2, seg.ax * 0.17 + s * 1.9);
+          const gap = gapMin + h2 * (gapMax - gapMin);
+          const off = seg.half + gap;
+          const x = seg.ax + ux * s + px * side * off;
+          const y = seg.ay + uy * s + py * side * off;
+          if (!inCell(x, y)) continue;
+          if (model.guardViolation('grass-shoulder', x, y)) continue;
+          const scale = GRASS_SHOULDER_SCALE[0] + h3 * (GRASS_SHOULDER_SCALE[1] - GRASS_SHOULDER_SCALE[0]);
+          const flower = clumpHash(x * 1.3 + 0.7, y * 1.7 + 3.1) < (0.05 + 0.34 * flowerDrift(x, y));
+          // lean toward the road centre (small overhang, never a lane blocker)
+          const lean = 0.10 + 0.08 * h2;
+          out.push({ kind: 'tall', x, y, scale, yaw: h1 * Math.PI * 2, lean, leanX: -px * side, leanZ: py * side, edge: true, shoulder: true, flower });
+          tall += 1; shoulderN += 1;
+        }
+      }
+    }
+  }
   for (let n = 0; n < 96 && (tall < MAX_TALL || dry < MAX_DRY); n++) {
     const x = baseX + rng() * cellSize;
     const y = baseY + rng() * cellSize;
@@ -848,9 +937,23 @@ export function generateGrassCell(model, ix, iy, cellSize = GRASS_CELL_M) {
     const isDry = edge < 4 ? rKind < 0.55 : rKind < 0.12;
     if (isDry) { if (dry >= MAX_DRY) continue; dry += 1; }
     else { if (tall >= MAX_TALL) continue; tall += 1; }
-    // Lean and thin out toward the road edge (gap < 2.5 m).
+    // S4 key-art foreground: every clump scales 1.15-1.45 within 3 m of the
+    // shoulder and 1.0 elsewhere. Both clump geometries top out at 0.62 m,
+    // so 0.62 x 1.45 = 0.899 m: the 0.9 m shoulder height cap holds.
+    const shoulder = roadGap <= GRASS_SHOULDER_BAND_M;
+    const scale = shoulder
+      ? GRASS_SHOULDER_SCALE[0] + rScale * (GRASS_SHOULDER_SCALE[1] - GRASS_SHOULDER_SCALE[0])
+      : 1.0;
+    // Wildflower clump: ~15% of the tall count, on the road shoulder/verge
+    // and fence/lot lines (within 4.5 m of the road edge or 4.2 m of a
+    // building line), in soft drifts. Counted inside the tall cap.
+    let flower = false;
+    if (!isDry && roadGap <= 4.5 || (!isDry && (nearApron || nearBld))) {
+      const pFlower = 0.25 + 1.0 * flowerDrift(x, y);
+      if (clumpHash(x, y) < pFlower) flower = true;
+    }
+    // Lean toward the road edge (small: a ragged overhang, never a lane blocker).
     const near = clamp(1 - Math.max(0, roadGap) / 2.5, 0, 1);
-    const scale = (0.82 + rScale * 0.5) * (isDry ? 0.85 : 1) * (1 - 0.45 * near);
     let leanX = 0, leanZ = 0, lean = 0;
     if (near > 0 && nr) {
       const seg = nr.seg;
@@ -858,7 +961,7 @@ export function generateGrassCell(model, ix, iy, cellSize = GRASS_CELL_M) {
       const dx = mx - x, dy = my - y;
       const l = Math.hypot(dx, dy) || 1;
       leanX = dx / l; leanZ = -dy / l; // world XZ direction toward the road
-      lean = 0.34 * near;
+      lean = 0.16 * near;
     } else {
       const a = rTilt * Math.PI * 2;
       leanX = Math.cos(a); leanZ = Math.sin(a);
@@ -868,7 +971,7 @@ export function generateGrassCell(model, ix, iy, cellSize = GRASS_CELL_M) {
       kind: isDry ? 'dry' : 'tall',
       x, y, scale, yaw: rYaw * Math.PI * 2,
       lean, leanX, leanZ,
-      edge: edge < 4,
+      edge: edge < 4, flower,
     });
   }
   return out;
@@ -973,7 +1076,9 @@ export function validateWorldDressingModel(model, opts = {}) {
         for (const c of clumps) {
           counts.grassClumps += 1;
           counts.grassByKind[c.kind] += 1;
-          const v = model.guardViolation('grass', c.x, c.y);
+          // Shoulder clumps (S4) are checked against the relaxed shoulder
+          // guard; every other clump keeps the 1.9 m 'grass' pad.
+          const v = model.guardViolation(c.shoulder ? 'grass-shoulder' : 'grass', c.x, c.y);
           if (v) violations.push({ kind: 'grass', id: key, x: c.x, y: c.y, reason: v });
         }
       }
@@ -1306,11 +1411,16 @@ export function buildLampGlowGeometry() {
 }
 
 // --------------------------------------------------------- grass geometry --
-function bladeTri(soup, ox, oz, baseAngle, leanAngle, width, height, pal) {
+// One two-segment blade in 3 tris: deep-sage base, moss mid, light-sage tip
+// (every third blade carries the dry straw tip instead). 3 tris per blade
+// instead of 4 lets the tall clump carry 12 fuller blades inside the same
+// 48-tri budget.
+function bladeTri(soup, ox, oz, baseAngle, leanAngle, width, height, pal, dryTipOn = false) {
   const c = Math.cos(baseAngle), s = Math.sin(baseAngle);
   const px = -s, pz = c;
   const lx = Math.cos(leanAngle), lz = Math.sin(leanAngle);
   const cB = rgb(pal.base), cM = rgb(pal.mid), cT = rgb(pal.tip);
+  const cD = rgb(pal.dryTip || pal.tip);
   const pt = (t, sign, wMul) => {
     const hw = width * wMul;
     return [
@@ -1323,38 +1433,75 @@ function bladeTri(soup, ox, oz, baseAngle, leanAngle, width, height, pal) {
   const m0 = pt(0.55, -1, 0.55), m1 = pt(0.55, 1, 0.55);
   const tip = [ox + lx * height, height, oz + lz * height];
   soup.tri(b0, b1, m1, cB);
-  soup.tri(b0, m1, m0, cB);
-  soup.tri(m0, m1, tip, cM);
-  // light tip accent triangle overlapping the final third
-  const u0 = pt(0.78, -1, 0.18), u1 = pt(0.78, 1, 0.18);
-  soup.tri(u0, u1, tip, cT);
+  soup.tri(b0, m1, m0, cM);
+  soup.tri(m0, m1, tip, dryTipOn ? cD : cT);
+}
+
+// S4 wildflower blossom: one small diamond quad (2 tris), vertex-coloured
+// white/cream. Lives in the tall clump geometry and is collapsed to zero by
+// the grass shader unless the instance carries the flower flag (aFlower=1),
+// so it adds no draw call, no texture and no extra instance slots.
+const FLOWER_DOTS = Object.freeze([
+  // cx, cy, cz, yaw, half-width (x scale 1.15-1.45 -> 12-20 cm wide dots)
+  [0.02, 0.46, 0.03, 0.0, 0.068],
+  [0.17, 0.39, 0.08, 1.1, 0.060],
+  [-0.09, 0.43, 0.17, 2.3, 0.064],
+  [0.10, 0.31, -0.06, 0.7, 0.054],
+  [-0.04, 0.35, 0.06, 1.9, 0.057],
+  [0.20, 0.47, 0.12, 2.8, 0.062],
+]);
+const FLOWER_COLOURS = ['#F6F1E2', '#EFE6CF'];
+function flowerDot(soup, cx, cy, cz, yaw, hw, col) {
+  const rx = Math.cos(yaw), rz = Math.sin(yaw);
+  const hh = hw * 1.15;
+  const a = [cx - rx * hw, cy, cz - rz * hw];
+  const b = [cx, cy + hh, cz];
+  const c = [cx + rx * hw, cy, cz + rz * hw];
+  const d = [cx, cy - hh * 0.8, cz];
+  soup.tri(a, b, c, col);
+  soup.tri(a, c, d, col);
 }
 
 export function buildGrassGeometry(kind) {
   const pal = kind === 'dry' ? GRASS_PALETTE.dry : GRASS_PALETTE.tall;
   const s = new Soup();
+  let dotVerts = 0;
   if (kind === 'dry') {
     // dry weed clump: 3 sparse clusters of thin stalks with seed heads.
-    const clusters = [[0, 0, 0.018], [0.17, 0.08, 0.015], [-0.12, 0.13, 0.016]];
+    const clusters = [[0, 0, 0.024], [0.17, 0.08, 0.020], [-0.12, 0.13, 0.021]];
     for (const [cx, cz, w] of clusters) {
       for (let k = 0; k < 3; k++) {
         const ang = k * 2.1 + cx * 3;
-        bladeTri(s, cx, cz, ang, ang + 0.18 * (k - 1), w, 0.62 + k * 0.09, pal);
+        bladeTri(s, cx, cz, ang, ang + 0.18 * (k - 1), w, 0.48 + k * 0.07, pal, k === 1);
       }
     }
   } else {
-    // tall grass clump: 3 blade clusters, 4 blades each (two-segment blades).
-    const clusters = [[0, 0], [0.16, 0.05], [-0.1, 0.15]];
+    // tall grass clump: 3 blade clusters, 4 fuller blades each (two-segment
+    // blades, max height 0.62 m) = 36 tris, plus 6 wildflower diamonds =
+    // 12 tris. 48 tris total: the same tri count the clump had before, so
+    // the phone census is unchanged.
+    const clusters = [[0, 0], [0.15, 0.05], [-0.1, 0.14]];
     let ci = 0;
     for (const [cx, cz] of clusters) {
       for (let k = 0; k < 4; k++) {
         const ang = ci * 1.7 + k * 1.57;
-        bladeTri(s, cx, cz, ang, ang + 0.2 * ((k % 3) - 1), 0.036, 0.54 + (k % 3) * 0.08, pal);
+        bladeTri(s, cx, cz, ang, ang + 0.2 * ((k % 3) - 1), 0.074, 0.46 + (k % 3) * 0.08, pal, k === 3);
       }
       ci += 1;
     }
+    const bladesTris = s.pos.length / 9;
+    for (let i = 0; i < FLOWER_DOTS.length; i++) {
+      const [cx, cy, cz, yaw, hw] = FLOWER_DOTS[i];
+      flowerDot(s, cx, cy, cz, yaw, hw, rgb(FLOWER_COLOURS[i % FLOWER_COLOURS.length]));
+    }
+    dotVerts = (s.pos.length - bladesTris * 9) / 3; // vertices in the blossom triangles
   }
-  return s.geometry();
+  const g = s.geometry();
+  const pos = g.getAttribute('position');
+  const dot = new Float32Array(pos.count);
+  if (dotVerts > 0) for (let i = pos.count - dotVerts; i < pos.count; i++) dot[i] = 1;
+  g.setAttribute('aDot', new THREE.Float32BufferAttribute(dot, 1));
+  return g;
 }
 
 // -------------------------------------------------- grass wind shader ------
@@ -1394,7 +1541,7 @@ const GRASS_PAINT = /* glsl */`
   float gBase = 1.0 - smoothstep(0.0, 0.14, vGrassY);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.46, 0.38), gBase * 0.75);
 `;
-function makeGrassMaterial(cacheKey) {
+function makeGrassMaterial(cacheKey, flower = false, emisK = 0.85) {
   const m = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 1, metalness: 0, side: THREE.DoubleSide,
     vertexColors: true, fog: true,
@@ -1403,13 +1550,24 @@ function makeGrassMaterial(cacheKey) {
     shader.uniforms.uWorldGrassTime = grassUniforms.uWorldGrassTime;
     shader.uniforms.uWorldGrassPlayer = grassUniforms.uWorldGrassPlayer;
     shader.uniforms.uWorldGrassNight = grassUniforms.uWorldGrassNight;
+    // S4 wildflower: blossoms live in the tall clump geometry; the shader
+    // collapses their vertices (aDot=1) on instances without aFlower=1, so
+    // one instanced mesh and one draw call draw both clump kinds.
+    const dotDecl = flower ? '\nattribute float aDot;\nattribute float aFlower;\nvarying float vDot;' : '';
+    const dotVary = flower ? '\nvarying float vDot;' : '';
+    const dotVert = flower
+      ? `#ifdef USE_INSTANCING\n  if (aDot > 0.5 && aFlower < 0.5) transformed = vec3(0.0);\n#endif\n  vDot = aDot * (${flower ? 'aFlower' : '0.0'});\n`
+      : '';
+    const dotFrag = flower
+      ? '\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.93, 0.84), clamp(vDot, 0.0, 1.0));'
+      : '';
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uWorldGrassTime;\nuniform vec3 uWorldGrassPlayer;\nvarying vec3 vGrassInst;\nvarying float vGrassY;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${GRASS_WIND}\n#ifdef USE_INSTANCING\n  vGrassInst = instanceMatrix[3].xyz;\n#else\n  vGrassInst = vec3(0.0);\n#endif\n  vGrassY = position.y;`);
+      .replace('#include <common>', '#include <common>\nuniform float uWorldGrassTime;\nuniform vec3 uWorldGrassPlayer;\nvarying vec3 vGrassInst;\nvarying float vGrassY;' + dotDecl)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${dotVert}${GRASS_WIND}\n#ifdef USE_INSTANCING\n  vGrassInst = instanceMatrix[3].xyz;\n#else\n  vGrassInst = vec3(0.0);\n#endif\n  vGrassY = position.y;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGrassInst;\nvarying float vGrassY;\nuniform float uWorldGrassNight;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + GRASS_PAINT)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.85 * (1.0 - 0.95 * uWorldGrassNight);');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGrassInst;\nvarying float vGrassY;' + dotVary + '\nuniform float uWorldGrassNight;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + GRASS_PAINT + dotFrag)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ${emisK.toFixed(2)} * (1.0 - 0.95 * uWorldGrassNight);`);
   };
   m.customProgramCacheKey = () => cacheKey;
   return m;
@@ -1473,8 +1631,10 @@ export function createWorldDressing({
     blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
     side: THREE.DoubleSide, toneMapped: false,
   });
-  const tallMat = makeGrassMaterial('rsw-world-grass-tall-v2');
-  const dryMat = makeGrassMaterial('rsw-world-grass-dry-v2');
+  // S4: tall clumps lift with a lighter emissive term so sage/moss keeps its
+  // hue under the dawn grade instead of washing out to pale cyan-white.
+  const tallMat = makeGrassMaterial('rsw-world-grass-tall-s4', true, 0.30);
+  const dryMat = makeGrassMaterial('rsw-world-grass-dry-v2', false);
   addDisposable(treeMat); addDisposable(lampMat); addDisposable(lensMat);
   addDisposable(glowMat); addDisposable(tallMat); addDisposable(dryMat);
 
@@ -1609,6 +1769,12 @@ export function createWorldDressing({
 
   // ---- grass: one InstancedMesh per kind, filled from cached 48 m tiles ---
   const grassCaps = { tall: GRASS_TIER_COUNTS.tall[2], dry: GRASS_TIER_COUNTS.dry[2] };
+  // Per-instance wildflower flag for the tall clump mesh (one InstancedMesh
+  // draws both plain tall clumps and flower clumps; shader collapses the
+  // blossoms on plain clumps).
+  const tallFlowerAttr = new THREE.InstancedBufferAttribute(new Float32Array(grassCaps.tall), 1);
+  tallFlowerAttr.setUsage(THREE.DynamicDrawUsage);
+  tallGeo.setAttribute('aFlower', tallFlowerAttr);
   const tallMesh = new THREE.InstancedMesh(tallGeo, tallMat, grassCaps.tall);
   tallMesh.name = 'world-dressing-grass-tall';
   tallMesh.castShadow = false; tallMesh.receiveShadow = true;
@@ -1627,7 +1793,7 @@ export function createWorldDressing({
   const grassTileCache = new Map();
   const GRASS_TILE_CACHE_MAX = 360;
   let grassFocus = { x: NaN, y: NaN };
-  let grassCounts = { tall: 0, dry: 0 };
+  let grassCounts = { tall: 0, dry: 0, flowers: 0 };
   let grassCachedMax = 0;
   const _axis = new THREE.Vector3();
 
@@ -1669,6 +1835,8 @@ export function createWorldDressing({
     const fx0 = cx - cix * GRASS_CELL_M, fy0 = cy - ciy * GRASS_CELL_M;
     const S = GRASS_CELL_M;
     let n = 0;
+    let flowerN = 0;
+    const flowerArr = mesh === tallMesh ? tallFlowerAttr.array : null;
     for (let ring = 0; ring <= ringMax && n < cap; ring++) {
       for (let dx = -ring; dx <= ring && n < cap; dx++) {
         for (let dy = -ring; dy <= ring && n < cap; dy++) {
@@ -1694,11 +1862,14 @@ export function createWorldDressing({
             _m4.compose(_p, _q, _s);
             const e = _m4.elements;
             for (let q = 0; q < 16; q++) arr[o + q] = e[q];
+            if (flowerArr) { flowerArr[n] = c.flower ? 1 : 0; if (c.flower) flowerN += 1; }
             n += 1;
           }
         }
       }
     }
+    if (flowerArr) tallFlowerAttr.needsUpdate = true;
+    if (mesh === tallMesh) grassCounts.flowers = flowerN;
     mesh.count = n;
     const attr = mesh.instanceMatrix;
     attr.clearUpdateRanges();
@@ -1883,7 +2054,7 @@ export function createWorldDressing({
       visibleInstances,
       visibleTriangles,
       grass: {
-        tall: grassCounts.tall, dry: grassCounts.dry,
+        tall: grassCounts.tall, dry: grassCounts.dry, flowers: grassCounts.flowers,
         caps: { tall: GRASS_TIER_COUNTS.tall[currentQuality], dry: GRASS_TIER_COUNTS.dry[currentQuality] },
         radiusM: GRASS_RADIUS_M[currentQuality],
         tilesCached: grassTileCache.size,
@@ -1904,6 +2075,7 @@ export function createWorldDressing({
         trees: { ...treeTriByKind },
         lamp: triCount(lampGeo), lens: triCount(lensGeo), glow: triCount(glowGeo),
         grassTall: triCount(tallGeo), grassDry: triCount(dryGeo),
+        flowerTris: FLOWER_DOTS.length * 2,
       },
       litLampCount: litN,
       disposed,

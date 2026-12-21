@@ -5565,6 +5565,20 @@ class Paint {
     this.tri(a, b, c, colour, ua, ub, uc);
     this.tri(a, c, d, colour, ua, uc, ud);
   }
+  // Per-vertex colour triangle/quad (S4 wear band + rust shoulder tint).
+  triVC(a, b, c, cA, cB, cC) {
+    const drape = paintHeightFn || ((x, y) => groundHeight(x, y));
+    const ya = a[1] + (drapeOrigin !== null ? drapeOrigin : drape(a[0], -a[2]));
+    const yb = b[1] + (drapeOrigin !== null ? drapeOrigin : drape(b[0], -b[2]));
+    const yc = c[1] + (drapeOrigin !== null ? drapeOrigin : drape(c[0], -c[2]));
+    this.pos.push(a[0], ya, a[2], b[0], yb, b[2], c[0], yc, c[2]);
+    this.col.push(cA.r, cA.g, cA.b, cB.r, cB.g, cB.b, cC.r, cC.g, cC.b);
+    this.uv.push(UV0[0], UV0[1], UV0[0], UV0[1], UV0[0], UV0[1]);
+  }
+  quadVC(a, b, c, d, cA, cB, cC, cD) {
+    this.triVC(a, b, c, cA, cB, cC);
+    this.triVC(a, c, d, cA, cC, cD);
+  }
   mesh(material) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -5644,6 +5658,80 @@ function ribbon(paint, rawPts, width, colour, height, opts = {}) {
                  P(left[i + 1][0], left[i + 1][1], drop), P(left[i][0], left[i][1], drop), skirtCol);
       target.quad(P(right[i + 1][0], right[i + 1][1], height), P(right[i][0], right[i][1], height),
                  P(right[i][0], right[i][1], drop), P(right[i + 1][0], right[i + 1][1], drop), skirtCol);
+    }
+  }
+}
+
+// S4 ragged-edge paint (vertex colour only, same Paint mesh / draw call):
+// the ribbon is built as across-columns so the asphalt edge can carry a
+// dark/cream wear band and the gravel shoulder a rust-brown outer tint.
+const WEAR_COL = {
+  dark: new THREE.Color('#2b2723'),
+  cream: new THREE.Color('#b3a689'),
+  rustA: new THREE.Color('#8a5a3a'),
+  rustB: new THREE.Color('#6e4630'),
+  dirtRust: new THREE.Color('#7d5238'),
+  tmp: new THREE.Color(),
+};
+function wearHash(a, b, c) {
+  const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
+  return s - Math.floor(s);
+}
+// kind: 'core' (plain base + per-segment shade), 'edge' (dark/cream wear
+// band on the asphalt edge), 'rust' (rust-brown shoulder tint).
+function wearColour(kind, col, u, i, vary, baseCol) {
+  const t = wearHash(i * 0.73, u < 0 ? 1.3 : 4.7, baseCol.r * 9.1 + (col.seed || 0));
+  const outer = Math.abs(u) > 0.999;
+  const c = WEAR_COL.tmp;
+  c.copy(baseCol).offsetHSL(0, 0, vary);
+  if (kind === 'edge') {
+    const band = WEAR_COL.dark.clone().lerp(WEAR_COL.cream, Math.pow(t, 1.5));
+    if (!outer) band.lerp(baseCol, 0.55); else band.lerp(WEAR_COL.rustB, 0.12);
+    c.copy(band);
+  } else if (kind === 'rust') {
+    const rust = WEAR_COL.rustB.clone().lerp(WEAR_COL.rustA, t);
+    if (outer) c.copy(rust).lerp(baseCol, 0.18);
+    else c.copy(rust).lerp(baseCol, 0.62);
+  }
+  return c;
+}
+// cols: [{ u0, u1, kind, seed }] in half-width units (-1..1). Flat paint:
+// no per-vertex height offsets beyond the layer height.
+function wearRibbon(paint, rawPts, width, height, baseCol, cols, opts = {}) {
+  const pts = densifyRoadPts(rawPts, opts.step || 6);
+  const half = width / 2;
+  const resolve = typeof paint === 'function' ? paint : () => paint;
+  const us = [];
+  for (const col of cols) {
+    if (!us.includes(col.u0)) us.push(col.u0);
+    if (!us.includes(col.u1)) us.push(col.u1);
+  }
+  const edge = new Map();
+  for (const u of us) {
+    const arr = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const l = Math.hypot(dx, dy) || 1e-6;
+      dx /= l; dy /= l;
+      arr.push([pts[i][0] - dy * half * u, pts[i][1] + dx * half * u]);
+    }
+    edge.set(u, arr);
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const mid = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2];
+    const target = resolve(mid[0], mid[1]);
+    const vary = opts.vary ? (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.014 : 0;
+    for (const col of cols) {
+      const L = edge.get(col.u0), R = edge.get(col.u1);
+      const cL0 = wearColour(col.kind, col, col.u0, i, vary, baseCol);
+      const cL1 = cL0.clone();
+      const cR0 = wearColour(col.kind, col, col.u1, i, vary, baseCol);
+      const cR1 = cR0.clone();
+      target.quadVC(
+        P(L[i][0], L[i][1], height), P(R[i][0], R[i][1], height),
+        P(R[i + 1][0], R[i + 1][1], height), P(L[i + 1][0], L[i + 1][1], height),
+        cL0, cR0, cR1, cL1);
     }
   }
 }
@@ -7458,18 +7546,47 @@ function buildWorld(data, rects) {
         { vary: fullDetail, seed: ri, step, skirt: fullDetail ? 0.25 : 0, skirtColour: dirtCol });
       continue;
     }
+    const roadBase = width >= 9 ? asphaltWideCol : asphaltCol;
     if (style.shoulder) {
       // Blend apron: wide, near-flush dirt/gravel feathering the road
       // into the field so there is no slab edge (full detail only).
       if (fullDetail) {
-        ribbon(roadPaintFor, r.pts, width + 3.4, dirtCol, ROAD_LAYER_H.apron,
-          { vary: true, seed: ri + 13, step });
+        // S4: the outer apron ring carries a rust-brown shoulder tint
+        // (vertex colours, same mesh).
+        const apH = width / 2 + 1.7, apBand = 0.8 / apH;
+        wearRibbon(roadPaintFor, r.pts, width + 3.4, ROAD_LAYER_H.apron, dirtCol, [
+          { u0: -1, u1: -1 + apBand, kind: 'rust', seed: 13 },
+          { u0: -1 + apBand, u1: 1 - apBand, kind: 'core', seed: 13 },
+          { u0: 1 - apBand, u1: 1, kind: 'rust', seed: 13 },
+        ], { vary: true, seed: ri + 13, step });
       }
-      ribbon(roadPaintFor, r.pts, width + 1.8, gravelCol, ROAD_LAYER_H.shoulder,
-        { vary: fullDetail, seed: ri + 7, step, skirt: fullDetail ? 0.25 : 0, skirtColour: gravelCol });
+      // Gravel shoulder: outer 0.55 m band rust-brown, inner gravel.
+      const shH = width / 2 + 0.9;
+      if (fullDetail) {
+        const shBand = 0.55 / shH;
+        wearRibbon(roadPaintFor, r.pts, width + 1.8, ROAD_LAYER_H.shoulder, gravelCol, [
+          { u0: -1, u1: -1 + shBand, kind: 'rust', seed: 7 },
+          { u0: -1 + shBand, u1: 1 - shBand, kind: 'core', seed: 7 },
+          { u0: 1 - shBand, u1: 1, kind: 'rust', seed: 7 },
+        ], { vary: true, seed: ri + 7, step });
+      } else {
+        ribbon(roadPaintFor, r.pts, width + 1.8, gravelCol, ROAD_LAYER_H.shoulder,
+          { vary: false, seed: ri + 7, step });
+      }
     }
-    ribbon(roadPaintFor, r.pts, width, width >= 9 ? asphaltWideCol : asphaltCol,
-      ROAD_LAYER_H.asphalt, { vary: fullDetail, seed: ri, step });
+    if (fullDetail && style.edgeLines) {
+      // S4 wear strip: 0.55 m dark/cream worn band along both asphalt edges
+      // (vertex colours on the same road mesh, no extra draw call).
+      const asH = width / 2, asBand = 0.55 / asH;
+      wearRibbon(roadPaintFor, r.pts, width, ROAD_LAYER_H.asphalt, roadBase, [
+        { u0: -1, u1: -1 + asBand, kind: 'edge', seed: 1 },
+        { u0: -1 + asBand, u1: 1 - asBand, kind: 'core', seed: 1 },
+        { u0: 1 - asBand, u1: 1, kind: 'edge', seed: 1 },
+      ], { vary: true, seed: ri, step });
+    } else {
+      ribbon(roadPaintFor, r.pts, width, roadBase,
+        ROAD_LAYER_H.asphalt, { vary: fullDetail, seed: ri, step });
+    }
     if (style.edgeLines && fullDetail) {
       offsetRibbon(roadPaintFor, r.pts, 0.14, width / 2 - 0.28, edgeCol, ROAD_LAYER_H.paint);
       offsetRibbon(roadPaintFor, r.pts, 0.14, -(width / 2 - 0.28), edgeCol, ROAD_LAYER_H.paint);

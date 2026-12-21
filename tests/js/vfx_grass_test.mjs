@@ -31,6 +31,31 @@ for (const kind of ['tall', 'dry']) {
   }
   ok(hasBase && hasTip, `${kind} runs dark base -> light tip`);
 }
+// S4 wildflowers: the tall clump geometry carries 6 white/cream blossom
+// diamonds (aDot) inside the same 48-tri budget; the material collapses them
+// on plain instances through the per-instance aFlower attribute (no second
+// draw call, no texture).
+{
+  const tg = buildGrassGeometry('tall');
+  const dg = buildGrassGeometry('dry');
+  eq(tg.getAttribute('position').count / 3, 48, 'tall clump stays 48 tris (36 blade + 12 blossom)');
+  ok(dg.getAttribute('position').count / 3 <= 48, 'dry clump stays within its old tri budget');
+  const ad = tg.getAttribute('aDot');
+  ok(!!ad && ad.count === tg.getAttribute('position').count, 'tall clump carries a per-vertex aDot flag');
+  let dotVerts = 0;
+  for (let i = 0; i < ad.count; i++) if (ad.getX(i) > 0.5) dotVerts++;
+  eq(dotVerts, 36, '6 blossom diamonds x 2 tris x 3 verts = 36 dot vertices');
+  const tc = tg.getAttribute('color');
+  let cream = false;
+  const creamCol = new THREE.Color('#F6F1E2');
+  for (let i = 0; i < tc.count; i++) if (Math.abs(tc.getX(i) - creamCol.r) < 0.002) cream = true;
+  ok(cream, 'blossoms carry the cream-white vertex colour');
+  const tallPal = GRASS_PALETTE.tall;
+  eq(tallPal.base, '#465A4A', 'tall base is deep sage');
+  eq(tallPal.mid, '#5F6F5A', 'tall mid is moss');
+  eq(tallPal.tip, '#8A9A7B', 'tall tip is light sage');
+  eq(tallPal.dryTip, '#A09468', 'tall dry tip is straw');
+}
 ok(GRASS_TIER_COUNTS.tall[0] > 0 && GRASS_TIER_COUNTS.tall[0] < GRASS_TIER_COUNTS.tall[2],
   'tier 0 has a light tall crop');
 ok(GRASS_TIER_COUNTS.dry[0] > 0 && GRASS_TIER_COUNTS.dry[0] < GRASS_TIER_COUNTS.dry[2],
@@ -75,6 +100,26 @@ ok(fake.vertexShader.includes('instanceMatrix[3]'), 'wind phase uses instance wo
 ok(fake.vertexShader.includes('sin(uWorldGrassTime'), 'wind moves blades over time');
 ok(fake.vertexShader.includes('smoothstep(0.15, 2.5'), 'player bend radius is 2.5 m');
 ok(fake.vertexShader.includes('transformed.y -='), 'pushed blades dip their tips');
+// Wildflower attribute + shader (tall material only).
+{
+  const fl = tall.geometry.getAttribute('aFlower');
+  ok(!!fl && fl.isInstancedBufferAttribute, 'tall mesh carries a per-instance aFlower flag');
+  ok(fl.count === GRASS_TIER_COUNTS.tall[2], 'aFlower covers the full tall cap');
+  const fakeF = { uniforms: {}, vertexShader: 'void main() {\n#include <common>\n#include <begin_vertex>\n}', fragmentShader: 'void main() {\n#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n}' };
+  tall.material.onBeforeCompile(fakeF);
+  ok(fakeF.vertexShader.includes('aDot > 0.5 && aFlower < 0.5'), 'shader collapses blossoms on non-flower instances');
+  ok(fakeF.vertexShader.includes('vDot = aDot'), 'shader passes the blossom flag to the fragment stage');
+  ok(fakeF.fragmentShader.includes('vDot') && fakeF.fragmentShader.includes('vec3(0.96, 0.93, 0.84)'), 'blossoms shade cream-white');
+  const fakeD = { uniforms: {}, vertexShader: 'void main() {\n#include <common>\n#include <begin_vertex>\n}', fragmentShader: 'void main() {\n#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n}' };
+  dry.material.onBeforeCompile(fakeD);
+  ok(!fakeD.vertexShader.includes('aFlower') && !fakeD.vertexShader.includes('aDot'), 'dry material keeps its own program (no blossom attributes)');
+  ok(tall.material.customProgramCacheKey() !== dry.material.customProgramCacheKey(), 'tall and dry have separate cache keys');
+  eq(GRASS_TIER_COUNTS.tall.join('/'), '360/600/900', 'tall cap stays 360/600/900 (flowers inside it)');
+  eq(GRASS_TIER_COUNTS.dry.join('/'), '100/180/280', 'dry cap stays 100/180/280');
+  const flN = wd.debug().grass.flowers;
+  ok(flN > 0 && flN <= tall.count, `wildflowers counted inside the tall cap (${flN}/${tall.count})`);
+  ok(tall.count <= GRASS_TIER_COUNTS.tall[2], 'tall instances stay inside the cap');
+}
 
 // Update ranges cover only the live instances (no whole-buffer waste).
 ok(tall.instanceMatrix.updateRanges.length === 1
@@ -132,7 +177,7 @@ const c1 = generateGrassCell(model, 4, 5, GRASS_CELL_M);
 const c2 = generateGrassCell(model, 4, 5, GRASS_CELL_M);
 eq(JSON.stringify(c1), JSON.stringify(c2), 'grass cells are deterministic');
 ok(c1.every(c => c.kind === 'tall' || c.kind === 'dry'), 'only tall clumps and dry weeds');
-ok(c1.length > 0 && c1.length <= 39, `cell clump count within density cap (${c1.length})`);
+ok(c1.length > 0 && c1.length <= 45, `cell clump count within density cap (${c1.length})`);
 ok(typeof reseatFn === 'function' && Number.isFinite(wd.reseat()), 'reseat works');
 wd.dispose();
 ok(!scene.children.some(o => o.name === 'world-dressing'), 'dispose removes group');

@@ -1,0 +1,86 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "mode": "q0",
+  "label": "s4_after_q0",
+  "when": "2026-12-21T18:22:00.818Z",
+  "shots": {
+    "start": {
+      "tier": 0,
+      "calls": 188,
+      "tris": 253058,
+      "overgrowth": {
+        "quality": 0,
+        "counts": {
+          "mature": 282,
+          "sapling": 338,
+          "brush": 405,
+          "vine": 165,
+          "log": 62,
+          "snag": 52,
+          "moss": 225,
+          "roof": 133,
+          "grass": 420,
+          "litter": 110,
+          "debris": 45,
+          "rubble": 60,
+          "shade": 140
+        },
+        "tris": 80646,
+        "drawCalls": 11
+      },
+      "worldDressing": {
+        "quality": 0,
+        "drawCalls": 38,
+        "visibleTriangles": 13365,
+        "grass": {
+          "tall": 360,
+          "dry": 100,
+          "flowers": 55,
+          "caps": {
+            "tall": 360,
+            "dry": 100
+          },
+          "radiusM": 110,
+          "tilesCached": 22,
+          "tilesCachedMax": 22,
+          "rebuildEveryM": 26,
+          "focus": {
+            "x": 26,
+            "y": -630
+          }
+        },
+        "geometryTris": {
+          "trees": {
+            "oak": 510,
+            "gnarl-oak": 425,
+            "tall-pine": 184,
+            "cluster-pine": 378
+          },
+          "lamp": 184,
+          "lens": 12,
+          "glow": 33,
+          "grassTall": 48,
+          "grassDry": 27,
+          "flowerTris": 12
+        }
+      },
+      "roads": {
+        "built": true,
+        "chunks": 195,
+        "triangles": 225748,
+        "roads": 510,
+        "segments": 23464,
+        "gated": true
+      },
+      "file": "/tmp/cap_s4_after/start_390x844.png"
+    }
+  },
+  "ft": {
+    "medianMs": 393.5,
+    "p95Ms": 499.8,
+    "frames": 20
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}
