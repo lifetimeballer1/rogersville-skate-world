@@ -628,6 +628,10 @@ let mapChunkLayer = null;
 // concurrency at 3, and trickle the rest in idle time after the title is
 // up. Desktop loads exactly as before.
 const PHONE_BOOT = COARSE_POINTER;
+// S8: phones boot at Q1 (single composite post) only after the frame-time
+// check passes on the iPhone test device. That check has not run, so phones
+// stay on Q0 (true off path) until it does. Flip to true only with numbers.
+const PHONE_POST_BOOT = false;
 const BOOT_SPAWN = [26, -630]; // 1295 Turner Lindsey
 const bootNear = (anchor, radiusM) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= radiusM;
@@ -3272,7 +3276,7 @@ function diagnosticsText() {
       touch: (navigator.maxTouchPoints || 0) > 0,
     },
     fps_ema: Math.round(fpsEma * 10) / 10, // smoothed (optimistic), not a benchmark
-    governor: { step: govStep, shadowOff: govShadowOff, lampOff: govLampOff, pixelRatio: renderer.getPixelRatio() },
+    governor: { step: govStep, shadowOff: govShadowOff, lampOff: govLampOff, pixelRatio: renderer.getPixelRatio(), atmosphereShed: atmosphereShed, postShed: postShed },
     renderer: { calls: info.calls ?? null, tris: info.triangles ?? null, programs: (renderer.info.programs || []).length },
     world: {
       mode: state.mode, survival: !!state.survival, day: window.__rsw.survivalDay ?? null,
@@ -5074,10 +5078,14 @@ function govSteps() {
 // targets freed, shadows off — see there), so the `? 1` below is only a
 // belt-and-braces default if resetGovernor has not run yet.
 function visualQualityLevel() {
-  if (govShadowOff) return 0;
-  // Phones stay on the cheap direct-render tier even if the governor steps
-  // pixel ratio: raising overgrowth/post on a coarse pointer blows the
-  // triangle and fill budget.
+  if (govShadowOff || postShed) return 0;
+  // S8: phones run the one-composite Q1 path only when the boot frame-time
+  // check passed; Q0 (direct render, targets freed) is reached after the
+  // governor has shed twice: atmosphere first, post second. Until then the
+  // coarse-pointer guard below keeps phones on Q0.
+  if (PHONE_POST_BOOT && window.matchMedia('(pointer: coarse)').matches) {
+    return govStep >= 2 ? 0 : 1;
+  }
   if (window.matchMedia('(pointer: coarse)').matches) return 0;
   if (govStep >= 2) return 0;
   if (govStep === 1) return 1;
@@ -5085,6 +5093,7 @@ function visualQualityLevel() {
 }
 
 let atmosphereShed = false; // governor rung 1: atmosphere before pixels
+let postShed = false; // governor rung 2: post off (Q0 direct) before pixels
 function applyVisualQuality() {
   const q = visualQualityLevel();
   const aq = atmosphereShed ? 0 : q; // ambient/teeth/event particles first
@@ -5128,6 +5137,7 @@ function resetGovernor() {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   govShadowOff = false;
   atmosphereShed = false;
+  postShed = false;
   govRadiusShrunk = false;
   if (coarse && layoutVisual) {
     layoutVisual.setViewRadius(LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M);
@@ -5181,6 +5191,13 @@ function tickGovernor() {
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' <28 for 4s, atmosphere shed first');
+  } else if (!postShed) {
+    // Post is second to shed: Q0 direct render, HDR targets freed. Pixel
+    // ratio steps, radius and shadows still follow.
+    postShed = true;
+    applyVisualQuality();
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' <28 for 4s, post shed second');
   } else if (govStep < steps.length - 1) {
     govStep++;
     renderer.setPixelRatio(steps[govStep]);
@@ -17807,6 +17824,9 @@ function frame(t) {
         });
       } catch (e) { /* mist is never a requirement */ }
     }
+    // S8 phone composite: screen-space player mask so value bands never land
+    // on the skater (HUD is DOM above the canvas, so it is never banded).
+    if (filmicPost && filmicPost.setPlayerScreen) filmicPost.setPlayerScreen(player.x, player.y, player.z);
     // Sky horizon reads the live fog colour after grade + weather + flash.
     if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
     if (post) post.render(); else renderer.render(scene, camera);

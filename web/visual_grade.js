@@ -70,6 +70,18 @@ export const GRADE_TINTS = Object.freeze({
   highlightTint: Object.freeze([0.024, 0.013, -0.005]),
 });
 
+// S8 phone screen pass (one HDR target + one composite; no prepass, no bloom).
+// Ink and paper tint plus the soft value-band ladder, shared by visual_post.js
+// and the tests so the phone look reads one set of numbers.
+export const PHONE_PASS = Object.freeze({
+  ink: Object.freeze([0.035, 0.027, 0.022]),
+  paper: Object.freeze([1.0, 0.93, 0.82]),
+  bands: 4,
+  bandSoftness: 0.75,
+  bandStrength: 0.55,
+  vignetteMax: 0.36,
+});
+
 // Zone identity by light only (same models, different air). fogMix is how
 // far the preset fog leans toward the zone fog colour.
 export const ZONE_TINTS = Object.freeze({
