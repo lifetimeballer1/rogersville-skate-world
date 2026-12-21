@@ -565,27 +565,27 @@
     {
       "id": "rider-a-slate",
       "file": "rider-a-slate/rider-a-slate.glb",
-      "bytes": 1365756
+      "bytes": 1376688
     },
     {
       "id": "rider-b-flannel",
       "file": "rider-b-flannel/rider-b-flannel.glb",
-      "bytes": 1203656
+      "bytes": 1135584
     },
     {
       "id": "rider-c-hoodie",
       "file": "rider-c-hoodie/rider-c-hoodie.glb",
-      "bytes": 1171200
+      "bytes": 1096720
     },
     {
       "id": "rider-d-workwear",
       "file": "rider-d-workwear/rider-d-workwear.glb",
-      "bytes": 1171932
+      "bytes": 1140448
     },
     {
       "id": "rider-e-summer",
       "file": "rider-e-summer/rider-e-summer.glb",
-      "bytes": 1166960
+      "bytes": 1196824
     },
     {
       "id": "road-fire-hydrant",
