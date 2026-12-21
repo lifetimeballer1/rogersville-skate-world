@@ -51,8 +51,8 @@ export const RAID_GATE_SIZE = Object.freeze({
   // barricade planks are solid, so a card behind them is never seen; +0.40 m
   // clears the GLB barricade at wall + 0.35 m).
   gapAlphaTop: 0.45, gapAlphaBottom: 0.40, gapW: 1.05, gapH: 0.28, gapRow: 0.30, gapX: 0.40,
-  smearAlphaWarm: 0.26, smearAlphaCool: 0.24, smearWarmW: 6.0, smearWarmD: 10.0, smearWarmShift: 6.0,
-  smearCoolW: 6.0, smearCoolD: 10.0, smearCoolAhead: 8.5, smearLift: 0.16,
+  smearAlphaWarm: 0.26, smearAlphaCool: 0.16, smearWarmW: 6.0, smearWarmD: 10.0, smearWarmShift: 6.0,
+  smearCoolW: 7.0, smearCoolD: 11.0, smearCoolAhead: 8.5, smearLift: 0.16,
 });
 
 // Deterministic flicker, 1.3 Hz, peak 4% of the card alpha.

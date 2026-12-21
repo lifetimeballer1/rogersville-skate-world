@@ -143,6 +143,7 @@ const spec = {
     const withCool = composeRaidCards({ now: 2, gate, posts, actors, openings, spec, groundAt: ground, night: 1, cool });
     const sm = withCool.cards.filter((c) => c.kind === 'smear');
     ok(sm.length === 2 && sm.every((c) => c.cell === RAID_CELL.smear && c.alpha <= 0.3), 'warm smear outside the gate + cool smear under the moon, low strength');
+    ok(Math.abs(sm[1].alpha - 0.16) < 1e-9 && sm[1].w >= 6 && sm[1].d >= 10, 'cool smear alpha 0.16 on a wide soft card');
     ok(sm[0].x > gate.x && sm[1].x === cool.x && sm[1].z === -cool.y, 'smear anchors: road outside the gate and ahead of the player');
     ok(Math.abs(sm[0].y - (ground(sm[0].x, -sm[0].z) + RAID_GATE_SIZE.smearLift)) < 1e-9, 'warm smear sits on the road ground');
     ok(withCool.counts.road === 2 && withCool.counts.total === 12 && withCool.counts.total <= RAID_CARD_CAP, 'smears stay inside the one batch');
@@ -198,7 +199,7 @@ ok(lighting.includes('clamp(Number(c.alpha) || 0, 0, 0.45)'), 'renderer clamps c
 ok(lighting.includes('function syncPhoneShadow()') && lighting.includes('quality === 0 && (nightAmount > 0.02 || raidStats.total > 0)'), 'Q0 night path drops the sun shadow pass (draw-call budget)');
 // Moonlit Night: fog #283A4C, sage #8A9B8B ground patches, moon NW +18 deg, crescent canvas
 ok(variants.includes('fog: 0x283a4c'), 'Moonlit Night fog #283A4C');
-ok(mistSrc.includes('moonlitNight: Object.freeze({') && mistSrc.includes('tint: Object.freeze([0x8a9b8b, 0.72])'), 'Moonlit Night patches tint sage #8A9B8B');
+ok(mistSrc.includes('moonlitNight: Object.freeze({') && mistSrc.includes('tint: Object.freeze([0xa9b8a6, 0.86])'), 'Moonlit Night patches tint pale sage #A9B8A6');
 ok(mistSrc.includes('counts: Object.freeze([3, 4, 5])'), 'Moonlit Night 3-5 low L2 patches');
 {
   const recipe = mistSrc.slice(mistSrc.indexOf('moonlitNight: Object.freeze({'), mistSrc.indexOf('});', mistSrc.indexOf('moonlitNight: Object.freeze({')) + 4);

@@ -162,3 +162,45 @@ Raiders at capture: 2.7 m (hunting), 9.7 m, 14.6 m, 24.3 m (walking).
   real sRGB phone check that the crescent is as bright as the old quad.
 - Base-vs-branch draw-call totals are dominated by streamed world content
   (see table); only the on/off delta (+1) is stable.
+
+
+## 6. P1 second pass (sage low fog reads, cool smear softened)
+
+Only two things changed; placement, gate card alphas, raid logic, tests
+additions and the draw-call path are untouched.
+
+1. **Sage low fog on the road approach.** Probe result: the 3 L2 mist cards
+   were already in frame (11.8 m and 13.3 m ahead, 10.5 / 12.9 m wide,
+   alpha 0.20-0.21) but effective pixel lift was only +12 levels, hidden
+   under the cool smear band in the same rows. Changes in
+   `web/atmosphere_mist.js` (Moonlit Night recipe only, same S3 pool,
+   3 cards at Q0, no new draw): lane cards pulled to 11-20 m ahead
+   (`aheadMin 11, aheadMax 20, lat 1.8`), card height 1.8-2.2 m, recipe
+   alpha 0.18-0.22, lane alpha 0.20-0.22 (top of the L2 cap), and the card
+   tint lifted to a pale night sage `#A9B8A6` mixed 86% with the fog
+   (card colour in frame `#9fae9e`). Note: the L2 alpha cap is pinned at
+   0.22 by `atmosphere_mist_test` (`MIST_ALPHA_CAP.L2 <= 0.22`), so the
+   0.34 cap could not be used without changing that test; the lighter tint
+   and nearer lane placement do the work at 0.22.
+2. **Cool road smear.** Alpha 0.24 -> **0.16**, card widened to 7.0 x 11.0 m,
+   and the smear texture falloff widened from pow 1.9 to pow 2.8 (reaches
+   zero before every quad edge). No firm edge across the lane. Warm smear
+   stays at 0.26.
+
+**Moonlit proof (`after_moonlit_night_390x844.png` vs `before_moonlit_night_390x844.png`,
+same pose (2200,-2436) facing NNW, Q0, Moonlit Night, clear)**
+- `after_moonlit_diff_x5.png`: absolute difference image, gain x5. It shows
+  the crescent, the wet-asphalt shift and lane paint, the faint cool smear
+  near the player, and one bright soft sage band across the road approach
+  from about row 344 to row 405 (390 px wide frame).
+- Numbers (rows 300..460, lane centre columns 90..300): mean delta
+  **+20.05** levels, **26,256 of 33,971** pixels brighter by more than 2.5
+  levels, max delta **+78.7**. Whole frame: 49.3% of pixels changed by
+  more than 2.5 levels (wind-driven grass, road wetness, moon).
+- Frame values (`s7p2_after_report.json`): mist count 3, card colour
+  `#9fae9e`, alphaMax 0.22; mist cards at 11.8 m (alpha 0.214) and 13.3 m
+  (alpha 0.209); lane card width 12.9 m / 10.5 m, height 1.9 m / 2.0 m.
+  Cool smear card alpha **0.16**, warm smear 0.26.
+- Moonlit calls 57 (same batch; cloud band hidden at Q0). Raid frame
+  unchanged in placement and gate alphas; cards off 137 vs cards on 138
+  (+1), 14 cards, max alpha 0.45.

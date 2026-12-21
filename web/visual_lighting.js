@@ -323,9 +323,10 @@ function makeRaidAtlas() {
       } else if (cell === 4) {
         // Soft road smear: long ellipse that reaches zero alpha at the quad
         // edge on every side, so there is never a hard line on the road.
+        // P1: wider falloff (pow 2.8) so the edge melts into the asphalt.
         const u = cx * 2 - 1, w = cy * 2 - 1;
         const rad = Math.hypot(u, w);
-        const fall = Math.pow(Math.max(0, 1 - rad), 1.9);
+        const fall = Math.pow(Math.max(0, 1 - rad), 2.8);
         const dapple = 0.86 + 0.14 * cardNoise(u * 3.1 + 5.2, w * 2.7 + 1.3);
         a = clamp(fall * dapple, 0, 1);
       } else if (cell === 5) {
