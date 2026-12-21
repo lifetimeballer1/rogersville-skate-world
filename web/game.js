@@ -559,7 +559,24 @@ const WINDOW_FRAME = '#f2f2f0';
 
 // ------------------------------------------------------ renderer and scene --
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// iPhone 14 and newer stay smooth for the first minute, then the GPU clocks
+// down and the same settings hitch. ProMotion models also run the page at
+// 120 Hz, which doubles fill rate until the phone thermally throttles.
+// Sustained profile: no MSAA, no shadow-map pass, 1.25x resolution, 60 fps
+// cap that can drop to 30 instead of climbing back into the hot settings.
+const COARSE_POINTER = window.matchMedia('(pointer: coarse)').matches;
+const IOS_DEVICE = /iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const PHONE_SUSTAINED = IOS_DEVICE || (COARSE_POINTER && (window.devicePixelRatio || 1) >= 2.5);
+const PHONE_PIXEL_CAP = PHONE_SUSTAINED ? 1.25 : (COARSE_POINTER ? 1.5 : 2);
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: !PHONE_SUSTAINED,
+  alpha: false,
+  stencil: false,
+  powerPreference: PHONE_SUSTAINED ? 'default' : 'high-performance',
+});
 let contextLostAt = 0;
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault(); // allow the browser to restore instead of a dead canvas
@@ -588,17 +605,17 @@ canvas.addEventListener('webglcontextrestored', () => {
   const el = document.getElementById('toast');
   if (el) el.style.opacity = '0';
 });
-// Phones start at 1.5 so iPhone 14+ stays sharp; framebuffer memory still
-// scales with the square of pixel ratio, so the governor can step down
-// under load and recover with hysteresis. Desktop keeps 2.
-renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
-renderer.shadowMap.enabled = true;
+// Phones start inside the sustained budget. Framebuffer memory scales with
+// the square of pixel ratio; iPhone 14+ at 1.5x plus MSAA is what falls
+// over after the phone warms up. The governor can still step 1.25 -> 1.
+renderer.setPixelRatio(Math.min(PHONE_PIXEL_CAP, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = !PHONE_SUSTAINED;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
+scene.fog = new THREE.Fog(0xcfd6d2, PHONE_SUSTAINED ? 110 : 260, PHONE_SUSTAINED ? 520 : 1500);
 // Slice 3: clear colour and sky horizon share the live fog colour object, so
 // far terrain, the horizon band and any clear area use one colour.
 scene.background = scene.fog.color;
@@ -607,11 +624,19 @@ scene.background = scene.fog.color;
 // 5.3M-tri town stayed in the frustum down the US-72 sightline and the
 // phone tab crashed skating the highway. Sky dome sits inside this.
 const CAMERA_FAR = 950;
-const COARSE_POINTER = window.matchMedia('(pointer: coarse)').matches;
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
-window.__rsw = { renderer, scene, camera };
-const chunkRadii = radiiForDevice(window.matchMedia('(pointer: coarse)').matches);
+window.__rsw = { renderer, scene, camera, phoneSustained: PHONE_SUSTAINED };
+const chunkRadii = radiiForDevice(COARSE_POINTER);
+if (PHONE_SUSTAINED) {
+  // Start where the old governor eventually landed, so riding into town
+  // does not pile on another ring of buildings after the session is warm.
+  chunkRadii.load = 200;
+  chunkRadii.unload = 250;
+  chunkRadii.high = 64;
+  chunkRadii.mid = 120;
+  chunkRadii.low = 200;
+}
 const chunkStream = createChunkStreamer({
   cellSize: CHUNK_SIZE_M,
   loadRadiusM: chunkRadii.load,
@@ -619,7 +644,7 @@ const chunkStream = createChunkStreamer({
   lodHighM: chunkRadii.high,
   lodMidM: chunkRadii.mid,
   lodLowM: chunkRadii.low,
-  frameBudget: window.matchMedia('(pointer: coarse)').matches ? 3 : 6,
+  frameBudget: PHONE_SUSTAINED ? 2 : (COARSE_POINTER ? 3 : 6),
 });
 window.__rsw.chunkStream = chunkStream;
 let mapChunkLayer = null;
@@ -642,7 +667,7 @@ const anchorNear = (anchor, x, y, radiusM) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - x, anchor[1] - y) <= radiusM;
 const bootTrickleQueue = [];
 let bootTrickleStarted = false;
-const SHADER_WARM_BUDGET_MS = 8;
+const SHADER_WARM_BUDGET_MS = PHONE_SUSTAINED ? 2 : 8;
 const shaderWarmQueue = [];
 const shaderWarmSeen = new Set();
 function enqueueShaderWarm(root) {
@@ -907,8 +932,8 @@ const hemi = new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.5);
 scene.add(hemi);
 
 const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.castShadow = !PHONE_SUSTAINED;
+sun.shadow.mapSize.set(PHONE_SUSTAINED ? 512 : 1024, PHONE_SUSTAINED ? 512 : 1024);
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 sun.shadow.camera.left = -48;
@@ -952,7 +977,7 @@ try {
     createNoir: () => createComicLook({ renderer, scene, camera }),
     storage: profileStore,
     quality: 1,
-    noirFloor: COARSE_POINTER ? 1 : 0,
+    noirFloor: PHONE_SUSTAINED ? 0 : (COARSE_POINTER ? 1 : 0),
     onChange: () => { if (typeof refreshNoirBtn === 'function') refreshNoirBtn(); },
   });
 } catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
@@ -4889,6 +4914,8 @@ function tickMinimap(dt) {
 let govStep = 0, govLowT = 0, govHighT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
 let govRadiusShrunk = false; // governor rung: building/car radius 240 -> 200 m
 let campLight = null, govLampOff = false; // pooled campfire light (camplight S) + governor lamp rung
+let iosFrameCap = 1 / 60; // ProMotion rAF is 120 Hz; never present faster than this
+let govLocked30 = false;
 
 function govSteps() {
   if (!govPrSteps) {
@@ -4908,7 +4935,9 @@ function visualQualityLevel() {
   if (govShadowOff) return 0;
   // Phones stay on the cheap direct-render tier even if the governor steps
   // pixel ratio: raising overgrowth/post on a coarse pointer blows the
-  // triangle and fill budget.
+  // triangle and fill budget. iPhone 14+ uses the same floor even when a
+  // desktop audit spoofs the UA without a coarse pointer.
+  if (PHONE_SUSTAINED) return 0;
   if (window.matchMedia('(pointer: coarse)').matches) return 0;
   if (govStep >= 2) return 0;
   if (govStep === 1) return 1;
@@ -4958,17 +4987,28 @@ function resetGovernor() {
   atmosphereShed = false;
   govRadiusShrunk = false;
   if (coarse && layoutVisual) {
-    layoutVisual.setViewRadius(LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M);
+    layoutVisual.setViewRadius(
+      PHONE_SUSTAINED ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
+      PHONE_SUSTAINED ? LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M : LAYOUT_MOBILE_INK_RADIUS_M);
   }
-  if (coarse && placement) placement.setViewRadius(LAYOUT_MOBILE_VIEW_RADIUS_M);
+  if (coarse && placement) {
+    placement.setViewRadius(PHONE_SUSTAINED ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M);
+  }
   if (post && post.resetShed) post.resetShed();
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  // Phones keep a throttled 1024 PCF shadow map: player + nearby buildings
-  // stay grounded, and the governor can still shed the pass under load.
-  sun.castShadow = true;
-  govShadowOff = false;
-  renderer.shadowMap.needsUpdate = true;
+  // iPhone 14+ keeps the contact blob and skips the sun shadow pass entirely.
+  // Re-enabling it on a vehicle change was putting the hot path back on
+  // after the phone had already warmed up.
+  if (PHONE_SUSTAINED) {
+    sun.castShadow = false;
+    govShadowOff = true;
+    renderer.shadowMap.enabled = false;
+  } else {
+    sun.castShadow = true;
+    govShadowOff = false;
+    renderer.shadowMap.needsUpdate = true;
+  }
   applyVisualQuality();
   console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] +
     (coarse ? ' phone tier (post off, shadows throttled)' : ' shadows on'));
@@ -4980,9 +5020,12 @@ function tickGovernor() {
   const dt = govLastT ? clamp((now - govLastT) / 1000, 0, 1) : 0;
   govLastT = now;
   if (state.mode !== 'play' || !fpsEma) { govLowT = 0; govHighT = 0; return; }
-  if (fpsEma >= 28) {
+  const floor = PHONE_SUSTAINED ? (govLocked30 ? 26 : 50) : 28;
+  if (fpsEma >= floor) {
     govLowT = 0;
-    if (govStep > 0 && fpsEma >= 48) {
+    // Do not restore pixel ratio on iPhone 14+. A recovered 55 fps is the
+    // cooled GPU; climbing resolution starts the lag cycle again.
+    if (!PHONE_SUSTAINED && govStep > 0 && fpsEma >= 48) {
       govHighT += dt;
       if (govHighT >= 6) {
         govHighT = 0;
@@ -4998,7 +5041,7 @@ function tickGovernor() {
   }
   govHighT = 0;
   govLowT += dt;
-  if (govLowT < 4) return;
+  if (govLowT < (PHONE_SUSTAINED ? 1.25 : 4)) return;
   govLowT = 0;
   const steps = govSteps();
   if (!atmosphereShed) {
@@ -5019,16 +5062,16 @@ function tickGovernor() {
   } else if (!govRadiusShrunk) {
     // Radius rung must come before the shadow rung: phones boot with
     // shadows already off, so a shrink tied to !govShadowOff never ran
-    // there. Buildings + parked cars drop 240 -> 200 m (ink 140 -> 110).
+    // there. iPhone 14+ already starts at 200 m and steps to 150 m.
     govRadiusShrunk = true;
-    if (layoutVisual) {
-      layoutVisual.setViewRadius(
-        LAYOUT_MOBILE_GOVERNOR_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M);
-    }
-    if (placement) placement.setViewRadius(LAYOUT_MOBILE_GOVERNOR_RADIUS_M);
-    if (worldDressing) worldDressing.setViewRadius(LAYOUT_MOBILE_GOVERNOR_RADIUS_M);
+    const viewR = PHONE_SUSTAINED ? 150 : LAYOUT_MOBILE_GOVERNOR_RADIUS_M;
+    const inkR = PHONE_SUSTAINED ? 90 : LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M;
+    if (layoutVisual) layoutVisual.setViewRadius(viewR, inkR);
+    if (placement) placement.setViewRadius(viewR);
+    if (worldDressing) worldDressing.setViewRadius(viewR);
+    if (chunkStream && chunkStream.setRadii) chunkStream.setRadii(viewR, viewR + 40);
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
-      ' still <28, view radius -> ' + LAYOUT_MOBILE_GOVERNOR_RADIUS_M + 'm');
+      ' still <' + floor + ', view radius -> ' + viewR + 'm');
   } else if (!govLampOff) {
     govLampOff = true;
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
@@ -5038,7 +5081,12 @@ function tickGovernor() {
     sun.castShadow = false;
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
-      ' still <28, shadows off');
+      ' still <' + floor + ', shadows off');
+  } else if (PHONE_SUSTAINED && !govLocked30) {
+    govLocked30 = true;
+    iosFrameCap = 1 / 30;
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' still low, iPhone locked to 30 fps');
   }
 }
 
@@ -5504,7 +5552,7 @@ if (document.body) document.body.appendChild(lockpickHud);
 // building collision, and the player rigs / skate extras stay untouched.
 let townMeshes = [];
 let groundTiles = [];
-const GROUND_TILE_VIEW_M = 780;
+const GROUND_TILE_VIEW_M = PHONE_SUSTAINED ? 280 : 780;
 let groundTileFocusX = Infinity, groundTileFocusY = Infinity;
 function updateGroundTiles() {
   if (Math.hypot(player.x - groundTileFocusX, player.y - groundTileFocusY) < 12) return;
@@ -16375,8 +16423,13 @@ function tickShadowMap() {
   if (!sun.castShadow || govShadowOff) return;
   shadowTick++;
   const moved = Math.hypot(player.x - shadowLastX, player.y - shadowLastY);
-  const phone = COARSE_POINTER;
-  const due = moved > (phone ? 0.45 : 0.2) || (!phone && shadowTick % 1 === 0) || (phone && shadowTick % 2 === 0);
+  const phone = COARSE_POINTER || PHONE_SUSTAINED;
+  // Desktop refreshes whenever the light moves. Phones only refresh after
+  // a real move, and at most 15 times a second — a shadow pass every other
+  // frame is what makes a long skate get heavier.
+  const due = phone
+    ? (moved > 1.1 && shadowTick % 4 === 0)
+    : true;
   if (!due) return;
   shadowLastX = player.x;
   shadowLastY = player.y;
@@ -17405,6 +17458,15 @@ function initSurvival(poisData, siteData) {
 
 let last = 0;
 function frame(t) {
+  // iPhone 14 Pro and newer deliver frames at 120 Hz. Drawing every callback
+  // doubles GPU work until the phone throttles and the session starts to lag.
+  if (PHONE_SUSTAINED && last) {
+    const since = (t - last) / 1000;
+    if (since < iosFrameCap - 0.0008) {
+      requestAnimationFrame(frame);
+      return;
+    }
+  }
   const rawDt = (t - (last || t)) / 1000;
   const dt = Math.min(0.05, rawDt);
   // Run-clock credit: real elapsed on normal frames; a >0.25 s frame is a
@@ -17413,7 +17475,7 @@ function frame(t) {
   const clockDt = clockCredit(rawDt);
   // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
   // the display at exactly 20 fps on anything slower (QA audit).
-  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsTimeEma = fpsTimeEma ? fpsTimeEma * 0.95 + m * 0.05 : m; fpsEma = 1 / fpsTimeEma; }
+  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); const k = PHONE_SUSTAINED ? 0.8 : 0.95; fpsTimeEma = fpsTimeEma ? fpsTimeEma * k + m * (1 - k) : m; fpsEma = 1 / fpsTimeEma; }
   last = t;
   try {
     // game-feel hit stop: freeze the simulation for a few frames on a landed
@@ -17425,7 +17487,7 @@ function frame(t) {
       || (juiceSimDt <= 1e-6 && gameJuice.hitStop.isFrozen());
     const simDt = hitStopping ? 0 : dt;
     const simClockDt = hitStopping ? 0 : clockDt;
-    tickShaderWarm();
+    if (!(PHONE_SUSTAINED && state.mode === 'play' && fpsEma && fpsEma < (govLocked30 ? 28 : 52))) tickShaderWarm();
     pollGamepad(dt);
     update(simDt, simClockDt);
     // A released Use tap stays true for the one update() that reads it above.
