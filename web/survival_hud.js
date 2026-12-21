@@ -19,6 +19,7 @@
 //   hud.arrival({ title, lines, readLabel, dismissLabel, onRead, onDismiss });
 //   hud.letter({ title, lines, call, closeLabel, replayLabel, onReplay, onClose });
 //   hud.radioCall({ title, line, body, objective, seconds, replayLabel, dismissLabel, onReplay, onDismiss });
+//   hud.setWeek({ title, value, expired });  // one-week counter; null clears it
 //   hud.closeCards(); hud.isCardOpen();
 //   hud.destroy();
 //
@@ -313,9 +314,36 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 }
 #rsw-survival-hud .sh-radio-actions { display: flex; gap: 8px; }
 #rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 44px; padding: 8px 10px; font-size: 14px; border-radius: 10px; }
+/* Slice 2: one-week deadline counter. Non-modal, non-interactive, never a
+   fail state. Sits under the objective plate on the left, clear of the
+   stick, Go/Ollie/Use rail, minimap and right-side buttons at 390x844. */
+#rsw-survival-hud .sh-week {
+  position: absolute; z-index: 4;
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  top: calc(160px + env(safe-area-inset-top, 0px));
+  width: min(calc(100vw - 84px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 224px);
+  min-height: 44px; box-sizing: border-box;
+  display: none; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 6px 11px 7px; text-align: left; text-shadow: none; pointer-events: none;
+  background: linear-gradient(170deg, #f8f0da, #e7d8b4);
+  color: #2b2118; border: 2px solid #2e2419; border-radius: 4px 14px 4px 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .38);
+}
+#rsw-survival-hud .sh-week.sh-on { display: flex; }
+#rsw-survival-hud .sh-week-k {
+  font: 800 11px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: .12em; color: #8c3a22;
+}
+#rsw-survival-hud .sh-week-v {
+  font: 800 18px/1.15 Georgia, "Times New Roman", serif;
+  color: #2b2118; font-variant-numeric: tabular-nums;
+}
+#rsw-survival-hud .sh-week.sh-week-up { border-color: #8c3a22; }
+#rsw-survival-hud.sh-radio-on .sh-week { display: none; }
 @media (max-height: 520px) {
   #rsw-survival-hud .sh-radio-card { top: calc(104px + env(safe-area-inset-top, 0px)); max-height: 180px; }
   #rsw-survival-hud .sh-arrival-panel, #rsw-survival-hud .sh-letter-panel { padding: 12px 14px; gap: 8px; }
+  #rsw-survival-hud .sh-week { top: calc(104px + env(safe-area-inset-top, 0px)); width: 196px; }
 }
 #rsw-survival-hud .sh-error {
   position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
@@ -394,7 +422,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   #rsw-survival-hud .sh-need.sh-low .sh-fill { animation: none; }
 }
 @media (forced-colors: active) {
-  #rsw-survival-hud .sh-panel, #rsw-survival-hud .sh-clock {
+  #rsw-survival-hud .sh-panel, #rsw-survival-hud .sh-clock, #rsw-survival-hud .sh-week {
     background: Canvas; color: CanvasText; border: 1px solid CanvasText;
     forced-color-adjust: none;
   }
@@ -437,7 +465,7 @@ export function createSurvivalHud() {
   const api = {
     show() {}, hide() {}, isVisible() { return false; },
     setDay() {}, setClock() {}, setClockText() {}, setPhase() {},
-    setNeeds() {}, setHaul() {}, setStorage() {}, setObjective() {}, setGoal() {}, setRaidLine() {}, prompt() {},
+    setNeeds() {}, setHaul() {}, setStorage() {}, setObjective() {}, setGoal() {}, setRaidLine() {}, prompt() {}, setWeek() {},
     toast() {}, intro() {}, destroy() {},
     arrival() {}, closeArrival() {}, letter() {}, closeLetter() {},
     radioCall() {}, closeRadioCall() {}, closeCards() {}, isCardOpen() { return false; },
@@ -556,6 +584,15 @@ export function createSurvivalHud() {
     const promptEl = make('div', 'sh-panel sh-prompt');
     promptEl.id = 'sh-prompt';
 
+    // Slice 2: one-week deadline counter (non-modal, non-interactive).
+    const weekEl = make('div', 'sh-week');
+    weekEl.id = 'sh-week';
+    const weekLabel = make('span', 'sh-week-k', 'ONE WEEK TO PREPARE');
+    weekLabel.id = 'sh-week-label';
+    const weekValue = make('span', 'sh-week-v', '');
+    weekValue.id = 'sh-week-value';
+    weekEl.append(weekLabel, weekValue);
+
     // Toast.
     const toastEl = make('div', 'sh-panel sh-toast');
     toastEl.id = 'sh-toast';
@@ -651,7 +688,10 @@ export function createSurvivalHud() {
     promptEl.setAttribute('role', 'status');
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
-    root.append(clock, haul, objective, goalEl, raidEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, errorEl);
+    weekEl.setAttribute('role', 'status');
+    weekEl.setAttribute('aria-live', 'polite');
+    weekEl.setAttribute('aria-label', 'One-week deadline');
+    root.append(clock, haul, objective, goalEl, raidEl, weekEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, errorEl);
     document.body.appendChild(root);
     mounted = true;
 
@@ -799,6 +839,23 @@ export function createSurvivalHud() {
       if (s) wake();
     };
 
+    // Slice 2: one-week counter. Pass null to hide it outside the week beat.
+    api.setWeek = function setWeek(info) {
+      if (!mounted) return;
+      if (!info || (!info.value && !info.text && !info.title) || info.hidden === true) {
+        weekEl.classList.remove('sh-on', 'sh-week-up');
+        return;
+      }
+      const title = info.title === undefined || info.title === null ? 'ONE WEEK TO PREPARE' : String(info.title);
+      const value = info.value !== undefined && info.value !== null ? String(info.value) : String(info.text || '');
+      const expired = !!info.expired;
+      if (weekLabel.textContent !== title) weekLabel.textContent = title;
+      if (weekValue.textContent !== value) { weekValue.textContent = value; wake(); }
+      weekEl.classList.toggle('sh-week-up', expired);
+      weekEl.classList.add('sh-on');
+      weekEl.setAttribute('aria-label', (title + ': ' + value).trim());
+    };
+
     api.prompt = function prompt(text) {
       if (!mounted) return;
       const s = text === undefined || text === null ? '' : String(text).trim();
@@ -939,11 +996,13 @@ export function createSurvivalHud() {
         timers.delete(radioTimer);
         radioTimer = null;
       }
+      root.classList.add('sh-radio-on');
       radioCard.classList.add('sh-on');
       wake();
       radioTimer = later(() => {
         radioTimer = null;
         radioCard.classList.remove('sh-on');
+        root.classList.remove('sh-radio-on');
         radioCbs = {};
       }, Math.max(0.5, Number(seconds) || 9) * 1000);
     };
@@ -956,6 +1015,7 @@ export function createSurvivalHud() {
         radioTimer = null;
       }
       radioCard.classList.remove('sh-on');
+      root.classList.remove('sh-radio-on');
       radioCbs = {};
     };
 
