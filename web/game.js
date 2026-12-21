@@ -62,6 +62,7 @@ import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
 import { createWorldDressing } from './world_dressing.js';
+import { createRoadInfrastructure } from './road_infrastructure.js';
 import { createOvergrowth } from './overgrowth.js';
 import { buildWaterGeometry, normalizeWaterRecords, resolveWaterStyle } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
@@ -5102,6 +5103,8 @@ function loadBlenderMap() {
     blenderMap = map;
     window.__rsw.blenderMap = map;
     try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
+    applyLoadedNatureModels();
+    scheduleNatureModelsLazy();
     // Road painting: remove the separate raised road/bridge ribbons from the
     // Blender map, paint the same roads onto the terrain material, and switch
     // ground height to the visible terrain mesh (one surface for everything).
@@ -5300,6 +5303,9 @@ const input = { left: false, right: false, gas: false, brake: false, ollie: fals
                 steer: null, crouch: false, dodge: false, block: false, swing: false };
 const combat = createCombatState();
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
+// Filled by buildWorld so post-town dressing (Wave 6 street furniture) can
+// keep the same merged footprint guard the road painter uses.
+let buildingClearGrid = null;
 // Survival modules, built once the town data is in. The entrance set piece and
 // its barricades are gameplay additions, not map data, so they live outside
 // town.buildings and get their own collision list.
@@ -5445,11 +5451,17 @@ const paintMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide,
 });
 const roadMat = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide,
+  vertexColors: true, roughness: 0.90, metalness: 0.0, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 });
-try { applySurface(roadMat, 'asphalt', { repeat: 1, bumpScale: 0.035 }); } catch (e) { /* boot without canvas */ }
+try { applySurface(roadMat, 'asphalt', { size: 256, repeat: 1, bumpScale: 0.045 }); } catch (e) { /* boot without canvas */ }
 roadMat.vertexColors = true;
+const sidewalkMat = new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+});
+try { applySurface(sidewalkMat, 'concrete', { size: 256, repeat: 1, bumpScale: 0.03 }); } catch (e) { /* boot without canvas */ }
+sidewalkMat.vertexColors = true;
 const waterMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.14, metalness: 0.4, side: THREE.DoubleSide,
 });
@@ -7171,6 +7183,7 @@ function buildWorld(data, rects) {
     gridBBs = gridBBs.concat(rectBBs);
   }
   for (const bb of gridBBs) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
+  buildingClearGrid = bGrid;
   const fcMeta = { rectsLoaded: !!rects, rectsN: rects ? rects.length : 0, rectsSource: window.__rswRectsSource || 'unknown', osmN: town.buildingBB.length, bGridN: gridBBs.length, cell: 28, seedBeforeFrontage: null, seedAfterFrontage: null };
   const fcByName = {};
   const rGrid = new Grid(28);
@@ -7224,18 +7237,59 @@ function buildWorld(data, rects) {
   // 800 m cells so phones frustum-cull the rest of town. No textures,
   // no preloads: vertex colour only.
   const roadChunks = new Map();
+  const sidewalkChunks = new Map();
   const roadPaintFor = (x, y) => {
     const key = Math.floor(x / 800) + ',' + Math.floor(y / 800);
     let paint = roadChunks.get(key);
     if (!paint) { paint = new Paint(); roadChunks.set(key, paint); }
     return paint;
   };
-  const asphaltCol = new THREE.Color('#20242a');
-  const asphaltWideCol = new THREE.Color('#1c2025');
-  const gravelCol = new THREE.Color('#9a8c72');
-  const dirtCol = new THREE.Color('#77684f');
-  const edgeCol = new THREE.Color('#e6dfca');
-  const dashYellow = new THREE.Color('#c9a13b');
+  const sidewalkPaintFor = (x, y) => {
+    const key = Math.floor(x / 800) + ',' + Math.floor(y / 800);
+    let paint = sidewalkChunks.get(key);
+    if (!paint) { paint = new Paint(); sidewalkChunks.set(key, paint); }
+    return paint;
+  };
+  // Warm weathered Alabama Ink-and-Watercolor road & sidewalk palette
+  const asphaltCol = new THREE.Color('#53504c');
+  const asphaltWideCol = new THREE.Color('#4a4743');
+  const gravelCol = new THREE.Color('#b6a587');
+  const dirtCol = new THREE.Color('#8e7c5f');
+  const edgeCol = new THREE.Color('#f2ebdc');
+  const dashYellow = new THREE.Color('#e6b338');
+  const sidewalkCol = new THREE.Color('#e2dacb');
+  const curbCol = new THREE.Color('#c8bfb0');
+  const curbInkCol = new THREE.Color('#28221e');
+  const drawCrosswalk = (pts, idxA, idxB, width) => {
+    const a = pts[idxA], b = pts[idxB];
+    if (!a || !b) return;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 3.5) return;
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const cx = a[0] + ux * 2.2, cy = a[1] + uy * 2.2;
+    const target = roadPaintFor(cx, cy);
+    const span = Math.max(3.6, width - 1.2);
+    const stripes = Math.max(4, Math.min(8, Math.floor(span / 0.85)));
+    const halfLen = 0.85;
+    const halfW = 0.21;
+    for (let s = 0; s < stripes; s++) {
+      const off = -span / 2 + (s + 0.5) * (span / stripes);
+      const sx = cx + nx * off, sy = cy + ny * off;
+      const p0 = [sx - ux * halfLen - nx * halfW, sy - uy * halfLen - ny * halfW];
+      const p1 = [sx - ux * halfLen + nx * halfW, sy - uy * halfLen + ny * halfW];
+      const p2 = [sx + ux * halfLen + nx * halfW, sy + uy * halfLen + ny * halfW];
+      const p3 = [sx + ux * halfLen - nx * halfW, sy + uy * halfLen - ny * halfW];
+      target.quad(
+        P(p0[0], p0[1], ROAD_LAYER_H.paint),
+        P(p1[0], p1[1], ROAD_LAYER_H.paint),
+        P(p2[0], p2[1], ROAD_LAYER_H.paint),
+        P(p3[0], p3[1], ROAD_LAYER_H.paint),
+        edgeCol
+      );
+    }
+  };
   paintHeightFn = (x, y) => proceduralTerrainHeight(x, y); // drape on drawn terrain: no floating slab
   let roadSegments = 0;
   for (let ri = 0; ri < data.roads.length; ri++) {
@@ -7273,25 +7327,42 @@ function buildWorld(data, rects) {
     ribbon(roadPaintFor, r.pts, width, width >= 9 ? asphaltWideCol : asphaltCol,
       ROAD_LAYER_H.asphalt, { vary: fullDetail, seed: ri, step });
     if (style.edgeLines && fullDetail) {
-      offsetRibbon(roadPaintFor, r.pts, 0.15, width / 2 - 0.28, edgeCol, ROAD_LAYER_H.paint);
-      offsetRibbon(roadPaintFor, r.pts, 0.15, -(width / 2 - 0.28), edgeCol, ROAD_LAYER_H.paint);
+      offsetRibbon(roadPaintFor, r.pts, 0.14, width / 2 - 0.28, edgeCol, ROAD_LAYER_H.paint);
+      offsetRibbon(roadPaintFor, r.pts, 0.14, -(width / 2 - 0.28), edgeCol, ROAD_LAYER_H.paint);
     }
     if (style.centre === 'yellow-dashes' && fullDetail) {
       centreDashes(roadPaintFor, r.pts, dashYellow, ROAD_LAYER_H.paint);
     } else if (style.centre === 'double-yellow' && fullDetail) {
-      centreDashes(roadPaintFor, r.pts, dashYellow, ROAD_LAYER_H.paint, 0.2);
-      centreDashes(roadPaintFor, r.pts, dashYellow, ROAD_LAYER_H.paint, -0.2);
+      // Solid Alabama double-yellow highway centerline
+      offsetRibbon(roadPaintFor, r.pts, 0.12, 0.16, dashYellow, ROAD_LAYER_H.paint);
+      offsetRibbon(roadPaintFor, r.pts, 0.12, -0.16, dashYellow, ROAD_LAYER_H.paint);
     }
     const mid = r.pts[(r.pts.length / 2) | 0];
     if (width >= 9 && mid && downtownAt(mid[0], mid[1])) {
-      offsetRibbon(roadPaintFor, r.pts, 1.9, width / 2 + 1.0, COL.sidewalk, ROAD_LAYER_H.sidewalk);
-      offsetRibbon(roadPaintFor, r.pts, 1.9, -(width / 2 + 1.0), COL.sidewalk, ROAD_LAYER_H.sidewalk);
+      // Jointed sandstone-concrete sidewalks + concrete curb + dark ink shadow lip
+      offsetRibbon(sidewalkPaintFor, r.pts, 1.9, width / 2 + 1.12, sidewalkCol, ROAD_LAYER_H.sidewalk);
+      offsetRibbon(sidewalkPaintFor, r.pts, 1.9, -(width / 2 + 1.12), sidewalkCol, ROAD_LAYER_H.sidewalk);
+      offsetRibbon(sidewalkPaintFor, r.pts, 0.24, width / 2 + 0.10, curbCol, ROAD_LAYER_H.sidewalk + 0.015);
+      offsetRibbon(sidewalkPaintFor, r.pts, 0.24, -(width / 2 + 0.10), curbCol, ROAD_LAYER_H.sidewalk + 0.015);
+      offsetRibbon(sidewalkPaintFor, r.pts, 0.05, width / 2 - 0.02, curbInkCol, ROAD_LAYER_H.sidewalk + 0.018);
+      offsetRibbon(sidewalkPaintFor, r.pts, 0.05, -(width / 2 - 0.02), curbInkCol, ROAD_LAYER_H.sidewalk + 0.018);
+      if (fullDetail && r.pts.length >= 2) {
+        drawCrosswalk(r.pts, 0, 1, width);
+        drawCrosswalk(r.pts, r.pts.length - 1, r.pts.length - 2, width);
+      }
     }
   }
   paintHeightFn = null;
   let roadTris = 0;
   for (const paint of roadChunks.values()) {
     const mesh = paint.mesh(roadMat);
+    mesh.name = 'procedural-roads';
+    mesh.castShadow = false;
+    roadTris += paint.pos.length / 9;
+    scene.add(mesh);
+  }
+  for (const paint of sidewalkChunks.values()) {
+    const mesh = paint.mesh(sidewalkMat);
     mesh.name = 'procedural-roads';
     mesh.castShadow = false;
     roadTris += paint.pos.length / 9;
@@ -16696,6 +16767,29 @@ function syncAirLamps() {
 // The baked ground grid and the visible terrain mesh arrive after town.json,
 // so the first pass bakes DEM heights for grass/props/wires; rebuilding once
 // the authority changes seats them on the surface the player actually rides.
+// Apply any already-loaded Wave 5 v2 nature GLBs to worldDressing, dressing, and overgrowth.
+function applyLoadedNatureModels() {
+  try { if (worldDressing && worldDressing.applyNatureModels) worldDressing.applyNatureModels(modelPack); } catch (e) {}
+  try { if (dressing && dressing.applyNatureModels) dressing.applyNatureModels(modelPack); } catch (e) {}
+  try { if (overgrowth && overgrowth.applyNatureModels) overgrowth.applyNatureModels(modelPack); } catch (e) {}
+}
+
+let natureModelsQueued = false;
+function scheduleNatureModelsLazy() {
+  if (natureModelsQueued) return;
+  natureModelsQueued = true;
+  const ids = Object.values(MODEL_IDS.nature || {});
+  if (!ids.length) return;
+  const loadAll = async () => {
+    for (const id of ids) {
+      await modelPack.ensure([id]);
+      applyLoadedNatureModels();
+    }
+  };
+  if (PHONE_BOOT) queueBootTrickle('nature-models', loadAll);
+  else setTimeout(() => { loadAll().catch(() => {}); }, 600);
+}
+
 function refreshVisualDressing(create) {
   if (!create && !dressing) return;
   try {
@@ -16717,6 +16811,7 @@ function refreshVisualDressing(create) {
     syncAirLamps();
     applyVisualQuality();
     try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
+    applyLoadedNatureModels();
   } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
 }
 
@@ -17035,6 +17130,21 @@ fetch('town.json')
     // layout. Added after the town-mesh capture so it stays visible over the
     // Blender map; failure is a missing layer, never a dead game.
     try {
+      try {
+        if (window.__rsw.roadInfrastructure && window.__rsw.roadInfrastructure.dispose) {
+          window.__rsw.roadInfrastructure.dispose();
+        }
+        window.__rsw.roadInfrastructure = createRoadInfrastructure({
+          scene, town: data, modelPack,
+          groundHeight: (x, y) => groundHeight(x, y),
+          clearOfBuildings: (x, y, pad) => buildingClearGrid
+            ? clearOfBuildings(buildingClearGrid, x, y, pad) : true,
+          quality: visualQualityLevel(),
+          spawn: BOOT_SPAWN,
+          downtown: town.spawn ? [town.spawn.x, town.spawn.y] : null,
+          isMobile: COARSE_POINTER,
+        });
+      } catch (e) { modelPack.warn('road-infrastructure', String((e && e.message) || e)); }
       if (dressingDocs && dressingDocs.layout) {
         worldDressing = createWorldDressing({
           scene, town: data, layout: dressingDocs.layout,
@@ -17049,6 +17159,8 @@ fetch('town.json')
     } catch (err) {
       window.__rsw.worldDressingError = String((err && err.message) || err);
     }
+    applyLoadedNatureModels();
+    scheduleNatureModelsLazy();
     try {
       chunkStream.update({ x: player.x, y: player.y, camera, budget: 64 });
     } catch (err) {

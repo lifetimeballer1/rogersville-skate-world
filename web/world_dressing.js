@@ -48,6 +48,7 @@ import { lampGrounding } from './terrain_grounding.js';
 import { frustumPlanesFromCamera, sphereInFrustum, HYSTERESIS_M, KEEP_NEAR_M } from './chunk_stream.js';
 import { applySurface } from './surface_textures.js';
 import { createLandmarks } from './landmarks.js';
+import { extractNatureParts, triCountOfGeometry } from './nature_glb_swap.js';
 
 export const GUARDS = Object.freeze({
   roadClearM: 8,            // AGENTS.md / zone scatter doc
@@ -1930,9 +1931,79 @@ export function createWorldDressing({
     grassTileCache.clear();
   }
 
+  // ---- Lazy v2 Ink-and-Watercolor nature GLB swap (body + #14110F _ink) ----
+  const NATURE_TREE_MAP = {
+    'oak': 'nature-oak-tree',
+    'gnarl-oak': 'nature-gnarl-oak',
+    'tall-pine': 'nature-pine-tree',
+    'cluster-pine': 'nature-cluster-pine',
+  };
+  const swappedTreeKinds = new Set();
+  function applyNatureModels(pack) {
+    if (disposed || !pack || typeof pack.get !== 'function') return { swappedKinds: 0, swappedCells: 0 };
+    let swappedKinds = 0, swappedCells = 0;
+    for (const [kind, modelId] of Object.entries(NATURE_TREE_MAP)) {
+      if (swappedTreeKinds.has(kind)) continue;
+      const gltf = pack.get(modelId);
+      if (!gltf || !gltf.scene) continue;
+      const parts = extractNatureParts(gltf.scene);
+      if (!parts || !parts.body) continue;
+      swappedTreeKinds.add(kind);
+      swappedKinds += 1;
+      addDisposable(parts.body.geometry);
+      addDisposable(parts.body.material);
+      if (parts.ink) {
+        addDisposable(parts.ink.geometry);
+        addDisposable(parts.ink.material);
+      }
+      const bodyTris = triCountOfGeometry(parts.body.geometry);
+      const inkTris = parts.ink ? triCountOfGeometry(parts.ink.geometry) : 0;
+      treeTriByKind[kind] = bodyTris + inkTris;
+
+      const targetKey = 'tree:' + kind;
+      for (const cell of cells.values()) {
+        if (cell.kindKey !== targetKey || !cell.items.length) continue;
+        const prevVisible = cell.meshes.length ? cell.meshes[0].mesh.visible : false;
+        for (const old of cell.meshes) {
+          if (old.mesh && old.mesh.parent) old.mesh.parent.remove(old.mesh);
+        }
+        cell.meshes.length = 0;
+        const bodyMesh = new THREE.InstancedMesh(parts.body.geometry, parts.body.material, cell.items.length);
+        bodyMesh.name = 'world-dressing-tree-' + kind + '-v2';
+        bodyMesh.castShadow = false;
+        bodyMesh.receiveShadow = true;
+        bodyMesh.frustumCulled = true;
+        bodyMesh.visible = prevVisible;
+        bodyMesh.matrixAutoUpdate = false;
+        bodyMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        writeCell(cell, bodyMesh);
+        group.add(bodyMesh);
+        cell.meshes.push({ mesh: bodyMesh, kind: targetKey, tris: bodyTris });
+
+        if (parts.ink) {
+          const inkMesh = new THREE.InstancedMesh(parts.ink.geometry, parts.ink.material, cell.items.length);
+          inkMesh.name = 'world-dressing-tree-' + kind + '-v2-ink';
+          inkMesh.castShadow = false;
+          inkMesh.receiveShadow = false;
+          inkMesh.frustumCulled = true;
+          inkMesh.visible = prevVisible;
+          inkMesh.matrixAutoUpdate = false;
+          inkMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          writeCell(cell, inkMesh);
+          group.add(inkMesh);
+          cell.meshes.push({ mesh: inkMesh, kind: targetKey, tris: inkTris });
+        }
+        cell.triangles = (bodyTris + inkTris) * cell.items.length;
+        swappedCells += 1;
+      }
+    }
+    return { swappedKinds, swappedCells };
+  }
+
   return {
     group, model, update, setCamera, setNight, setPreset, setQuality, setViewRadius,
     setVisible, reseat, litLamps: litLampList, debug, dispose,
+    applyNatureModels,
     seatAudit(limit = 40) {
       const out = [];
       const list = model && Array.isArray(model.lamps) ? model.lamps : [];

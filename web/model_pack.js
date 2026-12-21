@@ -77,6 +77,16 @@ export const MODEL_IDS = Object.freeze({
     tollman: 'npc-tollman',
     vernonPike: 'npc-vernon-pike',
   },
+  // Wave 5 v2 Ink-and-Watercolor nature set (lazy post-boot instanced swap).
+  nature: {
+    oak: 'nature-oak-tree',
+    gnarlOak: 'nature-gnarl-oak',
+    pine: 'nature-pine-tree',
+    clusterPine: 'nature-cluster-pine',
+    bush: 'nature-bush-cluster',
+    rock: 'nature-rock-boulder',
+    stumpLog: 'nature-stump-log',
+  },
   earlyStoryNpcs: [
     'npc-nathan', 'npc-della', 'npc-may-doss', 'npc-curtis-hale',
     'npc-leon-ward', 'npc-hunter',
@@ -104,6 +114,18 @@ export const MODEL_IDS = Object.freeze({
     beacon: 'base-beacon',
     board_rack: 'base-board-rack',
     barricade: 'base-barricade',
+  },
+  // Street infrastructure (Wave 6, v2 Bob + Blender Ink-and-Watercolor).
+  // Lazy-loaded after boot; never added to the phone boot gate.
+  road: {
+    utilityPole: 'road-utility-pole',
+    streetlight: 'road-streetlight',
+    guardrail: 'road-guardrail',
+    stopSign: 'road-stop-sign',
+    speedSign: 'road-speed-sign',
+    fireHydrant: 'road-fire-hydrant',
+    mailbox: 'road-mailbox',
+    skateLedge: 'road-skate-ledge',
   },
   // Handheld melee weapons and tools (pickup / held models).
   weapons: {
@@ -453,6 +475,13 @@ export function createModelPack(options = {}) {
     return hit ? hit.scene : null;
   }
 
+  // Already-loaded GLTF (scene + animations). Nature/road swap code reads
+  // pack.get(id).scene; peek() stays the scene-only accessor used elsewhere.
+  function get(id) {
+    const hit = loaded.get(id);
+    return hit ? hit.gltf : null;
+  }
+
   function has(id) { return loaded.has(id); }
 
   function warn(id, text) {
@@ -477,6 +506,6 @@ export function createModelPack(options = {}) {
 
   return {
     baseUrl, load, loadTier, loadDirect, loadTierDirect, ensure,
-    peek, peekTier, has, hasTier, warn, report, readManifest,
+    peek, peekTier, get, has, hasTier, warn, report, readManifest,
   };
 }

@@ -71,28 +71,43 @@ function paintAsphalt(size) {
   const bimg = bg.createImageData(size, size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const n = fbm(x / 18, y / 18, 3);
+      // Warm weathered Alabama Ink-and-Watercolor asphalt (neutral-bright so
+      // vertexColors tint it cleanly without crushing to pitch black).
+      const wash = fbm(x / 28, y / 28, 3);
+      const patch = fbm(x / 10, y / 10, 29);
       const grit = hash(x, y, 11);
-      let v = 28 + n * 22 + grit * 10;
-      // Tar seams
-      if (Math.abs((x + y * 0.15) % 37 - 18) < 1.1) v -= 8;
-      // Hairline cracks
-      const crack = Math.abs(Math.sin(x * 0.21 + noise(x / 9, y / 9, 5) * 4)
-        + Math.cos(y * 0.17));
-      if (crack > 1.92) v -= 14;
+      // Slight tire-wear polish tracks along vertical U axis
+      const track = Math.sin((x / size) * Math.PI * 4) * 0.5 + 0.5;
+      let v = 146 + wash * 32 + (patch - 0.5) * 18 + grit * 14 + track * 6;
+      // Tar-sealed longitudinal repair seams
+      const seam = Math.abs(((x + y * 0.14) % 54) - 27);
+      if (seam < 1.2) v -= 46;
+      else if (seam < 2.6) v += 8;
+      // Branching weathered hairline cracks with subtle sun-bleached edges
+      const warp = noise(x / 11, y / 11, 5) * 4.2;
+      const crack = Math.abs(Math.sin(x * 0.17 + warp) + Math.cos(y * 0.15 + warp * 0.7));
+      const isCrack = crack > 1.91;
+      if (isCrack) v -= 58;
+      else if (crack > 1.84) v += 9;
+      v = Math.max(36, Math.min(228, v));
       const i = (y * size + x) * 4;
-      img.data[i] = v; img.data[i + 1] = v + 1; img.data[i + 2] = v + 3;
+      // Subtle warm southern sun dust shift
+      img.data[i] = Math.min(255, v + 3);
+      img.data[i + 1] = Math.min(255, v + 1);
+      img.data[i + 2] = Math.max(0, v - 3);
       img.data[i + 3] = 255;
-      const bv = Math.max(0, Math.min(255, 90 + n * 80 + grit * 40 - (crack > 1.92 ? 50 : 0)));
+      const bv = Math.max(0, Math.min(255, 108 + wash * 64 + grit * 44 - (isCrack ? 72 : 0) - (seam < 1.2 ? 32 : 0)));
       bimg.data[i] = bimg.data[i + 1] = bimg.data[i + 2] = bv;
       bimg.data[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
   bg.putImageData(bimg, 0, 0);
-  // Faded lane-line ghosts, sparse so tiling does not stamp a grid.
-  g.fillStyle = 'rgba(210,200,170,0.10)';
-  g.fillRect(size * 0.48, 0, 3, size);
+  // Subtle watercolor patch washes for hand-painted character
+  g.fillStyle = 'rgba(218,205,182,0.07)';
+  g.fillRect(size * 0.12, size * 0.22, size * 0.34, size * 0.28);
+  g.fillStyle = 'rgba(32,28,24,0.08)';
+  g.fillRect(size * 0.56, size * 0.54, size * 0.28, size * 0.30);
   return { map: c, bump };
 }
 
@@ -101,16 +116,31 @@ function paintConcrete(size) {
   const img = g.createImageData(size, size);
   const bump = canvas(size), bg = bump.getContext('2d');
   const bimg = bg.createImageData(size, size);
+  const slab = Math.max(32, Math.floor(size / 4));
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const n = fbm(x / 14, y / 14, 8);
-      const joint = (x % 32 < 1) || (y % 32 < 1);
-      let v = 168 + n * 28;
-      if (joint) v -= 22;
+      const n = fbm(x / 18, y / 18, 8);
+      const grit = hash(x, y, 23);
+      const sx = Math.floor(x / slab), sy = Math.floor(y / slab);
+      const slabShift = (hash(sx, sy, 41) - 0.5) * 14;
+      const dx = x % slab, dy = y % slab;
+      const joint = dx < 2 || dy < 2;
+      const bevelHi = (dx === 2 || dy === 2) && !joint;
+      // Subtle weathered hairline crack on occasional slabs
+      const cVal = Math.abs(Math.sin(x * 0.23 + noise(x / 10, y / 10, 17) * 3.5) + Math.cos(y * 0.19));
+      const hairline = cVal > 1.955;
+      let v = 196 + n * 24 + grit * 9 + slabShift;
+      if (joint) v -= 68;
+      else if (bevelHi) v += 12;
+      else if (hairline) v -= 34;
+      v = Math.max(48, Math.min(246, v));
       const i = (y * size + x) * 4;
-      img.data[i] = v; img.data[i + 1] = v - 4; img.data[i + 2] = v - 12;
+      // Warm sandstone-cream Alabama concrete tint
+      img.data[i] = Math.min(255, v + 5);
+      img.data[i + 1] = Math.min(255, v + 1);
+      img.data[i + 2] = Math.max(0, v - 9);
       img.data[i + 3] = 255;
-      const bv = joint ? 40 : 110 + n * 70;
+      const bv = joint ? 28 : (hairline ? 64 : Math.min(255, 118 + n * 62 + grit * 26 + (bevelHi ? 28 : 0)));
       bimg.data[i] = bimg.data[i + 1] = bimg.data[i + 2] = bv;
       bimg.data[i + 3] = 255;
     }
@@ -243,9 +273,9 @@ export function surfaceTexture(kind, size = 128) {
   return rec;
 }
 
-export function applySurface(material, kind, { repeat = 4, bumpScale = 0.04 } = {}) {
+export function applySurface(material, kind, { repeat = 4, bumpScale = 0.04, size = 128 } = {}) {
   if (!material) return material;
-  const rec = surfaceTexture(kind);
+  const rec = surfaceTexture(kind, size);
   material.map = rec.map;
   material.map.repeat.set(repeat, repeat);
   if (material.bumpMap !== undefined) {

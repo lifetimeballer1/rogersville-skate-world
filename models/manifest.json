@@ -363,6 +363,41 @@
       "bytes": 547736
     },
     {
+      "id": "nature-bush-cluster",
+      "file": "nature-bush-cluster/nature-bush-cluster.glb",
+      "bytes": 94236
+    },
+    {
+      "id": "nature-cluster-pine",
+      "file": "nature-cluster-pine/nature-cluster-pine.glb",
+      "bytes": 119924
+    },
+    {
+      "id": "nature-gnarl-oak",
+      "file": "nature-gnarl-oak/nature-gnarl-oak.glb",
+      "bytes": 132520
+    },
+    {
+      "id": "nature-oak-tree",
+      "file": "nature-oak-tree/nature-oak-tree.glb",
+      "bytes": 144364
+    },
+    {
+      "id": "nature-pine-tree",
+      "file": "nature-pine-tree/nature-pine-tree.glb",
+      "bytes": 94600
+    },
+    {
+      "id": "nature-rock-boulder",
+      "file": "nature-rock-boulder/nature-rock-boulder.glb",
+      "bytes": 62268
+    },
+    {
+      "id": "nature-stump-log",
+      "file": "nature-stump-log/nature-stump-log.glb",
+      "bytes": 90852
+    },
+    {
       "id": "npc-curtis-hale",
       "file": "npc-curtis-hale/npc-curtis-hale.glb",
       "bytes": 723308
@@ -551,6 +586,46 @@
       "id": "rider-e-summer",
       "file": "rider-e-summer/rider-e-summer.glb",
       "bytes": 1166960
+    },
+    {
+      "id": "road-fire-hydrant",
+      "file": "road-fire-hydrant/road-fire-hydrant.glb",
+      "bytes": 101688
+    },
+    {
+      "id": "road-guardrail",
+      "file": "road-guardrail/road-guardrail.glb",
+      "bytes": 72872
+    },
+    {
+      "id": "road-mailbox",
+      "file": "road-mailbox/road-mailbox.glb",
+      "bytes": 84464
+    },
+    {
+      "id": "road-skate-ledge",
+      "file": "road-skate-ledge/road-skate-ledge.glb",
+      "bytes": 117516
+    },
+    {
+      "id": "road-speed-sign",
+      "file": "road-speed-sign/road-speed-sign.glb",
+      "bytes": 50712
+    },
+    {
+      "id": "road-stop-sign",
+      "file": "road-stop-sign/road-stop-sign.glb",
+      "bytes": 54268
+    },
+    {
+      "id": "road-streetlight",
+      "file": "road-streetlight/road-streetlight.glb",
+      "bytes": 71172
+    },
+    {
+      "id": "road-utility-pole",
+      "file": "road-utility-pole/road-utility-pole.glb",
+      "bytes": 144128
     },
     {
       "id": "school-gym-the-gym",

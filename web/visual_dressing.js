@@ -26,6 +26,7 @@
 // for the lighting/ambient-air wiring.
 
 import * as THREE from 'three';
+import { extractNatureParts } from './nature_glb_swap.js';
 
 const CAPS = {
   flowers: 260,
@@ -943,6 +944,53 @@ export function createVisualDressing({
   applyQuality();
   setNight(0);
 
+  const swappedVisualNature = new Set();
+  function applyNatureModels(pack) {
+    if (disposed || !pack || typeof pack.get !== 'function') return { swapped: 0 };
+    const targets = [
+      { key: 'rocks', mesh: rockMesh, modelId: 'nature-rock-boulder' },
+      { key: 'bushes', mesh: bushMesh, modelId: 'nature-bush-cluster' },
+    ];
+    let swapped = 0;
+    const tmpM = new THREE.Matrix4();
+    for (const t of targets) {
+      if (!t.mesh || swappedVisualNature.has(t.key)) continue;
+      const gltf = pack.get(t.modelId);
+      if (!gltf || !gltf.scene) continue;
+      const parts = extractNatureParts(gltf.scene);
+      if (!parts || !parts.body) continue;
+      swappedVisualNature.add(t.key);
+      t.mesh.geometry = parts.body.geometry;
+      t.mesh.material = parts.body.material;
+      disposables.push(parts.body.geometry, parts.body.material);
+      if (typeof t.mesh.computeBoundingSphere === 'function') t.mesh.computeBoundingSphere();
+
+      if (parts.ink) {
+        const maxCount = t.mesh.userData.rswDressingMax || t.mesh.count || 0;
+        const inkMesh = new THREE.InstancedMesh(parts.ink.geometry, parts.ink.material, maxCount);
+        inkMesh.name = t.mesh.name + '_ink';
+        inkMesh.castShadow = false;
+        inkMesh.receiveShadow = false;
+        inkMesh.frustumCulled = true;
+        inkMesh.matrixAutoUpdate = false;
+        for (let i = 0; i < maxCount; i++) {
+          t.mesh.getMatrixAt(i, tmpM);
+          inkMesh.setMatrixAt(i, tmpM);
+        }
+        inkMesh.instanceMatrix.needsUpdate = true;
+        if (typeof inkMesh.computeBoundingSphere === 'function') inkMesh.computeBoundingSphere();
+        inkMesh.userData.rswDressingMax = maxCount;
+        inkMesh.userData.rswDressingType = t.key + '_ink';
+        group.add(inkMesh);
+        meshes.push(inkMesh);
+        disposables.push(parts.ink.geometry, parts.ink.material);
+      }
+      swapped += 1;
+    }
+    if (swapped > 0) applyQuality();
+    return { swapped };
+  }
+
   return {
     group,
     update,
@@ -952,6 +1000,7 @@ export function createVisualDressing({
     setPreset,
     dispose,
     debug,
+    applyNatureModels,
     // Lamps moved to world_dressing.js; kept as a no-op hook for callers.
     litLamps: () => [],
   };
