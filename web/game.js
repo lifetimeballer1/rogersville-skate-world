@@ -1581,16 +1581,38 @@ function tickRaidLights(step, night01) {
     try { if (baseHouse && baseHouse.spec && baseHouse.spec.openings) spec = baseHouse.spec.openings; } catch (e) { /* default spec */ }
     let openings = [];
     try { if (baseHouse && baseHouse.getOpenings) openings = baseHouse.getOpenings() || []; } catch (e) { openings = []; }
+    // Cool road smear: on the road under the moon, just ahead of the player.
+    let cool = null;
+    try {
+      if (player && Number.isFinite(player.x) && Number.isFinite(player.y)) {
+        const h = Number(player.h) || 0;
+        cool = { x: player.x + Math.sin(h) * 8.5, y: player.y + Math.cos(h) * 8.5 };
+      }
+    } catch (e) { cool = null; }
+    // Q0 moon card: the crescent is folded into the card batch so the phone
+    // pays no separate moon draw (visual_atmosphere hides its moon quad at Q0).
+    let moon = null;
+    try {
+      const ad = atmosphere && atmosphere.debug ? atmosphere.debug() : null;
+      if (ad && ad.moon && ad.moonWorld && ad.quality === 0) {
+        moon = { x: ad.moonWorld[0], y: ad.moonWorld[1], z: ad.moonWorld[2], size: ad.moonSize || 18, opacity: ad.moonOpacity };
+      }
+    } catch (e) { moon = null; }
     const out = composeRaidCards({
       now: atmoT, gate: an.gate, posts: an.posts, actors, openings, spec,
-      groundAt: (x, y) => groundHeight(x, y), night: night01,
+      groundAt: (x, y) => groundHeight(x, y), night: night01, cool, moon,
     }, raidLightOut);
     let lit = null;
     if (lighting && lighting.setRaidCards) lit = lighting.setRaidCards(out.cards);
+    // S7 Q0 phone budget: while the card batch is on screen at Q0, hide the
+    // faint cloud band so the batch pays for itself (total stays <= base).
+    try {
+      if (atmosphere && atmosphere.setPhoneCloudBudget) atmosphere.setPhoneCloudBudget(!!(lit && lit.total > 0));
+    } catch (e) { /* budget swap is optional */ }
     if (roadsBuilt()) setRoadNightLook(night01, an.gate);
     raidLightLast = {
       night: out.night, flicker: out.flicker,
-      flood: out.counts.flood, beams: out.counts.beams, gaps: out.counts.gaps,
+      flood: out.counts.flood, beams: out.counts.beams, gaps: out.counts.gaps, road: out.counts.road, sky: out.counts.sky,
       total: out.counts.total, maxAlpha: out.counts.maxAlpha,
       gate: [ +an.gate.x.toFixed(2), +an.gate.y.toFixed(2) ], posts: an.posts.length,
       raidActive: on,
@@ -5931,18 +5953,14 @@ const ROAD_WET_SEAM = Object.freeze({ r: 0.60, g: 0.67, b: 0.74, mix: 0.85 });
 // road mesh (no new pass, no planar reflection).
 const ROAD_NIGHT = Object.freeze({
   asphalt: Object.freeze({ r: 0x3A / 255, g: 0x44 / 255, b: 0x48 / 255 }),
-  warm: Object.freeze({ r: 0.96, g: 0.85, b: 0.63, k: 0.30, radius: 4.6, shift: 2.2 }),
-  cool: Object.freeze({ r: 0.74, g: 0.82, b: 0.90, k: 0.28, forward: 3, back: -16, halfW: 3.0, dirX: -0.707, dirY: -0.707 }),
 });
 let roadNight01 = 0;
 let roadNightGateX = NaN, roadNightGateY = NaN;
-let roadNightApplied = { night: 0, gate: null, warmVerts: 0, coolVerts: 0, verts: 0 };
+let roadNightApplied = { night: 0, gate: null, asphalt: true, streaks: 'cards', verts: 0 };
 let roadWetNow = { w: 0, dark: 0, seamK: 0 };
-const roadSmooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function applyRoadVertexColours() {
   const ww = roadWetNow.w, dark = roadWetNow.dark, seamK = roadWetNow.seamK;
   const nv = roadNight01;
-  let warmVerts = 0, coolVerts = 0;
   const N = ROAD_NIGHT;
   if (roadWetRecords.length) {
     for (const rec of roadWetRecords) {
@@ -5962,34 +5980,12 @@ function applyRoadVertexColours() {
           b += (ROAD_WET_SEAM.b - b) * k;
         }
         if (nv > 0.002) {
-          // Night wet asphalt base.
+          // Night wet asphalt base only (#3A4448). The warm smear at the gate
+          // and the cool smear under the moon are soft painted road cards in
+          // the raid card batch, not vertex colours: vertex colours on this
+          // mesh gave hard diagonal bands across the lane.
           const nk = nv * 0.62;
           r += (N.asphalt.r - r) * nk; g += (N.asphalt.g - g) * nk; b += (N.asphalt.b - b) * nk;
-          if (pos) {
-            const px = pos[i * 2], py = pos[i * 2 + 1];
-            if (Number.isFinite(roadNightGateX)) {
-              // Warm streak under the gate pool (slightly road-side of the gate).
-              const wx = px - (roadNightGateX + N.warm.shift), wy = py - roadNightGateY;
-              const wd = Math.hypot(wx, wy);
-              if (wd < N.warm.radius * 2.2) {
-                const wk = Math.exp(-(wd * wd) / (N.warm.radius * N.warm.radius)) * nv * N.warm.k;
-                if (wk > 0.01) {
-                  r += N.warm.r * wk; g += N.warm.g * wk; b += N.warm.b * wk; warmVerts += 1;
-                }
-              }
-              // Cool streak toward the moon (NW) from the gate.
-              const dx = px - roadNightGateX, dy = py - roadNightGateY;
-              const along = dx * N.cool.dirX + dy * N.cool.dirY;
-              const perp = -dx * N.cool.dirY + dy * N.cool.dirX;
-              if (along > N.cool.back && along < 60 && Math.abs(perp) < N.cool.halfW * 2.2) {
-                const band = roadSmooth(N.cool.back, N.cool.forward, along) * (1 - roadSmooth(30, 60, along));
-                const ck = Math.exp(-(perp * perp) / (N.cool.halfW * N.cool.halfW)) * band * nv * N.cool.k;
-                if (ck > 0.01) {
-                  r += N.cool.r * ck; g += N.cool.g * ck; b += N.cool.b * ck; coolVerts += 1;
-                }
-              }
-            }
-          }
         }
         arr[i3] = r; arr[i3 + 1] = g; arr[i3 + 2] = b;
       }
@@ -5999,7 +5995,7 @@ function applyRoadVertexColours() {
   let seamVerts = 0;
   for (const rec of roadWetRecords) seamVerts += rec.hasSeam;
   roadWetApplied = { w: +ww.toFixed(3), darken01: +dark.toFixed(3), seam01: +(seamK * ww).toFixed(3), verts: roadWetVerts, records: roadWetRecords.length, seamVerts };
-  roadNightApplied = { night: +nv.toFixed(3), gate: Number.isFinite(roadNightGateX) ? [+roadNightGateX.toFixed(1), +roadNightGateY.toFixed(1)] : null, warmVerts, coolVerts, verts: roadWetVerts };
+  roadNightApplied = { night: +nv.toFixed(3), gate: Number.isFinite(roadNightGateX) ? [+roadNightGateX.toFixed(1), +roadNightGateY.toFixed(1)] : null, asphalt: true, streaks: 'cards', verts: roadWetVerts };
   return roadWetApplied;
 }
 function setRoadWetness(w, darken01, seam01) {

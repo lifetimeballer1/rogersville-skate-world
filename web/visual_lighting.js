@@ -264,10 +264,12 @@ function makeCardMaterial(map, tint, gain) {
   });
 }
 
-// ---- S7 raid cards: one instanced mesh, one 4-cell atlas, one material ----
+// ---- S7 raid cards: one instanced mesh, one 5-cell atlas, one material ----
 // Cells: 0 ground pool, 1 beam/cone (bright at v=1, fades along v), 2 hard
-// shadow wedge (dark, premultiplied cut), 3 boarded-window slat gap.
-const RAID_CELLS = 4;
+// shadow band (dark, premultiplied cut), 3 boarded-window slat gap,
+// 4 soft road smear (ellipse fading to zero at every edge), 5 crescent moon
+// (Q0 moon card, same crescent alpha cut as the moon canvas).
+const RAID_CELLS = 6;
 const RAID_CELL_PX = 128;
 const RAID_ATLAS_W = RAID_CELLS * RAID_CELL_PX;
 const RAID_CARD_CAP = 16;
@@ -301,14 +303,16 @@ function makeRaidAtlas() {
       } else if (cell === 1) {
         // Cone / beam: bright at the head (v=1), soft sides, streaks, fades
         // along the beam.
-        const fall = 0.10 + 0.90 * Math.pow(Math.max(0, v), 1.35);
+        const fall = 0.26 + 0.74 * Math.pow(Math.max(0, v), 1.15);
         // Cone shape: narrow at the head (v=1), widening toward the far end.
-        const half = 0.06 + 0.44 * (1 - v);
+        const half = 0.10 + 0.42 * (1 - v);
         const edge = Math.min(1, Math.min(cx, 1 - cx) / Math.max(0.02, half));
         const side = edge * edge * (3 - 2 * edge);
         const streak = 0.62 + 0.38 * cardNoise(cx * 5.2 + v * 1.7 + 3.1, v * 2.4 + 1.9);
         const grit = 0.88 + 0.12 * cardNoise(cx * 11.3 + 4.4, v * 9.1 + 2.7);
-        a = clamp(fall * side * streak * grit, 0, 1);
+        // Soft top edge: the lamp head fades in over the top 7% of the card.
+        const top = Math.min(1, Math.max(0, (1 - v) / 0.07));
+        a = clamp(fall * side * streak * grit * top, 0, 1);
       } else if (cell === 2) {
         // Hard shadow wedge: narrow at the fence line, wide at the road,
         // hard edge (smoothstep 0.03) so it reads as a cut shadow.
@@ -316,6 +320,20 @@ function makeRaidAtlas() {
         const d = Math.abs(cx - 0.5);
         a = 1 - Math.min(1, Math.max(0, (d - half) / 0.03 + 0.5));
         a = clamp(a, 0, 1) * clamp(v * 24, 0, 1) * clamp((1 - v) * 24, 0, 1);
+      } else if (cell === 4) {
+        // Soft road smear: long ellipse that reaches zero alpha at the quad
+        // edge on every side, so there is never a hard line on the road.
+        const u = cx * 2 - 1, w = cy * 2 - 1;
+        const rad = Math.hypot(u, w);
+        const fall = Math.pow(Math.max(0, 1 - rad), 1.9);
+        const dapple = 0.86 + 0.14 * cardNoise(u * 3.1 + 5.2, w * 2.7 + 1.3);
+        a = clamp(fall * dapple, 0, 1);
+      } else if (cell === 5) {
+        // Crescent moon: pale disc with an offset disc cut out (the same
+        // silhouette as moonTexture(), anti-aliased). Colour comes per card.
+        const px = cx * S, py = cy * S;
+        const d1 = Math.hypot(px - 64, py - 64), d2 = Math.hypot(px - 82, py - 50);
+        a = clamp((56 - d1) / 1.6, 0, 1) * clamp((d2 - 52) / 1.6, 0, 1);
       } else {
         // Window gap slat: soft rectangle with a painted slat break.
         const eu = Math.min(1, Math.min(cx, 1 - cx) / 0.14);
@@ -585,7 +603,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   raidCards.frustumCulled = false;
   raidGroup.add(raidCards);
   scene.add(raidGroup);
-  const raidStats = { total: 0, flood: 0, beams: 0, gaps: 0, maxAlpha: 0, night: 0 };
+  const raidStats = { total: 0, flood: 0, beams: 0, gaps: 0, road: 0, sky: 0, maxAlpha: 0, night: 0 };
   let raidFresh = false;
   const _rcR = new THREE.Matrix4();
   const _rcB = new THREE.Matrix4();
@@ -783,7 +801,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     if (disposed) return raidStats;
     const list = Array.isArray(cards) ? cards : [];
     const cams = cameraRef && cameraRef.position ? cameraRef.position : null;
-    let n = 0, flood = 0, beams = 0, gaps = 0, maxAlpha = 0;
+    let n = 0, flood = 0, beams = 0, gaps = 0, road = 0, sky = 0, maxAlpha = 0;
     for (let i = 0; i < list.length && n < RAID_CARD_CAP; i++) {
       const c = list[i];
       if (!c || !Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.z)) continue;
@@ -806,11 +824,25 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
         _rcYaw.setFromAxisAngle(_rcUp, Number.isFinite(c.yaw) ? c.yaw : Math.PI / 2);
         _rcR.compose(_cardP.set(c.x, c.y, c.z), _rcYaw, _cardS.set(c.w || 0.9, c.h || 0.15, 1));
         gaps += 1;
-      } else if (kind === 'pool' || kind === 'wedge') {
-        _rcYaw.setFromAxisAngle(_rcUp, Number.isFinite(c.yaw) ? c.yaw : 0);
-        _rcTilt.copy(_rcYaw).multiply(_rcTiltX);
-        _rcR.compose(_cardP.set(c.x, c.y, c.z), _rcTilt, _cardS.set(c.w || 4, c.d || 4, 1));
-        flood += 1;
+      } else if (kind === 'pool' || kind === 'wedge' || kind === 'smear') {
+        // Ground card laid on the local ground plane: local x -> world x,
+        // local y -> world -z, raised/lowered by the card's ground slope
+        // (sx = dy/dx, sy = dy/dy in map space) so it never sinks into a slope.
+        const w = c.w || 4, d = c.d || 4, sx = Number(c.sx) || 0, sy = Number(c.sy) || 0;
+        _rcAxisX.set(w, w * sx, 0);
+        _rcAxisY.set(0, d * sy, -d);
+        _rcAxisZ.set(0, 1, 0);
+        _rcB.makeBasis(_rcAxisX, _rcAxisY, _rcAxisZ);
+        _rcR.copy(_rcB);
+        _rcR.setPosition(c.x, c.y, c.z);
+        if (kind === 'smear') road += 1; else flood += 1;
+      } else if (kind === 'moon') {
+        // Crescent moon card: camera-yaw billboard, no fog, brightness in the colour.
+        const size = c.size || 18;
+        const yaw = cams ? Math.atan2(cams.x - c.x, cams.z - c.z) : 0;
+        _rcYaw.setFromAxisAngle(_rcUp, yaw);
+        _rcR.compose(_cardP.set(c.x, c.y, c.z), _rcYaw, _cardS.set(size, size, 1));
+        sky += 1;
       } else {
         // cone: upright billboard card from the lamp head down to the pool.
         const h = c.h || 4;
@@ -820,8 +852,9 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
         flood += 1;
       }
       raidCards.setMatrixAt(n, _rcR);
-      raidCellAttr.array[n] = Number.isFinite(c.cell) ? c.cell : 0;
+      raidCellAttr.array[n] = Number.isFinite(c.cell) ? Math.min(RAID_CELLS - 1, Math.max(0, Math.round(c.cell))) : 0;
       _rcCol.setHex(Number.isFinite(c.color) ? c.color : 0xffffff);
+      if (kind === 'moon') _rcCol.multiplyScalar(Number.isFinite(c.bright) ? c.bright : 2);
       raidColorAttr.array[n * 3] = _rcCol.r;
       raidColorAttr.array[n * 3 + 1] = _rcCol.g;
       raidColorAttr.array[n * 3 + 2] = _rcCol.b;
@@ -833,7 +866,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     // Visibility follows the planner's night factor (tickRaidLights passes it):
     // the list is empty in day, so every card is hidden in daylight.
     raidCards.visible = n > 0;
-    raidStats.total = n; raidStats.flood = flood; raidStats.beams = beams; raidStats.gaps = gaps;
+    raidStats.total = n; raidStats.flood = flood; raidStats.beams = beams; raidStats.gaps = gaps; raidStats.road = road; raidStats.sky = sky;
     raidStats.maxAlpha = +maxAlpha.toFixed(3); raidStats.night = +nightAmount.toFixed(3);
     if (n > 0) {
       raidCards.instanceMatrix.needsUpdate = true;

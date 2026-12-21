@@ -1,0 +1,638 @@
+{
+ "baseUrl": "http://127.0.0.1:8090",
+ "label": "s7p1_before2",
+ "mode": "before",
+ "when": "2026-12-21T21:49:46.699Z",
+ "moonlit": {
+  "calls": 55,
+  "tris": 142317,
+  "quality": 0,
+  "raidLight": null,
+  "roadNight": null,
+  "roadWet": {
+   "w": 0,
+   "darken01": 0,
+   "seam01": 0,
+   "verts": 672600,
+   "records": 195,
+   "seamVerts": 31494
+  },
+  "variant": {
+   "id": "moonlitNight",
+   "name": "Moonlit Night",
+   "phase": "Night",
+   "forced": true,
+   "progress": 1,
+   "fog": "#374655",
+   "fogNear": 70,
+   "fogFar": 636,
+   "cloudCover": 0.35,
+   "visibilityM": 2000,
+   "fogAmount": 0.3,
+   "exposure": 0.948,
+   "sun": "#b4c6da",
+   "sunI": 1.7,
+   "sunPos": [
+    -70,
+    110,
+    -90
+   ],
+   "hemiSky": "#6d8098",
+   "hemiGround": "#47545f",
+   "hemiI": 1.2,
+   "cloudNature": "stratocumulus",
+   "layers": [
+    "L1",
+    "L2"
+   ],
+   "weights": {
+    "mist": 0,
+    "gather": 0,
+    "storm": 0
+   }
+  },
+  "mist": {
+   "variant": "moonlitNight",
+   "quality": 0,
+   "layers": [
+    "L2"
+   ],
+   "activeLayers": [
+    "L2"
+   ],
+   "count": 3,
+   "target": 3,
+   "cap": 6,
+   "max": 24,
+   "alphaMax": 0.18,
+   "quads": 3,
+   "cards": 3,
+   "far": 50,
+   "fogFarCap": null,
+   "wake": 3,
+   "color": "#63726f",
+   "texture": [
+    128,
+    64
+   ],
+   "fogFar": 636
+  },
+  "atmoDebug": {
+   "preset": "Dawn",
+   "variant": "moonlitNight",
+   "farHaze": 0.22,
+   "fogAmount": 0.3,
+   "quality": 0,
+   "clouds": 3,
+   "cloudCover": 0.35,
+   "cloudNimbus": 0,
+   "cloudCap": 3,
+   "cloudQuads": 3,
+   "cloudVirga": false,
+   "cloudBirds": 0,
+   "cloudAtlas": 1024,
+   "stars": 0,
+   "moon": false,
+   "sunGlow": false,
+   "dome": true,
+   "skyHidden": true,
+   "renderCheck": true,
+   "drawCalls": 55,
+   "triangles": 142317,
+   "sunDir": [
+    0.932465643189909,
+    0.18347772859625353,
+    0.311197280482315
+   ],
+   "fogColor": "#374655",
+   "fogMatch": true,
+   "fogBand": 0.16,
+   "groupChildren": 7
+  },
+  "player": {
+   "x": 2200,
+   "y": -2436,
+   "h": -0.524
+  },
+  "basePieces": "",
+  "houseMeshes": 26,
+  "gateMeshes": 0,
+  "actors": [],
+  "cards": null
+ },
+ "setup": {
+  "loadOk": true,
+  "openings": [
+   {
+    "id": "front_door",
+    "tier": 0
+   },
+   {
+    "id": "front_window_1",
+    "tier": 2
+   },
+   {
+    "id": "front_window_2",
+    "tier": 2
+   }
+  ]
+ },
+ "raidStart": {
+  "started": true,
+  "active": true
+ },
+ "raidWaitMs": 25000,
+ "frames": [
+  136,
+  136,
+  136,
+  136,
+  136,
+  139,
+  139,
+  139,
+  139,
+  139,
+  139,
+  139,
+  140,
+  140,
+  140,
+  140
+ ],
+ "fixedPose": {
+  "calls": 140,
+  "tris": 166139,
+  "quality": 0,
+  "raidLight": null,
+  "roadNight": null,
+  "roadWet": {
+   "w": 0,
+   "darken01": 0,
+   "seam01": 0,
+   "verts": 672600,
+   "records": 195,
+   "seamVerts": 31494
+  },
+  "variant": {
+   "id": "moonlitNight",
+   "name": "Moonlit Night",
+   "phase": "Night",
+   "forced": true,
+   "progress": 1,
+   "fog": "#3a4856",
+   "fogNear": 65,
+   "fogFar": 587,
+   "cloudCover": 0.35,
+   "visibilityM": 2000,
+   "fogAmount": 0.3,
+   "exposure": 0.93,
+   "sun": "#b4c6da",
+   "sunI": 1.7,
+   "sunPos": [
+    -70,
+    110,
+    -90
+   ],
+   "hemiSky": "#6d8098",
+   "hemiGround": "#47545f",
+   "hemiI": 1.2,
+   "cloudNature": "stratocumulus",
+   "layers": [
+    "L1",
+    "L2"
+   ],
+   "weights": {
+    "mist": 0,
+    "gather": 0,
+    "storm": 0
+   }
+  },
+  "mist": {
+   "variant": "moonlitNight",
+   "quality": 0,
+   "layers": [
+    "L2"
+   ],
+   "activeLayers": [
+    "L2"
+   ],
+   "count": 3,
+   "target": 3,
+   "cap": 6,
+   "max": 24,
+   "alphaMax": 0.18,
+   "quads": 3,
+   "cards": 3,
+   "far": 50,
+   "fogFarCap": null,
+   "wake": 4,
+   "color": "#64736f",
+   "texture": [
+    128,
+    64
+   ],
+   "fogFar": 587
+  },
+  "atmoDebug": {
+   "preset": "Dawn",
+   "variant": "moonlitNight",
+   "farHaze": 0.22,
+   "fogAmount": 0.3,
+   "quality": 0,
+   "clouds": 3,
+   "cloudCover": 0.35,
+   "cloudNimbus": 0,
+   "cloudCap": 3,
+   "cloudQuads": 3,
+   "cloudVirga": false,
+   "cloudBirds": 0,
+   "cloudAtlas": 1024,
+   "stars": 0,
+   "moon": false,
+   "sunGlow": false,
+   "dome": true,
+   "skyHidden": true,
+   "renderCheck": true,
+   "drawCalls": 140,
+   "triangles": 166139,
+   "sunDir": [
+    0.8846058321108733,
+    0.30320971019156395,
+    0.3543111534244681
+   ],
+   "fogColor": "#3a4856",
+   "fogMatch": true,
+   "fogBand": 0.16,
+   "groupChildren": 7
+  },
+  "player": {
+   "x": 165,
+   "y": -695,
+   "h": -0.644
+  },
+  "basePieces": "gate,fence,fence,fence,fence",
+  "houseMeshes": 26,
+  "gateMeshes": 14,
+  "actors": [
+   {
+    "i": 0,
+    "x": 166.67,
+    "y": -694.52,
+    "state": "telegraph",
+    "hp": 65,
+    "distToPlayer": 1.7
+   },
+   {
+    "i": 1,
+    "x": 146.5,
+    "y": -702.52,
+    "state": "walking",
+    "hp": 65,
+    "distToPlayer": 20
+   },
+   {
+    "i": 2,
+    "x": 146.55,
+    "y": -678.56,
+    "state": "walking",
+    "hp": 65,
+    "distToPlayer": 24.7
+   },
+   {
+    "i": 3,
+    "x": 155.95,
+    "y": -678.31,
+    "state": "attacking",
+    "hp": 65,
+    "distToPlayer": 19
+   }
+  ],
+  "cards": null
+ },
+ "drawToggles": {
+  "hasCards": false,
+  "hasMoon": true,
+  "cardName": null,
+  "all": {
+   "calls": 140,
+   "tris": 166139
+  },
+  "moonOff": {
+   "calls": 140,
+   "tris": 166139
+  }
+ },
+ "raidFixed": {
+  "calls": 140,
+  "tris": 166139,
+  "quality": 0,
+  "raidLight": null,
+  "roadNight": null,
+  "roadWet": {
+   "w": 0,
+   "darken01": 0,
+   "seam01": 0,
+   "verts": 672600,
+   "records": 195,
+   "seamVerts": 31494
+  },
+  "variant": {
+   "id": "moonlitNight",
+   "name": "Moonlit Night",
+   "phase": "Night",
+   "forced": true,
+   "progress": 1,
+   "fog": "#3a4856",
+   "fogNear": 65,
+   "fogFar": 587,
+   "cloudCover": 0.35,
+   "visibilityM": 2000,
+   "fogAmount": 0.3,
+   "exposure": 0.93,
+   "sun": "#b4c6da",
+   "sunI": 1.7,
+   "sunPos": [
+    -70,
+    110,
+    -90
+   ],
+   "hemiSky": "#6d8098",
+   "hemiGround": "#47545f",
+   "hemiI": 1.2,
+   "cloudNature": "stratocumulus",
+   "layers": [
+    "L1",
+    "L2"
+   ],
+   "weights": {
+    "mist": 0,
+    "gather": 0,
+    "storm": 0
+   }
+  },
+  "mist": {
+   "variant": "moonlitNight",
+   "quality": 0,
+   "layers": [
+    "L2"
+   ],
+   "activeLayers": [
+    "L2"
+   ],
+   "count": 3,
+   "target": 3,
+   "cap": 6,
+   "max": 24,
+   "alphaMax": 0.18,
+   "quads": 3,
+   "cards": 3,
+   "far": 50,
+   "fogFarCap": null,
+   "wake": 4,
+   "color": "#64736f",
+   "texture": [
+    128,
+    64
+   ],
+   "fogFar": 587
+  },
+  "atmoDebug": {
+   "preset": "Dawn",
+   "variant": "moonlitNight",
+   "farHaze": 0.22,
+   "fogAmount": 0.3,
+   "quality": 0,
+   "clouds": 3,
+   "cloudCover": 0.35,
+   "cloudNimbus": 0,
+   "cloudCap": 3,
+   "cloudQuads": 3,
+   "cloudVirga": false,
+   "cloudBirds": 0,
+   "cloudAtlas": 1024,
+   "stars": 0,
+   "moon": false,
+   "sunGlow": false,
+   "dome": true,
+   "skyHidden": true,
+   "renderCheck": true,
+   "drawCalls": 140,
+   "triangles": 166139,
+   "sunDir": [
+    0.8846058321108733,
+    0.30320971019156395,
+    0.3543111534244681
+   ],
+   "fogColor": "#3a4856",
+   "fogMatch": true,
+   "fogBand": 0.16,
+   "groupChildren": 7
+  },
+  "player": {
+   "x": 165,
+   "y": -695,
+   "h": -0.644
+  },
+  "basePieces": "gate,fence,fence,fence,fence",
+  "houseMeshes": 26,
+  "gateMeshes": 14,
+  "actors": [
+   {
+    "i": 0,
+    "x": 166.67,
+    "y": -694.52,
+    "state": "telegraph",
+    "hp": 65,
+    "distToPlayer": 1.7
+   },
+   {
+    "i": 1,
+    "x": 146.5,
+    "y": -702.52,
+    "state": "walking",
+    "hp": 65,
+    "distToPlayer": 20
+   },
+   {
+    "i": 2,
+    "x": 146.55,
+    "y": -678.56,
+    "state": "walking",
+    "hp": 65,
+    "distToPlayer": 24.7
+   },
+   {
+    "i": 3,
+    "x": 155.95,
+    "y": -678.31,
+    "state": "attacking",
+    "hp": 65,
+    "distToPlayer": 19
+   }
+  ],
+  "cards": null
+ },
+ "raid": {
+  "calls": 132,
+  "tris": 154003,
+  "quality": 0,
+  "raidLight": null,
+  "roadNight": null,
+  "roadWet": {
+   "w": 0,
+   "darken01": 0,
+   "seam01": 0,
+   "verts": 672600,
+   "records": 195,
+   "seamVerts": 31494
+  },
+  "variant": {
+   "id": "moonlitNight",
+   "name": "Moonlit Night",
+   "phase": "Night",
+   "forced": true,
+   "progress": 1,
+   "fog": "#3a4856",
+   "fogNear": 65,
+   "fogFar": 585,
+   "cloudCover": 0.35,
+   "visibilityM": 2000,
+   "fogAmount": 0.3,
+   "exposure": 0.93,
+   "sun": "#b4c6da",
+   "sunI": 1.7,
+   "sunPos": [
+    -70,
+    110,
+    -90
+   ],
+   "hemiSky": "#6d8098",
+   "hemiGround": "#47545f",
+   "hemiI": 1.2,
+   "cloudNature": "stratocumulus",
+   "layers": [
+    "L1",
+    "L2"
+   ],
+   "weights": {
+    "mist": 0,
+    "gather": 0,
+    "storm": 0
+   }
+  },
+  "mist": {
+   "variant": "moonlitNight",
+   "quality": 0,
+   "layers": [
+    "L2"
+   ],
+   "activeLayers": [
+    "L2"
+   ],
+   "count": 3,
+   "target": 3,
+   "cap": 6,
+   "max": 24,
+   "alphaMax": 0.18,
+   "quads": 3,
+   "cards": 3,
+   "far": 50,
+   "fogFarCap": null,
+   "wake": 4,
+   "color": "#64736f",
+   "texture": [
+    128,
+    64
+   ],
+   "fogFar": 585
+  },
+  "atmoDebug": {
+   "preset": "Dawn",
+   "variant": "moonlitNight",
+   "farHaze": 0.22,
+   "fogAmount": 0.3,
+   "quality": 0,
+   "clouds": 3,
+   "cloudCover": 0.35,
+   "cloudNimbus": 0,
+   "cloudCap": 3,
+   "cloudQuads": 3,
+   "cloudVirga": false,
+   "cloudBirds": 0,
+   "cloudAtlas": 1024,
+   "stars": 0,
+   "moon": false,
+   "sunGlow": false,
+   "dome": true,
+   "skyHidden": true,
+   "renderCheck": true,
+   "drawCalls": 132,
+   "triangles": 154003,
+   "sunDir": [
+    0.8808725029398463,
+    0.31071513103954695,
+    0.357099063156945
+   ],
+   "fogColor": "#3a4856",
+   "fogMatch": true,
+   "fogBand": 0.16,
+   "groupChildren": 7
+  },
+  "player": {
+   "x": 161,
+   "y": -683,
+   "h": -1.571
+  },
+  "basePieces": "gate,fence,fence,fence,fence",
+  "houseMeshes": 26,
+  "gateMeshes": 14,
+  "actors": [
+   {
+    "i": 0,
+    "x": 164.68,
+    "y": -690.48,
+    "state": "hunting",
+    "hp": 65,
+    "distToPlayer": 8.3
+   },
+   {
+    "i": 1,
+    "x": 146.5,
+    "y": -702.52,
+    "state": "walking",
+    "hp": 65,
+    "distToPlayer": 24.3
+   },
+   {
+    "i": 2,
+    "x": 146.55,
+    "y": -678.56,
+    "state": "walking",
+    "hp": 65,
+    "distToPlayer": 15.1
+   },
+   {
+    "i": 3,
+    "x": 159.11,
+    "y": -681,
+    "state": "hunting",
+    "hp": 65,
+    "distToPlayer": 2.8
+   }
+  ],
+  "cards": null
+ },
+ "gateCrop": {
+  "clip": {
+   "x": 15,
+   "y": 218,
+   "width": 360,
+   "height": 252
+  },
+  "dpr": 2,
+  "file": "/tmp/cap_s7p1_before2/gate_crop_2x.png"
+ },
+ "consoleErrors": [],
+ "pageErrors": []
+}

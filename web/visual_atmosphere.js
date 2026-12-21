@@ -414,6 +414,9 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     depthTest: true,
     fog: false,
     side: THREE.DoubleSide,
+    // One transparent pass: a double-sided transparent material is otherwise
+    // drawn twice (back faces, then front faces), costing one extra call.
+    forceSinglePass: true,
   });
   const moon = new THREE.Mesh(moonGeo, moonMat);
   moon.name = 'visual-atmosphere-moon';
@@ -492,6 +495,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   let cloudVirgaOn = false;
   let cloudBirdsOn = false;
   let cloudVariantNow = 'clearDawn';
+  let phoneCloudDrop = false; // S7 Q0 budget: cloud band hidden while the raid card batch draws the moon
   const cloudTint = new THREE.Color(0xe9d4be);
   const virgaTint = new THREE.Color(0x9aa8ae);
   const _nightLift = new THREE.Color(0xc6d4e0);
@@ -507,9 +511,10 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
 
     // Night/moon visibility follows the opacity the variant look wrote, so a
     // forced Moonlit Night shows the moon even when the clock preset is Noon.
-    // S7: the crescent canvas is cheap enough for Q0 (one quad, one texture);
-    // the additive halo sprite stays Q1+ so Q0 pays for one moon draw only.
-    moon.visible = moonMat.opacity > 0.01;
+    // S7: at Q0 the crescent is drawn as a card inside the raid card batch
+    // (rsw_raid_cards, cell 5), so the separate moon quad is Q1+ only and the
+    // additive halo sprite stays Q1+ too. Q0 pays no extra moon draw.
+    moon.visible = moonMat.opacity > 0.01 && quality >= 1;
     moonGlow.visible = quality >= 1 && moon.visible && moonGlowMat.opacity > 0.01;
     sunGlow.visible = quality >= 1
       && uniforms.uSunDir.value.y > -0.05 && sunGlowMat.opacity > 0.01;
@@ -559,7 +564,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       }
     }
     cloudGeo.instanceCount = q;
-    cloudPool.visible = q > 0;
+    cloudPool.visible = q > 0 && !(phoneCloudDrop && quality === 0);
     pos.needsUpdate = true; siz.needsUpdate = true; uvs.needsUpdate = true; col.needsUpdate = true;
     visibleClouds = plan.count;
     cloudNimbusNow = plan.nimbus;
@@ -711,6 +716,15 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     applyVisibility();
   }
 
+  // S7 Q0 phone budget: the faint cloud band (1 draw at Q0 night) is hidden
+  // while the raid card batch is on screen, paying for that batch so the Q0
+  // draw-call total does not rise.
+  function setPhoneCloudBudget(drop) {
+    phoneCloudDrop = !!drop;
+    cloudPool.visible = cloudGeo.instanceCount > 0 && !(phoneCloudDrop && quality === 0);
+    return phoneCloudDrop;
+  }
+
   function setQuality(level) {
     if (disposed) return quality;
     const n = Math.round(Number(level));
@@ -771,8 +785,13 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       cloudBirds: cloudBirdsOn ? BIRD_SPEC.count : 0,
       cloudAtlas: ATLAS_SIZE,
       stars: stars.visible ? starGeo.drawRange.count : 0,
-      moon: moon.visible,
+      moon: moonMat.opacity > 0.01,
       moonCrescent: true,
+      moonMesh: moon.visible,
+      moonOpacity: +moonMat.opacity.toFixed(3),
+      moonWorld: [moon.position.x + group.position.x, moon.position.y + group.position.y, moon.position.z + group.position.z],
+      moonSize: 18,
+      cloudBudgetDrop: phoneCloudDrop,
       sunGlow: sunGlow.visible,
       dome: dome.visible,
       skyHidden: sky ? !sky.visible : false,
@@ -823,5 +842,5 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
 
   // QA readback: the painted atlas as a PNG data URL (used once per evidence run).
   const cloudAtlasPNG = () => atlasCanvas.toDataURL('image/png');
-  return { group, update, setPreset, setVariant, setFogColor, setQuality, dispose, debug, cloudAtlasPNG };
+  return { group, update, setPreset, setVariant, setFogColor, setQuality, setPhoneCloudBudget, dispose, debug, cloudAtlasPNG };
 }

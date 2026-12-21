@@ -91,13 +91,13 @@ const RECIPE = Object.freeze({
   moonlitNight: Object.freeze({
     layers: Object.freeze(['L2']),
     mix: Object.freeze([['L2', 1]]),
-    near: 10, far: 50, counts: Object.freeze([3, 4, 5]), tint: Object.freeze([0x8a9b8b, 0.40]),
-    size: Object.freeze({ L2: [8, 14, 1.2, 2.2] }),
-    alpha: Object.freeze({ L2: [0.10, 0.18] }),
+    near: 10, far: 55, counts: Object.freeze([3, 4, 5]), tint: Object.freeze([0x8a9b8b, 0.72]),
+    size: Object.freeze({ L2: [8, 14, 1.4, 2.2] }),
+    alpha: Object.freeze({ L2: [0.14, 0.22] }),
     // S7: two of the low patches sit on the road approach lane as one low
-    // sheet (same pool, same count 3/4/5, alpha stays inside [0.10, 0.18]).
+    // sheet (same pool, same count 3/4/5, alpha stays inside the L2 cap 0.22).
     lane: Object.freeze({
-      L2: Object.freeze({ n: 2, aheadMin: 9, aheadMax: 24, lat: 2.2, wMin: 10, wMax: 13.5, hMin: 1.4, hMax: 2.0, aMin: 0.12, aMax: 0.18 }),
+      L2: Object.freeze({ n: 2, aheadMin: 9, aheadMax: 26, lat: 2.2, wMin: 10, wMax: 13.5, hMin: 1.6, hMax: 2.2, aMin: 0.17, aMax: 0.22 }),
     }),
   }),
 });
