@@ -26,6 +26,7 @@ import { createDayNight } from './daynight.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
 import { VARIANT_IDS, variantSample } from './atmosphere_variants.js';
 import { createAmbientAir } from './ambient_air.js';
+import { createAtmosphereMist, mistFogFarCap } from './atmosphere_mist.js';
 import { createWeatherTeeth, splashVisual } from './weather_teeth.js';
 import { createDreadController } from './dread.js';
 import { createComicLook } from './comic_look.js';
@@ -1392,12 +1393,13 @@ function tickRain(dt) {
 // One grade composer writes fog/exposure/hemi/post; the weather applier
 // leans on fog/sun after it (tickUi runs after tickAtmosphere). Governor
 // sheds this whole layer first (atmosphereShed in applyVisualQuality).
-let air = null, teeth = null, dreadCtl = null;
+let air = null, mist = null, mistRoadGrid = null, teeth = null, dreadCtl = null;
 let splashMesh = null, debrisMesh = null;
-const atmoForce = { progress: null, rain: null, storm: null, variant: null, weather: null, holdQuality: false };
+const atmoForce = { progress: null, rain: null, storm: null, variant: null, weather: null, holdQuality: false, quality: null };
 const atmoGradeOut = {};
 let atmoLastLook = null;
 let atmoT = 0, atmoGradeT = 0, atmoInterest = 0, atmoInterestT = 0, atmoCanopy = 0;
+let atmoMistVariant = null, atmoMistFogAmount = 0.1;
 let atmoWaterSrc = null, atmoDreadOut = null, atmoTeethOut = null;
 try {
   air = createAmbientAir({
@@ -1407,6 +1409,39 @@ try {
     quality: COARSE_POINTER ? 0 : 1,
   });
 } catch (err) { window.__rsw.visualError = 'ambient-air: ' + err.message; }
+// Atmosphere S3: ground / town mist cards (L2/L3/L4). One InstancedMesh, one
+// draw call. Spots sit on the ground sampler over fields and the road ahead,
+// never on the lane within 6 m ahead (8 m with margin), never inside a
+// building footprint, and wake around the player every 25 m.
+function mistRoadDist(x, y, maxR) {
+  const roads = town && town.roads ? town.roads : null;
+  if (!roads || !roads.length) return Infinity;
+  if (!mistRoadGrid) {
+    const g = new Grid(32);
+    for (const r of roads) for (const pt of (r.pts || [])) g.add(pt[0], pt[1], [pt[0], pt[1]]);
+    mistRoadGrid = g;
+  }
+  let bd = maxR;
+  mistRoadGrid.forNear(x, y, maxR, (pt) => {
+    const d = Math.hypot(pt[0] - x, pt[1] - y);
+    if (d < bd) bd = d;
+  });
+  return bd;
+}
+function mistBlocked(x, y) {
+  if (!buildingClearGrid) return false;
+  return !clearOfBuildings(buildingClearGrid, x, y, 1.6);
+}
+try {
+  mist = createAtmosphereMist({
+    THREE, scene,
+    ground: (x, mapY) => groundHeight(x, mapY),
+    roadDist: mistRoadDist,
+    blocked: mistBlocked,
+    seed: survivalProfile.seed,
+    quality: COARSE_POINTER ? 0 : 2,
+  });
+} catch (err) { window.__rsw.visualError = 'mist: ' + err.message; }
 try {
   teeth = createWeatherTeeth({ seed: survivalProfile.seed, quality: COARSE_POINTER ? 0 : 1 });
   dreadCtl = createDreadController({ seed: survivalProfile.seed });
@@ -1612,11 +1647,16 @@ function tickAtmosphere(dt) {
       hemi.intensity = g.hemiI;
       if (sky && sky.material && sky.material.color) sky.material.color.setHex(g.sky);
       if (atmosphere && atmosphere.setVariant) atmosphere.setVariant(g.variant, g);
+      // S3 mist: L3/L4 variants close the far town (~200-250 m). Runtime cap
+      // only; the variant table numbers stay as tested.
+      const mistCap = mistFogFarCap(g.variant);
+      if (mistCap && scene.fog.far > mistCap) scene.fog.far = mistCap;
+      if (mist) { atmoMistVariant = g.variant; atmoMistFogAmount = g.fogAmount; }
       const hex6 = (v) => '#' + ((v >>> 0) & 0xffffff).toString(16).padStart(6, '0');
       atmoLastLook = {
         id: g.variant, name: g.variantName, phase: g.phase,
         forced: !!atmoForce.variant, progress: +g.progress.toFixed(3),
-        fog: hex6(g.fog), fogNear: Math.round(g.fogNear), fogFar: Math.round(g.fogFar),
+        fog: hex6(g.fog), fogNear: Math.round(g.fogNear), fogFar: Math.round(scene.fog.far),
         cloudCover: +(g.cloudCover || 0).toFixed(3),
         visibilityM: Math.round(g.visibilityM), fogAmount: +g.fogAmount.toFixed(2),
         exposure: +g.exposure.toFixed(3), sun: hex6(g.sun), sunI: +g.sunI.toFixed(2),
@@ -1659,7 +1699,24 @@ window.__rsw.atmosphere = {
       virga: d.cloudVirga, birds: d.cloudBirds, atlas: d.cloudAtlas,
     };
   },
+  // QA probe (S3): the mist layer actually drawn this frame.
+  mist() {
+    if (!mist || !mist.debug) return null;
+    const d = mist.debug();
+    return {
+      variant: d.variant, quality: d.quality,
+      layers: d.layers.slice(), activeLayers: d.activeLayers.slice(),
+      count: d.count, target: d.target, cap: d.cap, max: d.max,
+      alphaMax: +d.alphaMax.toFixed(3), quads: d.quads, cards: d.cards,
+      far: d.far, fogFarCap: d.fogFarCap, wake: d.wake,
+      color: d.color, texture: d.texture,
+      fogFar: scene.fog && scene.fog.far ? Math.round(scene.fog.far) : null,
+    };
+  },
   force(patch = {}) {
+    if ('quality' in patch) {
+      atmoForce.quality = patch.quality === null ? null : Math.max(0, Math.min(2, patch.quality | 0));
+    }
     if ('variant' in patch) {
       atmoForce.variant = typeof patch.variant === 'string' && VARIANT_IDS.includes(patch.variant)
         ? patch.variant : null;
@@ -4872,6 +4929,7 @@ function applyVisualQuality() {
   if (comicVfx) comicVfx.setQuality(aq);
   if (graphicBlack) graphicBlack.setQuality(q);
   if (typeof air !== 'undefined' && air) air.setQuality(aq);
+  if (typeof mist !== 'undefined' && mist) mist.setQuality(aq);
   if (typeof teeth !== 'undefined' && teeth) teeth.setQuality(aq);
   // The player outline is an extra ~9-10 draw calls. Keep it on at quality
   // 1/2 and drop it on the lowest tier (quality 0).
@@ -17459,6 +17517,17 @@ function frame(t) {
       } catch (e) { /* optional */ }
     }
     updateGreetPrompt();
+    // S3 mist cards: yaw-only billboards on the ground, one instanced draw.
+    if (mist) {
+      try {
+        mist.update(dt, {
+          camera,
+          variant: atmoMistVariant,
+          quality: atmoForce.quality !== null ? atmoForce.quality : (atmosphereShed ? 0 : visualQualityLevel()),
+          fogColor: scene.fog.color,
+        });
+      } catch (e) { /* mist is never a requirement */ }
+    }
     // Sky horizon reads the live fog colour after grade + weather + flash.
     if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
     if (post) post.render(); else renderer.render(scene, camera);
