@@ -202,7 +202,12 @@ function heapOutline(rng, o) {
   }
   const left = side(-1).slice().reverse();
   pts.push(...left.slice(1, left.length - 1));
-  const rim = [...right.slice().reverse(), ...pts.slice(1, N + 2).reverse(), ...left.slice(0, 3)];
+  // one continuous rim: right shoulder -> right base -> base (right to left)
+  // -> left base -> left shoulder. (The old ...left.slice(0, 3) jumped from
+  // the left base back up to the left shoulder, and wetRim stroked that jump
+  // as a thin straight vertical line through every heap cell.)
+  // (left[] runs shoulder -> base, so it is reversed here: base -> shoulder)
+  const rim = [...right.slice().reverse(), ...pts.slice(1, N + 1).reverse(), ...left.slice().reverse()];
   return { pts, rim, crownLine: shoulderY, shoulderY };
 }
 
@@ -242,7 +247,9 @@ function wallOutline(rng, xl, xr, baseY, topY, depth, teeth) {
   const left = bez([xl + 4, shoulderY], [xl + 2, baseY - (baseY - shoulderY) * 0.75], [xl, baseY - (baseY - shoulderY) * 0.4], [xl, baseY], 10);
   pts.push(...left.slice(1, left.length - 1));
   const topContour = pts.slice(topStart, topEnd).sort((a, b) => a[0] - b[0]);
-  return { pts, rim: [...right.slice().reverse(), ...pts.slice(1, N + 2).reverse(), ...left.slice(1, 4)], topContour, shoulderY, topY };
+  // continuous rim: right shoulder -> right base -> base -> left base -> left
+  // shoulder (no jump from the base up to the left shoulder)
+  return { pts, rim: [...right.slice().reverse(), ...pts.slice(1, N + 1).reverse(), ...left.slice().reverse()], topContour, shoulderY, topY };
 }
 
 function fillPoly(g, pts, style) {
@@ -292,7 +299,8 @@ function brushTexture(g, rng, pts, o) {
     const a = alpha[0] + rng() * (alpha[1] - alpha[0]);
     const L = len[0] + rng() * (len[1] - len[0]);
     const w = width[0] + rng() * (width[1] - width[0]);
-    const dome = -(x - cx) / Math.max(1, halfW) * angleK * (1 - depth) * (1 - depth);
+    const domeRaw = -(x - cx) / Math.max(1, halfW) * angleK * (1 - depth) * (1 - depth);
+    const dome = Math.max(-0.6, Math.min(0.6, domeRaw)); // never steeper than ~34 deg: no vertical threads
     const ang = dome + (rng() - 0.5) * 0.34;
     const dx = Math.cos(ang) * L, dy = Math.sin(ang) * L;
     const ax0 = x - dx * 0.5, ay0 = y - dy * 0.5, ax1 = x + dx * 0.5, ay1 = y + dy * 0.5;
@@ -348,38 +356,103 @@ function hatch(g, rng, pts, x0, x1, y0, y1, count, col = INK) {
   }
 }
 
+// Smooth deterministic 2D value noise (0..1) for the cloud-edge fringes.
+function valueNoise2(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const h = (i, j) => {
+    let n = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177) | 0;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
 // Erase the lower part of a painted cell so the ceiling's underside does not
 // end in a straight cut across open sky. Smooth = one soft gradient wipe;
-// ragged = vertical columns with unequal erase depth (ragged fringe that
-// trails off into the haze).
+// ragged = a soft bottom fade plus 2D value-noise radial blobs (no columns,
+// so no stripe can show: the alpha is blended across x and y).
+// Every rect is clamped to [x0, x1] and [topLimit, topLimit + fh + 8] so the
+// 8 px cell bleed is kept.
 function eraseBottom(g, x0, x1, baseY, fh, rng) {
   if (!(fh > 0)) return;
+  const top = baseY - fh;
   g.save();
   g.globalCompositeOperation = 'destination-out';
-  if (!rng) {
-    const fg = g.createLinearGradient(x0, baseY - fh, x0, baseY);
-    fg.addColorStop(0, 'rgba(0,0,0,0)');
-    fg.addColorStop(0.55, 'rgba(0,0,0,0.6)');
-    fg.addColorStop(1, 'rgba(0,0,0,1)');
-    g.fillStyle = fg;
-    g.fillRect(x0, baseY - fh, x1 - x0, fh + 8);
-  } else {
-    const cols = 34;
-    const cw = (x1 - x0) / cols;
-    for (let j = 0; j < cols; j++) {
-      // uneven depth + a smooth envelope so the fringe dips and lifts
-      const env = 0.55 + 0.45 * Math.sin(Math.PI * (j + 0.5) / cols);
-      const d = fh * env * (0.50 + 0.50 * rng());
-      const cx0 = x0 + j * cw;
-      const fg = g.createLinearGradient(cx0, baseY - d, cx0, baseY);
-      fg.addColorStop(0, 'rgba(0,0,0,0)');
-      fg.addColorStop(0.5, 'rgba(0,0,0,0.55)');
-      fg.addColorStop(1, 'rgba(0,0,0,1)');
-      g.fillStyle = fg;
-      g.fillRect(cx0, baseY - d, cw + 1, d + 8);
+  // 1. smooth bottom fade: alpha 0 at baseY
+  const fadeTop = baseY - fh * 0.85;
+  const fg = g.createLinearGradient(x0, fadeTop, x0, baseY);
+  fg.addColorStop(0, 'rgba(0,0,0,0)');
+  fg.addColorStop(0.55, 'rgba(0,0,0,0.45)');
+  fg.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = fg;
+  g.fillRect(x0, fadeTop, x1 - x0, baseY - fadeTop + 4);
+  if (rng) {
+    // 2. value-noise blob wipe: soft radial bites of uneven depth and width,
+    //    placed from 2D noise so adjacent columns never step in alpha.
+    const seeds = mulberry32(0x51A7 + Math.round(x0) * 31 + Math.round(baseY) * 7);
+    const n = 22;
+    for (let j = 0; j < n; j++) {
+      const u = (j + 0.5 + (seeds() - 0.5) * 0.9) / n;
+      const px = x0 + (x1 - x0) * u;
+      const nz = valueNoise2(u * 6.3 + 3.1, j * 0.41 + 1.7);
+      const r = fh * (0.30 + 0.42 * nz);
+      // keep the whole blob inside [x0, x1] x [top, baseY + 4]: the cell bleed
+      // holds and the wipe never reaches above the taper top (no holes above it)
+      const rr = Math.min(r, px - x0, x1 - px);
+      if (rr < 3 || 2 * rr > fh + 4) continue;
+      const py = Math.min(Math.max(baseY - fh * (0.30 + 0.34 * valueNoise2(u * 5.1 + 9.2, 4.4)), top + rr), baseY + 4 - rr);
+      const rx0 = Math.max(x0, px - rr), rx1 = Math.min(x1, px + rr);
+      const ry0 = Math.max(top, py - rr), ry1 = Math.min(baseY + 4, py + rr);
+      if (rx1 - rx0 < 1 || ry1 - ry0 < 1) continue;
+      const rg = g.createRadialGradient(px, py, 0, px, py, rr);
+      rg.addColorStop(0, 'rgba(0,0,0,0.80)');
+      rg.addColorStop(0.45, 'rgba(0,0,0,0.48)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
+    }
+    // 3. small fluffy scallops along the top of the wipe: the alpha edge of
+    //    the fade is bumpy (radius 5..11 px), never a straight line
+    const n2 = 60;
+    for (let j = 0; j < n2; j++) {
+      const u = (j + 0.5 + (seeds() - 0.5) * 0.9) / n2;
+      const px = x0 + (x1 - x0) * u;
+      if (px - x0 < 12 || x1 - px < 12) continue; // no clamped flat-ended blobs
+      const rr = Math.max(3, fh * (0.05 + 0.075 * valueNoise2(u * 11.1 + 2.3, j * 0.53)));
+      const py = top + rr + fh * 0.18 * valueNoise2(u * 6.7 + 5.5, 7.1);
+      if (py + rr > baseY + 4) continue;
+      const rx0 = Math.max(x0, px - rr), rx1 = Math.min(x1, px + rr);
+      const ry0 = Math.max(top, py - rr), ry1 = Math.min(baseY + 4, py + rr);
+      if (rx1 - rx0 < 1 || ry1 - ry0 < 1) continue;
+      const rg = g.createRadialGradient(px, py, 0, px, py, rr);
+      rg.addColorStop(0, 'rgba(0,0,0,0.72)');
+      rg.addColorStop(0.6, 'rgba(0,0,0,0.36)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
     }
   }
   g.restore();
+}
+
+// triangle wave in [-1, 1], period 2*PI: used as the cloud-edge crimp instead
+// of a sine, because a sine's inflection point is locally straight (a 10 px
+// chord can sit within 0.5 px of it); a triangle wave corners every half
+// wavelength, so no 8 px stretch of outline stays collinear
+function triEdge(p) {
+  const u = p / (Math.PI * 2);
+  const f = u - Math.floor(u);
+  return 4 * Math.abs(f - 0.5) - 1;
+}
+
+function clipToPoly(g, pts) {
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath();
+  g.clip();
 }
 
 // Paint one watercolor heap cell: silhouette, bands, strokes, wet rim, hatch.
@@ -394,6 +467,10 @@ function paintHeap(g, cell, rng, o) {
   const span = Math.max(1, o.baseY - o.crownTop);
   // 1 + 2: one fill, value bands top to bottom.
   bandFill(g, pts, o.crownTop, o.baseY, o.bands);
+  // everything after the fill is clipped to the silhouette: no stroke can
+  // leak outside the shape and float in open sky as a loose thread.
+  g.save();
+  clipToPoly(g, pts);
   // broad soft washes to melt the bands together
   const washCols = o.washCols || [CREAM, SAND, MID, STEEL, SLATE];
   for (let i = 0; i < 5; i++) {
@@ -419,7 +496,8 @@ function paintHeap(g, cell, rng, o) {
   hatch(g, rng, pts, x0 + 6, x1 - 6, underTop, o.baseY - 3, o.hatch || 50, o.hatchCol || INK);
   // optional: taper the base into the haze (S3 gathering seat: the congestus
   // base dissolves instead of ending in a hard flat cut in open sky).
-  if (o.fadeBase) eraseBottom(g, o.cx - o.halfW, o.cx + o.halfW, o.baseY, span * o.fadeBase, null);
+  g.restore();
+  if (o.fadeBase) eraseBottom(g, o.cx - o.halfW, o.cx + o.halfW, o.baseY, span * o.fadeBase, rng);
   // optional: ragged lower fringe (ceiling bands: no straight horizontal cut;
   // the underside trails off into the horizon haze).
   if (o.raggedBase) eraseBottom(g, o.cx - o.halfW, o.cx + o.halfW, o.baseY, span * o.raggedBase, o.rng || rng);
@@ -440,6 +518,231 @@ const BANDS_ALTO = [[0, SAND, 1], [0.30, MID, 1], [0.62, STEEL, 1], [0.86, SLATE
 // whose height matches the sprite's quad aspect (cell.aspect = 240 / band.h),
 // so the painted shape keeps its true proportions on screen. The band is
 // centred in the 240x496 art box, which keeps the 8 px bleed all round.
+// ------------------------------------------------- hand-built congestus ----
+// One tall bright congestus tower (sheet panel 03: "One tall bright congestus
+// tower bank west with virga hanging to the horizon and blue gaps to the
+// right"). Built as one closed silhouette, not from the generic heap:
+//   * crown = 3 broad rounded lobes, crown width >= 1.4x the narrowest shaft;
+//   * sides = one smooth curve with cloud lumps + fine value-noise jitter, so
+//     no silhouette run is straight for more than ~15% of the cell height;
+//   * body = filled opaque (alpha 1), every brush stroke clipped to the shape
+//     so nothing leaks outside and no hole can open;
+//   * value = bright cream on the top and left, grey-blue shade on the right;
+//   * base = 17 % smooth taper into the haze (alpha falls to 0 at the base).
+// Geometry is exported so the test can check the crown/shaft ratio.
+export const CONGESTUS_SPEC = Object.freeze({
+  crownW: 84, baseW: 60, waistW: 45, pinch: 25,
+  crownTop: 10, shoulderY: 50, baseInset: 8, fadeBase: 0.17,
+});
+
+function paintCongestus(g, c, rng) {
+  const { x0 } = c.art;
+  const cx = x0 + 120;
+  const T = c.band.y0, B = c.band.y1;
+  const sp = CONGESTUS_SPEC;
+  const { crownW, baseW, waistW, pinch } = sp;
+  const crownTop = T + sp.crownTop;
+  const shoulderY = T + sp.shoulderY;
+  const baseY = B - sp.baseInset;
+  const valleyY = shoulderY - 14;
+  // side half-width: smooth curve from the base in to a narrow waist and out
+  // to the shoulder, plus one slow cloud lump. The crisp cloud-edge crimp is
+  // a triangle wave displaced along the *outward normal* of the flank (so the
+  // two components can never cancel and leave a straight stretch): ~10 px and
+  // ~23 px waves, +-2.6 / +-1.2 px, with a small value-noise phase jitter.
+  const L = baseY - shoulderY;
+  const sideBase = (t) => baseW + (crownW - baseW) * Math.pow(t, 0.72) - pinch * Math.sin(Math.PI * t)
+    + 2.4 * Math.sin(t * Math.PI * 5 + 0.3) * Math.sin(Math.PI * Math.min(1, t * 1.12));
+  const sideEdge = (sgn, t, phase) => {
+    const W = baseW + (crownW - baseW) * Math.pow(t, 0.72) - pinch * Math.sin(Math.PI * t)
+      + 2.4 * Math.sin(t * Math.PI * 5 + phase) * Math.sin(Math.PI * Math.min(1, t * 1.12));
+    const dW = (baseW + (crownW - baseW) * Math.pow(Math.min(1, t + 0.004), 0.72) - pinch * Math.sin(Math.PI * (t + 0.004))
+      - (baseW + (crownW - baseW) * Math.pow(Math.max(0, t - 0.004), 0.72) - pinch * Math.sin(Math.PI * (t - 0.004)))) / 0.008;
+    const nl = Math.hypot(L, dW);
+    const nx = sgn * L / nl, ny = dW / nl;
+    const env = Math.min(1, t * 12, Math.max(0.02, (1 - t) * 16 - 0.14) + 0.02);
+    const n1 = valueNoise2(t * 23 + phase * 4.1, sgn * 3.7 + 1.9) - 0.5;
+    const D = (2.2 * triEdge(t * 346 / 23 * Math.PI * 2 + phase * 3.1 + n1 * 1.2)
+             + 1.4 * triEdge(t * 346 / 61 * Math.PI * 2 + phase * 1.7)) * env;
+    return [cx + sgn * W + nx * D, baseY - L * t + ny * D];
+  };
+  const right = [];
+  const MR = 220;
+  for (let i = 0; i <= MR; i++) right.push(sideEdge(1, i / MR, 0.7));
+  const left = [];
+  for (let i = 0; i <= MR; i++) left.push(sideEdge(-1, i / MR, 2.3));
+  // crown: 3 broad rounded lobes, right to left, valleys shallow
+  const pts = [];
+  // bottom hem: soft wavy base (inside the 17 % taper, so it dissolves)
+  const NB = 52;
+  for (let i = 0; i <= NB; i++) {
+    const t = i / NB;
+    const u = t * 2 - 1;
+    const hem = 1.9 * triEdge(t * 120 / 10 * Math.PI * 2 + 0.9) + 1.2 * triEdge(t * 120 / 24 * Math.PI * 2 + 2.3);
+    pts.push([cx - baseW + 2 * baseW * t, baseY - 4 - 2.2 * Math.sin(t * Math.PI * 2.2 + 0.5) - 2.6 * u * u + hem]);
+  }
+  pts.push(...right.slice(1));
+  // shoulder corners: a quarter-round shoulder from the crown end down to the
+  // flank top (radius ~8 x 14 px), scalloped along its outward normal, so the
+  // shoulder reads rounded and is never a straight vertical connector
+  const RX = 8, RY = shoulderY - valleyY;
+  const corner = (sgn, phase) => {
+    const NQ = 22, out = [];
+    const arcLen = (Math.PI / 2) * Math.hypot(RX, RY);
+    for (let i = 1; i < NQ; i++) {
+      const th = (Math.PI / 2) * i / NQ;
+      const bx = cx + sgn * (crownW - RX + RX * Math.sin(th)), by = valleyY + RY * (1 - Math.cos(th));
+      // outward normal of the quarter ellipse
+      const nx = sgn * Math.sin(th) / RX, ny = -Math.cos(th) / RY;
+      const nl = Math.hypot(nx, ny) || 1;
+      const D = 1.6 * triEdge(arcLen * i / NQ / 10 * Math.PI * 2 + phase) + 1.0 * triEdge(arcLen * i / NQ / 24 * Math.PI * 2 + phase * 1.7);
+      out.push([bx + nx / nl * D, by + ny / nl * D]);
+    }
+    return out;
+  };
+  pts.push(...corner(1, 0.4));
+  const wts = [1.05, 0.9, 1.0];
+  let xr = cx + crownW - RX;
+  const xlEnd = cx - crownW + RX;
+  const span = xr - xlEnd;
+  const wsum = wts.reduce((a, b) => a + b, 0);
+  const valleys = [0, 1, 2].map(() => valleyY + (rng() - 0.5) * 2.5);
+  const peaks = [0, 1, 2].map(() => crownTop + (rng() - 0.5) * 3);
+  for (let k = 0; k < 3; k++) {
+    const w = span * wts[k] / wsum;
+    const xl = Math.max(xlEnd + w * (2 - k - 1), xr - w);
+    const inset = 4.5;
+    const xc = (xr + xl) / 2, rx = Math.max(6, (xr - xl) / 2 - inset);
+    const valley = valleys[k];
+    const peak = peaks[k];
+    const h = Math.max(8, valley - peak);
+    const ML = 48;
+    for (let i = 1; i <= ML; i++) {
+      const a = Math.PI * i / ML;
+      // fine fluffy edge noise along the crown so no lobe arc runs straight
+      const bx = xc + rx * Math.cos(a), by = valley - h * Math.pow(Math.sin(a), 0.90);
+      // outward normal of the lobe ellipse at this parameter
+      const gx = (bx - xc) / (rx * rx), gy = (by - valley) / (h * h);
+      const gl = Math.hypot(gx, gy) || 1;
+      const D = (2.0 * triEdge(a / Math.PI * 86 / 23 * Math.PI * 2 + k * 2.1) + 1.4 * triEdge(a / Math.PI * 86 / 61 * Math.PI * 2 + k * 1.3)) * (0.85 + 0.15 * Math.sin(a));
+      pts.push([bx - gx / gl * D, by - gy / gl * D]);
+    }
+    // valley junction: slanted, slightly ragged dip into the next lobe
+    if (k < 2) {
+      // shallow rounded U floor between two lobes (dip = valley + 3.5 px)
+      const v2 = valleys[k + 1];
+      pts.push([xl + 3.2 + (rng() - 0.5) * 0.8, valley + 1.5]);
+      pts.push([xl + 1.4, valley + 3.6 + (rng() - 0.5) * 0.8]);
+      pts.push([xl - 1.4, v2 + 3.6 + (rng() - 0.5) * 0.8]);
+      pts.push([xl - 3.2 - (rng() - 0.5) * 0.8, v2 + 1.5]);
+    }
+    xr = xl;
+  }
+  pts.push(...corner(-1, 1.9).reverse());
+  pts.push(...left.slice().reverse().slice(1, left.length - 0));
+
+  // final cloud-edge crimp: resample the closed outline every ~2.6 px and
+  // alternate +-1.9 px along the outward normal (deterministic, growing and
+  // shrinking a little with k). This is what guarantees that no 8 px stretch
+  // of the alpha edge is collinear: every 5 px the edge turns back.
+  const shape = [];
+  {
+    let carry = 0;
+    const n = pts.length, STEP = 2.6;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      if (L < 1e-6) continue;
+      const nx = -dy / L, ny = dx / L; // outward normal (polygon runs bottom-left -> right -> top -> left)
+      let d = carry;
+      while (d < L) {
+        const f = d / L, k = shape.length;
+        const A = 1.9 * (0.72 + 0.28 * Math.abs(Math.sin(k * 0.29 + 0.7)));
+        const sg = (k % 2) ? 1 : -1;
+        shape.push([a[0] + dx * f + nx * A * sg, a[1] + dy * f + ny * A * sg]);
+        d += STEP;
+      }
+      carry = d - L;
+    }
+  }
+  const spanY = baseY - crownTop;
+  // 1. body: one opaque fill (alpha 1 inside), bright top -> cool base
+  const BANDS_CONG = [
+    [0.00, CREAM, 1], [0.26, '244,232,210', 1], [0.52, '214,208,196', 1],
+    [0.76, '160,170,176', 1], [0.94, '128,144,156', 1], [1.00, '116,132,146', 1],
+  ];
+  bandFill(g, shape, crownTop, baseY, BANDS_CONG);
+  // 2. shade and light, clipped to the silhouette: grey-blue right, cream left
+  g.save();
+  clipToPoly(g, shape);
+  const shade = g.createLinearGradient(cx - 8, shoulderY, cx + crownW, shoulderY);
+  shade.addColorStop(0.00, 'rgba(120,138,154,0)');
+  shade.addColorStop(0.45, 'rgba(120,138,154,0.26)');
+  shade.addColorStop(1.00, 'rgba(104,126,146,0.74)');
+  g.fillStyle = shade;
+  g.fillRect(cx - crownW, crownTop - 4, crownW * 2, baseY - crownTop + 8);
+  const lit = g.createLinearGradient(cx - crownW, shoulderY, cx - 4, shoulderY);
+  lit.addColorStop(0.00, 'rgba(248,240,222,0.42)');
+  lit.addColorStop(0.55, 'rgba(248,240,222,0.16)');
+  lit.addColorStop(1.00, 'rgba(248,240,222,0)');
+  g.fillStyle = lit;
+  g.fillRect(cx - crownW, crownTop - 4, crownW * 2, baseY - crownTop + 8);
+  // 3. brush strokes, clipped: warm on the lit left/top, cool on the right
+  const warm = [CREAM, SAND, '248,236,214'];
+  const cool = [MID, STEEL, '142,154,162'];
+  let placed = 0, guard = 0;
+  while (placed < 520 && guard < 520 * 12) {
+    guard += 1;
+    const x = cx - crownW + 4 + rng() * (crownW * 2 - 8);
+    const y = crownTop + 4 + rng() * (baseY - crownTop - 10);
+    if (!pointInPoly(x, y, shape)) continue;
+    placed += 1;
+    const sx = (x - cx) / crownW;       // -1 left .. +1 right
+    const depth = (y - crownTop) / spanY; // 0 top .. 1 base
+    const coolMix = Math.max(0, Math.min(1, sx * 0.8 + 0.1)) * 0.7 + depth * 0.5;
+    const pal = rng() < coolMix * 0.75 ? cool : warm;
+    const col = pal[Math.floor(rng() * pal.length)];
+    const a = 0.05 + rng() * 0.11;
+    const L = 12 + rng() * 18;
+    const ang = (rng() - 0.5) * 0.36 - sx * 0.22 * (1 - depth);
+    const dx = Math.cos(ang) * L, dy = Math.sin(ang) * L;
+    g.beginPath();
+    g.moveTo(x - dx * 0.5, y - dy * 0.5);
+    g.quadraticCurveTo(x + dx * 0.1, y + dy * 0.1 - 1.5, x + dx * 0.5, y + dy * 0.5);
+    g.strokeStyle = rgba(col, a);
+    g.lineWidth = 2.2 + rng() * 3.2;
+    g.lineCap = 'round';
+    g.stroke();
+  }
+  // 4. fine hatching in the shaded lower right
+  let hplaced = 0, hguard = 0;
+  while (hplaced < 56 && hguard < 400) {
+    hguard += 1;
+    const x = cx - 10 + rng() * (crownW - 14), y = crownTop + spanY * (0.58 + rng() * 0.34);
+    if (!pointInPoly(x, y, shape)) continue;
+    hplaced += 1;
+    const L = 10 + rng() * 14, ang = -0.28 + rng() * 0.2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(ang) * L, y + Math.sin(ang) * L);
+    g.strokeStyle = rgba(INK, 0.05 + rng() * 0.06);
+    g.lineWidth = 0.7 + rng() * 0.5;
+    g.stroke();
+  }
+  // 5. soft wet rim on the shaded right flank only (2..4 px, no ink outline)
+  const rimPts = right.slice(2);
+  const rg = g.createLinearGradient(cx, shoulderY, cx, baseY);
+  rg.addColorStop(0.00, rgba('96,114,130', 0));
+  rg.addColorStop(0.40, rgba('96,114,130', 0.18));
+  rg.addColorStop(1.00, rgba('84,102,120', 0.44));
+  strokeLine(g, rimPts, rg, 3.0, 'round');
+  g.restore();
+  // 6. base taper into the haze: 17 % smooth wipe + soft noise blobs, alpha 1
+  //    everywhere above it (no hole, no destination-out in the body)
+  eraseBottom(g, cx - crownW, cx + crownW, baseY, spanY * sp.fadeBase, rng);
+  return shape;
+}
+
 const PAINTERS = {
   stratocumulus(g, c, rng) {
     const { x0, x1 } = c.art;
@@ -461,15 +764,7 @@ const PAINTERS = {
     });
   },
   cumulusCongestus(g, c, rng) {
-    const { x0 } = c.art;
-    const T = c.band.y0, B = c.band.y1;
-    // One tall tower: wide base, narrow waist, bulging shoulder, lit crown on
-    // top. No stacked side lobes: one crisp silhouette.
-    paintHeap(g, c, rng, {
-      cx: x0 + 120, baseY: B - 6, halfW: 78, waistW: 58, shoulderW: 66, shoulderY: T + 30, crownTop: T + 8, bumps: 3,
-      bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 620, len: [12, 32], width: [2.5, 6.5], alpha: [0.06, 0.17], hatch: 70,
-      fadeBase: 0.17,
-    });
+    paintCongestus(g, c, rng);
   },
   cumulusNimbus(g, c, rng) {
     const { x0, x1 } = c.art;
@@ -539,6 +834,8 @@ const PAINTERS = {
       const wy = topY + (botY - topY) * (0.2 + i * 0.2);
       strokeLine(g, [[xl + 24, wy + 1], [cx, wy - 2], [xr - 24, wy + 1]], rgba([SAND, MID, STEEL, SLATE][i], 0.10), 10, 'round');
     }
+    g.save();
+    clipToPoly(g, pts);
     // 380 soft horizontal strokes; long thin strokes feather the ends.
     brushTexture(g, rng, pts, {
       x0: xl, x1: xr, topY, botY, cx, halfW: 116, count: 380, dark: false, palette: PAL_ALTO,
@@ -551,6 +848,7 @@ const PAINTERS = {
     grad.addColorStop(1, rgba(SLATE, 0.36));
     strokeLine(g, under, grad, 2.8, 'round');
     hatch(g, rng, pts, xl + 20, xr - 20, botY - 24, botY - 3, 34, SLATE);
+    g.restore();
     // ragged lower fringe: the sheet trails off into the haze
     eraseBottom(g, xl, xr, botY, (botY - topY) * 0.30, rng);
   },
@@ -750,18 +1048,19 @@ const LAYOUT_MISTY_MORNING = Object.freeze([
   S('stratocumulus', 265, 124, 750, 320, 149, 0.42, 0.23, 0.12),
 ]);
 
-// 03 Gathering Rain Clouds: one tall congestus tower (hero, az 21) with one
-// altostratus band lower and to its side (az 36) and the virga card under the
-// tower. The right side stays open; further alto, humilis and the first nimbus
-// arrive only as cover runs past 0.78, so at the variant cover (0.75) the sky
-// is one tower + one side band.
+// 03 Gathering Rain Clouds: sheet panel 03 wants one tall bright congestus
+// tower with virga under it and open sky to the right. At the variant cover
+// (0.75) the sky holds only the hero tower (az 21) plus the virga card under
+// it; every other slot waits past 0.80, so no second quad floats beside the
+// tower. The one lower alto band arrives at cover 0.80, the first nimbus at
+// 0.88.
 const LAYOUT_GATHERING = Object.freeze([
   S('cumulusCongestus', 21, 190, 590, 120, 200, 0.80, -0.5, 0.5),
-  S('altostratus', 36, 228, 690, 250, 94, 0.44, -0.5, 0.5),
-  S('altostratus', 9, 236, 670, 230, 86, 0.36, 0.78, 0.12),
-  S('altostratus', 43, 243, 660, 230, 86, 0.36, 0.80, 0.12),
-  S('cumulusHumilis', 25, 205, 580, 110, 69, 0.60, 0.82, 0.12),
-  S('cumulusHumilis', 17, 200, 560, 100, 62, 0.60, 0.84, 0.12),
+  S('altostratus', 36, 228, 690, 250, 94, 0.44, 0.80, 0.12),
+  S('altostratus', 9, 236, 670, 230, 86, 0.36, 0.82, 0.12),
+  S('altostratus', 43, 243, 660, 230, 86, 0.36, 0.83, 0.12),
+  S('cumulusHumilis', 25, 205, 580, 110, 69, 0.60, 0.84, 0.12),
+  S('cumulusHumilis', 17, 200, 560, 100, 62, 0.60, 0.85, 0.12),
   S('altostratus', 5, 235, 650, 220, 82, 0.36, 0.86, 0.10),
   S('cumulusNimbus', 23, 226, 610, 300, 188, 0.64, 0.88, 0.08),
   S('cumulusNimbus', 37, 224, 620, 290, 181, 0.64, 0.90, 0.08),
@@ -857,7 +1156,7 @@ export const PRESENCE_MIN = 0.02;
 // Virga card: under the hero gathering congestus tower (az 21), gathering only, cover >= 0.35,
 // Q1/Q2 only (the Q0 phone keeps its 3-cloud cap).
 export const VIRGA = Object.freeze({
-  cell: 'virga', az: 21, y: 66, dist: 595, w: 62, h: 114,
+  cell: 'virga', az: 21, y: 56, dist: 595, w: 60, h: 108,
   alpha: 0.62, minCover: 0.35, minTier: 1,
 });
 

@@ -1,0 +1,153 @@
+{
+  "baseUrl": "http://127.0.0.1:8084",
+  "mode": "q0",
+  "label": "s2final0",
+  "when": "2026-12-21T17:19:43.072Z",
+  "notes": [],
+  "tier": {
+    "tier": 0,
+    "coarse": true,
+    "inner": [
+      390,
+      844,
+      1
+    ]
+  },
+  "variants": {
+    "mistyMorning": {
+      "heading": 90,
+      "pitch": 0,
+      "clouds": {
+        "variant": "mistyMorning",
+        "quality": 0,
+        "cover": 0.45,
+        "lookCover": 0.45,
+        "count": 3,
+        "nimbus": 0,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "mist": null,
+      "look": {
+        "id": "mistyMorning",
+        "name": "Misty Morning",
+        "phase": "Dawn",
+        "forced": true,
+        "progress": 0.08,
+        "fog": "#c7c6ba",
+        "fogNear": 35,
+        "fogFar": 419,
+        "cloudCover": 0.45,
+        "visibilityM": 400,
+        "fogAmount": 0.6,
+        "exposure": 0.94,
+        "sun": "#d8d2c4",
+        "sunI": 1.1,
+        "sunPos": [
+          98,
+          59,
+          51
+        ],
+        "hemiSky": "#b4bcbc",
+        "hemiGround": "#8c8878",
+        "hemiI": 1.1,
+        "cloudNature": "stratocumulus",
+        "layers": [
+          "L1",
+          "L2",
+          "L3"
+        ],
+        "weights": {
+          "mist": 1,
+          "gather": 0,
+          "storm": 0
+        }
+      },
+      "fog": {
+        "near": 35,
+        "far": 419,
+        "color": "#c7c6ba"
+      },
+      "stats": {
+        "countedCalls": 186,
+        "countedTris": 247724,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2final3/mistyMorning_390x844.png"
+    },
+    "storm": {
+      "heading": 90,
+      "pitch": 0,
+      "clouds": {
+        "variant": "storm",
+        "quality": 0,
+        "cover": 0.972,
+        "lookCover": 0.97,
+        "count": 3,
+        "nimbus": 3,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "mist": null,
+      "look": {
+        "id": "storm",
+        "name": "Storm",
+        "phase": "Dusk",
+        "forced": true,
+        "progress": 0.7,
+        "fog": "#7b8184",
+        "fogNear": 35,
+        "fogFar": 320,
+        "cloudCover": 0.97,
+        "visibilityM": 400,
+        "fogAmount": 0.82,
+        "exposure": 0.861,
+        "sun": "#c5c9cf",
+        "sunI": 1.24,
+        "sunPos": [
+          -126,
+          13,
+          23
+        ],
+        "hemiSky": "#7d8994",
+        "hemiGround": "#4d5350",
+        "hemiI": 0.96,
+        "cloudNature": "cumulusNimbus",
+        "layers": [
+          "L2",
+          "L4"
+        ],
+        "weights": {
+          "mist": 0,
+          "gather": 0,
+          "storm": 0.96
+        }
+      },
+      "fog": {
+        "near": 35,
+        "far": 320,
+        "color": "#7b8184"
+      },
+      "stats": {
+        "countedCalls": 186,
+        "countedTris": 247662,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2final3/storm_390x844.png"
+    }
+  },
+  "ft_after": {
+    "medianMs": 309.7,
+    "p95Ms": 407.8,
+    "frames": 20
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}
