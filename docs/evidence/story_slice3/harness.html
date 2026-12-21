@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Story Slice 3 — 390x844 HUD evidence</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(120% 80% at 30% 10%, #2c3e4b 0%, #172129 45%, #0b1115 100%);
+    font-family: Georgia, "Times New Roman", serif; }
+  /* Exact #npc-dialogue rules from index.html (the in-game talk card). */
+  #npc-dialogue { display:none; position:fixed; left:50%; transform:translateX(-50%);
+    top: calc(118px + env(safe-area-inset-top, 0px)); z-index:60; box-sizing:border-box;
+    width:min(560px,92vw); max-height: min(42vh, 360px); overflow-y: auto;
+    background:rgba(10,12,16,.94); color:#f2ead8; border:1px solid #8a7a52;
+    border-radius:14px; padding:14px 16px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.6);
+    -webkit-overflow-scrolling: touch; }
+  #npc-dialogue.open { display:block; }
+  #npc-dialogue h2 { margin:0 0 6px; font-size:18px; letter-spacing:.04em; }
+  #npc-dialogue p { margin:0 0 10px; font-size:18px; line-height:1.42; }
+  #npc-dialogue button { display:block; width:100%; box-sizing:border-box; margin-top:8px; min-height:48px; padding:12px 12px; font-size:18px;
+    background:#1c222b; color:#f2ead8; border:1px solid #8a7a52; border-radius:10px; touch-action:manipulation; cursor:pointer; }
+  #npc-dialogue button:focus-visible { outline:3px solid #ffe2a0; outline-offset:2px; }
+  @media (max-width: 430px) {
+    #npc-dialogue { width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      top: calc(112px + env(safe-area-inset-top, 0px)); max-height: min(38vh, 320px); padding: 12px; }
+    #npc-dialogue button { min-height: 50px; font-size: 18px; }
+  }
+  /* Harness-only CSS backdrop for the generator view (stands in for the 3D
+     world so the shot shows the repaired lights; not a game render). */
+  .lamp-row { display:none; position:fixed; left:0; right:0; bottom:0; height:46%; z-index:1;
+    background: linear-gradient(180deg, transparent 0%, #0d1216 30%, #1b1a16 100%); overflow:hidden; }
+  .lamp-row.on { display:block; }
+  .lamp { position:absolute; bottom:18%; width:6px; height:46%; background:#231f1b; border-radius:3px; }
+  .lamp::before { content:""; position:absolute; left:-16px; top:-14px; width:38px; height:16px; border-radius:6px;
+    background:#ffe9a8; box-shadow:0 0 22px 10px rgba(255,233,168,.55); }
+  .lamp::after { content:""; position:absolute; left:-56px; bottom:-10%; width:118px; height:34px; border-radius:50%;
+    background: radial-gradient(closest-side, rgba(255,224,160,.5), rgba(255,224,160,0)); }
+  .lamp.l1 { left:14%; } .lamp.l2 { left:34%; height:40%; } .lamp.l3 { left:55%; height:44%; }
+  .lamp.l4 { left:74%; height:38%; } .lamp.l5 { left:90%; height:42%; }
+  .harness-tag { position:fixed; left:50%; transform:translateX(-50%); bottom:6px; z-index:2;
+    font: 700 11px system-ui, sans-serif; letter-spacing:.08em; color:#cbd5c9; opacity:.85; }
+  #err { position:fixed; left:8px; bottom:24px; z-index:99; display:none; max-width:360px;
+    padding:6px 9px; border-radius:7px; background:#7a1a10; color:#ffd4cc; font:700 11px system-ui; }
+</style>
+</head>
+<body>
+<div class="lamp-row" id="lamps"><span class="lamp l1"></span><span class="lamp l2"></span><span class="lamp l3"></span><span class="lamp l4"></span><span class="lamp l5"></span></div>
+<div class="harness-tag" id="tag">HARNESS · HUD MODULE + PURE STORY STATE · NOT A FULL GAME RUN</div>
+<div id="npc-dialogue"></div>
+<div id="err"></div>
+<script>
+  window.addEventListener('error', (e) => { const b = document.getElementById('err'); b.textContent = 'HARNESS ERROR: ' + e.message; b.style.display = 'block'; });
+  window.addEventListener('unhandledrejection', (e) => { const b = document.getElementById('err'); b.textContent = 'HARNESS ERROR: ' + (e.reason && e.reason.message || e.reason); b.style.display = 'block'; });
+</script>
+<script type="module">
+import { createSurvivalHud } from '../../../web/survival_hud.js';
+import {
+  defaultStoryState, normalizeStoryState, advanceEarlyStory, earlyObjective, earlyTarget, weekCounter,
+  NPC_DIALOGUES, WATCHER_CARD, EARLY_LINES, SABOTAGE_NOTE_LINE, SABOTAGE_NOTE_TITLE,
+  TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, WEEK_DAYS,
+} from '../../../web/story_state.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'hallow';
+const TOWN = { x: TOWN_SITE.x, y: TOWN_SITE.y };
+const NATHAN = { x: NATHAN_SITE.x, y: NATHAN_SITE.y };
+const DELLA = { x: DELLA_SITE.x, y: DELLA_SITE.y };
+const GEN = { x: GENERATOR_SITE.x, y: GENERATOR_SITE.y };
+const HOME = { x: HOME_SITE.x, y: HOME_SITE.y };
+const advance = (s, ctx) => advanceEarlyStory(s, ctx);
+
+// Build real slice-3 story states with the real pure logic.
+let s = normalizeStoryState({ ...defaultStoryState(), early: 'week', hunterDeadline: 2 + WEEK_DAYS, hunterOutcome: 'dead', fallbackLead: true, fallbackNoteRead: true });
+s = advance(s, { day: 2, ...TOWN }).state;                         // hallow-watcher (seen once)
+const sighting = s;
+s = advance(s, { day: 2, ...NATHAN, action: 'read-transmitter' }).state; // nathan (no letter)
+s = advance(s, { day: 2, ...TOWN }).state;                         // defend (Della skipped)
+s = advance(s, { day: 2, action: 'defended' }).state;              // council
+const council = s;
+s = advance(s, { day: 2, ...TOWN, action: 'read-council-notice' }).state; // power-out (council gone)
+const powerOut = s;
+s = advance(s, { day: 2, ...GEN, action: 'repair-power' }).state;  // power (lights on)
+const powered = s;
+s = advance(s, { day: 2 }).state;                                  // home
+const home = s;
+const done = advance(s, { day: 2, ...HOME, action: 'make-home' }).state; // early-done
+
+const hud = createSurvivalHud();
+hud.show();
+hud.setDay(2);
+hud.setClockText('17:10');
+hud.setPhase('Dusk');
+hud.setNeeds({ health: 84, stamina: 66, hunger: 61, thirst: 55 });
+hud.setHaul({ wood: 0, metal: 0, meds: 0, cloth: 1, food: 0, water: 1, fuel: 0, parts: 0 });
+
+if (view === 'hallow') {
+  hud.setObjective(earlyObjective(sighting, 2) + ' — 1910 m');
+  hud.setWeek(weekCounter(sighting, 2));
+  hud.radioCall({
+    title: WATCHER_CARD.title,
+    line: WATCHER_CARD.line,
+    body: WATCHER_CARD.body,
+    objective: WATCHER_CARD.objective,
+    seconds: 120,
+    dismissLabel: 'Got it',
+    onDismiss: () => {},
+  });
+} else if (view === 'council') {
+  hud.setObjective(earlyObjective(council, 2));
+  hud.setWeek(weekCounter(council, 2));
+  const d = NPC_DIALOGUES.council;
+  const box = document.getElementById('npc-dialogue');
+  box.className = 'open';
+  const h = document.createElement('h2'); h.textContent = d.name; box.appendChild(h);
+  const p = document.createElement('p'); p.textContent = d.prompt; box.appendChild(p);
+  d.choices.forEach((c, i) => {
+    const b = document.createElement('button'); b.textContent = (i + 1) + '. ' + c.label; box.appendChild(b);
+  });
+  const close = document.createElement('button'); close.textContent = 'Walk away'; box.appendChild(close);
+  hud.toast(EARLY_LINES.council, 120);
+} else if (view === 'generator') {
+  // Post-repair state: street lights on and saved (harness CSS lamps stand in
+  // for the game's lamp posts), HUD shows the power beat and the repair line.
+  document.getElementById('lamps').classList.add('on');
+  hud.setClockText('17:45');
+  hud.setPhase('Dusk');
+  hud.setObjective(earlyObjective(powerOut, 2) + ' — 31 m');
+  hud.setWeek(weekCounter(powered, 2));
+  hud.prompt('Repair generator — restore power');
+  hud.toast(EARLY_LINES.power, 120);
+  hud.radioCall({
+    title: SABOTAGE_NOTE_TITLE,
+    line: 'THE SHEPHERDS CUT THE WIRES',
+    body: SABOTAGE_NOTE_LINE,
+    objective: earlyObjective(powerOut, 2),
+    seconds: 120,
+    dismissLabel: 'Got it',
+    onDismiss: () => {},
+  });
+} else if (view === 'home') {
+  hud.setClockText('18:20');
+  hud.setPhase('Dusk');
+  hud.setObjective(earlyObjective(home, 2) + ' — 0 m');
+  hud.setWeek(weekCounter(home, 2));
+  hud.prompt('Make 1205 home');
+  hud.toast(EARLY_LINES['early-done'], 120);
+}
+window.__rswEvidence = { view, sighting, council, powerOut, powered, home, done, watcherCard: WATCHER_CARD };
+</script>
+</body>
+</html>
