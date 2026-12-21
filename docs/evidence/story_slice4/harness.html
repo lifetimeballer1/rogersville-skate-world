@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Story Slice 4 — 390x844 HUD evidence (harness)</title>
+<link rel="stylesheet" href="hud_c.css">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #16212a;
+    font-family: Georgia, "Times New Roman", serif; }
+  #scene { position: fixed; left: 0; top: 0; width: 390px; height: 844px; z-index: 0; }
+  /* Exact #npc-dialogue rules from index.html (the in-game talk card). */
+  #npc-dialogue { display:none; position:fixed; left:50%; transform:translateX(-50%);
+    top: calc(118px + env(safe-area-inset-top, 0px)); z-index:60; box-sizing:border-box;
+    width:min(560px,92vw); max-height: min(42vh, 360px); overflow-y: auto;
+    background:rgba(10,12,16,.94); color:#f2ead8; border:1px solid #8a7a52;
+    border-radius:14px; padding:14px 16px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.6);
+    -webkit-overflow-scrolling: touch; }
+  #npc-dialogue.open { display:block; }
+  #npc-dialogue h2 { margin:0 0 6px; font-size:18px; letter-spacing:.04em; }
+  #npc-dialogue p { margin:0 0 10px; font-size:18px; line-height:1.42; }
+  #npc-dialogue button { display:block; width:100%; box-sizing:border-box; margin-top:8px; min-height:48px; padding:12px 12px; font-size:18px;
+    background:#1c222b; color:#f2ead8; border:1px solid #8a7a52; border-radius:10px; touch-action:manipulation; cursor:pointer; }
+  #npc-dialogue button:focus-visible { outline:3px solid #ffe2a0; outline-offset:2px; }
+  @media (max-width: 430px) {
+    #npc-dialogue { width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      top: calc(112px + env(safe-area-inset-top, 0px)); max-height: min(38vh, 320px); padding: 12px; }
+    #npc-dialogue button { min-height: 50px; font-size: 18px; }
+  }
+  .harness-tag { position:fixed; left:50%; transform:translateX(-50%); bottom:6px; z-index:2;
+    font: 700 10px system-ui, sans-serif; letter-spacing:.06em; color:#cbd5c9; opacity:.9;
+    text-align:center; width:370px; line-height:1.35; }
+  #err { position:fixed; left:8px; bottom:28px; z-index:99; display:none; max-width:360px;
+    padding:6px 9px; border-radius:7px; background:#7a1a10; color:#ffd4cc; font:700 11px system-ui; }
+</style>
+</head>
+<body class="survival-mode rsw-touch">
+<canvas id="scene" width="390" height="844"></canvas>
+<div class="harness-tag" id="tag">HARNESS · REAL HUD + REAL STORY LOGIC · SCENE IS A HARNESS DRAWING, NOT A 3D GAME RENDER</div>
+<div id="npc-dialogue"></div>
+<div id="err"></div>
+<script>
+  window.addEventListener('error', (e) => { const b = document.getElementById('err'); b.textContent = 'HARNESS ERROR: ' + e.message; b.style.display = 'block'; });
+  window.addEventListener('unhandledrejection', (e) => { const b = document.getElementById('err'); b.textContent = 'HARNESS ERROR: ' + (e.reason && e.reason.message || e.reason); b.style.display = 'block'; });
+</script>
+<script type="module">
+import { createSurvivalHud } from '../../../web/survival_hud.js';
+import {
+  defaultMidLateState, normalizeMidLateState, advanceMidLateStory, applyMidLateChoice,
+  midLateObjective, SAM_GATE, SAM_DOOR_SITE, SAM_YARD_SITE, SAM_RIDGE_SITE, SAM_HOUSE_FOOTPRINT,
+  SAM_DEFENSE_PLAN, SAM_CLUES, SHEPHERD_SEARCH_CARD, SHEPHERD_SEARCH_LINE, MID_LINES,
+  samPresence, samOutcome, midChoiceCard, GLIMPSE_SITE, HOME_SITE,
+} from '../../../web/mid_late_arcs.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'ridge';
+const at = (site, extra = {}) => ({ x: site.x, y: site.y, earlyDone: true, day: extra.day || 12, ...extra });
+
+// Build real slice-4 states with the real pure logic.
+let s = normalizeMidLateState(defaultMidLateState());
+s = advanceMidLateStory(s, { earlyDone: true, day: 12 }).state;          // glimpse
+const ridge = s;
+s = advanceMidLateStory(s, at(SAM_RIDGE_SITE)).state;                    // sneak
+const sneak = s;
+s = advanceMidLateStory(s, at(HOME_SITE)).state;                         // hide
+const door = s;
+let hidden = applyMidLateChoice(door, 'hide', at(HOME_SITE)).state;      // defend
+hidden = applyMidLateChoice(hidden, 'fences', at(HOME_SITE)).state;
+hidden = applyMidLateChoice(hidden, 'torches', at(HOME_SITE)).state;
+hidden = advanceMidLateStory(hidden, at(HOME_SITE, { day: 14, action: 'shepherds-arrive', forceSearch: true })).state; // search
+const search = hidden;
+let settled = advanceMidLateStory(hidden, at(HOME_SITE, { day: 14, action: 'defend-sam' })).state;
+settled = advanceMidLateStory(settled, at(HOME_SITE, { day: 14, action: 'read-note' })).state;
+settled = advanceMidLateStory(settled, at(HOME_SITE, { day: 14, action: 'see-evidence' })).state;
+settled = advanceMidLateStory(settled, at(HOME_SITE, { day: 14, action: 'sam-keeps-secret' })).state; // mid-done
+
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const W = 390, H = 844;
+function paperSky(top, bottom) {
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+  g.addColorStop(0, top); g.addColorStop(1, bottom);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function hill(y, color, amp, off) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 6) ctx.lineTo(x, y + Math.sin((x + off) * 0.018) * amp + Math.sin((x + off) * 0.05) * amp * 0.35);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+}
+function ground(y, color) { ctx.fillStyle = color; ctx.fillRect(0, y, W, H - y); }
+function figure(x, y, h, body, accent) {
+  const u = h / 5.2;
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.arc(x, y - h + u * 0.7, u * 0.62, 0, Math.PI * 2); ctx.fill(); // head
+  ctx.fillRect(x - u * 0.7, y - h + u * 1.35, u * 1.4, u * 2.2); // torso
+  ctx.fillRect(x - u * 0.62, y - h + u * 3.5, u * 0.5, u * 1.7); // leg L
+  ctx.fillRect(x + u * 0.12, y - h + u * 3.5, u * 0.5, u * 1.7); // leg R
+  if (accent) { ctx.fillStyle = accent; ctx.fillRect(x - u * 0.7, y - h + u * 1.35, u * 1.4, u * 0.35); }
+}
+function house(x, y, w, h) {
+  ctx.fillStyle = '#d9cfb8'; ctx.fillRect(x, y - h, w, h);
+  ctx.fillStyle = '#5d3a2e'; ctx.beginPath(); ctx.moveTo(x - 10, y - h); ctx.lineTo(x + w / 2, y - h - 42); ctx.lineTo(x + w + 10, y - h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#2e2620'; ctx.fillRect(x + w * 0.42, y - h * 0.72, w * 0.18, h * 0.72);
+  ctx.fillStyle = '#8fb0bd'; ctx.fillRect(x + w * 0.1, y - h * 0.7, w * 0.18, h * 0.26); ctx.fillRect(x + w * 0.72, y - h * 0.7, w * 0.18, h * 0.26);
+  ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 3; ctx.strokeRect(x, y - h, w, h);
+}
+function gate(x, y) {
+  ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(x - 34, y); ctx.lineTo(x - 34, y - 62); ctx.moveTo(x + 34, y); ctx.lineTo(x + 34, y - 62);
+  ctx.moveTo(x - 34, y - 48); ctx.lineTo(x + 34, y - 48); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#2a1c14';
+  ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.stroke();
+}
+function tracks(x0, y0, x1, y1) {
+  ctx.fillStyle = '#2a231c';
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8, x = x0 + (x1 - x0) * t + (i % 2 ? 5 : -5), y = y0 + (y1 - y0) * t;
+    ctx.beginPath(); ctx.ellipse(x, y, 4, 2.2, 0.4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function fenceRun(y) {
+  ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 5;
+  for (let i = 0; i < 5; i++) { const x = 40 + i * 70; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 34); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(34, y - 22); ctx.lineTo(330, y - 22); ctx.moveTo(34, y - 9); ctx.lineTo(330, y - 9); ctx.stroke();
+}
+function torch(x, y) {
+  ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 30); ctx.stroke();
+  ctx.fillStyle = '#f08a3c'; ctx.beginPath(); ctx.arc(x, y - 36, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.arc(x, y - 37, 3.4, 0, Math.PI * 2); ctx.fill();
+}
+function label(text, x, y, color = '#f2ead8') {
+  ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function drawScene() {
+  ctx.clearRect(0, 0, W, H);
+  if (view === 'ridge') {
+    paperSky('#31485a', '#c7b58a');
+    hill(430, '#6d7c6a', 26, 0); hill(520, '#55654f', 20, 120); ground(600, '#6a6a4e');
+    tracks(305, 560, 150, 640);
+    // Sam on the ridge, small and independent, walking his own line.
+    figure(268, 468, 58, '#3a4a3a', '#8a7a52');
+    // Eli lower right (player).
+    figure(322, 690, 96, '#2d3a4a', '#c65f33');
+    ctx.fillStyle = '#2f3a40'; ctx.fillRect(196, 512, 26, 16); ctx.fillStyle = '#d8d2bc'; ctx.fillRect(202, 516, 12, 3);
+    label('Sam — ridge', 216, 460, '#f8f0da');
+    label('Eli', 336, 650, '#f8f0da');
+  } else if (view === 'door') {
+    paperSky('#2c3e4b', '#b8a67e');
+    ground(600, '#6a6a4e');
+    house(56, 610, 190, 150);
+    ctx.fillStyle = '#9a9282'; ctx.fillRect(246, 590, 26, 10); ctx.fillRect(252, 600, 26, 8);
+    // Sam at the 1205 door, asking to hide.
+    figure(272, 590, 62, '#3a4a3a', '#8a7a52');
+    ctx.fillStyle = '#f2ead8'; ctx.fillRect(250, 598, 16, 10);
+    tracks(366, 660, 280, 605);
+    figure(330, 700, 96, '#2d3a4a', '#c65f33');
+    label('Sam — 1205 doorstep', 210, 512, '#f8f0da');
+  } else if (view === 'gate') {
+    paperSky('#3a4652', '#c2ad80');
+    ground(600, '#6a6a4e');
+    house(24, 610, 170, 140);
+    fenceRun(628); torch(92, 640); torch(212, 640);
+    gate(252, 622);
+    for (let i = 0; i < 3; i++) figure(228 + i * 26, 614, 74 + i * 2, '#4a4034', '#2a1c14');
+    // Boot prints and the coat tag clue at the gate.
+    ctx.fillStyle = '#241d16';
+    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(262 + (i % 2 ? 8 : -8), 560 + i * 8, 4, 6, 0, 0, Math.PI * 2); ctx.fill(); }
+    figure(318, 704, 96, '#2d3a4a', '#c65f33');
+    label('Shepherds — 1205 gate', 196, 486, '#f8f0da');
+  } else {
+    paperSky('#33495a', '#c7b58a');
+    ground(600, '#6a6a4e');
+    house(28, 606, 170, 140);
+    fenceRun(628); torch(84, 640); torch(224, 640); torch(330, 640);
+    // Sam works the yard on his own line.
+    figure(252, 640, 66, '#3a4a3a', '#8a7a52');
+    label('Sam — yard work', 214, 556, '#f8f0da');
+    // Tool-mark post, coat tag and bull-horn drawing.
+    ctx.fillStyle = '#6b4a2c'; ctx.fillRect(304, 586, 10, 42); ctx.fillStyle = '#d8c58a'; ctx.fillRect(303, 598, 12, 3); ctx.fillRect(303, 608, 12, 3);
+    ctx.fillStyle = '#f5eede'; ctx.fillRect(286, 628, 20, 12); ctx.fillStyle = '#2a2018'; ctx.fillRect(290, 633, 12, 3);
+    ctx.fillStyle = '#efe4cc'; ctx.fillRect(168, 634, 20, 24); ctx.fillStyle = '#2a1c14'; ctx.fillRect(172, 638, 4, 14); ctx.fillRect(181, 638, 4, 14);
+    figure(334, 704, 96, '#2d3a4a', '#c65f33');
+  }
+}
+drawScene();
+
+const hud = createSurvivalHud();
+hud.show();
+hud.setDay(14);
+hud.setClockText('17:10');
+hud.setPhase('Dusk');
+hud.setNeeds({ health: 84, stamina: 66, hunger: 61, thirst: 55 });
+hud.setHaul({ wood: 0, metal: 0, meds: 0, cloth: 1, food: 0, water: 1, fuel: 0, parts: 0 });
+
+function showCard(card) {
+  const box = document.getElementById('npc-dialogue');
+  box.className = 'open'; box.textContent = '';
+  const h = document.createElement('h2'); h.textContent = card.name; box.appendChild(h);
+  const p = document.createElement('p'); p.textContent = card.prompt; box.appendChild(p);
+  card.choices.forEach((c, i) => {
+    const b = document.createElement('button'); b.textContent = (i + 1) + '. ' + c.label; box.appendChild(b);
+  });
+  const close = document.createElement('button'); close.textContent = 'Walk away'; box.appendChild(close);
+}
+
+if (view === 'ridge') {
+  hud.setObjective(midLateObjective(ridge, { earlyDone: true }));
+  hud.toast(MID_LINES.glimpse, 120);
+} else if (view === 'door') {
+  hud.setObjective(midLateObjective(door, { earlyDone: true }));
+  hud.prompt('Sam at the 1205 door — decide');
+  hud.toast(MID_LINES.hide, 120);
+  showCard(midChoiceCard(door));
+} else if (view === 'gate') {
+  hud.setObjective(midLateObjective(search, { earlyDone: true }));
+  hud.prompt('Shepherds at the gate — settle Sam');
+  hud.toast(SHEPHERD_SEARCH_LINE, 120);
+  hud.radioCall({
+    title: SHEPHERD_SEARCH_CARD.title, line: SHEPHERD_SEARCH_CARD.line,
+    body: SHEPHERD_SEARCH_CARD.body, objective: SHEPHERD_SEARCH_CARD.objective,
+    seconds: 120, dismissLabel: 'Got it', onDismiss: () => {},
+  });
+} else {
+  hud.setObjective(midLateObjective(settled, { earlyDone: true }));
+  hud.prompt('Work the yard with Sam');
+  hud.toast(MID_LINES['mid-done'], 120);
+}
+window.__rswEvidence = { view, ridge, door, search, settled,
+  sam: { presence: samPresence(settled), outcome: samOutcome(settled), gate: SAM_GATE, door: SAM_DOOR_SITE, yard: SAM_YARD_SITE },
+  defense: SAM_DEFENSE_PLAN, clues: SAM_CLUES, footprint: SAM_HOUSE_FOOTPRINT, glimpse: GLIMPSE_SITE };
+</script>
+</body>
+</html>

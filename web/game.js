@@ -52,6 +52,9 @@ import { createReputationWanted, mergeWantedIntoStory, adapterCrimeContext, boun
 import {
   createMidLateArcs, adapterFromStoryState as adapterMidLateFromStory, mergeArcIntoStory,
   midLateObjective, midLateTarget, failForwardLead, HOME_SITE as MID_HOME_SITE,
+  GLIMPSE_SITE, SAM_GATE, SAM_DOOR_SITE, SAM_YARD_SITE, SAM_TRACKS, SAM_DEFENSE_PLAN, SAM_CLUES,
+  SHEPHERD_COUNT, SHEPHERD_APPROACH, SHEPHERD_SEARCH_CARD, SHEPHERD_SEARCH_LINE,
+  samOutcome, samPresence, shepherdSearch, midChoiceCard,
 } from './mid_late_arcs.js';
 import { createLandmarks } from './landmarks.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
@@ -8499,7 +8502,7 @@ onClick('story-btn', () => {
   }
 });
 if (window.__rsw) {
-  window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible),watcher:!!(earlyWatcher&&earlyWatcher.visible),power:!!storyState.powerRestored,council:earlyCouncil.filter(f=>f.visible).length});
+  window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.samWorld = () => ({ mid: midLateArcs.getState().mid, outcome: samOutcome(midLateArcs.getState()), presence: samPresence(midLateArcs.getState()), search: shepherdSearch(midLateArcs.getState()), shepherdsVisible: earlyShepherds.filter(f => f.visible).length, samVisible: !!(earlySam && earlySam.visible), tracks: !!(samWorld.tracks && samWorld.tracks.visible), gate: SAM_GATE, defense: samWorld.lastDefense, clues: SAM_CLUES, searchT: samWorld.searchT }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible),watcher:!!(earlyWatcher&&earlyWatcher.visible),power:!!storyState.powerRestored,council:earlyCouncil.filter(f=>f.visible).length});
   window.__rsw.openStoryPanel = () => {
     // Slice 1: on the phone HUD the Radio button opens the in-game letter
     // sheet (full Ruth letter + replay of the first "help" call).
@@ -11196,6 +11199,12 @@ function survivalBuildHere() {
 }
 function enterBuildMode() {
   if (buildMode) return;
+  // Slice 4: building is blocked while a Story card or dialogue is open.
+  const hudCard = !!(survival && survival.hud && typeof survival.hud.isCardOpen === 'function' && survival.hud.isCardOpen());
+  if (storyCardOpen() || npcDialogueOpen || hudCard) {
+    toast('Close the story card first', 1.8); sound('build-error');
+    return;
+  }
   // Validate BEFORE resumeGame: a refused entry must not stealth-resume (buildentry S1).
   const fromPaused = state.mode === 'paused' && !compare.active;
   const buildable = state.survival ? survivalBuildHere() : !state.timed;
@@ -12006,6 +12015,10 @@ let earlyNathan=null, earlyDella=null, earlyCouncil=[], earlyHallows=[], earlyGe
 let earlyRed=null, earlySam=null, earlyPike=null;
 // Slice 3: Hallow watcher (sighting only) and its leave timer.
 let earlyWatcher=null;
+// Slice 4: Sam and the Shepherds (M1–M6). Sam stays an independent figure.
+let earlyShepherds=[], samProps=null;
+const samWorld={ ready:false, tracks:null, slate:null, doorNote:null, bootPrints:null, coatTag:null, postMarks:null, horn:null,
+  ridgeT:0, yardT:0, searchT:0, lastDefense:null, lastStage:'' };
 const watcherPos={x:WATCHER_SITE.x,y:WATCHER_SITE.y};
 let watcherT=0, watcherLeaveT=0;
 let lastWantedHud = -1;
@@ -12062,6 +12075,7 @@ function retryStoryCastUpgrade(){
  earlyCouncil.forEach((f,i)=>upgradeStoryFigure(f, councilIds[i], false));
  if(earlyRed) upgradeStoryFigure(earlyRed, MODEL_IDS.storyNpcs.redHollis, false);
  if(earlySam) upgradeStoryFigure(earlySam, MODEL_IDS.storyNpcs.sam, false);
+ for(const f of earlyShepherds) upgradeStoryFigure(f, MODEL_IDS.storyNpcs.shepherd, false);
  if(earlyPike) upgradeStoryFigure(earlyPike, MODEL_IDS.storyNpcs.vernonPike, false);
 }
 function tickStoryFigure(fig, dt, moving, clipName){
@@ -12258,7 +12272,18 @@ function ensureEarlyWorld(){
   trySkinStoryActor(earlyRed, 'red');}
  if(!earlySam){earlySam=makeFigure(0x3a4a3a,0xffffff);placeEarly(earlySam,HOME_SITE.x,HOME_SITE.y,HOME_SITE.x,HOME_SITE.y-8);earlySam.visible=false;scene.add(earlySam);
   earlySam.userData.storyModelId=MODEL_IDS.storyNpcs.sam;
-  trySkinStoryActor(earlySam, 'sam');}
+  trySkinStoryActor(earlySam, 'sam');
+  const samShadow=createContactShadow(0.42,0.24); samShadow.position.y=0.01;
+  samShadow.userData.keepStoryProp=true; earlySam.add(samShadow);}
+ // Slice 4: three Shepherd figures at the 1205 gate for the search event.
+ if(!earlyShepherds.length){for(let i=0;i<SHEPHERD_COUNT;i++){const f=makeFigure(0x4a4034,0xffffff);
+   const ap=SHEPHERD_APPROACH[i%SHEPHERD_APPROACH.length];
+   placeEarly(f,ap.x,ap.y,player.x,player.y);f.visible=false;scene.add(f);
+   f.userData.storyModelId=MODEL_IDS.storyNpcs.shepherd;
+   const shShadow=createContactShadow(0.48,0.26); shShadow.position.y=0.01;
+   shShadow.userData.keepStoryProp=true; f.add(shShadow);
+   earlyShepherds.push(f);}}
+ ensureSamWorld();
  if(!earlyPike){earlyPike=makeFigure(0x4a3a28,0xffffff);placeEarly(earlyPike,2180,-2650,TOWN_SITE.x,TOWN_SITE.y);earlyPike.visible=false;scene.add(earlyPike);
   earlyPike.userData.storyModelId=MODEL_IDS.storyNpcs.vernonPike;
   trySkinStoryActor(earlyPike, 'pike');}
@@ -12739,14 +12764,6 @@ function tickTownLife(dt) {
     }
   }
   const mid = midLateArcs.getState();
-  if (earlySam) {
-    const showSam = storyState.early === 'early-done' && mid.mid !== 'none' && mid.mid !== 'glimpse' && mid.samAlive;
-    earlySam.visible = !!showSam;
-    if (showSam) {
-      placeEarly(earlySam, HOME_SITE.x + 2.2, HOME_SITE.y + 1.4, player.x, player.y);
-      tickStoryFigure(earlySam, dt, false, mid.mid === 'hide' ? 'ListenNod' : 'TalkGesture');
-    }
-  }
   if (earlyPike) {
     const showPike = mid.late === 'pike' || mid.late === 'resolve';
     earlyPike.visible = !!showPike;
@@ -12755,6 +12772,182 @@ function tickTownLife(dt) {
       tickStoryFigure(earlyPike, dt, false, 'TalkGesture');
     }
   }
+}
+// Slice 4 world props: tracks, torn slate, note under the 1205 door, boot
+// prints, coat tag, tool marks on one post, bull-horn drawing. No new art.
+function ensureSamWorld(){
+ if(samWorld.ready) return;
+ samWorld.ready=true;
+ samProps=new THREE.Group(); samProps.name='slice4-sam-props'; scene.add(samProps);
+ const mkFlat=(color,w,d,opacity)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),
+  new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  m.rotation.x=-Math.PI/2; return m; };
+ const tracks=new THREE.Group(); tracks.name='sam-tracks';
+ for(let i=1;i<SAM_TRACKS.length-1;i++){ const p=SAM_TRACKS[i], n=SAM_TRACKS[i+1]||p;
+  const ang=Math.atan2(n.y-p.y,n.x-p.x), off=(i%2?0.28:-0.28);
+  const gx=p.x-Math.sin(ang)*off, gy=p.y+Math.cos(ang)*off;
+  const m=mkFlat(0x2a231c,0.5,0.26,0.9);
+  m.position.set(gx,(groundHeight(gx,gy)||0)+0.07,-gy); m.rotation.z=-ang; tracks.add(m); }
+ tracks.visible=false; samProps.add(tracks); samWorld.tracks=tracks;
+ const slate=new THREE.Group(); slate.name='sam-ridge-slate';
+ const sb=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.06,0.5),new THREE.MeshBasicMaterial({color:0x2f3a40})); sb.position.y=0.05; slate.add(sb);
+ const chalk=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.02,0.06),new THREE.MeshBasicMaterial({color:0xd8d2bc})); chalk.position.set(0,0.09,0.05); slate.add(chalk);
+ placeEarly(slate,GLIMPSE_SITE.x+1.6,GLIMPSE_SITE.y-1.2); slate.visible=false; samProps.add(slate); samWorld.slate=slate;
+ const note=new THREE.Group(); note.name='sam-door-note';
+ const paper=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.02,0.3),new THREE.MeshBasicMaterial({color:0xf2ead8})); paper.position.y=0.05; note.add(paper);
+ placeEarly(note,SAM_DOOR_SITE.x-0.8,SAM_DOOR_SITE.y-0.6); note.visible=false; samProps.add(note); samWorld.doorNote=note;
+ const prints=new THREE.Group(); prints.name='sam-boot-prints';
+ const pPts=[...SHEPHERD_APPROACH,SAM_GATE];
+ for(let i=0;i<pPts.length-1;i++){ const a=pPts[i], b=pPts[i+1];
+  for(let j=0;j<2;j++){ const t=(j+0.5)/2;
+   const px=a.x+(b.x-a.x)*t+(j%2?0.22:-0.22), py=a.y+(b.y-a.y)*t;
+   const m=mkFlat(0x241d16,0.32,0.5,0.92);
+   m.position.set(px,(groundHeight(px,py)||0)+0.08,-py); m.rotation.z=-Math.atan2(b.y-a.y,b.x-a.x); prints.add(m); } }
+ prints.visible=false; samProps.add(prints); samWorld.bootPrints=prints;
+ const tag=new THREE.Group(); tag.name='sam-coat-tag';
+ const tagM=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.02,0.18),new THREE.MeshBasicMaterial({color:0xf5eede})); tagM.position.y=0.06; tag.add(tagM);
+ const tagInk=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.02,0.03),new THREE.MeshBasicMaterial({color:0x2a2018})); tagInk.position.set(0,0.075,0); tag.add(tagInk);
+ placeEarly(tag,SAM_YARD_SITE.x+0.9,SAM_YARD_SITE.y-0.5); tag.visible=false; samProps.add(tag); samWorld.coatTag=tag;
+ const post=new THREE.Group(); post.name='sam-post-marks';
+ const postM=new THREE.Mesh(new THREE.BoxGeometry(0.16,1.35,0.16),new THREE.MeshBasicMaterial({color:0x6b4a2c})); postM.position.y=0.68; post.add(postM);
+ for(let k=0;k<2;k++){ const cut=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.05,0.05),new THREE.MeshBasicMaterial({color:0xd8c58a})); cut.position.set(0,0.62+k*0.28,0.07); post.add(cut); }
+ placeEarly(post,SAM_YARD_SITE.x+0.2,SAM_YARD_SITE.y-1.6); post.visible=false; samProps.add(post); samWorld.postMarks=post;
+ const horn=new THREE.Group(); horn.name='sam-horn-drawing';
+ const hornP=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.02,0.46),new THREE.MeshBasicMaterial({color:0xefe4cc})); hornP.position.y=0.055; horn.add(hornP);
+ for(const s of [-1,1]){ const h=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.02,0.24),new THREE.MeshBasicMaterial({color:0x2a1c14})); h.position.set(s*0.08,0.075,-0.04); h.rotation.y=s*0.5; horn.add(h); }
+ placeEarly(horn,SAM_YARD_SITE.x-0.8,SAM_YARD_SITE.y-0.9); horn.visible=false; samProps.add(horn); samWorld.horn=horn;
+}
+// M2: place real base pieces from the existing base set on the 1205 lot.
+// Picking fences = fence pieces in the ditch; picking torches = campfire
+// pieces (the base set has no torch type). Failures are reported, not faked.
+function placeSamDefense(pieceType, slots){
+ const res={ placed:[], failed:[], reason:null };
+ if(!base||!baseReady||!base.tryPlace){ res.reason='base data not ready'; return res; }
+ let siteId=null;
+ try{ siteId=base.getSite && base.getSite() ? base.getSite().id : null; }catch(e){}
+ if(siteId!==HOME_1205_SITE_ID){ try{ base.claimSite({ siteId: HOME_1205_SITE_ID }); }catch(e){} if(baseBuildUi&&baseBuildUi.restore){try{baseBuildUi.restore();}catch(e){}} try{ siteId=base.getSite&&base.getSite()?base.getSite().id:null; }catch(e){} }
+ if(siteId!==HOME_1205_SITE_ID){ res.reason='1205 lot is not the active base site'; return res; }
+ const wasActive=base.isActive&&base.isActive();
+ if(!wasActive) base.enter();
+ for(const slot of slots){
+  let r=base.tryPlace(pieceType,slot.cell,slot.rot||0);
+  if(!r||!r.ok){
+   const tries=[[slot.cell[0]+1,slot.cell[1]],[slot.cell[0]-1,slot.cell[1]],[slot.cell[0],slot.cell[1]-1],[slot.cell[0],slot.cell[1]+1]];
+   for(const c of tries){ if(c[0]<0||c[0]>7||c[1]<0||c[1]>7) continue; const q=base.tryPlace(pieceType,c,slot.rot||0); if(q&&q.ok){ r=q; break; } }
+  }
+  if(r&&r.ok) res.placed.push({ type:pieceType, cell:r.cell||slot.cell, rot:slot.rot||0 });
+  else res.failed.push({ type:pieceType, cell:slot.cell, reason:(r&&r.reason)||'unknown' });
+ }
+ if(!wasActive) base.exit();
+ if(baseBuildUi&&baseBuildUi.refresh){ try{ baseBuildUi.refresh(); }catch(e){} }
+ return res;
+}
+// One dialogue card for the current Sam beat; each choice maps to a real action.
+function openMidChoiceCard(){
+ if(npcDialogueOpen) return false;
+ const card=midChoiceCard(midLateArcs.getState());
+ const box=document.getElementById('npc-dialogue');
+ if(!card||!box) return false;
+ if(buildMode) exitBuildMode();
+ if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall();
+ npcDialogueOpen=true; box.className='open'; box.textContent='';
+ const h=document.createElement('h2'); h.textContent=card.name; box.appendChild(h);
+ const p=document.createElement('p'); p.textContent=card.prompt; box.appendChild(p);
+ card.choices.forEach((c,i)=>{
+  const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.midChoice=c.id;
+  b.addEventListener('click',()=>{
+   box.className=''; npcDialogueOpen=false;
+   const ctxMid=midLateWorldCtx({ anywhere:true });
+   const r=midLateArcs.choose(c.id,ctxMid);
+   if(c.id==='fences'||c.id==='torches'){
+    const pieceType=c.id==='fences'?SAM_DEFENSE_PLAN.fencePiece:SAM_DEFENSE_PLAN.torchPiece;
+    const slots=c.id==='fences'?SAM_DEFENSE_PLAN.fences:SAM_DEFENSE_PLAN.torches;
+    const dres=placeSamDefense(pieceType,slots);
+    samWorld.lastDefense={ choice:c.id, pieceType, placed:dres.placed.length, failed:dres.failed.length, reason:dres.reason, failedCells:dres.failed };
+    const noun=c.id==='fences'?'fence':'torch';
+    if(dres.placed.length){ const msg='Placed '+dres.placed.length+' '+noun+' piece'+(dres.placed.length>1?'s':'')+' at 1205.'; raidSay(msg,4); if(survival&&survival.hud) survival.hud.toast(msg,3.2); }
+    if(dres.failed.length||dres.reason){ const msg='Could not place '+dres.failed.length+' '+noun+' piece'+(dres.failed.length===1?'':'s')+(dres.reason?': '+dres.reason:' here'); raidSay(msg,4); if(survival&&survival.hud) survival.hud.toast(msg,3.6); }
+   }
+   applyMidLateEvent(r);
+   syncUseButton();
+  });
+  box.appendChild(b);
+ });
+ const close=document.createElement('button'); close.textContent='Walk away';
+ close.addEventListener('click',()=>{box.className='';npcDialogueOpen=false;syncUseButton();});
+ box.appendChild(close);
+ syncUseButton();
+ return true;
+}
+// Slice 4: keep Sam and the Shepherd search staged in the world every frame.
+function tickSamWorld(dt){
+ if(!state.survival||storyState.early!=='early-done') return;
+ ensureSamWorld();
+ const st=midLateArcs.getState();
+ const mid=st.mid;
+ const outcome=samOutcome(st);
+ const killed=outcome==='dead';
+ if(samWorld.tracks) samWorld.tracks.visible=(mid==='sneak');
+ if(samWorld.slate) samWorld.slate.visible=(mid==='glimpse'||mid==='sneak');
+ if(samWorld.doorNote) samWorld.doorNote.visible=(mid==='hide');
+ if(samWorld.bootPrints) samWorld.bootPrints.visible=killed&&['search','kinship','brothers','secret','mid-done'].includes(mid);
+ if(samWorld.coatTag) samWorld.coatTag.visible=['kinship','brothers','secret','mid-done'].includes(mid);
+ if(samWorld.postMarks) samWorld.postMarks.visible=['brothers','secret','mid-done'].includes(mid);
+ if(samWorld.horn) samWorld.horn.visible=['secret','mid-done'].includes(mid);
+ if(earlySam){
+  const pres=samPresence(st);
+  earlySam.visible=!!pres.visible;
+  if(pres.visible){
+   if(pres.where==='ridge'){
+    samWorld.ridgeT+=dt;
+    const a={x:GLIMPSE_SITE.x-7,y:GLIMPSE_SITE.y+3}, b={x:GLIMPSE_SITE.x+3,y:GLIMPSE_SITE.y-4};
+    const ph=(Math.sin(samWorld.ridgeT*0.22)+1)/2;
+    const sx=a.x+(b.x-a.x)*ph, sy=a.y+(b.y-a.y)*ph;
+    const dir=Math.cos(samWorld.ridgeT*0.22)>=0?1:-1;
+    placeEarly(earlySam,sx,sy,sx+(b.x-a.x)*0.05*dir,sy+(b.y-a.y)*0.05*dir,Math.abs(Math.sin(samWorld.ridgeT*6))*.05);
+    tickStoryFigure(earlySam,dt,true,storyClipFor('sam',{moving:true,stage:mid}));
+   } else if(pres.where==='door'){
+    placeEarly(earlySam,SAM_DOOR_SITE.x,SAM_DOOR_SITE.y,player.x,player.y);
+    tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:'hide'}));
+   } else {
+    samWorld.yardT+=dt;
+    const loop=[{x:SAM_YARD_SITE.x,y:SAM_YARD_SITE.y},{x:SAM_YARD_SITE.x+1.8,y:SAM_YARD_SITE.y-1.2},{x:SAM_YARD_SITE.x+0.4,y:SAM_YARD_SITE.y-2.2},{x:SAM_YARD_SITE.x-1.2,y:SAM_YARD_SITE.y-1.0}];
+    const work=mid==='brothers'||mid==='mid-done'||mid==='defend';
+    if(work){
+     const seg=Math.floor(samWorld.yardT*0.35)%loop.length, nxt=(seg+1)%loop.length;
+     const t=(samWorld.yardT*0.35)%1;
+     const sx=loop[seg].x+(loop[nxt].x-loop[seg].x)*t, sy=loop[seg].y+(loop[nxt].y-loop[seg].y)*t;
+     placeEarly(earlySam,sx,sy,loop[nxt].x,loop[nxt].y,Math.abs(Math.sin(samWorld.yardT*5))*.04);
+     tickStoryFigure(earlySam,dt,true,storyClipFor('sam',{moving:true,stage:mid}));
+    } else {
+     placeEarly(earlySam,SAM_YARD_SITE.x,SAM_YARD_SITE.y,player.x,player.y);
+     tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:mid}));
+    }
+   }
+  }
+ }
+ // Shepherd search: three Shepherd rigs walk from the road to the 1205 gate.
+ const search=shepherdSearch(st);
+ for(let i=0;i<earlyShepherds.length;i++){
+  const f=earlyShepherds[i]; if(!f) continue;
+  f.visible=!!search.active;
+  if(!search.active) continue;
+  const slot=search.slots[i%search.slots.length], from=search.approach[i%search.approach.length];
+  const t=samWorld.searchT>0?Math.max(0,Math.min(1,1-samWorld.searchT/3)):1;
+  const px=from.x+(slot.x-from.x)*t, py=from.y+(slot.y-from.y)*t;
+  const moving=t<1;
+  placeEarly(f,px,py,player.x,player.y,moving?Math.abs(Math.sin(performance.now()*.006+i*2))*.05:0);
+  tickStoryFigure(f,dt,moving,storyClipFor('shepherd',{moving,talking:npcDialogueOpen&&mid==='search',index:i}));
+ }
+ if(samWorld.searchT>0) samWorld.searchT=Math.max(0,samWorld.searchT-dt);
+}
+// Marker target for the mid arc: never inside the 1205 house footprint.
+function midLateWorldTarget(st){
+ const t=midLateTarget(st);
+ if(!t) return null;
+ const s=st||{};
+ if(s.mid&&s.mid!=='none'&&s.mid!=='glimpse'&&s.mid!=='mid-done') return SAM_GATE;
+ return t;
 }
 function midLateWorldCtx(extra = {}) {
   const crime = adapterCrimeContext(reputationWanted.getState());
@@ -12775,6 +12968,23 @@ function applyMidLateEvent(r) {
     raidSay(r.line, 6);
     if (survival && survival.hud) survival.hud.toast(r.line, 6);
   }
+  // Slice 4: Shepherd search is a readable world event at the 1205 gate.
+  // Small game-feel punch: one short flash and a light camera kick, then rest.
+  if (r.event === 'search') {
+    samWorld.searchT = 16;
+    if (typeof actionFlash === 'function') actionFlash('rgba(214,182,120,.32)', 280);
+    try { if (typeof gameJuice !== 'undefined' && gameJuice && gameJuice.kick) gameJuice.kick('melee', 0.2, 1, 0.5); } catch (e) {}
+    try { sound('hit'); } catch (e) {}
+    if (survival && survival.hud && survival.hud.radioCall) {
+      survival.hud.radioCall({
+        title: SHEPHERD_SEARCH_CARD.title, line: SHEPHERD_SEARCH_CARD.line,
+        body: SHEPHERD_SEARCH_CARD.body, objective: SHEPHERD_SEARCH_CARD.objective,
+        seconds: 14, dismissLabel: 'Got it',
+      });
+    }
+  }
+  samWorld.lastStage = r.event;
+  syncUseButton();
   return true;
 }
 function tickMidLateStory(dt) {
@@ -12788,27 +12998,50 @@ function tickMidLateStory(dt) {
   }
   const r = midLateArcs.advance(midLateWorldCtx());
   applyMidLateEvent(r);
-  const target = midLateTarget(midLateArcs.getState());
+  const target = midLateWorldTarget(midLateArcs.getState());
   if (earlyMarker && target) {
     earlyMarker.visible = !debugHideStoryMarker;
     placeEarly(earlyMarker, target.x, target.y);
   }
+  tickSamWorld(dt || 0.016);
 }
 function midLateUseAction() {
   if (storyState.early !== 'early-done' || midLateArcs.complete()) return null;
   const st = midLateArcs.getState();
-  const target = midLateTarget(st);
+  const target = midLateWorldTarget(st);
   if (!target) return null;
-  if (Math.hypot(player.x - target.x, player.y - target.y) > 16) return null;
+  const nearT = Math.hypot(player.x - target.x, player.y - target.y) <= 16;
+  const nearHome = Math.hypot(player.x - HOME_SITE.x, player.y - HOME_SITE.y) <= 16;
+  const midStage = !!(st.mid && st.mid !== 'none' && st.mid !== 'mid-done' && st.late === 'none');
+  if (midStage) {
+    if (!nearT && !(st.mid === 'sneak' && nearHome)) return null;
+    if (st.mid === 'none' || st.mid === 'glimpse') {
+      const lead = failForwardLead(st, midLateWorldCtx());
+      return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
+    }
+    if (st.mid === 'sneak') return { kind: 'story-midlate', label: 'Follow the tracks to 1205' };
+    const card = midChoiceCard(st);
+    if (card) {
+      const labels = { hide: 'Sam at the 1205 door — decide', 'hide-dead': 'Boot prints at 1205 — read', defend: 'Sam — place fences or torches',
+        search: 'Shepherds at the gate — settle Sam', kinship: 'Sam in the yard — talk or coat tag', brothers: 'Work the yard with Sam', secret: 'The brand — Sam keeps the secret' };
+      return { kind: 'story-midlate', label: labels[card.id] || 'Talk to Sam' };
+    }
+    const lead = failForwardLead(st, midLateWorldCtx());
+    return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
+  }
+  if (!nearT) return null;
   const lead = failForwardLead(st, midLateWorldCtx());
   return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
 }
 function applyMidLateUse() {
   const st = midLateArcs.getState();
+  const midStage = !!(st.mid && st.mid !== 'none' && st.mid !== 'glimpse' && st.mid !== 'sneak' && st.mid !== 'mid-done' && st.late === 'none');
+  // Slice 4: Sam and Shepherd beats open a short choice card. No cutscene.
+  if (midStage && midChoiceCard(st)) return openMidChoiceCard();
   const ctx = midLateWorldCtx({ anywhere: true });
   let action = 'see-evidence';
   if (st.mid === 'hide') action = 'hide-sam';
-  else if (st.mid === 'defend') action = st.defenseChoice === 'unset' ? 'build-fence' : 'defend-sam';
+  else if (st.mid === 'defend') action = st.defenseChoice === 'unset' ? 'skip-defense' : 'defend-sam';
   else if (st.mid === 'search') action = 'defend-sam';
   else if (st.mid === 'kinship') action = 'learn-kinship';
   else if (st.mid === 'brothers') action = 'work-together';
