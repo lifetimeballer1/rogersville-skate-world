@@ -400,57 +400,57 @@
     {
       "id": "npc-curtis-hale",
       "file": "npc-curtis-hale/npc-curtis-hale.glb",
-      "bytes": 723308
+      "bytes": 683940
     },
     {
       "id": "npc-della",
       "file": "npc-della/npc-della.glb",
-      "bytes": 680080
+      "bytes": 687712
     },
     {
       "id": "npc-hunter",
       "file": "npc-hunter/npc-hunter.glb",
-      "bytes": 753232
+      "bytes": 713556
     },
     {
       "id": "npc-leon-ward",
       "file": "npc-leon-ward/npc-leon-ward.glb",
-      "bytes": 709520
+      "bytes": 683240
     },
     {
       "id": "npc-may-doss",
       "file": "npc-may-doss/npc-may-doss.glb",
-      "bytes": 701596
+      "bytes": 682024
     },
     {
       "id": "npc-nathan",
       "file": "npc-nathan/npc-nathan.glb",
-      "bytes": 685684
+      "bytes": 714468
     },
     {
       "id": "npc-red-hollis",
       "file": "npc-red-hollis/npc-red-hollis.glb",
-      "bytes": 762268
+      "bytes": 673648
     },
     {
       "id": "npc-sam",
       "file": "npc-sam/npc-sam.glb",
-      "bytes": 695624
+      "bytes": 686888
     },
     {
       "id": "npc-shepherd",
       "file": "npc-shepherd/npc-shepherd.glb",
-      "bytes": 728116
+      "bytes": 714664
     },
     {
       "id": "npc-tollman",
       "file": "npc-tollman/npc-tollman.glb",
-      "bytes": 755056
+      "bytes": 673612
     },
     {
       "id": "npc-vernon-pike",
       "file": "npc-vernon-pike/npc-vernon-pike.glb",
-      "bytes": 720596
+      "bytes": 678432
     },
     {
       "id": "orchard-coop-stand",
@@ -540,17 +540,17 @@
     {
       "id": "raider-night",
       "file": "raider-night/raider-night.glb",
-      "bytes": 1212800
+      "bytes": 1213216
     },
     {
       "id": "raider-night-b",
       "file": "raider-night-b/raider-night-b.glb",
-      "bytes": 1225008
+      "bytes": 1249784
     },
     {
       "id": "raider-night-c",
       "file": "raider-night-c/raider-night-c.glb",
-      "bytes": 1226208
+      "bytes": 1219644
     },
     {
       "id": "ranch-house",
