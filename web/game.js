@@ -144,6 +144,7 @@ import {
   normalizeStoryState, maybeOfferNathanContact, applyNathanChoice,
   storyObjective, RUTH_LETTER, INTRO_LINES, NATHAN_CHOICES, CREST_SVG, ELI_HOLDS_BACK,
   advanceEarlyStory, NPC_DIALOGUES, applyNpcDialogue, applyHunterMeleeHit, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES, earlyTarget,
+  ARRIVAL_CARD, shouldShowArrival, markArrivalSeen, markLetterRead, helpCardFor, radioReplayFor,
 } from './story_state.js';
 import { createMapChunkLayer } from './map_chunks.js';
 import { batchStaticMeshes, collapseStaticClone } from './static_batch.js';
@@ -8489,7 +8490,7 @@ onClick('story-btn', () => {
   const opening = !panel.classList.contains('open');
   panel.classList.toggle('open', opening);
   if (opening) {
-    if (!storyState.letterRead) { storyState = { ...storyState, letterRead: true }; persistStory(); }
+    if (!storyState.letterRead) { storyState = markLetterRead(storyState); persistStory(); }
     if (storyState.nathanContact === 'pending') playActionClip('UseRadio', { once: false, hold: 1.6 });
     else playActionClip('ReadNote', { once: false, hold: 1.6 });
     renderStoryPanel();
@@ -8498,11 +8499,22 @@ onClick('story-btn', () => {
 if (window.__rsw) {
   window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible)});
   window.__rsw.openStoryPanel = () => {
+    // Slice 1: on the phone HUD the Radio button opens the in-game letter
+    // sheet (full Ruth letter + replay of the first "help" call).
+    if (state.mode === 'play' && state.survival && survival && survival.hud && survival.hud.letter) {
+      if (storyCardOpen()) return;
+      openLetterCard();
+      return;
+    }
     const b = document.getElementById('story-btn');
     const panel = document.getElementById('story-panel');
     if (panel && !panel.classList.contains('open') && b) b.click();
     else renderStoryPanel();
   };
+  window.__rsw.openArrivalCard = () => openArrivalCard();
+  window.__rsw.replayRadioCall = () => replayRadioCall();
+  window.__rsw.showHelpCard = (ev) => showRadioCallCard(ev || 'help1');
+  window.__rsw.closeStoryCards = () => { if (survival && survival.hud && survival.hud.closeCards) survival.hud.closeCards(); };
 }
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
@@ -11513,7 +11525,8 @@ function initBase() {
             && !(survival && survival.night && survival.night.getProgress
                  && survival.night.getProgress() >= SWARM_NIGHT_AT)
             && !(document.getElementById('rsw-survival-hud')
-                 && document.getElementById('rsw-survival-hud').classList.contains('sh-intro-on')),
+                 && (document.getElementById('rsw-survival-hud').classList.contains('sh-intro-on')
+                     || document.getElementById('rsw-survival-hud').classList.contains('sh-card-on'))),
           onClaim: (id) => switchSite(id),
           onRestoreSite: (id) => switchSite(id, { force: true }),
           onEnterBuild: () => enterBuildMode(),
@@ -11530,7 +11543,8 @@ function initBase() {
           canRepairPrompt: () => state.mode === 'play' && state.survival && !photoMode && !buildMode
             && !compare.active
             && !(document.getElementById('rsw-survival-hud')
-                 && document.getElementById('rsw-survival-hud').classList.contains('sh-intro-on')),
+                 && (document.getElementById('rsw-survival-hud').classList.contains('sh-intro-on')
+                     || document.getElementById('rsw-survival-hud').classList.contains('sh-card-on'))),
           onRemoveSelected: () => baseRemoveSelected(),
           onRotateSelected: () => baseRotateSelected(),
           onUndo: () => baseUndo(),
@@ -12306,12 +12320,75 @@ function earlyUseAction(){
  return null;
 }
 function radioStaticBurst(secs){try{if(gameAudio&&gameAudio.playRadioStatic)gameAudio.playRadioStatic(secs);}catch(e){}}
+// Slice 1: arrival card, Ruth's letter sheet, first "help" radio call card.
+let helpObjectiveHold = '';
+let helpObjectiveHoldUntil = 0;
+function storyCardOpen() {
+  const h = document.getElementById('rsw-survival-hud');
+  return !!(h && h.classList.contains('sh-card-on'));
+}
+function openLetterCard() {
+  if (!survival || !survival.hud || !survival.hud.letter) return false;
+  if (!storyState.letterRead) { storyState = markLetterRead(storyState); persistStory(); }
+  survival.hud.letter({
+    title: RUTH_LETTER.title,
+    lines: RUTH_LETTER.lines,
+    call: radioReplayFor(storyState),
+    closeLabel: 'Back to the road',
+    replayLabel: 'Play call again',
+    onReplay: () => replayRadioCall(),
+    onClose: () => {},
+  });
+  return true;
+}
+function openArrivalCard() {
+  if (!survival || !survival.hud || !survival.hud.arrival) return false;
+  survival.hud.arrival({
+    title: ARRIVAL_CARD.title,
+    lines: ARRIVAL_CARD.lines,
+    readLabel: ARRIVAL_CARD.readLabel,
+    dismissLabel: ARRIVAL_CARD.dismissLabel,
+    onRead: () => { storyState = markLetterRead(storyState); persistStory(); openLetterCard(); },
+    onDismiss: () => { storyState = markArrivalSeen(storyState); persistStory(); },
+  });
+  return true;
+}
+function showRadioCallCard(event, opts = {}) {
+  if (!survival || !survival.hud || !survival.hud.radioCall) return false;
+  const card = helpCardFor(storyState, event);
+  if (!card) return false;
+  if (!opts.replay) {
+    // One objective line for a few seconds, then the guide line comes back.
+    helpObjectiveHold = card.objective;
+    helpObjectiveHoldUntil = performance.now() + 9000;
+    survival.hud.setObjective(helpObjectiveHold);
+  }
+  survival.hud.radioCall({
+    title: card.title,
+    line: card.line,
+    body: card.body,
+    objective: card.objective,
+    seconds: 9,
+    replayLabel: 'Play call again',
+    dismissLabel: 'Got it',
+    replay: !!opts.replay,
+    onReplay: () => { radioStaticBurst(2.2); showRadioCallCard(event, { replay: true }); },
+  });
+  return true;
+}
+function replayRadioCall() {
+  if (!radioReplayFor(storyState)) return false;
+  radioStaticBurst(2.2);
+  return showRadioCallCard('help1', { replay: true });
+}
 function applyEarlyEvent(r){
  if(!r.event)return false;
  if(r.event==='help1'||r.event==='help2')radioStaticBurst(2.2); // broken "help" through static
  if(r.event==='trap')radioStaticBurst(1.4); // bait radio on a loop
  storyState=r.state;persistStory();raidSay(r.line,6);
- if(survival.hud)survival.hud.toast(r.line,6);
+ // help1/help2 show the radio call card instead of a toast, so only one card is up.
+ if(survival.hud&&r.event!=='help1'&&r.event!=='help2')survival.hud.toast(r.line,6);
+ if(r.event==='help1'||r.event==='help2')showRadioCallCard(r.event);
  if(r.event==='hunter-coming'){hunterPos.x=HELP_SITE.x+55;hunterPos.y=HELP_SITE.y+18;}
  if(r.event==='caught'){hunterPos.x=HELP_SITE.x+2.4;hunterPos.y=HELP_SITE.y;}
  if(r.event==='defend'&&!hallowFight.length){for(let i=0;i<3;i++){const f=makeHallowFigure();scene.add(f);
@@ -13161,7 +13238,9 @@ function updateSurvivalHud() {
   const raidLine = survival.nightRaid && typeof survival.nightRaid.hudLine === 'function'
     ? survival.nightRaid.hudLine() : '';
   let objText;
+  if (helpObjectiveHold && performance.now() > helpObjectiveHoldUntil) helpObjectiveHold = '';
   if (raidLine) objText = raidLine;
+  else if (helpObjectiveHold) objText = helpObjectiveHold;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
   else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
@@ -13591,6 +13670,8 @@ function startSurvivalMode(deathRespawn = null) {
   raidGoldenWarned = false;
   raidDuskWarned = false;
   raidObjectiveHold = '';
+  helpObjectiveHold = '';
+  helpObjectiveHoldUntil = 0;
   if (survivalDay < 3) night3Event.reset();
   clearNight3Figure();
   const hud = survival.hud;
@@ -13650,13 +13731,19 @@ function startSurvivalMode(deathRespawn = null) {
   } else if (reportDue && storedReport && storedReport.lines && storedReport.lines.length) {
     hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: storedReport.lines, seconds: 6 });
   } else if (guideOn) {
-    hud.intro({
-      title: 'DAY ' + survivalDay + ' · THE QUIET',
-      lines: survival.guide.stepIndex() === 0
-        ? [...INTRO_LINES, 'Your board is just ahead — Annie’s crest underneath. Follow the arrow.']
-        : ['Follow the arrow.', 'One goal at a time.'],
-      seconds: survival.guide.stepIndex() === 0 ? 5.2 : 2.6,
-    });
+    // Slice 1: a fresh start shows the arrival card (one tap reads Ruth's
+    // letter); the guided start waits while the card is open.
+    if (survival.guide.stepIndex() === 0 && shouldShowArrival(storyState)) {
+      openArrivalCard();
+    } else {
+      hud.intro({
+        title: 'DAY ' + survivalDay + ' · THE QUIET',
+        lines: ['Follow the arrow.', 'One goal at a time.'],
+        seconds: 2.6,
+      });
+    }
+  } else if (shouldShowArrival(storyState)) {
+    openArrivalCard();
   } else {
     hud.intro({
       title: 'DAY ' + survivalDay + ' · THE QUIET',
@@ -13695,6 +13782,7 @@ function stopSurvivalMode(applyNoon = true) {
 }
 
 function clearTransientOverlays() {
+  if (survival && survival.hud && survival.hud.closeCards) survival.hud.closeCards();
   if (pauseBuildHint) pauseBuildHint.textContent = '';
   if (photoMode) setPhotoMode(false);
   if (buildMode) exitBuildMode();
@@ -13966,6 +14054,13 @@ function setOverLabels(survivalOn) {
 function update(dt, clockDt) {
   if (state.mode !== 'play') {
     player.v = 0;
+    return;
+  }
+  // Slice 1: the arrival card and the letter sheet hold the clock and the
+  // rider still. The non-modal radio call card does not hold anything.
+  if (state.survival && storyCardOpen()) {
+    player.v = 0;
+    zeroInput();
     return;
   }
   state.frames += 1;
@@ -14629,6 +14724,8 @@ function update(dt, clockDt) {
           raidGoldenWarned = false;
           raidDuskWarned = false;
           raidObjectiveHold = '';
+          helpObjectiveHold = '';
+          helpObjectiveHoldUntil = 0;
           hideRaidBanner();
           survival.hud.setDay(survivalDay);
           syncVehButtons(); // the new day may unlock the bike / cars
@@ -16489,7 +16586,7 @@ function initSurvival(poisData, siteData) {
     isSurvival: () => state.survival,
     isIntroActive: () => {
       const h = document.getElementById('rsw-survival-hud');
-      return !!(h && h.classList.contains('sh-intro-on'));
+      return !!(h && (h.classList.contains('sh-intro-on') || h.classList.contains('sh-card-on')));
     },
     getLoot: () => (survival ? survival.loot : null),
     getSites: () => (base && base.listSites ? base.listSites() : []),
@@ -16716,7 +16813,10 @@ function frame(t) {
     }
     if (baseBuildUi) baseBuildUi.update(dt, t);
     if (buildMode && base) base.update(dt);
-    if (survival && survival.guide && state.survival) survival.guide.update(dt, clockDt);
+    if (survival && survival.guide && state.survival) {
+      const cardHold = storyCardOpen();
+      survival.guide.update(cardHold ? 0 : dt, cardHold ? 0 : clockDt);
+    }
     updateHud();
     tickAtmosphere(dt);
     tickUi(dt);

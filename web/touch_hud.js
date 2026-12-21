@@ -335,7 +335,7 @@ export function createTouchHud({ input, status } = {}) {
     </div>
     <div id="rsw-actions">
       <div id="rsw-slice">
-        <button id="rsw-radio" class="rsw-orb rsw-slice c-control" aria-label="Radio and letter">Radio</button>
+        <button id="rsw-radio" class="rsw-orb rsw-slice c-control" aria-label="Radio and letter — read Ruth's letter and replay the last radio call">Radio</button>
         <button id="rsw-use" class="rsw-orb rsw-slice c-control" aria-label="Use or interact">Use</button>
         <button id="rsw-crouch" class="rsw-orb rsw-slice c-control" aria-label="Crouch and sneak">Sneak</button>
         <button id="rsw-dodge" class="rsw-orb rsw-slice c-control" aria-label="Dodge">Dodge</button>

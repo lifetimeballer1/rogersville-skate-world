@@ -16,6 +16,10 @@
 //   hud.prompt('E — Search the crate');
 //   hud.toast('Found 2 scrap', 2.4);
 //   hud.intro({ title: 'DAY 1', lines: ['Rogersville town limit.', 'Ride in.'], seconds: 5 });
+//   hud.arrival({ title, lines, readLabel, dismissLabel, onRead, onDismiss });
+//   hud.letter({ title, lines, call, closeLabel, replayLabel, onReplay, onClose });
+//   hud.radioCall({ title, line, body, objective, seconds, replayLabel, dismissLabel, onReplay, onDismiss });
+//   hud.closeCards(); hud.isCardOpen();
 //   hud.destroy();
 //
 // Every failure is shown in the HUD, never only in the console.
@@ -223,6 +227,96 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 #rsw-survival-hud .sh-intro-line {
   font-size: 13.5px; line-height: 1.5; color: #e4dfd4;
 }
+/* Slice 1 story cards: modal arrival card, modal Ruth letter sheet, and a
+   non-modal radio call card that clears the stick, Go, Ollie, Use and pause. */
+#rsw-survival-hud .sh-arrival, #rsw-survival-hud .sh-letter {
+  position: absolute; inset: 0; display: none;
+  align-items: center; justify-content: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+  background: rgba(4, 7, 10, .62);
+  pointer-events: auto; text-shadow: none;
+}
+#rsw-survival-hud .sh-arrival { z-index: 5; }
+#rsw-survival-hud .sh-letter { z-index: 6; background: rgba(4, 7, 10, .84); }
+#rsw-survival-hud .sh-arrival.sh-on, #rsw-survival-hud .sh-letter.sh-on { display: flex; }
+#rsw-survival-hud .sh-arrival-panel, #rsw-survival-hud .sh-letter-panel {
+  width: min(100%, 400px); max-height: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 18px 16px 16px; text-align: left;
+  background: linear-gradient(170deg, #f8f0da, #e7d8b4);
+  color: #2b2118; border: 2px solid #2e2419;
+  border-radius: 6px 18px 6px 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
+}
+#rsw-survival-hud .sh-arrival-panel { overflow-y: auto; }
+#rsw-survival-hud .sh-arrival-title, #rsw-survival-hud .sh-letter-title,
+#rsw-survival-hud .sh-letter-call-line {
+  font-family: Georgia, "Times New Roman", serif; font-weight: 800; color: #8c3a22; line-height: 1.2;
+}
+#rsw-survival-hud .sh-arrival-title, #rsw-survival-hud .sh-letter-title {
+  font-size: 20px; letter-spacing: .06em;
+}
+#rsw-survival-hud .sh-letter-title { color: #2b2118; font-size: 19px; letter-spacing: .01em; }
+#rsw-survival-hud .sh-arrival-line, #rsw-survival-hud .sh-letter-line {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px; line-height: 1.45; color: #2b2118;
+}
+#rsw-survival-hud .sh-letter-body {
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto;
+}
+#rsw-survival-hud .sh-arrival-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+#rsw-survival-hud .sh-arrival button, #rsw-survival-hud .sh-letter button,
+#rsw-survival-hud .sh-radio-card button {
+  font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 800;
+  min-height: 52px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
+  border: 2px solid #2e2419; background: #f4ead3; color: #2b2118;
+  touch-action: manipulation;
+}
+#rsw-survival-hud .sh-arrival button.sh-primary, #rsw-survival-hud .sh-letter button.sh-primary {
+  background: linear-gradient(180deg, #ffd36e, #ffb13b); border-color: #8c3a22; color: #241a0c;
+}
+#rsw-survival-hud .sh-letter-call {
+  margin-top: 2px; padding: 10px 12px; border-top: 2px solid rgba(46, 36, 25, .25);
+  display: flex; flex-direction: column; gap: 8px;
+}
+#rsw-survival-hud .sh-letter-call[hidden] { display: none; }
+#rsw-survival-hud .sh-letter-call-label, #rsw-survival-hud .sh-radio-label {
+  font: 800 11px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .12em; color: #8c3a22;
+}
+#rsw-survival-hud .sh-letter-call-line { font-size: 24px; }
+#rsw-survival-hud .sh-letter-call-body, #rsw-survival-hud .sh-radio-body {
+  font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+  font-size: 14px; line-height: 1.35; color: #2b2118;
+}
+/* Non-modal call card: top-left under the objective plate, right of it the
+   build/map rail stays free; bottom controls (stick, Go, Ollie, Use, radio,
+   pause) are never under it. */
+#rsw-survival-hud .sh-radio-card {
+  position: absolute; z-index: 4;
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  top: calc(150px + env(safe-area-inset-top, 0px));
+  width: min(calc(100vw - 84px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 306px);
+  max-height: 240px; overflow-y: auto; box-sizing: border-box;
+  display: none; flex-direction: column; gap: 6px;
+  padding: 10px 12px; text-align: left; text-shadow: none;
+  background: linear-gradient(170deg, #f8f0da, #e7d8b4);
+  color: #2b2118; border: 2px solid #2e2419; border-radius: 4px 14px 4px 12px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .4);
+  pointer-events: auto;
+}
+#rsw-survival-hud .sh-radio-card.sh-on { display: flex; }
+#rsw-survival-hud .sh-radio-line { font: 800 20px/1.15 Georgia, serif; color: #2b2118; }
+#rsw-survival-hud .sh-radio-objective {
+  font: 800 13px/1.3 Georgia, serif; color: #2b2118;
+  padding-top: 6px; border-top: 1px solid rgba(46, 36, 25, .28);
+}
+#rsw-survival-hud .sh-radio-actions { display: flex; gap: 8px; }
+#rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 44px; padding: 8px 10px; font-size: 14px; border-radius: 10px; }
+@media (max-height: 520px) {
+  #rsw-survival-hud .sh-radio-card { top: calc(104px + env(safe-area-inset-top, 0px)); max-height: 180px; }
+  #rsw-survival-hud .sh-arrival-panel, #rsw-survival-hud .sh-letter-panel { padding: 12px 14px; gap: 8px; }
+}
 #rsw-survival-hud .sh-error {
   position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
   max-width: 90vw; padding: 5px 9px; font-size: 11px; font-weight: 700;
@@ -345,6 +439,8 @@ export function createSurvivalHud() {
     setDay() {}, setClock() {}, setClockText() {}, setPhase() {},
     setNeeds() {}, setHaul() {}, setStorage() {}, setObjective() {}, setGoal() {}, setRaidLine() {}, prompt() {},
     toast() {}, intro() {}, destroy() {},
+    arrival() {}, closeArrival() {}, letter() {}, closeLetter() {},
+    radioCall() {}, closeRadioCall() {}, closeCards() {}, isCardOpen() { return false; },
   };
 
   if (typeof document === 'undefined') {
@@ -358,6 +454,10 @@ export function createSurvivalHud() {
   const timers = new Set();
   let toastTimer = null;
   let introTimers = [];
+  let arrivalCbs = {};
+  let letterCbs = {};
+  let radioCbs = {};
+  let radioTimer = null;
 
   function later(fn, ms) {
     const id = window.setTimeout(() => {
@@ -468,6 +568,75 @@ export function createSurvivalHud() {
     introPanel.append(introTitle, introBody);
     intro.appendChild(introPanel);
 
+    // Slice 1: arrival card (modal, one tap reads Ruth's letter).
+    const arrival = make('div', 'sh-arrival');
+    arrival.id = 'sh-arrival';
+    arrival.setAttribute('role', 'dialog');
+    arrival.setAttribute('aria-modal', 'true');
+    arrival.setAttribute('aria-label', 'Arrival');
+    const arrivalPanel = make('div', 'sh-arrival-panel');
+    const arrivalTitle = make('div', 'sh-arrival-title');
+    arrivalTitle.id = 'sh-arrival-title';
+    const arrivalBody = make('div', 'sh-arrival-body');
+    const arrivalActions = make('div', 'sh-arrival-actions');
+    const arrivalReadBtn = make('button', 'sh-primary', 'Read Ruth\u2019s letter');
+    arrivalReadBtn.type = 'button';
+    arrivalReadBtn.id = 'sh-arrival-read';
+    const arrivalDismissBtn = make('button', '', 'Ride on');
+    arrivalDismissBtn.type = 'button';
+    arrivalDismissBtn.id = 'sh-arrival-dismiss';
+    arrivalActions.append(arrivalReadBtn, arrivalDismissBtn);
+    arrivalPanel.append(arrivalTitle, arrivalBody, arrivalActions);
+    arrival.appendChild(arrivalPanel);
+
+    // Slice 1: Ruth's letter sheet (full text, scrollable, replay radio call).
+    const letter = make('div', 'sh-letter');
+    letter.id = 'sh-letter';
+    letter.setAttribute('role', 'dialog');
+    letter.setAttribute('aria-modal', 'true');
+    letter.setAttribute('aria-label', 'Ruth\u2019s letter');
+    const letterPanel = make('div', 'sh-letter-panel');
+    const letterTitle = make('h2', 'sh-letter-title');
+    letterTitle.id = 'sh-letter-title';
+    letterTitle.style.margin = '0';
+    const letterBody = make('div', 'sh-letter-body');
+    letterBody.id = 'sh-letter-body';
+    const letterCall = make('div', 'sh-letter-call');
+    letterCall.id = 'sh-letter-call';
+    const letterCallLabel = make('div', 'sh-letter-call-label');
+    const letterCallLine = make('div', 'sh-letter-call-line', '\u2026help\u2026');
+    const letterCallBody = make('div', 'sh-letter-call-body');
+    const letterReplayBtn = make('button', '', 'Play call again');
+    letterReplayBtn.type = 'button';
+    letterReplayBtn.id = 'sh-letter-replay';
+    letterCall.append(letterCallLabel, letterCallLine, letterCallBody, letterReplayBtn);
+    const letterCloseBtn = make('button', 'sh-primary', 'Back to the road');
+    letterCloseBtn.type = 'button';
+    letterCloseBtn.id = 'sh-letter-close';
+    letterPanel.append(letterTitle, letterBody, letterCall, letterCloseBtn);
+    letter.appendChild(letterPanel);
+
+    // Slice 1: radio call card (non-modal; clears stick, Go, Ollie, Use, pause).
+    const radioCard = make('div', 'sh-radio-card');
+    radioCard.id = 'sh-radio-card';
+    radioCard.setAttribute('role', 'status');
+    radioCard.setAttribute('aria-live', 'polite');
+    const radioLabel = make('div', 'sh-radio-label');
+    radioLabel.id = 'sh-radio-label';
+    const radioLine = make('div', 'sh-radio-line', '\u2026help\u2026');
+    const radioBody = make('div', 'sh-radio-body');
+    const radioObjective = make('div', 'sh-radio-objective');
+    radioObjective.id = 'sh-radio-objective';
+    const radioActions = make('div', 'sh-radio-actions');
+    const radioReplayBtn = make('button', '', 'Play call again');
+    radioReplayBtn.type = 'button';
+    radioReplayBtn.id = 'sh-radio-replay';
+    const radioDismissBtn = make('button', '', 'Got it');
+    radioDismissBtn.type = 'button';
+    radioDismissBtn.id = 'sh-radio-dismiss';
+    radioActions.append(radioReplayBtn, radioDismissBtn);
+    radioCard.append(radioLabel, radioLine, radioBody, radioObjective, radioActions);
+
     // A visible failure line, so a broken HUD is never silent on a phone.
     errorEl = make('div', 'sh-error');
     errorEl.style.display = 'none';
@@ -482,7 +651,7 @@ export function createSurvivalHud() {
     promptEl.setAttribute('role', 'status');
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
-    root.append(clock, haul, objective, goalEl, raidEl, needs, promptEl, toastEl, intro, errorEl);
+    root.append(clock, haul, objective, goalEl, raidEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, errorEl);
     document.body.appendChild(root);
     mounted = true;
 
@@ -518,6 +687,7 @@ export function createSurvivalHud() {
 
     api.hide = function hide() {
       if (!mounted) return;
+      api.closeCards();
       root.classList.remove('sh-on');
       root.setAttribute('aria-hidden', 'true');
       promptEl.classList.remove('sh-on');
@@ -684,6 +854,150 @@ export function createSurvivalHud() {
         introTimers = [];
       }, ms));
     };
+
+    // ---------------------------------------------------- Slice 1 story cards --
+    function syncCardClass() {
+      const open = arrival.classList.contains('sh-on') || letter.classList.contains('sh-on');
+      root.classList.toggle('sh-card-on', open);
+    }
+    function fillLines(container, lines, cls) {
+      container.textContent = '';
+      const list = Array.isArray(lines) ? lines : (lines ? [lines] : []);
+      for (const line of list) container.appendChild(make('div', cls, line));
+    }
+    function safeCall(fn) {
+      if (typeof fn !== 'function') return;
+      try { fn(); } catch (err) { fail(err && err.message ? err.message : String(err)); }
+    }
+    function focusEl(el) {
+      try { if (el && el.focus) el.focus({ preventScroll: true }); } catch (e) { /* focus is best effort */ }
+    }
+
+    api.arrival = function arrivalCard({ title, lines, readLabel, dismissLabel, onRead, onDismiss } = {}) {
+      if (!mounted) return;
+      arrivalTitle.textContent = title ? String(title) : 'DAY 1 \u00b7 THE QUIET';
+      fillLines(arrivalBody, lines, 'sh-arrival-line');
+      arrivalReadBtn.textContent = readLabel ? String(readLabel) : 'Read Ruth\u2019s letter';
+      arrivalDismissBtn.textContent = dismissLabel ? String(dismissLabel) : 'Ride on';
+      arrivalCbs = { onRead, onDismiss };
+      letter.classList.remove('sh-on');
+      arrival.classList.add('sh-on');
+      syncCardClass();
+      wake();
+      focusEl(arrivalReadBtn);
+    };
+
+    api.closeArrival = function closeArrival() {
+      if (!mounted) return;
+      arrival.classList.remove('sh-on');
+      arrivalCbs = {};
+      syncCardClass();
+    };
+
+    api.letter = function letterCard({ title, lines, call, closeLabel, replayLabel, onReplay, onClose } = {}) {
+      if (!mounted) return;
+      arrival.classList.remove('sh-on');
+      letterTitle.textContent = title ? String(title) : 'Ruth Bell\u2019s letter';
+      fillLines(letterBody, lines, 'sh-letter-line');
+      const hasCall = !!(call && (call.body || call.line));
+      letterCall.hidden = !hasCall;
+      letterCall.style.display = hasCall ? '' : 'none';
+      if (hasCall) {
+        letterCallLabel.textContent = call.title || 'BAG RADIO \u00b7 STATIC';
+        letterCallLine.textContent = call.line || '\u2026help\u2026';
+        letterCallBody.textContent = call.body || '';
+      }
+      letterReplayBtn.textContent = replayLabel ? String(replayLabel) : 'Play call again';
+      letterCloseBtn.textContent = closeLabel ? String(closeLabel) : 'Back to the road';
+      letterCbs = { onReplay, onClose };
+      letterBody.scrollTop = 0;
+      letter.classList.add('sh-on');
+      syncCardClass();
+      wake();
+      focusEl(letterCloseBtn);
+    };
+
+    api.closeLetter = function closeLetter() {
+      if (!mounted) return;
+      letter.classList.remove('sh-on');
+      letterCbs = {};
+      syncCardClass();
+    };
+
+    api.radioCall = function radioCall({ title, label, line, body, objective, seconds, replayLabel, dismissLabel, onReplay, onDismiss, replay } = {}) {
+      if (!mounted) return;
+      radioLabel.textContent = (title || label || 'BAG RADIO \u00b7 STATIC') + (replay ? ' \u00b7 REPLAY' : '');
+      radioLine.textContent = line || '\u2026help\u2026';
+      radioBody.textContent = body || '';
+      radioObjective.textContent = objective ? ('OBJECTIVE: ' + objective) : '';
+      radioObjective.style.display = objective ? '' : 'none';
+      radioReplayBtn.textContent = replayLabel ? String(replayLabel) : 'Play call again';
+      radioDismissBtn.textContent = dismissLabel ? String(dismissLabel) : 'Got it';
+      radioCbs = { onReplay, onDismiss };
+      if (radioTimer !== null) {
+        window.clearTimeout(radioTimer);
+        timers.delete(radioTimer);
+        radioTimer = null;
+      }
+      radioCard.classList.add('sh-on');
+      wake();
+      radioTimer = later(() => {
+        radioTimer = null;
+        radioCard.classList.remove('sh-on');
+        radioCbs = {};
+      }, Math.max(0.5, Number(seconds) || 9) * 1000);
+    };
+
+    api.closeRadioCall = function closeRadioCall() {
+      if (!mounted) return;
+      if (radioTimer !== null) {
+        window.clearTimeout(radioTimer);
+        timers.delete(radioTimer);
+        radioTimer = null;
+      }
+      radioCard.classList.remove('sh-on');
+      radioCbs = {};
+    };
+
+    api.closeCards = function closeCards() {
+      if (!mounted) return;
+      api.closeArrival();
+      api.closeLetter();
+      api.closeRadioCall();
+    };
+
+    api.isCardOpen = function isCardOpen() {
+      return !!(mounted && root.classList.contains('sh-card-on'));
+    };
+
+    arrivalReadBtn.addEventListener('click', () => {
+      const cb = arrivalCbs.onRead;
+      if (cb) safeCall(cb);
+    });
+    arrivalDismissBtn.addEventListener('click', () => {
+      const cb = arrivalCbs.onDismiss;
+      api.closeArrival();
+      if (cb) safeCall(cb);
+    });
+    letterCloseBtn.addEventListener('click', () => {
+      const cb = letterCbs.onClose;
+      api.closeLetter();
+      if (cb) safeCall(cb);
+    });
+    letterReplayBtn.addEventListener('click', () => {
+      const cb = letterCbs.onReplay;
+      api.closeLetter();
+      if (cb) safeCall(cb);
+    });
+    radioReplayBtn.addEventListener('click', () => {
+      const cb = radioCbs.onReplay;
+      if (cb) safeCall(cb);
+    });
+    radioDismissBtn.addEventListener('click', () => {
+      const cb = radioCbs.onDismiss;
+      api.closeRadioCall();
+      if (cb) safeCall(cb);
+    });
 
     api.destroy = function destroy() {
       if (!mounted) return;
