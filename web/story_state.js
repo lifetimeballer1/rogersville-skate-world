@@ -47,6 +47,24 @@ export const INTRO_LINES = Object.freeze([
 export const TITLE_INTRO = 'You are Eli Thadberry, Relay courier, carrying Ruth Bell\u2019s letter to her son Nathan. '
   + 'Ride out from 1295 Turner Lindsey. Search the nearby houses, get the sedan running, and build before dark.';
 
+// Slice 1: the first Survival card at 1295. Names Eli and Ruth's letter;
+// one tap on readLabel opens the full letter. Copy approved by jesce.
+export const ARRIVAL_CARD = Object.freeze({
+  title: 'DAY 1 · THE QUIET',
+  lines: Object.freeze([
+    'Eli Thadberry, 24, Relay courier out of Waterloo.',
+    'Ruth Bell\u2019s letter for her son Nathan is in your bag.',
+    'Your board is just ahead — Annie\u2019s crest underneath.',
+  ]),
+  readLabel: 'Read Ruth\u2019s letter',
+  dismissLabel: 'Ride on',
+});
+
+// Slice 1: the first broken "help" call on the bag radio.
+export const HELP_CARD_TITLE = 'BAG RADIO · STATIC';
+export const HELP_CALL_LINE = '\u2026help\u2026';
+export const HELP_OBJECTIVE_MAX = 70;
+
 // Slice 2: Postage Due, radio-first. After the sedan runs, Nathan answers
 // on the bag radio; the player chooses how much Eli tells him (hybrid
 // dialogue: Eli's voice is fixed, reveal/trust is the player's call).
@@ -84,6 +102,7 @@ export function defaultStoryState() {
   return {
     v: 1,
     letterRead: false,
+    arrivalSeen: false, // arrival card dismissed or letter read
     toldNathan: 'unset', // unset | warm | guarded | silent
     nathanContact: 'none', // none | pending | done
     samTrust: 0, // defined now, used by the Shepherds/Sam arc later
@@ -102,6 +121,7 @@ export function normalizeStoryState(raw) {
   return {
     v: 1,
     letterRead: !!src.letterRead,
+    arrivalSeen: src.arrivalSeen === undefined ? false : !!src.arrivalSeen,
     toldNathan: TOLD.has(src.toldNathan) ? src.toldNathan : d.toldNathan,
     nathanContact: ['none', 'pending', 'done'].includes(src.nathanContact)
       ? src.nathanContact : d.nathanContact,
@@ -145,11 +165,64 @@ export function applyNathanChoice(state, choiceId) {
   };
 }
 
+// Slice 1 helpers: arrival card gate, letter read, help stage and replay.
+// All pure: game.js persists the returned state in profile.flags.story.
+const HELP_HEARD = new Set(['help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done']);
+
+export function shouldShowArrival(state) {
+  const s = normalizeStoryState(state);
+  return !s.arrivalSeen && !s.letterRead && s.early === 'none' && s.toldNathan === 'unset';
+}
+
+export function markArrivalSeen(state) {
+  return { ...normalizeStoryState(state), arrivalSeen: true };
+}
+
+export function markLetterRead(state) {
+  return { ...normalizeStoryState(state), letterRead: true, arrivalSeen: true };
+}
+
+// none | help1 | help2 | heard (the first call happened; later stages run).
+export function helpStage(state) {
+  const s = normalizeStoryState(state);
+  if (s.early === 'help1' || s.early === 'help2') return s.early;
+  return HELP_HEARD.has(s.early) || s.helpDay > 0 ? 'heard' : 'none';
+}
+
+// Radio call card for the first "help" (event) or its replay later.
+export function helpCardFor(state, event) {
+  const s = normalizeStoryState(state);
+  let stage = null;
+  if (event === 'help1' || event === 'help2') stage = event;
+  else if (s.early === 'help1' || s.early === 'help2') stage = s.early;
+  else if (helpStage(s) === 'heard') stage = 'help1';
+  if (!stage) return null;
+  return {
+    stage,
+    title: HELP_CARD_TITLE,
+    line: HELP_CALL_LINE,
+    body: EARLY_LINES[stage],
+    objective: earlyObjective({ ...s, early: stage }, 1),
+  };
+}
+
+// Replay from the Radio button: the first broken call, once it has aired.
+export function radioReplayFor(state) {
+  const s = normalizeStoryState(state);
+  if (!HELP_HEARD.has(s.early) && !(s.helpDay > 0)) return null;
+  return {
+    title: HELP_CARD_TITLE,
+    line: HELP_CALL_LINE,
+    body: EARLY_LINES.help1,
+    objective: earlyObjective({ ...s, early: 'help1' }, 1),
+  };
+}
+
 // Objective-line story text, or null when survival/guide owns the line.
-// Only speaks after the sedan runs, so the first five minutes are frozen.
+// help1/help2 speak before the sedan runs (Slice 1); the rest waits for it.
 export function storyObjective(state, sedanUnlocked, day=1) {
   const s = normalizeStoryState(state);
-  if (['investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(s.early)) return earlyObjective(s, day);
+  if (['help1','help2','investigate','trap','hunter-coming','caught','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(s.early)) return earlyObjective(s, day);
   if (!sedanUnlocked) return null;
   if (s.nathanContact === 'pending') {
     return 'Bag radio crackles — Nathan? Pause to answer';
@@ -234,8 +307,8 @@ export function advanceEarlyStory(state, ctx = {}) {
 }
 export function earlyObjective(state, day=1) {
   const s=normalizeStoryState(state);
-  return { help1:'That broken “help” — outskirts. Ride out, or wait for the next call',
-    help2:'“Help” again — ride to the outskirts, or wait until morning',
+  return { help1:'Broken “help” — outskirts. Ride out or wait',
+    help2:'“Help” again — outskirts, or wait until morning',
     investigate:'Investigate the “help” signal — outskirts',
     trap:'Set your own trap at the radio bait',
     'hunter-coming':'Wait by your trap — hunter coming',
