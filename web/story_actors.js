@@ -42,6 +42,16 @@ export function storyClipFor(role, ctx = {}) {
     if (moving || (Number.isFinite(dist) && dist > 1.4)) return 'HallowStalk';
     return 'HallowStalk';
   }
+  if (role === 'shepherd') {
+    if (talking) return 'ListenNod';
+    if (moving) return 'Walk';
+    return ctx.lookout === false ? 'GuardIdle' : 'PatrolLookout';
+  }
+  if (role === 'sam') {
+    if (talking) return 'TalkGesture';
+    if (moving) return 'Walk';
+    return stage === 'hide' ? 'ListenNod' : 'Idle';
+  }
   if (role === 'raider') {
     if (ctx.surrender) return 'SurrenderHandsUp';
     if (ctx.swing) return ctx.heavy ? 'MeleeHeavy' : 'MeleeSwing';

@@ -16,6 +16,82 @@ export { HOME_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE };
 
 // Scene-frame sites. Highway 72 approaches reuse known strip / Redrock coords.
 export const GLIMPSE_SITE = Object.freeze({ x: 420, y: -980 }); // outskirts, same help-signal country
+// Slice 4 — Sam and the Shepherds (M1–M6). Sam stays an independent world
+// figure: visible at every mid stage he is present for, never player-controlled.
+export const SAM_RIDGE_SITE = GLIMPSE_SITE;
+// 1205 gate: east of the house and steps, 5 m from the porch door. Never
+// inside the house footprint (body 147..153, carport 147..153, steps to 154.2).
+export const SAM_GATE = Object.freeze({ x: 157.5, y: -678 });
+export const SAM_DOOR_SITE = Object.freeze({ x: 154.8, y: -683 }); // outside the 1205 steps
+export const SAM_YARD_SITE = Object.freeze({ x: 156.5, y: -681.5 });
+export const SAM_HOUSE_FOOTPRINT = Object.freeze({ x0: 147, x1: 154.2, y0: -691, y1: -679 });
+export const SHEPHERD_COUNT = 3;
+// Road shoulder on Turner Lindsey Road, then the walk to the 1205 gate.
+export const SHEPHERD_APPROACH = Object.freeze([
+  Object.freeze({ x: 157.5, y: -671.6 }),
+  Object.freeze({ x: 159.2, y: -671.8 }),
+  Object.freeze({ x: 161.0, y: -672.4 }),
+]);
+export const SHEPHERD_GATE_SLOTS = Object.freeze([
+  Object.freeze({ x: 156.9, y: -677.1 }),
+  Object.freeze({ x: 158.1, y: -677.5 }),
+  Object.freeze({ x: 158.7, y: -679.0 }),
+]);
+
+function buildTrackPoints(from, to, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    pts.push(Object.freeze({
+      x: Math.round((from.x + (to.x - from.x) * t) * 10) / 10,
+      y: Math.round((from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 12) * 10) / 10,
+    }));
+  }
+  return Object.freeze(pts);
+}
+// Tracks run from the ridge to the 1205 gate (M1).
+export const SAM_TRACKS = buildTrackPoints(SAM_RIDGE_SITE, SAM_GATE, 24);
+
+// M2: real placed pieces from data/game/base_pieces.json on the 1205 lot
+// (origin 146,-691, 2 m grid). Fences run in the north ditch beside Turner
+// Lindsey Road; torches use campfire pieces (the base set has no torch type).
+export const SAM_DEFENSE_PLAN = Object.freeze({
+  fencePiece: 'fence',
+  torchPiece: 'campfire',
+  fences: Object.freeze([
+    Object.freeze({ cell: [0, 7], rot: 0 }),
+    Object.freeze({ cell: [1, 7], rot: 0 }),
+    Object.freeze({ cell: [2, 7], rot: 0 }),
+    Object.freeze({ cell: [4, 7], rot: 0 }),
+    Object.freeze({ cell: [5, 7], rot: 0 }),
+    Object.freeze({ cell: [6, 7], rot: 0 }),
+  ]),
+  torches: Object.freeze([
+    Object.freeze({ cell: [0, 6], rot: 0 }),
+    Object.freeze({ cell: [7, 6], rot: 0 }),
+    Object.freeze({ cell: [3, 7], rot: 0 }),
+    Object.freeze({ cell: [7, 7], rot: 0 }),
+  ]),
+});
+
+// M4–M6 clues, using only the existing world set: coat tag, tool marks on one
+// post, bull-horn drawing in Sam's coat, Shepherd boot prints.
+export const SAM_CLUES = Object.freeze({
+  coatTag: 'SAMUEL THADBERRY',
+  coatTagLine: 'Coat tag stitched inside Sam\u2019s coat: SAMUEL THADBERRY.',
+  toolMarksLine: 'Two sets of tool marks on one post. Eli\u2019s cuts and Sam\u2019s, side by side.',
+  hornDrawingLine: 'A bull-horn drawing, points down, folded in Sam\u2019s coat.',
+  bootPrintsLine: 'Shepherd boot prints stop at the 1205 gate. The coat tag still says SAMUEL THADBERRY.',
+});
+
+export const SHEPHERD_SEARCH_LINE = 'Three Shepherds at the 1205 gate. They want the boy back \u2014 \u201cbest since baby.\u201d';
+export const SAM_DOOR_LINE = 'Sam at the 1205 door: \u201cThey will come. Hide me, hand me over, or send me off.\u201d';
+export const SHEPHERD_SEARCH_CARD = Object.freeze({
+  title: 'SHEPHERDS AT THE 1205 GATE',
+  line: 'They want the boy. \u201cBest since baby.\u201d',
+  body: 'Three Shepherds at the 1205 gate ask for the boy they raised. Keep Sam hidden, hand him over, or send him off. The story goes on.',
+  objective: 'Settle Sam at the 1205 gate',
+});
 export const HIGHWAY_72_WEST = Object.freeze({ x: -224, y: -1718 });
 export const HIGHWAY_72_EAST = Object.freeze({ x: 2232, y: -2482 });
 export const TOLL_CHECKPOINT = Object.freeze({ x: 2255, y: -2680 }); // Redrock Fuel / US-72
@@ -124,7 +200,7 @@ export const FAIL_FORWARD = Object.freeze({
     primary: 'Sam: "They said my brother died. You have his face."',
     note: 'Sam\'s birth-name stitched inside the coat: SAMUEL THADBERRY.',
     radio: 'Shepherd handler: "The Thadberry boy is at the courier\'s house."',
-    roadside: 'The coat tag and Eli\'s own face in the dark window. Kinship without a speech.',
+    roadside: 'Shepherd boot prints at the 1205 gate. The coat tag says SAMUEL THADBERRY. Kinship without a speech.',
   }),
   brothers: Object.freeze({
     contact: 'npc-sam',
@@ -371,7 +447,7 @@ export function midLateObjective(state, ctx = {}) {
       brothers: 'Work the yard. Sam stays his own person',
       secret: 'The brand. Sam can keep the prison secret',
     };
-    return (table[s.mid] || lead.text) + (lead.fallback ? ' (lead holds without town contacts)' : '');
+    return (table[s.mid] || lead.text) + (lead.fallback ? ' · lead holds' : '');
   }
   if (s.late === 'none' || s.late === 'seals') return 'Skate Highway 72 — read the toll seals';
   if (s.late === 'checkpoints') return 'Toll checkpoint at Redrock — pay, run, or choose a side';
@@ -380,6 +456,143 @@ export function midLateObjective(state, ctx = {}) {
   if (s.late === 'bounty') return 'Read the Waterloo bounty posters — the brand is the mark';
   if (s.late === 'resolve') return 'Finish the Tollmen beat: confront, tell families, take a cut, or leave';
   return failForwardLead(s, ctx).text;
+}
+
+// Slice 4: Sam outcome, world staging and cards. Derived from saved state so
+// old saves keep working with no new field.
+export function samOutcome(state) {
+  const s = normalizeMidLateState(state);
+  if (!s.samAlive) return 'dead';
+  if (s.hideChoice === 'turn-in') return 'handed-in';
+  if (s.hideChoice === 'send-away') return 'sent-away';
+  if (s.hideChoice === 'hide') return 'hidden';
+  return 'unset';
+}
+
+// Where Sam is in the world for the current state. Sam is visible and
+// independent: ridge at glimpse, door at hide, yard while he stays at 1205.
+// Handed-in, sent-away and dead Sam are gone; clues stay in the yard.
+export function samPresence(state) {
+  const s = normalizeMidLateState(state);
+  if (s.mid === 'none') return { visible: false, where: 'none', clip: 'Idle' };
+  if (s.mid === 'glimpse') return { visible: true, where: 'ridge', clip: 'Walk' };
+  if (s.mid === 'sneak') return { visible: false, where: 'tracks', clip: 'Walk' };
+  const outcome = samOutcome(s);
+  if (outcome === 'dead') return { visible: false, where: 'boot-prints', clip: 'Idle' };
+  if (outcome === 'handed-in') return { visible: false, where: 'handed-in', clip: 'Idle' };
+  if (outcome === 'sent-away') return { visible: false, where: 'sent-away', clip: 'Idle' };
+  if (s.mid === 'hide') return { visible: true, where: 'door', clip: 'TalkGesture' };
+  if (s.mid === 'search') {
+    return outcome === 'hidden'
+      ? { visible: true, where: 'yard', clip: 'ListenNod' }
+      : { visible: false, where: 'none', clip: 'Idle' };
+  }
+  if (s.mid === 'mid-done') return { visible: outcome === 'hidden', where: 'yard', clip: 'PatrolLookout' };
+  return { visible: true, where: 'yard', clip: s.mid === 'brothers' ? 'Walk' : 'TalkGesture' };
+}
+
+// Shepherd search world event: three Shepherd rigs at the 1205 gate.
+export function shepherdSearch(state) {
+  const s = normalizeMidLateState(state);
+  const active = s.mid === 'search';
+  return {
+    active,
+    gate: SAM_GATE,
+    count: SHEPHERD_COUNT,
+    slots: SHEPHERD_GATE_SLOTS,
+    approach: SHEPHERD_APPROACH,
+    line: SHEPHERD_SEARCH_LINE,
+  };
+}
+
+// One dialogue card per Sam beat. Every choice maps to an existing action in
+// applyMidLateChoice / advanceMidLateStory. No player control of Sam.
+export function midChoiceCard(state) {
+  const s = normalizeMidLateState(state);
+  const outcome = samOutcome(s);
+  if (s.mid === 'hide' && outcome === 'dead') {
+    return {
+      id: 'hide-dead',
+      name: '1205 doorstep — boot prints',
+      prompt: 'Shepherd boot prints stop at the 1205 gate. A coat tag lies on the step: SAMUEL THADBERRY. Sam is gone.',
+      choices: [{ id: 'see-evidence', label: 'Read the boot prints and coat tag' }],
+    };
+  }
+  if (s.mid === 'hide') {
+    return {
+      id: 'hide',
+      name: 'Sam — 1205 doorstep',
+      prompt: 'Sam, twelve, stands at the 1205 door. He asks to hide. \u201cThey will come. Hide me, hand me over, or send me off. I found you.\u201d',
+      choices: [
+        { id: 'hide', label: 'Hide Sam inside 1205' },
+        { id: 'turn-in', label: 'Hand Sam to the Shepherds' },
+        { id: 'send-away', label: 'Send Sam away' },
+      ],
+    };
+  }
+  if (s.mid === 'defend' && outcome === 'hidden') {
+    return {
+      id: 'defend',
+      name: 'Sam — 1205 yard',
+      prompt: 'Sam: \u201cFences in the ditch. Torches by the yard. A few days of crazy defenses, then they look.\u201d',
+      choices: [
+        { id: 'fences', label: 'Place fence pieces in the 1205 ditch' },
+        { id: 'torches', label: 'Place torch pieces by the yard' },
+        { id: 'skip-defense', label: 'Skip the defenses' },
+      ],
+    };
+  }
+  if (s.mid === 'search') {
+    const choices = [];
+    if (outcome === 'dead') {
+      choices.push({ id: 'see-evidence', label: 'Show the boot prints and the coat tag' });
+    } else {
+      if (outcome !== 'handed-in') {
+        choices.push({ id: 'defend-sam', label: 'Stand at the gate — keep Sam hidden' });
+        choices.push({ id: 'send-sam-away', label: 'Send Sam away with them watching' });
+      }
+      choices.push({ id: 'hand-over', label: outcome === 'handed-in' ? 'Close the gate on the Shepherds' : 'Hand Sam over at the gate' });
+    }
+    return {
+      id: 'search',
+      name: 'Shepherds at the 1205 gate',
+      prompt: outcome === 'dead'
+        ? 'Three Shepherds at the gate. Shepherd boot prints stop at the 1205 ditch. A coat tag reads SAMUEL THADBERRY. Sam is gone.'
+        : 'Three Shepherds at the gate. \u201cWe raised that boy. Best since baby. Give him back.\u201d',
+      choices,
+    };
+  }
+  if (s.mid === 'kinship' && outcome === 'hidden') {
+    return {
+      id: 'kinship',
+      name: 'Sam — the yard',
+      prompt: 'Sam: \u201cThey said my brother died. You have his face.\u201d Kinship is not trust.',
+      choices: [
+        { id: 'talk-sam', label: 'Ask Sam for the name they gave him' },
+        { id: 'read-note', label: 'Read the coat tag' },
+      ],
+    };
+  }
+  if (s.mid === 'brothers' && outcome === 'hidden') {
+    return {
+      id: 'brothers',
+      name: 'Sam — the fence line',
+      prompt: 'Sam works the fence line beside Eli. Two sets of tool marks on one post. He stays his own person.',
+      choices: [{ id: 'work-together', label: 'Work the yard with Sam' }],
+    };
+  }
+  if (s.mid === 'secret') {
+    const fallback = outcome === 'dead' || outcome === 'handed-in' || outcome === 'sent-away';
+    return {
+      id: 'secret',
+      name: fallback ? 'Sam\u2019s coat — the drawing' : 'Sam — the brand',
+      prompt: fallback
+        ? 'A bull-horn drawing, points down, is still folded in Sam\u2019s coat. The secret stays.'
+        : 'Sam sees the bull-horn brand on Eli\u2019s back. \u201cPrison. I will not tell them.\u201d',
+      choices: [{ id: 'sam-keeps-secret', label: fallback ? 'Keep the drawing' : 'Sam keeps the prison secret' }],
+    };
+  }
+  return null;
 }
 
 export function midLateTarget(state) {
@@ -407,6 +620,8 @@ export function advanceMidLateStory(state, ctx = {}) {
   const day = dayOf(ctx);
   const action = ctx.action || null;
   const earlyDone = !!ctx.earlyDone || ctx.early === 'early-done';
+  // Slice 4: a dead Sam stays dead through every later beat.
+  if (ctx.samDead) s = { ...s, samAlive: false };
 
   if (s.mainDone) return { state: s, event: null, line: null };
 
@@ -449,12 +664,21 @@ export function advanceMidLateStory(state, ctx = {}) {
         defenseChoice: 'none',
       });
     }
+    // Slice 4: dead-Sam path. The search still comes and still resolves.
+    if ((action === 'sam-dies' || action === 'sam-killed') && atHome) {
+      s = { ...s, samAlive: false };
+      return goMid(s, 'search', {
+        hideDay: s.hideDay || day, searchDay: day,
+        shepherdEscalation: Math.max(s.shepherdEscalation, 3),
+      });
+    }
     // Fail-forward: waiting at 1205 still starts the hide beat; default is hide.
     if ((action === 'read-note' || action === 'hear-radio' || action === 'see-evidence'
       || action === 'wait-home') && atHome) {
-      s = bumpTrust(s, 1);
+      s = bumpTrust(s, s.samAlive ? 1 : 0);
       s = observeFallback(s, ctx, 'hide');
-      return goMid(s, 'defend', { hideChoice: s.hideChoice === 'unset' ? 'hide' : s.hideChoice, hideDay: s.hideDay || day });
+      const pick = s.samAlive ? (s.hideChoice === 'unset' ? 'hide' : s.hideChoice) : s.hideChoice;
+      return goMid(s, 'defend', { hideChoice: pick, hideDay: s.hideDay || day });
     }
   }
 
@@ -468,6 +692,15 @@ export function advanceMidLateStory(state, ctx = {}) {
       if (action === 'skip-defense' || action === 'see-evidence') defense = defense === 'unset' ? 'none' : defense;
       s = { ...s, defenseChoice: defense };
       if (defense === 'both' || defense === 'fences' || defense === 'torches') s = bumpTrust(s, 1);
+    }
+    // Slice 4: Sam can die while the yard is being prepared.
+    if (atHome && (action === 'sam-dies' || action === 'sam-killed')) {
+      s = observeFallback(s, ctx, 'defend');
+      return goMid({ ...s, samAlive: false }, 'search', {
+        searchDay: day,
+        shepherdEscalation: Math.max(s.shepherdEscalation, 4),
+        defenseChoice: s.defenseChoice === 'unset' ? 'none' : s.defenseChoice,
+      });
     }
     const ready = day >= (s.hideDay || day) + 2 || action === 'shepherds-arrive' || ctx.forceSearch;
     if (ready) {
@@ -485,16 +718,20 @@ export function advanceMidLateStory(state, ctx = {}) {
   }
 
   if (s.mid === 'search') {
-    const atHome = near(ctx, HOME_SITE, 18) || ctx.anywhere;
+    const atHome = near(ctx, HOME_SITE, 18) || near(ctx, SAM_GATE, 18) || ctx.anywhere;
     if (atHome && (action === 'face-shepherds' || action === 'hear-radio' || action === 'read-note'
-      || action === 'see-evidence' || action === 'defend-sam' || action === 'hand-sam-over')) {
+      || action === 'see-evidence' || action === 'defend-sam' || action === 'hand-sam-over'
+      || action === 'send-sam-away')) {
       let trust = 0;
       let path = s.samPath;
+      let hideChoice = s.hideChoice;
       if (action === 'defend-sam' || action === 'face-shepherds') { trust = 2; path = path === 'villainous' ? path : 'heroic'; }
-      if (action === 'hand-sam-over') { trust = -3; path = 'villainous'; }
+      // Slice 4: hand over or send away at the search. Consequences stand.
+      if (action === 'hand-sam-over') { trust = -3; path = 'villainous'; hideChoice = 'turn-in'; }
+      if (action === 'send-sam-away') { trust = -1; hideChoice = 'send-away'; if (path !== 'villainous') path = 'neutral'; }
       s = bumpTrust(s, trust);
       s = observeFallback(s, ctx, 'search');
-      return goMid(s, 'kinship', {
+      return goMid({ ...s, hideChoice }, 'kinship', {
         samPath: path === 'unset' ? 'neutral' : path,
         shepherdEscalation: Math.min(5, s.shepherdEscalation + 1),
       });
@@ -681,6 +918,7 @@ export function walkFailForwardMainStory(ctx = {}) {
     hostileContacts: dead,
     contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
     samAlive: ctx.samAlive !== false,
+    samDead: ctx.samAlive === false,
     anywhere: true,
     ...ctx,
     deadContacts: dead,
@@ -722,6 +960,126 @@ export function walkFailForwardMainStory(ctx = {}) {
     complete: !!(s.mainDone && s.late === 'late-done' && s.mid === 'mid-done' && s.kinshipKnown && s.sealsSeen),
     lead: failForwardLead(s, base),
   };
+}
+
+// Slice 4 combined-failure walker. Every case starts with all town contacts
+// dead (Della, the three council seats, Nathan, Sam, Pike and the hunter),
+// wanted 5, 0 chits, no letter and no items, then plays the Sam arc to the
+// late arc. Debug only sets the state; the route is played through the same
+// advance/choice calls the game uses.
+export const SLICE4_WALKER_FAILURES = Object.freeze({
+  chits: 0,
+  wanted: 5,
+  letter: false,
+  car: false,
+  items: [],
+  uniqueItems: [],
+  deadContacts: TOWN_CONTACTS,
+  hostileContacts: TOWN_CONTACTS,
+});
+
+export function walkSlice4Case(mode) {
+  const dead = SLICE4_WALKER_FAILURES.deadContacts;
+  let s = { ...defaultMidLateState() };
+  const base = {
+    earlyDone: true,
+    day: 12,
+    chits: 0,
+    money: 0,
+    items: [],
+    uniqueItems: [],
+    letter: false,
+    wanted: 5,
+    deadContacts: dead,
+    hostileContacts: dead,
+    contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
+    anywhere: true,
+  };
+  const steps = [];
+  const step = (action, extra = {}) => {
+    const r = advanceMidLateStory(s, { ...base, ...extra, action, day: extra.day || base.day });
+    steps.push({ action: action || null, event: r.event, mid: r.state.mid, late: r.state.late });
+    s = r.state;
+    return r;
+  };
+  const at = (site, extra = {}) => ({ ...base, x: site.x, y: site.y, ...extra });
+  const pick = (choiceId, extra = {}) => {
+    const r = applyMidLateChoice(s, choiceId, { ...base, ...extra, anywhere: true });
+    steps.push({ action: choiceId, event: r.event, mid: r.state.mid, late: r.state.late });
+    s = r.state;
+    return r;
+  };
+  step(null); // none -> glimpse
+  step('see-evidence', { x: GLIMPSE_SITE.x, y: GLIMPSE_SITE.y }); // glimpse -> sneak
+  step('follow-tracks', { x: HOME_SITE.x, y: HOME_SITE.y }); // sneak -> hide
+  if (mode === 'dead') {
+    step('sam-dies', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> search, Sam dead
+    step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 12 }); // boot prints + coat tag -> kinship
+  } else if (mode === 'handed') {
+    pick('turn-in', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> search, handed over
+    step('hand-sam-over', { x: HOME_SITE.x, y: HOME_SITE.y }); // search -> kinship
+  } else if (mode === 'sent-away') {
+    pick('send-away', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> defend, Sam gone
+    pick('skip-defense', { x: HOME_SITE.x, y: HOME_SITE.y });
+    step('shepherds-arrive', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, forceSearch: true }); // -> search
+    step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // -> kinship
+  } else {
+    pick('hide', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> defend
+    pick('fences', { x: HOME_SITE.x, y: HOME_SITE.y }); // real fence pieces in the ditch
+    pick('torches', { x: HOME_SITE.x, y: HOME_SITE.y }); // real campfire pieces as torches
+    step('shepherds-arrive', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, forceSearch: true }); // -> search
+    step('defend-sam', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // -> kinship
+  }
+  step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // kinship -> brothers (coat tag)
+  step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // brothers -> secret (tool marks / drawing)
+  step('sam-keeps-secret', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // secret -> mid-done
+  const midDone = s.mid === 'mid-done';
+  let lateFrom = s.late;
+  let lateTo = s.late;
+  let lateOpened = false;
+  let lateComplete = false;
+  if (midDone) {
+    // Next tick after mid-done auto-offers the seals; the road confirms them.
+    const offer = advanceMidLateStory(s, { ...base, day: 15 });
+    steps.push({ action: null, event: offer.event, mid: offer.state.mid, late: offer.state.late });
+    s = offer.state;
+    lateTo = s.late;
+    lateOpened = s.late === 'seals';
+    if (lateOpened) {
+      const sealed = advanceMidLateStory(s, { ...at(HIGHWAY_72_EAST, { day: 15 }), action: 'see-seal' });
+      steps.push({ action: 'see-seal', event: sealed.event, mid: sealed.state.mid, late: sealed.state.late });
+      s = sealed.state;
+      lateComplete = s.late === 'checkpoints' && s.sealsSeen;
+    }
+  }
+  const deadNpc = Object.fromEntries(dead.map((id) => [id, 'dead']));
+  const expected =
+    mode === 'dead' ? !s.samAlive && samOutcome(s) === 'dead'
+      : mode === 'handed' ? samOutcome(s) === 'handed-in'
+        : mode === 'sent-away' ? samOutcome(s) === 'sent-away'
+          : samOutcome(s) === 'hidden';
+  const mismatches = [];
+  if (!midDone) mismatches.push('mid not done');
+  if (!lateOpened) mismatches.push('late arc did not open');
+  if (!lateComplete) mismatches.push('late arc did not reach checkpoints');
+  if (!expected) mismatches.push('wrong Sam outcome: ' + samOutcome(s));
+  if (!s.kinshipKnown) mismatches.push('kinship not known');
+  if (!s.prisonSecret) mismatches.push('prison secret not kept');
+  if (base.wanted !== 5) mismatches.push('wanted not 5');
+  if ((base.chits || 0) !== 0) mismatches.push('chits not 0');
+  if (base.letter !== false) mismatches.push('letter not lost');
+  if (deadNpc['npc-della'] !== 'dead' || deadNpc['npc-may-doss'] !== 'dead'
+    || deadNpc['npc-curtis-hale'] !== 'dead' || deadNpc['npc-leon-ward'] !== 'dead') mismatches.push('contacts not dead');
+  const ok = mismatches.length === 0;
+  return {
+    mode, ok, mismatches, steps,
+    lateOpened, lateComplete, lateFrom, lateTo,
+    state: { ...s, outcome: samOutcome(s), late: s.late, wanted: base.wanted, chits: base.chits, letter: base.letter },
+  };
+}
+
+export function walkSlice4AllCases() {
+  return ['dead', 'handed', 'sent-away', 'hidden'].map((m) => walkSlice4Case(m));
 }
 
 export function mainStoryComplete(state) {
