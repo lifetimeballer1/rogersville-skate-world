@@ -1,40 +1,65 @@
-# Atmosphere S2 — watercolor cloud sky (evidence)
+# Atmosphere S2 — watercolor cloud sky (evidence, P1 pass)
 
-Branch `feat/atmosphere-s2-clouds` off `feat/atmosphere-s1-variants` (PR #382).
-All shots are 390x844 headless Chromium (SwiftShader), forced via
+Branch `feat/atmosphere-s2-clouds`, PR #383 (base `feat/atmosphere-s1-variants`).
+The two sheet files are not in the repo or on disk (chat attachments only); the
+sheets are not copied into `refs/` by boss decision. This README is the
+comparison record.
+
+## How the shots were taken
+
+390x844 headless Chromium (SwiftShader), photo mode on, forced with
 `__rsw.atmosphere.force({ variant, weather: 'clear', rain: 0, holdQuality: true })`.
-Spot: open grass at (-90, -629.6), photo mode on. View azimuth is the measured
-settled chase-camera direction: heading 30 -> az 187 (west view; cloud bank left,
-right side open), heading 105 -> az 164 (golden dusk, sun side), heading 150 ->
-az 222 (moon side). Pitch 0.15. The sky band at this spot is the top ~150 px.
+
+Spot: the S1 road spot (26.1, -629.6). Measured settled chase-camera view
+azimuth at this spot: heading 90 -> az 24 (the S1 road view; frame shows az
+~5..43), heading 235 -> az 39, heading 15 -> az 47. Pitches follow the S1
+shots: 0.0 for clearDawn/mistyMorning/gathering/storm, -0.10 goldenDusk,
+-0.12 moonlitNight.
+
+Cloud layouts sit in the road view: bank at az 3..45 (`ROAD_BANK_AZ`), right
+side az 49..150 open for clearDawn and gathering. Golden and moonlit centre
+their slots on the road view too. `ROAD_VIEW_AZ = 24`.
 
 ## Files
 
 | File | What it shows |
 |---|---|
-| `clearDawn_390x844.png` | 01 Clear Dawn: Q2, 5 quads (4 cumulus humilis + 1 cirrus), 5 birds, cover 0.25, az 187 |
-| `mistyMorning_390x844.png` | 02 Misty Morning: Q2, 14 quads (stratocumulus blanket + alto + washes), cover 0.45, az 187 |
-| `gathering_390x844.png` | 03 Gathering Rain Clouds: Q2, 6 clouds + virga card (7 quads), cover 0.75, az 187 |
-| `storm_390x844.png` | 04 Storm: Q2, 14 quads, 5 nimbus, cover 0.972, az 187 |
-| `goldenDusk_390x844.png` | 05 Golden Dusk: Q2, 5 quads (2 cirrus + alto), 5 birds, cover 0.30, az 164 |
-| `moonlitNight_390x844.png` | 06 Moonlit Night: Q2, 6 quads (stratocumulus patches + alto + wash), cover 0.35, az 222 |
-| `q0_phone_storm_3clouds_390x844.png` | Q0 phone tier: 3 quads (nimbus cap), 0 birds, alpha cap 0.55, cover 0.972 |
+| `clearDawn_390x844.png` | 01 Clear Dawn, Q2, heading 90 / view az 24: 5 quads (4 cumulus humilis + 1 cirrus), 5 birds, cover 0.25 |
+| `mistyMorning_390x844.png` | 02 Misty Morning, Q2, az 24: 14 quads (stratocumulus blanket + alto + washes), cover 0.45 |
+| `gathering_390x844.png` | 03 Gathering Rain Clouds, Q2, az 24: 6 clouds (3 congestus towers + alto) + virga card (7 quads), cover 0.75 |
+| `storm_390x844.png` | 04 Storm, Q2, az 24: 14 quads, 5 nimbus in one closed bank, cover 0.972 |
+| `goldenDusk_390x844.png` | 05 Golden Dusk, Q2, heading 235 / az 40: 5 quads (cirrus + alto), 5 birds, cover 0.30 |
+| `moonlitNight_390x844.png` | 06 Moonlit Night, Q2, heading 235 / az 40: 6 quads (stratocumulus patches + alto + wash), cover 0.35 |
+| `gathering_heading15_390x844.png` | 03 from the second heading (15, az 47): the congestus towers from the other side |
+| `storm_heading15_390x844.png` | 04 from the second heading (15, az 47): the nimbus wall from the other side |
+| `q0_phone_clearDawn_3clouds_390x844.png` | Q0 phone tier: 3 humilis quads with flat bases, 0 birds, alpha cap 0.55, az 24 |
+| `q0_phone_storm_3clouds_390x844.png` | Q0 phone tier: 3 nimbus quads (closed wall), 0 birds, alpha cap 0.55, az 24 |
 | `cloud_atlas_512.png` | The 512x512 atlas, 4x2 cells: stratocumulus, cumulus humilis, cumulus congestus, cumulus nimbus / altostratus, cirrus, virga, wash |
 | `s2_q2_report.json`, `s2_q0_report.json` | Per-variant `__rsw.atmosphere.clouds()` probes, draw calls, frame times, error counts |
-| `drawcalls/*.json` | Before (S1 commit 84e823ee) and after (S2) draw calls and frame times on the same spot |
+| `drawcalls/*.json` | Before (S1 commit 84e823ee) and after (S2) draw calls and frame times on the road spot |
 
-## Atlas
+## Atlas (512x512, no image files)
 
-512x512 canvas, 4x2 cells of 128x256 px. Every cell paints only inside its art
-box (112x240, 8 px clear bleed on all sides); the UV rect handed to the pool is
-grown by the 8 px bleed ring. No image files: painted in `web/cloud_sky.js`
-(`paintCloudAtlas`), deterministic PRNG.
+4x2 cells of 128x256 px. Every cell paints only inside its art box (112x240,
+8 px clear bleed on all sides); the UV rect handed to the pool is grown by the
+8 px bleed ring. Painted in `web/cloud_sky.js` (`paintCloudAtlas`),
+deterministic PRNG.
+
+P1 painter changes:
+- `cumulusCongestus`: one tall tower — wide shadowed belly, bulging lit crown
+  (cream top), wet slate right side and lower third, firm flat base
+  (`flatBase`, low wide dark slab with soft rim).
+- `cumulusNimbus`: dark wall — full-width slate/ink slab with a torn top, pale
+  wet top edge, near-black flat rain-dark base.
+- Storm layout: the 5 nimbus slots (az 355, 8, 20, 32, 44; w 300-310, dist
+  540-550) overlap edge to edge across the road view (az 339..60). Bank bottom
+  at el ~15 deg, so light stays only near the horizon.
 
 ## Pool and counts
 
-One `InstancedBufferGeometry` (15 quads max: 14 cloud slots + 1 virga) with one
-`ShaderMaterial` and the atlas as `uAtlas` = one draw call. Birds are one
-`Points` draw (5 flecks, clearDawn + goldenDusk, Q1/Q2 only).
+One instanced quad pool (15 quads max: 14 cloud slots + 1 virga) with one
+material and the atlas = one draw call. Birds are one `Points` draw (5 flecks,
+clearDawn + goldenDusk, Q1/Q2 only). Cloud quads keep `depthWrite: false`.
 
 | Tier | Cap | clearDawn | mistyMorning | gathering | storm | goldenDusk | moonlitNight |
 |---|---|---|---|---|---|---|---|
@@ -42,43 +67,47 @@ One `InstancedBufferGeometry` (15 quads max: 14 cloud slots + 1 virga) with one
 | Q1 | 8 | 5 (+5 birds) | 8 | 6 (+virga) | 8 (5 nimbus) | 5 (+5 birds) | 6 |
 | Q0 | 3 | 3 | 3 | 3 | 3 (3 nimbus) | 3 | 3 |
 
-(`tests/js/atmosphere_clouds_test.mjs` checks every count per tier. At cover
-1.0 every variant caps out at its tier: Q2 14 quads, Q1 8, Q0 3; storm at 1.0
-is 14 quads with 5 nimbus.)
+At cover 1.0 every variant caps out at its tier: Q2 14, Q1 8, Q0 3. Storm
+count / nimbus by cover (Q2): 0 -> 0/0, 0.25 -> 4/3, 0.5 -> 7/5, 0.75 -> 12/5,
+1.0 -> 14/5.
 
-## Draw calls and frame time (same spot, same settings)
+## Draw calls and frame time (road spot, same settings)
 
-| Case | Before (S1 84e823ee) | After (S2) | Delta |
+| Case | Before (S1 84e823ee) | After (S2 P1) | Delta |
 |---|---|---|---|
-| Q2 clearDawn | 127 calls, 966.6 ms | 121 calls, 1183.2 ms | -6 calls |
-| Q2 storm | 126 calls, 1233.3 ms | 119 calls, 1183.3 ms | -7 calls |
-| Q0 clearDawn | 50 calls, 300.1 ms | 51 calls, 383.3 ms | +1 call |
-| Q0 storm | 50 calls, 283.3 ms | 51 calls, 316.7 ms | +1 call |
-| Q0 clearDawn (repeat) | 50 calls, 383.3 ms | 52 calls, 416.6 ms | +2 calls |
-| Q0 storm (repeat) | 50 calls, 383.3 ms | 52 calls, 433.4 ms | +2 calls |
+| Q2 clearDawn | 339 calls, 1383.3 ms | 334 calls, 1783.3 ms | -5 calls |
+| Q2 storm | 338 calls, 1483.3 ms | 332 calls, 1849.8 ms | -6 calls |
+| Q0 clearDawn | 186 calls, 849.9 ms | 188 calls, 550.1 ms | +2 calls |
+| Q0 storm | 186 calls, 833.3 ms | 188 calls, 700.0 ms | +2 calls |
 
-Before had 8 identical cloud sprites (Q2) and none at Q0; after has one instanced
-pool draw (plus one birds draw on clearDawn/goldenDusk at Q1/Q2). Q0 shows
-+1..+2 calls between runs (pool + a frame-dependent draw). Frame times are
-SwiftShader CPU rasterisation on this VM and drift upward inside one session
-(the same Q2 storm measured 850 -> 1067 ms in one session), so the Q0 delta is
-not a reliable fill-rate number. Q0 stayed at 3 sprites (bar: 3-cloud Q0 shot);
-the alpha cap there is 0.55.
+Before: 8 cloud sprites at Q2, none at Q0. After: one pool draw (plus one birds
+draw on clearDawn/goldenDusk at Q1/Q2). At Q0 the pool is one draw (probe: one
+Mesh, 3 instances, birds and glows hidden); the measured +2 includes one
+frame-dependent draw. Frame times are SwiftShader CPU rendering on this VM and
+drift between runs (at the grass spot the same fixed Q2 storm measured
+850 -> 1067 ms in one session), so they are not phone fill-rate numbers.
 
-## Side by side with the weather sheet
+## Variant comparison against the weather sheet
 
-The sheets (`weather_sheet.webp`, `night_raid_sheet.webp`) are not in the repo
-(chat attachments only), so this comparison is from looking at the attached
-sheet image.
-
-| Variant | Sheet | S2 capture | What still differs |
+| # | What the sheet shows | What the S2 capture shows | What still differs (one line) |
 |---|---|---|---|
-| 01 Clear Dawn | Thin scattered altocumulus, small warm-lit humilis, pale cream sky over the west road | One pale cumulus mass + cirrus streak top-left, 5 birds | Clouds are far smaller and paler than the sheet's mid-sky band; sky only reads in the top ~150 px (tree line + chase framing); no warm sun rim on the cloud edges; birds are 1-2 px flecks at 390 px |
-| 02 Misty Morning | Flat grey stratus blanket merging into valley fog, no puffy shapes | Soft grey stratocumulus band across the top-left | Reads as a thin band, not a full overcast ceiling; fog lift over the fields is still S3; no mist-to-cloud merge |
-| 03 Gathering | Tall cumulus congestus tower bank with virga hanging to the horizon, blue gaps right | 3 congestus piles top-left + virga card (mostly below the tree line at this spot) | Congestus reads as stacked rounded puffs, not one tall tower; virga is hidden by the tree line from this spot; no dark slate base under the bank |
-| 04 Storm | Full dark nimbus wall filling the whole sky, heavy rain shaft | Dark nimbus band top 0..90 px, 5 nimbus quads | Only a strip of sky is visible; nimbus silhouette is a row of rounded dark puffs, not a continuous wall; rain shaft is S1 rain, not painted; no lightning |
-| 05 Golden Dusk | Warm orange sky, full sun disc on the horizon, lit cirrus streaks across the upper sky | Warm pink/orange sky, cirrus streaks top-left, no disc in frame at az 164 | Sun disc sits at az 157 el ~17 and is below the tree line here; cirrus is cream/grey, not lit rust/gold; no broad alto streaks |
-| 06 Moonlit Night | Pale lit patches around a high moon, slate-navy sky | Pale lit strato patches + stars, moon itself out of frame (az 225 el 38; chase frame tops out ~25 deg at this pitch) | The moon is above the chase frame; patches are re-tuned to el 18-24 so they show, so "around the moon" is only true in azimuth here |
+| 01 Clear Dawn | Low dawn sun off-frame left, thin scattered warm altocumulus and a few small puffy humilis over the road | 3-4 pale humilis with flat bases, a cirrus streak and 5 bird flecks in the top of the frame; sun ahead | Clouds are pale and small against the bright sky, with no warm sun rim on their edges, and the bank sits left and centre, not right as in the sheet panel. |
+| 02 Misty Morning | Flat grey stratus blanket merging into valley fog, no puffy shapes | A flat grey stratocumulus blanket and alto sheets across the top of the frame | It reads as a thin band of separate flat sheets, not a full overcast ceiling down to the fog. |
+| 03 Gathering Rain Clouds | One tall bright congestus tower bank west with virga hanging to the horizon and blue gaps to the right | Two tall grey-white congestus towers with flat dark bases and bulging crowns; the virga card is faint between them | The towers still read as stacked rounded lobes, not one crisp tower silhouette with a lit cream crown and slate flank, and the virga is too faint. |
+| 04 Storm | Full dark nimbus wall over the whole sky with a heavy rain shaft and lightning | One closed dark nimbus bank across the whole sky band, light only in a strip at the horizon; rain is the S1 rain lines | The wall silhouette is still a row of rounded dark lobes, not a ragged continuous cloud base, and there is no lightning or painted rain shaft. |
+| 05 Golden Dusk | Warm orange sky, full sun disc on the horizon centre-right, lit rust-gold cirrus streaks across the upper sky | Warm pink-orange sky, a bright glow at the left edge, warm-grey cirrus streaks in the top-left corner | The cirrus is not lit rust or gold, the streaks sit in one corner, and no full sun disc is in frame from this heading. |
+| 06 Moonlit Night | Pale lit stratocumulus patches around a high moon in a slate-navy sky | One pale lit stratocumulus patch and stars in the top-left of the road view; the moon is not in frame (az 225, el 38, above the chase frame) | The patches are placed in the road view toward the moon, not around a visible moon, and they read as flat layered sheets. |
+
+## Shapes that still do not match
+
+- `cumulusCongestus`: still reads as a column of rounded lobes rather than one
+  tower silhouette (see `gathering_390x844.png`, `gathering_heading15_390x844.png`).
+- `cumulusNimbus`: the closed dark bank works, but the top edge is still rounded
+  lobes rather than a ragged cloud base (see `storm_390x844.png`).
+- Golden Dusk cirrus: grey-warm, not lit gold; sun disc out of frame.
+- Moonlit patches: flat layered sheets, and the moon is out of frame.
+
+Stop here for P1.
 
 ## Errors
 

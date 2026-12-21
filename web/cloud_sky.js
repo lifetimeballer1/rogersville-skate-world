@@ -117,6 +117,13 @@ function base(g, cx, cy, rx, ry, col, alpha) {
   lobe(g, cx, cy + ry * 0.15, rx * 0.86, ry * 0.62, col, INK, alpha * 0.42);
 }
 
+// Firm flat base: a low, wide, dark slab with a soft wet rim. A cumulus base is
+// flat, not a row of balls.
+function flatBase(g, cx, cy, rx, ry, col, alpha) {
+  lobe(g, cx, cy - ry * 0.5, rx * 0.95, ry * 1.15, col, INK, alpha * 0.72);
+  lobe(g, cx, cy, rx, ry, col, INK, alpha * 0.92);
+}
+
 // Each painter draws inside the cell's art box [x0..x1] x [y0..y1] only
 // (112 x 240 px, 8 px clear margin all round). Shapes are sized to fill the
 // cell so a stretched quad reads as one painted mass, not a small saucer.
@@ -155,31 +162,36 @@ const PAINTERS = {
   cumulusCongestus(g, c, rng) {
     const { x0, y0 } = c.art;
     const cx = x0 + 56;
-    // Tall tower: wide base, a lit pile leaning left, wet slate on the right.
-    lobe(g, cx - 10, y0 + 198, 44, 28, SAND, SLATE, 0.76);
-    lobe(g, cx + 20, y0 + 190, 34, 28, SAND, SLATE, 0.72);
-    lobe(g, cx - 22, y0 + 166, 32, 32, CREAM, SLATE, 0.78);
-    lobe(g, cx + 22, y0 + 152, 30, 30, SAND, SLATE, 0.74);
-    lobe(g, cx - 10, y0 + 122, 34, 36, CREAM, STEEL, 0.78);
-    lobe(g, cx + 18 + (rng() - 0.5) * 4, y0 + 98, 26, 30, SAND, SLATE, 0.74);
-    lobe(g, cx - 12, y0 + 76, 28, 30, CREAM, STEEL, 0.78);
-    lobe(g, cx + 4, y0 + 46, 22, 24, CREAM, SAND, 0.78);
-    base(g, cx, y0 + 212, 50, 22, SLATE, 0.86);
+    // One tall tower: a wide shadowed belly, a bulging lit crown, a firm flat
+    // base. The right side and the lower third are wet slate; only the left
+    // crown takes cream.
+    lobe(g, cx + 10, y0 + 186, 44, 34, SLATE, INK, 0.92);     // wet underside right
+    lobe(g, cx - 16, y0 + 192, 34, 28, STEEL, SLATE, 0.88);   // underside left
+    lobe(g, cx + 6, y0 + 152, 48, 34, STEEL, SLATE, 0.90);    // wide belly
+    lobe(g, cx - 14, y0 + 124, 38, 34, SAND, STEEL, 0.90);    // mid pile, lit
+    lobe(g, cx + 16, y0 + 112, 32, 32, STEEL, SLATE, 0.84);   // mid right shade
+    lobe(g, cx - 10, y0 + 86, 34, 32, CREAM, SAND, 0.90);     // upper pile
+    lobe(g, cx + 8, y0 + 60, 30, 28, CREAM, STEEL, 0.90);     // crown
+    lobe(g, cx - 18, y0 + 68, 20, 20, CREAM, SAND, 0.84);     // crown left bulge
+    lobe(g, cx + 22, y0 + 76, 18, 18, SAND, STEEL, 0.80);     // crown right bulge
+    flatBase(g, cx, y0 + 226, 50, 9, SLATE, 0.92);
   },
   cumulusNimbus(g, c, rng) {
     const { x0, y0 } = c.art;
     const cx = x0 + 56;
-    // Full dark mass: broad slate body, ragged upper towers, a few pale tears.
-    lobe(g, cx - 10, y0 + 192, 44, 34, SLATE, INK, 0.82);
-    lobe(g, cx + 22, y0 + 182, 32, 34, STEEL, INK, 0.80);
-    lobe(g, cx - 28, y0 + 150, 28, 36, SLATE, INK, 0.82);
-    lobe(g, cx + 2, y0 + 138, 40, 40, STEEL, SLATE, 0.82);
-    lobe(g, cx + 30, y0 + 112, 24, 28, SLATE, INK, 0.80);
-    lobe(g, cx - 16, y0 + 84, 34, 36, STEEL, SLATE, 0.80);
-    lobe(g, cx + 8, y0 + 50, 26, 28, SLATE, INK, 0.78);
-    lobe(g, cx - 30, y0 + 108, 18, 20, CREAM, STEEL, 0.30);
-    lobe(g, cx + 30, y0 + 86, 16, 16, CREAM, STEEL, 0.22);
-    base(g, cx, y0 + 212, 54, 22, INK, 0.90);
+    // A dark wall, not a pile: a full-width slab with a torn top, pale wet top
+    // edges, and a near-black flat rain-dark underside.
+    lobe(g, cx - 10, y0 + 150, 46, 44, SLATE, INK, 0.94);
+    lobe(g, cx + 20, y0 + 156, 34, 40, SLATE, INK, 0.94);
+    lobe(g, cx - 30, y0 + 190, 26, 34, STEEL, INK, 0.92);
+    lobe(g, cx + 28, y0 + 192, 28, 32, STEEL, INK, 0.92);
+    lobe(g, cx - 18, y0 + 74, 34, 34, STEEL, SLATE, 0.90);
+    lobe(g, cx + 14, y0 + 66, 34, 32, STEEL, SLATE, 0.90);
+    lobe(g, cx + 30, y0 + 86, 24, 26, SLATE, INK, 0.88);
+    lobe(g, cx - 32, y0 + 96, 22, 24, SLATE, INK, 0.86);
+    lobe(g, cx - 2, y0 + 44, 26, 24, CREAM, STEEL, 0.34);     // pale wet top edge
+    lobe(g, cx + 22, y0 + 50, 18, 18, CREAM, STEEL, 0.22);
+    flatBase(g, cx, y0 + 222, 52, 11, INK, 0.95);
   },
   altostratus(g, c, rng) {
     const { x0, y0 } = c.art;
@@ -269,135 +281,138 @@ export function paintCloudAtlas(g) {
 // shapes (they are the ones a Q0 phone keeps with its 3-cloud cap).
 //
 // az: azimuth in degrees, world frame: 0 = +x (east), 90 = +z (south),
-//     180 = -x (west, the locked sheet view), 225 = moon (north-west).
-//     In the locked west view the left side is south-west (az < 180) and the
-//     right side is north-west (az > 180). A portrait phone frame looking west
-//     (heading 265) shows az ~161..189, so the signature shapes sit in the
-//     west bank az 158..200 and the right side az 204..305 stays open.
+//     180 = -x (west), 225 = moon (north-west, 38 deg up).
+//     The S1 road view at the photo spot (26.1, -629.6; heading 90) faces
+//     az 24 and the portrait frame shows az ~5..43, so the cloud bank sits
+//     at ROAD_BANK_AZ az 3..45 (left and centre of the road view) and the
+//     right side az 49..150 stays open for clearDawn and gathering. Golden
+//     Dusk and Moonlit Night centre their slots on the same road view.
 // t, ramp: cloudCover threshold and fade ramp (smoothstep). t < 0 = always on.
-export const WEST_BANK_AZ = Object.freeze([158, 200]);
-export const OPEN_RIGHT_AZ = Object.freeze([204, 305]);
+export const ROAD_VIEW_AZ = 24;
+export const ROAD_BANK_AZ = Object.freeze([3, 45]);
+export const OPEN_RIGHT_AZ = Object.freeze([49, 150]);
 export const MOON_AZ = 225;
 
 const S = (cell, az, y, dist, w, h, alpha, t, ramp = 0.15) => Object.freeze({
   cell, az, y, dist, w, h, alpha, t, ramp,
 });
 
-// 01 Clear Dawn: 4 small cumulus humilis low + 1 high cirrus streak on a west
-// bank (az 158..200); the right side (az 204..305) stays open. More low clouds
+// 01 Clear Dawn: 4 small cumulus humilis low + 1 high cirrus streak on a road-view
+// bank (az 3..45); the right side (az 49..150) stays open. More low clouds
 // fade in only as cover rises.
 const LAYOUT_CLEAR_DAWN = Object.freeze([
-  S('cumulusHumilis', 173, 210, 580, 108, 46, 0.66, -0.5, 0.5),
-  S('cumulusHumilis', 182, 221, 620, 118, 52, 0.66, -0.5, 0.5),
-  S('cumulusHumilis', 190, 211, 590, 100, 44, 0.62, -0.5, 0.5),
-  S('cumulusHumilis', 197, 217, 610, 110, 48, 0.62, -0.5, 0.5),
-  S('cirrus', 178, 285, 700, 200, 74, 0.46, -0.5, 0.5),
-  S('altostratus', 172, 249, 680, 230, 72, 0.36, 0.30, 0.15),
-  S('cumulusHumilis', 164, 205, 570, 96, 42, 0.62, 0.35, 0.15),
-  S('altostratus', 194, 253, 690, 240, 76, 0.36, 0.42, 0.15),
-  S('cumulusHumilis', 199, 208, 590, 104, 46, 0.60, 0.50, 0.15),
-  S('altostratus', 184, 235, 650, 220, 66, 0.38, 0.58, 0.14),
-  S('cumulusHumilis', 160, 220, 600, 108, 48, 0.60, 0.66, 0.14),
-  S('altostratus', 188, 265, 690, 230, 72, 0.36, 0.74, 0.14),
-  S('stratocumulus', 178, 230, 640, 210, 74, 0.50, 0.82, 0.10),
-  S('stratocumulus', 166, 235, 660, 220, 78, 0.50, 0.90, 0.08),
+  S('cumulusHumilis', 18, 210, 580, 108, 46, 0.66, -0.5, 0.5),
+  S('cumulusHumilis', 27, 221, 620, 118, 52, 0.66, -0.5, 0.5),
+  S('cumulusHumilis', 35, 211, 590, 100, 44, 0.62, -0.5, 0.5),
+  S('cumulusHumilis', 42, 217, 610, 110, 48, 0.62, -0.5, 0.5),
+  S('cirrus', 23, 285, 700, 200, 74, 0.52, -0.5, 0.5),
+  S('altostratus', 17, 249, 680, 230, 72, 0.36, 0.30, 0.15),
+  S('cumulusHumilis', 9, 205, 570, 96, 42, 0.62, 0.35, 0.15),
+  S('altostratus', 39, 253, 690, 240, 76, 0.36, 0.42, 0.15),
+  S('cumulusHumilis', 44, 208, 590, 104, 46, 0.60, 0.50, 0.15),
+  S('altostratus', 29, 235, 650, 220, 66, 0.38, 0.58, 0.14),
+  S('cumulusHumilis', 5, 220, 600, 108, 48, 0.60, 0.66, 0.14),
+  S('altostratus', 33, 265, 690, 230, 72, 0.36, 0.74, 0.14),
+  S('stratocumulus', 23, 230, 640, 210, 74, 0.50, 0.82, 0.10),
+  S('stratocumulus', 11, 235, 660, 220, 78, 0.50, 0.90, 0.08),
 ]);
 
 // 02 Misty Morning: a flat stratocumulus blanket all round, low and wide, with
 // soft alto sheets and two washes. No tall shapes.
 const LAYOUT_MISTY_MORNING = Object.freeze([
-  S('stratocumulus', 166, 220, 560, 300, 90, 0.50, 0.00, 0.12),
-  S('stratocumulus', 180, 210, 540, 320, 92, 0.52, 0.02, 0.12),
-  S('stratocumulus', 189, 219, 570, 300, 88, 0.50, 0.05, 0.12),
-  S('stratocumulus', 175, 243, 580, 290, 86, 0.46, 0.08, 0.12),
-  S('altostratus', 170, 260, 620, 340, 96, 0.40, 0.10, 0.12),
-  S('stratocumulus', 155, 225, 560, 300, 88, 0.46, 0.12, 0.12),
-  S('stratocumulus', 60, 215, 560, 300, 88, 0.40, 0.15, 0.12),
-  S('stratocumulus', 0, 218, 570, 300, 88, 0.40, 0.17, 0.12),
-  S('stratocumulus', 300, 219, 565, 300, 86, 0.40, 0.20, 0.12),
-  S('altostratus', 184, 266, 640, 340, 96, 0.38, 0.22, 0.12),
-  S('altostratus', 160, 255, 630, 330, 92, 0.36, 0.25, 0.12),
-  S('stratocumulus', 240, 222, 560, 300, 86, 0.40, 0.28, 0.12),
-  S('wash', 172, 245, 700, 360, 200, 0.24, 0.31, 0.12),
-  S('wash', 100, 235, 700, 360, 200, 0.24, 0.34, 0.12),
+  S('stratocumulus', 10, 220, 560, 300, 90, 0.50, 0.00, 0.12),
+  S('stratocumulus', 24, 210, 540, 320, 92, 0.52, 0.02, 0.12),
+  S('stratocumulus', 33, 219, 570, 300, 88, 0.50, 0.05, 0.12),
+  S('stratocumulus', 19, 243, 580, 290, 86, 0.46, 0.08, 0.12),
+  S('altostratus', 14, 260, 620, 340, 96, 0.40, 0.10, 0.12),
+  S('stratocumulus', 359, 225, 560, 300, 88, 0.46, 0.12, 0.12),
+  S('stratocumulus', 260, 215, 560, 300, 88, 0.40, 0.15, 0.12),
+  S('stratocumulus', 180, 218, 570, 300, 88, 0.40, 0.17, 0.12),
+  S('stratocumulus', 280, 219, 565, 300, 86, 0.40, 0.20, 0.12),
+  S('altostratus', 28, 266, 640, 340, 96, 0.38, 0.22, 0.12),
+  S('altostratus', 4, 255, 630, 330, 92, 0.36, 0.25, 0.12),
+  S('stratocumulus', 220, 222, 560, 300, 86, 0.40, 0.28, 0.12),
+  S('wash', 16, 245, 700, 360, 200, 0.24, 0.31, 0.12),
+  S('wash', 140, 235, 700, 360, 200, 0.24, 0.34, 0.12),
 ]);
 
-// 03 Gathering Rain Clouds: a tall cumulus congestus bank west (az 150..192)
+// 03 Gathering Rain Clouds: a tall cumulus congestus bank in the road view (az 3..45)
 // with the right side open; alto sheets fill in as cover rises, nimbus only
 // near full cover.
 const LAYOUT_GATHERING = Object.freeze([
-  S('cumulusCongestus', 176, 224, 590, 180, 150, 0.74, -0.5, 0.5),
-  S('cumulusCongestus', 186, 218, 570, 165, 138, 0.70, 0.35, 0.18),
-  S('cumulusCongestus', 195, 222, 575, 168, 142, 0.70, 0.45, 0.18),
-  S('altostratus', 168, 253, 680, 250, 84, 0.40, 0.55, 0.16),
-  S('altostratus', 192, 258, 680, 250, 84, 0.40, 0.62, 0.16),
-  S('altostratus', 164, 240, 670, 230, 78, 0.36, 0.70, 0.14),
-  S('altostratus', 198, 243, 660, 230, 78, 0.36, 0.76, 0.14),
-  S('cumulusHumilis', 180, 205, 580, 110, 48, 0.60, 0.80, 0.14),
-  S('cumulusHumilis', 172, 200, 560, 100, 44, 0.60, 0.84, 0.14),
-  S('altostratus', 160, 235, 650, 220, 74, 0.36, 0.88, 0.12),
-  S('cumulusNimbus', 178, 240, 610, 300, 150, 0.64, 0.90, 0.10),
-  S('cumulusNimbus', 192, 237, 620, 290, 146, 0.64, 0.93, 0.07),
-  S('stratocumulus', 166, 225, 600, 220, 80, 0.46, 0.90, 0.10),
-  S('wash', 184, 265, 700, 340, 190, 0.24, 0.95, 0.05),
+  S('cumulusCongestus', 21, 244, 590, 120, 170, 0.80, -0.5, 0.5),
+  S('cumulusCongestus', 31, 240, 580, 112, 160, 0.76, 0.35, 0.18),
+  S('cumulusCongestus', 41, 243, 585, 115, 162, 0.76, 0.45, 0.18),
+  S('altostratus', 13, 253, 680, 250, 84, 0.40, 0.55, 0.16),
+  S('altostratus', 37, 258, 680, 250, 84, 0.40, 0.62, 0.16),
+  S('altostratus', 9, 240, 670, 230, 78, 0.36, 0.70, 0.14),
+  S('altostratus', 43, 243, 660, 230, 78, 0.36, 0.76, 0.14),
+  S('cumulusHumilis', 25, 205, 580, 110, 48, 0.60, 0.80, 0.14),
+  S('cumulusHumilis', 17, 200, 560, 100, 44, 0.60, 0.84, 0.14),
+  S('altostratus', 5, 235, 650, 220, 74, 0.36, 0.88, 0.12),
+  S('cumulusNimbus', 23, 240, 610, 300, 150, 0.64, 0.90, 0.10),
+  S('cumulusNimbus', 37, 237, 620, 290, 146, 0.64, 0.93, 0.07),
+  S('stratocumulus', 11, 225, 600, 220, 80, 0.46, 0.90, 0.10),
+  S('wash', 29, 265, 700, 340, 190, 0.24, 0.95, 0.05),
 ]);
 
-// 04 Storm: full cover all the way round. Nimbus first (5 at cover 1.0), then
-// alto sheets, low strato and washes.
+// 04 Storm: full cover all the way round. The 5 nimbus slots overlap edge to
+// edge across the road view (az 355..44) so they read as one closed dark bank,
+// low enough to leave daylight only near the horizon. Then alto, strato, wash.
 const LAYOUT_STORM = Object.freeze([
-  S('cumulusNimbus', 174, 230, 560, 300, 150, 0.74, 0.020, 0.12),
-  S('cumulusNimbus', 186, 223, 555, 280, 144, 0.72, 0.088, 0.12),
-  S('cumulusNimbus', 196, 231, 565, 290, 148, 0.72, 0.156, 0.12),
-  S('altostratus', 166, 270, 680, 300, 96, 0.44, 0.224, 0.12),
-  S('cumulusNimbus', 221, 228, 560, 280, 142, 0.72, 0.292, 0.12),
-  S('altostratus', 200, 268, 680, 300, 96, 0.44, 0.360, 0.12),
-  S('cumulusNimbus', 131, 229, 560, 290, 144, 0.72, 0.428, 0.12),
-  S('altostratus', 116, 271, 690, 300, 96, 0.42, 0.496, 0.12),
-  S('stratocumulus', 306, 220, 590, 270, 98, 0.54, 0.564, 0.11),
-  S('altostratus', 46, 265, 680, 300, 96, 0.42, 0.624, 0.11),
-  S('stratocumulus', 16, 225, 580, 280, 120, 0.60, 0.684, 0.10),
-  S('stratocumulus', 346, 218, 590, 270, 96, 0.54, 0.736, 0.10),
-  S('wash', 286, 255, 700, 360, 200, 0.26, 0.788, 0.08),
-  S('stratocumulus', 76, 215, 585, 260, 92, 0.54, 0.832, 0.08),
+  S('cumulusNimbus', 355, 228, 550, 300, 150, 0.78, 0.020, 0.12),
+  S('cumulusNimbus', 8, 224, 545, 310, 154, 0.80, 0.088, 0.12),
+  S('cumulusNimbus', 20, 221, 540, 310, 156, 0.80, 0.156, 0.12),
+  S('altostratus', 32, 266, 660, 300, 96, 0.50, 0.224, 0.12),
+  S('cumulusNimbus', 32, 223, 545, 310, 154, 0.80, 0.292, 0.12),
+  S('altostratus', 4, 268, 660, 300, 96, 0.50, 0.360, 0.12),
+  S('cumulusNimbus', 44, 227, 548, 300, 150, 0.78, 0.428, 0.12),
+  S('altostratus', 160, 271, 690, 300, 96, 0.42, 0.496, 0.12),
+  S('stratocumulus', 280, 220, 590, 270, 98, 0.54, 0.564, 0.11),
+  S('altostratus', 220, 265, 680, 300, 96, 0.42, 0.624, 0.11),
+  S('stratocumulus', 100, 225, 580, 280, 120, 0.60, 0.684, 0.10),
+  S('stratocumulus', 190, 218, 590, 270, 96, 0.54, 0.736, 0.10),
+  S('wash', 24, 255, 700, 360, 200, 0.26, 0.788, 0.08),
+  S('stratocumulus', 130, 215, 585, 260, 92, 0.54, 0.832, 0.08),
 ]);
 
 // 05 Golden Dusk: warm high cirrus streaks and alto sheets over the low west
 // sun; only a few low humilis at high cover. No nimbus.
 const LAYOUT_GOLDEN_DUSK = Object.freeze([
-  S('cirrus', 178, 290, 700, 200, 74, 0.72, -0.5, 0.5),
-  S('cirrus', 192, 283, 710, 210, 78, 0.70, -0.5, 0.5),
-  S('altostratus', 182, 254, 680, 250, 84, 0.46, 0.05, 0.15),
-  S('cirrus', 166, 285, 700, 190, 70, 0.66, 0.15, 0.20),
-  S('altostratus', 196, 263, 680, 240, 82, 0.44, 0.24, 0.20),
-  S('altostratus', 170, 241, 670, 240, 80, 0.42, 0.45, 0.15),
-  S('altostratus', 200, 248, 670, 230, 78, 0.42, 0.53, 0.15),
-  S('cirrus', 156, 278, 705, 190, 70, 0.62, 0.60, 0.15),
-  S('altostratus', 162, 260, 665, 230, 76, 0.40, 0.66, 0.14),
-  S('altostratus', 204, 255, 680, 230, 76, 0.40, 0.72, 0.14),
-  S('cumulusHumilis', 186, 210, 600, 110, 48, 0.60, 0.78, 0.14),
-  S('cumulusHumilis', 174, 207, 610, 110, 48, 0.60, 0.84, 0.14),
-  S('cumulusHumilis', 196, 214, 590, 100, 44, 0.56, 0.90, 0.10),
-  S('wash', 184, 245, 700, 340, 190, 0.24, 0.95, 0.05),
+  S('cirrus', 37, 290, 700, 200, 74, 0.72, -0.5, 0.5),
+  S('cirrus', 51, 283, 710, 210, 78, 0.70, -0.5, 0.5),
+  S('altostratus', 41, 254, 680, 250, 84, 0.46, 0.05, 0.15),
+  S('cirrus', 25, 285, 700, 190, 70, 0.66, 0.15, 0.20),
+  S('altostratus', 55, 263, 680, 240, 82, 0.44, 0.24, 0.20),
+  S('altostratus', 29, 241, 670, 240, 80, 0.42, 0.45, 0.15),
+  S('altostratus', 59, 248, 670, 230, 78, 0.42, 0.53, 0.15),
+  S('cirrus', 15, 278, 705, 190, 70, 0.62, 0.60, 0.15),
+  S('altostratus', 21, 260, 665, 230, 76, 0.40, 0.66, 0.14),
+  S('altostratus', 63, 255, 680, 230, 76, 0.40, 0.72, 0.14),
+  S('cumulusHumilis', 45, 210, 600, 110, 48, 0.60, 0.78, 0.14),
+  S('cumulusHumilis', 33, 207, 610, 110, 48, 0.60, 0.84, 0.14),
+  S('cumulusHumilis', 55, 214, 590, 100, 44, 0.56, 0.90, 0.10),
+  S('wash', 43, 245, 700, 340, 190, 0.24, 0.95, 0.05),
 ]);
 
-// 06 Moonlit Night: pale lit stratocumulus patches gathered around the moon
+// 06 Moonlit Night: pale lit stratocumulus patches gathered toward the moon
 // direction (az 225, elevation ~18-24 deg, in the upper chase frame band;
 // the moon sits higher at 38 deg el), with thin alto, wash and one wisp. No nimbus.
 const LAYOUT_MOONLIT_NIGHT = Object.freeze([
-  S('stratocumulus', 225, 246, 660, 200, 78, 0.62, 0.020, 0.12),
-  S('stratocumulus', 216, 230, 640, 185, 72, 0.58, 0.082, 0.12),
-  S('stratocumulus', 234, 232, 640, 185, 72, 0.58, 0.144, 0.12),
-  S('altostratus', 220, 268, 690, 230, 80, 0.42, 0.206, 0.12),
-  S('stratocumulus', 229, 254, 670, 190, 74, 0.56, 0.268, 0.12),
-  S('wash', 225, 250, 700, 300, 170, 0.24, 0.330, 0.12),
-  S('stratocumulus', 211, 250, 670, 180, 70, 0.50, 0.392, 0.12),
-  S('stratocumulus', 239, 248, 665, 180, 70, 0.50, 0.454, 0.12),
-  S('altostratus', 232, 262, 640, 220, 76, 0.40, 0.516, 0.12),
-  S('stratocumulus', 236, 216, 630, 170, 66, 0.48, 0.578, 0.12),
-  S('stratocumulus', 212, 218, 630, 170, 66, 0.48, 0.640, 0.12),
-  S('wash', 218, 272, 710, 300, 170, 0.22, 0.702, 0.12),
-  S('altostratus', 236, 276, 700, 220, 76, 0.36, 0.764, 0.12),
-  S('cirrus', 225, 284, 720, 190, 68, 0.42, 0.826, 0.12),
+  S('stratocumulus', 35, 246, 660, 200, 78, 0.62, 0.020, 0.12),
+  S('stratocumulus', 26, 230, 640, 185, 72, 0.58, 0.082, 0.12),
+  S('stratocumulus', 44, 232, 640, 185, 72, 0.58, 0.144, 0.12),
+  S('altostratus', 30, 268, 690, 230, 80, 0.42, 0.206, 0.12),
+  S('stratocumulus', 39, 254, 670, 190, 74, 0.56, 0.268, 0.12),
+  S('wash', 35, 250, 700, 300, 170, 0.24, 0.330, 0.12),
+  S('stratocumulus', 21, 250, 670, 180, 70, 0.50, 0.392, 0.12),
+  S('stratocumulus', 49, 248, 665, 180, 70, 0.50, 0.454, 0.12),
+  S('altostratus', 42, 262, 640, 220, 76, 0.40, 0.516, 0.12),
+  S('stratocumulus', 46, 216, 630, 170, 66, 0.48, 0.578, 0.12),
+  S('stratocumulus', 22, 218, 630, 170, 66, 0.48, 0.640, 0.12),
+  S('wash', 28, 272, 710, 300, 170, 0.22, 0.702, 0.12),
+  S('altostratus', 46, 276, 700, 220, 76, 0.36, 0.764, 0.12),
+  S('cirrus', 35, 284, 720, 190, 68, 0.42, 0.826, 0.12),
 ]);
 
 export const CLOUD_LAYOUTS = Object.freeze({
@@ -423,7 +438,7 @@ export const PRESENCE_MIN = 0.02;
 // Virga card: under the gathering congestus bank, gathering only, cover >= 0.35,
 // Q1/Q2 only (the Q0 phone keeps its 3-cloud cap).
 export const VIRGA = Object.freeze({
-  cell: 'virga', az: 176, y: 66, dist: 595, w: 62, h: 130,
+  cell: 'virga', az: 21, y: 66, dist: 595, w: 62, h: 130,
   alpha: 0.62, minCover: 0.35, minTier: 1,
 });
 

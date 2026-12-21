@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import {
   ATLAS_SIZE, COLS, ROWS, CELL_W, CELL_H, BLEED, CLOUD_CELL_NAMES, CLOUD_CELLS,
   CLOUD_LAYOUTS, CLOUD_SLOTS, CLOUD_TIER_CAP, Q0_ALPHA_CAP, VARIANT_COVER,
-  WEST_BANK_AZ, OPEN_RIGHT_AZ, MOON_AZ, VIRGA, BIRDS, PRESENCE_MIN,
+  ROAD_VIEW_AZ, ROAD_BANK_AZ, OPEN_RIGHT_AZ, MOON_AZ, VIRGA, BIRDS, PRESENCE_MIN,
   cellByName, paintCloudAtlas, paintCloudCell, slotPresence, cloudPlan, smoothstep,
 } from '../../web/cloud_sky.js';
 
@@ -158,7 +158,7 @@ ok(sigs.size === 6, 'six distinct layouts');
 {
   const lay = CLOUD_LAYOUTS.clearDawn;
   ok(lay.every(s => !(s.az > OPEN_RIGHT_AZ[0] && s.az < OPEN_RIGHT_AZ[1])), 'clearDawn: right side open');
-  ok(lay.filter(s => s.az >= WEST_BANK_AZ[0] && s.az <= WEST_BANK_AZ[1]).length === 14, 'clearDawn: all slots in the west bank');
+  ok(lay.filter(s => s.az >= ROAD_BANK_AZ[0] && s.az <= ROAD_BANK_AZ[1]).length === 14, 'clearDawn: all slots in the road-view bank');
   const p = cloudPlan('clearDawn', VARIANT_COVER.clearDawn, 2);
   ok(p.count === 5, `clearDawn @cover 0.25: 5 clouds (got ${p.count})`);
   const vis = p.slots.filter(s => s.visible);
@@ -181,7 +181,7 @@ ok(sigs.size === 6, 'six distinct layouts');
   const cells = new Set(CLOUD_LAYOUTS.mistyMorning.map(s => s.cell));
   ok([...cells].every(c => ['stratocumulus', 'altostratus', 'wash'].includes(c)), 'mistyMorning: only strato/alto/wash');
   ok(CLOUD_LAYOUTS.mistyMorning.filter(s => s.cell === 'stratocumulus').length >= 8, 'mistyMorning: strato blanket >= 8');
-  ok(CLOUD_LAYOUTS.mistyMorning.filter(s => s.az >= 160 && s.az <= 192 && s.cell === 'stratocumulus').length >= 4, 'mistyMorning: blanket crosses the west view');
+  ok(CLOUD_LAYOUTS.mistyMorning.filter(s => s.az >= ROAD_VIEW_AZ - 20 && s.az <= ROAD_VIEW_AZ + 20 && s.cell === 'stratocumulus').length >= 4, 'mistyMorning: blanket crosses the road view');
   const p = cloudPlan('mistyMorning', VARIANT_COVER.mistyMorning, 2);
   ok(p.count === 14, `mistyMorning @cover 0.45: full blanket (got ${p.count})`);
   ok(p.slots.every(s => s.cell !== 'cumulusNimbus'), 'mistyMorning: no nimbus');
@@ -195,7 +195,7 @@ ok(sigs.size === 6, 'six distinct layouts');
 {
   const lay = CLOUD_LAYOUTS.gathering;
   ok(lay.every(s => !(s.az > OPEN_RIGHT_AZ[0] && s.az < OPEN_RIGHT_AZ[1])), 'gathering: right side open');
-  ok(lay.filter(s => s.az >= WEST_BANK_AZ[0] && s.az <= WEST_BANK_AZ[1]).length === 14, 'gathering: all slots in the west bank');
+  ok(lay.filter(s => s.az >= ROAD_BANK_AZ[0] && s.az <= ROAD_BANK_AZ[1]).length === 14, 'gathering: all slots in the road-view bank');
   const p = cloudPlan('gathering', VARIANT_COVER.gathering, 2);
   const vis = p.slots.filter(s => s.visible);
   ok(p.count === 6, `gathering @cover 0.75: 6 clouds (got ${p.count})`);
@@ -249,22 +249,23 @@ ok(sigs.size === 6, 'six distinct layouts');
   ok(vis.filter(s => s.cell === 'cirrus').length === 3, 'goldenDusk: 3 cirrus at base cover');
   ok(vis.filter(s => s.cell === 'altostratus').length === 2, 'goldenDusk: 2 alto at base cover');
   ok(vis.every(s => s.y >= 200), 'goldenDusk: streaks sit high');
-  ok(vis.every(s => s.az >= 150 && s.az <= 206), 'goldenDusk: streaks around the western sun');
+  ok(vis.every(s => s.az >= ROAD_VIEW_AZ - 20 && s.az <= ROAD_VIEW_AZ + 45), 'goldenDusk: streaks across the road view');
   ok(p.birds.visible === true, 'goldenDusk: birds on');
   ok(cloudPlan('goldenDusk', 0.8, 2).birds.visible === false, 'goldenDusk: birds gone when overcast');
 }
 
-// moonlitNight: stratocumulus patches around the moon (az 225), no nimbus.
+// moonlitNight: stratocumulus patches toward the moon, placed in the road
+// view (az 21..49; the moon itself is at az 225, 38 deg up, off frame), no nimbus.
 {
   const lay = CLOUD_LAYOUTS.moonlitNight;
-  ok(lay.every(s => Math.abs(s.az - MOON_AZ) <= 28), 'moonlitNight: every slot within 28 deg of the moon');
+  ok(lay.every(s => Math.abs(s.az - ROAD_VIEW_AZ) <= 28), 'moonlitNight: every slot within 28 deg of the road view');
   ok(lay.filter(s => s.cell === 'stratocumulus').length >= 6, 'moonlitNight: strato patches');
   ok(lay.every(s => s.cell !== 'cumulusNimbus'), 'moonlitNight: no nimbus slot');
   const p = cloudPlan('moonlitNight', VARIANT_COVER.moonlitNight, 2);
   const vis = p.slots.filter(s => s.visible);
   ok(p.count === 6, `moonlitNight @cover 0.35: 6 patches (got ${p.count})`);
   ok(vis.filter(s => s.cell === 'stratocumulus').length === 4, 'moonlitNight: 4 strato patches at base cover');
-  ok(vis.every(s => s.az >= 205 && s.az <= 245), 'moonlitNight: patches cluster round the moon');
+  ok(vis.every(s => s.az >= ROAD_VIEW_AZ - 8 && s.az <= ROAD_VIEW_AZ + 28), 'moonlitNight: patches cluster in the road view');
   ok(vis.every(s => s.y >= 200), 'moonlitNight: patches ride high in the upper frame band');
   ok(p.birds.visible === false, 'moonlitNight: no birds');
   const q0 = cloudPlan('moonlitNight', VARIANT_COVER.moonlitNight, 0);

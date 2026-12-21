@@ -3,9 +3,9 @@
   "mode": "q2",
   "cases": {
     "clearDawn": {
-      "calls": 121,
-      "tris": 1369816,
-      "frameMedianMs": 1183.2,
+      "calls": 334,
+      "tris": 1578558,
+      "frameMedianMs": 1783.3,
       "frames": 10,
       "clouds": {
         "variant": "clearDawn",
@@ -25,9 +25,9 @@
       "visualError": null
     },
     "storm": {
-      "calls": 119,
-      "tris": 1369438,
-      "frameMedianMs": 1183.3,
+      "calls": 332,
+      "tris": 1578162,
+      "frameMedianMs": 1849.8,
       "frames": 10,
       "clouds": {
         "variant": "storm",
