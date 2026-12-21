@@ -143,7 +143,8 @@ import { applySurface, surfaceTexture } from './surface_textures.js';
 import {
   normalizeStoryState, maybeOfferNathanContact, applyNathanChoice,
   storyObjective, RUTH_LETTER, INTRO_LINES, NATHAN_CHOICES, CREST_SVG, ELI_HOLDS_BACK,
-  advanceEarlyStory, NPC_DIALOGUES, applyNpcDialogue, applyHunterMeleeHit, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES, earlyTarget,
+  advanceEarlyStory, NPC_DIALOGUES, applyNpcDialogue, applyHunterMeleeHit, HELP_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, GENERATOR_SITE, HOME_SITE, EARLY_LINES, earlyTarget, earlyObjective,
+  WATCHER_SITE, WATCHER_CARD, WATCHER_SHOW_SECS, SABOTAGE_NOTE_TITLE, SABOTAGE_NOTE_LINE,
   ARRIVAL_CARD, shouldShowArrival, markArrivalSeen, markLetterRead, helpCardFor, radioReplayFor, weekCounter,
 } from './story_state.js';
 import { createMapChunkLayer } from './map_chunks.js';
@@ -8498,7 +8499,7 @@ onClick('story-btn', () => {
   }
 });
 if (window.__rsw) {
-  window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible)});
+  window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible),watcher:!!(earlyWatcher&&earlyWatcher.visible),power:!!storyState.powerRestored,council:earlyCouncil.filter(f=>f.visible).length});
   window.__rsw.openStoryPanel = () => {
     // Slice 1: on the phone HUD the Radio button opens the in-game letter
     // sheet (full Ruth letter + replay of the first "help" call).
@@ -12003,6 +12004,10 @@ function showNight3Figure() {
 let earlyHunter=null, earlyMarker=null, earlyProps=null;
 let earlyNathan=null, earlyDella=null, earlyCouncil=[], earlyHallows=[], earlyGenerator=null, earlyTownLights=null;
 let earlyRed=null, earlySam=null, earlyPike=null;
+// Slice 3: Hallow watcher (sighting only) and its leave timer.
+let earlyWatcher=null;
+const watcherPos={x:WATCHER_SITE.x,y:WATCHER_SITE.y};
+let watcherT=0, watcherLeaveT=0;
 let lastWantedHud = -1;
 let lastScheduleToastAt = 0;
 let lastMidLateDay = 0;
@@ -12261,12 +12266,39 @@ function ensureEarlyWorld(){
  if(!PHONE_BOOT || ['home','early-done'].includes(storyState.early)) requestLateStoryCast();
  if(!earlyGenerator){earlyGenerator=new THREE.Group();
   const box=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.3,1.2),new THREE.MeshBasicMaterial({color:0x7a6420}));box.position.y=.65;earlyGenerator.add(box);
-  const cut=new THREE.Mesh(new THREE.BoxGeometry(.08,1.6,.08),new THREE.MeshBasicMaterial({color:0xff5533}));cut.position.set(1.1,1.2,0);cut.rotation.z=.7;earlyGenerator.add(cut);
+  // Slice 3: Shepherd sabotage made visible — snapped wires and a paper note.
+  const wireMat=new THREE.MeshBasicMaterial({color:0xd4472a});
+  for(const [wx,rz] of [[0.7,0.5],[-0.5,-0.65]]){const wire=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,5),wireMat);
+   wire.position.set(wx,1.45,0.25); wire.rotation.z=rz; earlyGenerator.add(wire);}
+  const stub=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.5,5),wireMat); stub.position.set(-0.2,1.45,0.25); stub.rotation.x=1.1; earlyGenerator.add(stub);
+  const note=new THREE.Mesh(new THREE.BoxGeometry(.6,.45,.04),new THREE.MeshBasicMaterial({color:0xf2ead8})); note.position.set(0.2,.9,.63); earlyGenerator.add(note);
   placeEarly(earlyGenerator,GENERATOR_SITE.x,GENERATOR_SITE.y);earlyGenerator.visible=false;scene.add(earlyGenerator);}
  if(!earlyTownLights){earlyTownLights=new THREE.Group();
-  for(let i=0;i<6;i++){const bulb=new THREE.Mesh(new THREE.BoxGeometry(.32,.32,.32),new THREE.MeshBasicMaterial({color:0xffe9a8}));
-   bulb.position.set(-15+i*6,4.2,(i%2?6:-6));earlyTownLights.add(bulb);}
+  // Slice 3: town street lamps. Off until the generator is repaired, then on
+  // and saved (powerRestored): the world change is visible and persists.
+  const poleMat=new THREE.MeshBasicMaterial({color:0x2a2622});
+  const headMat=new THREE.MeshBasicMaterial({color:0xffe9a8});
+  const glowMat=new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.32,depthWrite:false});
+  const poolMat=new THREE.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.26,depthWrite:false});
+  for(let i=0;i<6;i++){const lamp=new THREE.Group();
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,3.8,6),poleMat); pole.position.y=1.9; lamp.add(pole);
+   const head=new THREE.Mesh(new THREE.BoxGeometry(.46,.2,.3),headMat); head.position.set(0,3.86,.18); lamp.add(head);
+   const glow=new THREE.Mesh(new THREE.SphereGeometry(.42,8,6),glowMat); glow.position.set(0,3.8,.18); lamp.add(glow);
+   const pool=new THREE.Mesh(new THREE.CircleGeometry(2.6,14),poolMat); pool.rotation.x=-Math.PI/2; pool.position.y=.04; lamp.add(pool);
+   lamp.position.set(-18+i*7.2,0,(i%2?7:-7)); earlyTownLights.add(lamp);}
   placeEarly(earlyTownLights,TOWN_SITE.x,TOWN_SITE.y);earlyTownLights.visible=false;scene.add(earlyTownLights);}
+ // Slice 3 (E6): the Hallow watcher uses the existing Hallow rig and clips.
+ if(!earlyWatcher){earlyWatcher=makeHallowFigure(); earlyWatcher.visible=false; scene.add(earlyWatcher);}
+ if(earlyWatcher&&earlyWatcher.userData&&earlyWatcher.userData.storyFallback)upgradeStoryFigure(earlyWatcher, MODEL_IDS.hollow, false);
+}
+// Slice 3 (E8): making 1205 home claims the 1205 lot through the normal free
+// base claim. No money, no council flag, no permission item.
+function claim1205Home(){
+ try{
+  if(!base||!baseReady||!base.claimSite)return;
+  if(claimedBaseId()===HOME_1205_SITE_ID)return;
+  base.claimSite({ siteId: HOME_1205_SITE_ID });
+ }catch(e){}
 }
 function hunterLostByAction(action){
  const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y,action});
@@ -12339,13 +12371,28 @@ function earlyUseAction(){
    if(!storyState.fallbackLead&&dHelp<8)return{kind:'story-read-fallback',label:'Read slate and tracks'};
    if(storyState.fallbackLead&&nearSite(HOME_SITE,14)&&raidDayNow()>=storyState.fallbackNoteDay)return{kind:'story-read-note',label:'Read the Shepherd note'};
  }
- if(storyState.early==='week'&&nearSite(NATHAN_SITE,6))return{kind:'story-meet-nathan',label:'Talk to Nathan — give letter'};
- if(storyState.early==='nathan'&&nearSite(DELLA_SITE,6))return{kind:'story-meet-della',label:'Talk to Della Price'};
- if(storyState.early==='defend'){const h=hallowFight.find(e=>e.hp>0&&Math.hypot(player.x-e.x,player.y-e.y)<3.2);
+ // Slice 3: Nathan, Della and the council stay optional. When a contact is
+ // dead, hostile or absent, the world fallback (repair notes, chalkboard,
+ // board notice, cut wires) carries the same lead.
+ const st3=storyState.early;
+ if((st3==='week'||st3==='nathan')&&nearSite(NATHAN_SITE,6)){
+   if(st3==='week'&&!npcGone('npc-nathan'))return{kind:'story-meet-nathan',label:'Talk to Nathan — give letter'};
+   return{kind:'story-read-transmitter',label:'Read the transmitter notes'};
+ }
+ if((st3==='week'||st3==='nathan')&&nearSite(DELLA_SITE,6)){
+   if(st3==='nathan'&&!npcGone('npc-della'))return{kind:'story-meet-della',label:'Talk to Della Price'};
+   return{kind:'story-read-chalkboard',label:'Read the chalkboard job'};
+ }
+ if(st3==='defend'){const h=hallowFight.find(e=>e.hp>0&&Math.hypot(player.x-e.x,player.y-e.y)<3.2);
    if(h)return{kind:'story-swing-hallow',label:'Swing at Hallow ('+hallowFight.filter(e=>e.hp>0).length+' left)'};}
- if(storyState.early==='council'&&nearSite(TOWN_SITE,8))return{kind:'story-talk-council',label:'Talk to the council'};
- if(storyState.early==='power-out'&&nearSite(GENERATOR_SITE,6))return{kind:'story-repair-power',label:'Repair generator — restore power'};
- if(storyState.early==='home'&&nearSite(HOME_SITE,14))return{kind:'story-make-home',label:'Make 1205 home'};
+ if(st3==='council'&&nearSite(TOWN_SITE,8)){
+   const councilAlive=['npc-may-doss','npc-curtis-hale','npc-leon-ward'].some(id=>!npcGone(id));
+   if(councilAlive)return{kind:'story-talk-council',label:'Talk to the council'};
+   return{kind:'story-read-council-notice',label:'Read the council notice'};
+ }
+ if(st3==='council'&&nearSite(GENERATOR_SITE,8))return{kind:'story-inspect-generator',label:'Inspect the cut wires'};
+ if(st3==='power-out'&&nearSite(GENERATOR_SITE,8))return{kind:'story-repair-power',label:'Repair generator — restore power'};
+ if(st3==='home'&&nearSite(HOME_SITE,14))return{kind:'story-make-home',label:'Make 1205 home'};
  const midAct = midLateUseAction();
  if (midAct) return midAct;
  return null;
@@ -12412,20 +12459,49 @@ function replayRadioCall() {
   radioStaticBurst(2.2);
   return showRadioCallCard('help1', { replay: true });
 }
+// Slice 3: a dead or hostile contact is gone from the street; the world
+// fallback still carries the lead. wanted>=4 makes Curtis hostile (wanted.js).
+function npcGone(id){
+ try{const rep=reputationWanted.getState();
+  if((rep.deadContacts||[]).includes(id)||(rep.hostileContacts||[]).includes(id))return true;
+  if(id==='npc-curtis-hale'&&rep.wanted>=4)return true;
+ }catch(e){}
+ return false;
+}
+function spawnHallowFight(){
+ if(hallowFight.length)return;
+ for(let i=0;i<3;i++){const f=makeHallowFigure();scene.add(f);
+  hallowFight.push({fig:f,x:DELLA_SITE.x+22+i*5,y:DELLA_SITE.y-12+i*7,hp:2,walk:i*2,hitT:0});}
+}
+function showSabotageNoteCard(){
+ if(!survival||!survival.hud||!survival.hud.radioCall)return;
+ survival.hud.radioCall({title:SABOTAGE_NOTE_TITLE,line:'THE SHEPHERDS CUT THE WIRES',body:SABOTAGE_NOTE_LINE,objective:earlyObjective(storyState,raidDayNow()),seconds:12,dismissLabel:'Got it'});
+}
 function applyEarlyEvent(r){
  if(!r.event)return false;
  if(r.event==='help1'||r.event==='help2')radioStaticBurst(2.2); // broken "help" through static
  if(r.event==='trap')radioStaticBurst(1.4); // bait radio on a loop
  storyState=r.state;persistStory();raidSay(r.line,6);
- // help1/help2 show the radio call card instead of a toast, so only one card is up.
- if(survival.hud&&r.event!=='help1'&&r.event!=='help2')survival.hud.toast(r.line,6);
+ // Card events show one card instead of a stacked toast.
+ const cardEvents=['help1','help2','hallow-watcher','power-out','sabotage-note'];
+ if(cardEvents.includes(r.event)&&r.event!=='help1'&&r.event!=='help2'){/* card instead of toast */}
+ else if(survival.hud&&r.event!=='help1'&&r.event!=='help2')survival.hud.toast(r.line,6);
  if(r.event==='help1'||r.event==='help2')showRadioCallCard(r.event);
+ // Slice 3 (E6): Hallow watcher. World figure at the town edge + sighting card.
+ // It only stands, watches and leaves. It never chases and never damages Eli.
+ if(r.event==='hallow-watcher'){
+  ensureEarlyWorld();
+  watcherPos.x=WATCHER_SITE.x; watcherPos.y=WATCHER_SITE.y; watcherT=WATCHER_SHOW_SECS; watcherLeaveT=0;
+  if(earlyWatcher){const st=placeEarly(earlyWatcher,WATCHER_SITE.x,WATCHER_SITE.y,player.x,player.y); watcherPos.x=st.x; watcherPos.y=st.y; earlyWatcher.visible=true;}
+  if(survival.hud&&survival.hud.radioCall)survival.hud.radioCall({title:WATCHER_CARD.title,line:WATCHER_CARD.line,body:WATCHER_CARD.body,objective:WATCHER_CARD.objective,seconds:12,dismissLabel:'Got it'});
+ }
+ // Slice 3 (E7): Shepherd power sabotage note at the generator.
+ if(r.event==='power-out'||r.event==='sabotage-note'){ensureEarlyWorld();showSabotageNoteCard();}
  if(r.event==='hunter-coming'){hunterPos.x=HELP_SITE.x+55;hunterPos.y=HELP_SITE.y+18;}
  if(r.event==='caught'){hunterPos.x=HELP_SITE.x+2.4;hunterPos.y=HELP_SITE.y;}
- if(r.event==='defend'&&!hallowFight.length){for(let i=0;i<3;i++){const f=makeHallowFigure();scene.add(f);
-   hallowFight.push({fig:f,x:DELLA_SITE.x+22+i*5,y:DELLA_SITE.y-12+i*7,hp:2,walk:i*2,hitT:0});}}
+ if(r.event==='defend')spawnHallowFight();
  if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
- if(r.event==='power'&&typeof actionFlash==='function')actionFlash('rgba(255,233,168,.5)',500);
+ if(r.event==='power'){if(earlyTownLights)earlyTownLights.visible=true;if(typeof actionFlash==='function')actionFlash('rgba(255,233,168,.5)',500);}
  renderStoryPanel(); syncUseButton(); return true;
 }
 
@@ -12446,9 +12522,8 @@ function openNpcDialogue(npcId){
      if(r.event){ storyState=r.state; persistStory();
        raidSay(r.reply,7); if(survival.hud)survival.hud.toast(r.reply,7);
        // Reuse event side-effects (hunter recoil, defend spawn, flashes)
-      if(r.event==='defend'&&!hallowFight.length){for(let j=0;j<3;j++){const f=makeHallowFigure();scene.add(f);
-        hallowFight.push({fig:f,x:DELLA_SITE.x+22+j*5,y:DELLA_SITE.y-12+j*7,hp:2,walk:j*2,hitT:0});}}
-       if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
+      if(r.event==='defend')spawnHallowFight();
+       if(r.event==='power-out'){showSabotageNoteCard();if(typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);}
        if(npcId==='hunter-beat'){hunterPos.beatT=1.2;if(typeof actionFlash==='function')actionFlash('rgba(255,190,90,.45)',350);}
        renderStoryPanel();
      }
@@ -12463,10 +12538,13 @@ function openNpcDialogue(npcId){
 }
 function earlyStoryAction(action){
  const npcByAction={'question':'hunter','beat':'hunter-beat','meet-nathan':'nathan','meet-della':'della','talk-council':'council'};
- if(npcByAction[action]&&!npcDialogueOpen) return openNpcDialogue(npcByAction[action]);
+ const councilAlive=['npc-may-doss','npc-curtis-hale','npc-leon-ward'].some(id=>!npcGone(id));
+ const npcAlive=action==='meet-nathan'? !npcGone('npc-nathan') : action==='meet-della'? !npcGone('npc-della') : action==='talk-council'? councilAlive : true;
+ if(npcByAction[action]&&npcAlive&&!npcDialogueOpen) return openNpcDialogue(npcByAction[action]);
+ if(!npcAlive&&(action==='meet-nathan'||action==='meet-della'||action==='talk-council')) action={'meet-nathan':'read-transmitter','meet-della':'read-chalkboard','talk-council':'read-council-notice'}[action];
  ensureEarlyWorld();
  if (action === 'midlate') return applyMidLateUse();
- const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','talk-council':'talk-council','repair-power':'repair-power','make-home':'make-home','read-fallback':'read-fallback','read-note':'read-note'};
+ const map={'set-trap':'set-trap','question':'question','beat':'beat','meet-nathan':'meet-nathan','meet-della':'meet-della','read-transmitter':'read-transmitter','read-chalkboard':'read-chalkboard','talk-council':'talk-council','read-council-notice':'read-council-notice','inspect-generator':'inspect-generator','repair-power':'repair-power','make-home':'make-home','read-fallback':'read-fallback','read-note':'read-note'};
  if(action==='set-trap') playActionClip('SetTrap');
  if(action==='check-trap'){ playActionClip('CheckTrap', { once: false, hold: 1.1 }); return true; }
  if(action==='beat') playActionClip('MeleeSwing');
@@ -12477,6 +12555,7 @@ function earlyStoryAction(action){
    if(h.hp<=0){h.fig.visible=false;raidSay('Hallow down. '+hallowFight.filter(e=>e.hp>0).length+' left.',3);}
    if(hallowFight.every(e=>e.hp<=0))applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'defended'}));
    syncUseButton();return true;}return false;}
+ if(action==='make-home')claim1205Home();
  const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),
   x:player.x,y:player.y,action:map[action]||action});
  if(applyEarlyEvent(r)&&action==='beat'){hunterPos.beatT=1.2;
@@ -12536,12 +12615,15 @@ function tickEarlyStory(dt=0.016){
  if (earlyDella && earlyDella.visible) tickStoryFigure(earlyDella, dt, false, storyClipFor('della', { talking: talkingDella }));
  // Town cast + Hallow defense + power, all in-world.
  const st2=storyState.early;
- earlyNathan.visible=['week','nathan','della','defend','council','power-out','power'].includes(st2);
- earlyDella.visible=['nathan','della','defend','council','power-out','power'].includes(st2);
- earlyCouncil.forEach(f=>f.visible=['defend','council','power-out','power'].includes(st2));
+ const councilIds=['npc-may-doss','npc-curtis-hale','npc-leon-ward'];
+ earlyNathan.visible=['week','nathan','della','defend','council','power-out','power'].includes(st2) && !npcGone('npc-nathan');
+ earlyDella.visible=['nathan','della','defend','council','power-out','power'].includes(st2) && !npcGone('npc-della');
+ // Slice 3: the council fights beside Eli in the street when alive; a dead
+ // or hostile member is absent, but the street fight and town swing go on.
+ earlyCouncil.forEach((f,i)=>f.visible=['defend','council','power-out','power'].includes(st2) && !npcGone(councilIds[i]));
  earlyCouncil.forEach((f,i)=>tickStoryFigure(f, dt, false, storyClipFor('council', { index:i, talking: npcDialogueOpen && storyState.early==='council' })));
- earlyGenerator.visible=['power-out','power'].includes(st2);
- earlyTownLights.visible=['council','power'].includes(st2); // dark during power-out
+ earlyGenerator.visible=['council','power-out','power'].includes(st2);
+ earlyTownLights.visible=!!storyState.powerRestored; // saved street lights: on after repair, stay on
  if(st2==='defend'){
    townSwingT-=dt;
    for(const h of hallowFight){if(h.hp<=0)continue;
@@ -12567,6 +12649,25 @@ function tickEarlyStory(dt=0.016){
      if(h){h.hp--;h.hitT=.5;if(h.hp<=0)h.fig.visible=false;
        if(hallowFight.every(e=>e.hp<=0))applyEarlyEvent(advanceEarlyStory(storyState,{day:raidDayNow(),action:'defended'}));}}
    earlyCouncil.forEach((f,i)=>{f.rotation.z=Math.sin(performance.now()*.008+i*2)*.14;});
+ }
+ // Slice 3: Hallow watcher stands at a safe distance, watches, then leaves.
+ // It never moves toward Eli and never damages him.
+ if(earlyWatcher&&earlyWatcher.visible){
+  watcherT-=dt;
+  const wdx=watcherPos.x-player.x, wdy=watcherPos.y-player.y, wd=Math.hypot(wdx,wdy)||1;
+  if(watcherT<=0){
+   watcherLeaveT+=dt;
+   const sp=2.4*dt;
+   const nx=watcherPos.x+(wdx/wd)*sp, ny=watcherPos.y+(wdy/wd)*sp;
+   const wst=placeEarly(earlyWatcher,nx,ny,nx+wdx,ny+wdy);
+   watcherPos.x=wst.x; watcherPos.y=wst.y;
+   tickStoryFigure(earlyWatcher, dt, true, storyClipFor('hallow', { moving:true, dist:wd }));
+   if(watcherLeaveT>=3.2){earlyWatcher.visible=false; watcherLeaveT=0;}
+  }else{
+   const wst=placeEarly(earlyWatcher,watcherPos.x,watcherPos.y,player.x,player.y);
+   watcherPos.x=wst.x; watcherPos.y=wst.y;
+   tickStoryFigure(earlyWatcher, dt, false, storyClipFor('hallow', { moving:false, dist:wd }));
+  }
  }
  earlyProps.visible=['investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped'].includes(storyState.early);
  const target=earlyTarget(storyState, raidDayNow());

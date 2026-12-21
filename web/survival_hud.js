@@ -260,7 +260,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 #rsw-survival-hud .sh-letter-title { color: #2b2118; font-size: 19px; letter-spacing: .01em; }
 #rsw-survival-hud .sh-arrival-line, #rsw-survival-hud .sh-letter-line {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px; line-height: 1.45; color: #2b2118;
+  font-size: 18px; line-height: 1.42; color: #2b2118;
 }
 #rsw-survival-hud .sh-letter-body {
   overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -269,7 +269,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 #rsw-survival-hud .sh-arrival-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 #rsw-survival-hud .sh-arrival button, #rsw-survival-hud .sh-letter button,
 #rsw-survival-hud .sh-radio-card button {
-  font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 800;
+  font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 800;
   min-height: 52px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
   border: 2px solid #2e2419; background: #f4ead3; color: #2b2118;
   touch-action: manipulation;
@@ -283,12 +283,12 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 }
 #rsw-survival-hud .sh-letter-call[hidden] { display: none; }
 #rsw-survival-hud .sh-letter-call-label, #rsw-survival-hud .sh-radio-label {
-  font: 800 11px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .12em; color: #8c3a22;
+  font: 800 18px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .03em; color: #8c3a22;
 }
 #rsw-survival-hud .sh-letter-call-line { font-size: 24px; }
 #rsw-survival-hud .sh-letter-call-body, #rsw-survival-hud .sh-radio-body {
   font-family: Georgia, "Times New Roman", serif; font-weight: 700;
-  font-size: 14px; line-height: 1.35; color: #2b2118;
+  font-size: 18px; line-height: 1.3; color: #2b2118;
 }
 /* Non-modal call card: top-left under the objective plate, right of it the
    build/map rail stays free; bottom controls (stick, Go, Ollie, Use, radio,
@@ -298,7 +298,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   left: calc(8px + env(safe-area-inset-left, 0px));
   top: calc(150px + env(safe-area-inset-top, 0px));
   width: min(calc(100vw - 84px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 306px);
-  max-height: 240px; overflow-y: auto; box-sizing: border-box;
+  max-height: 300px; overflow-y: auto; box-sizing: border-box;
   display: none; flex-direction: column; gap: 6px;
   padding: 10px 12px; text-align: left; text-shadow: none;
   background: linear-gradient(170deg, #f8f0da, #e7d8b4);
@@ -309,11 +309,12 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 #rsw-survival-hud .sh-radio-card.sh-on { display: flex; }
 #rsw-survival-hud .sh-radio-line { font: 800 20px/1.15 Georgia, serif; color: #2b2118; }
 #rsw-survival-hud .sh-radio-objective {
-  font: 800 13px/1.3 Georgia, serif; color: #2b2118;
+  font: 800 18px/1.25 Georgia, serif; color: #2b2118;
   padding-top: 6px; border-top: 1px solid rgba(46, 36, 25, .28);
 }
-#rsw-survival-hud .sh-radio-actions { display: flex; gap: 8px; }
-#rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 44px; padding: 8px 10px; font-size: 14px; border-radius: 10px; }
+#rsw-survival-hud .sh-radio-actions { display: flex; gap: 8px; position: sticky; bottom: -10px; z-index: 1;
+  padding: 6px 0 10px; margin-bottom: -10px; background: #efe2c2; border-radius: 0 0 8px 8px; }
+#rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 44px; padding: 8px 10px; font-size: 18px; border-radius: 10px; }
 /* Slice 2: one-week deadline counter. Non-modal, non-interactive, never a
    fail state. Sits under the objective plate on the left, clear of the
    stick, Go/Ollie/Use rail, minimap and right-side buttons at 390x844. */
@@ -989,6 +990,8 @@ export function createSurvivalHud() {
       radioObjective.textContent = objective ? ('OBJECTIVE: ' + objective) : '';
       radioObjective.style.display = objective ? '' : 'none';
       radioReplayBtn.textContent = replayLabel ? String(replayLabel) : 'Play call again';
+      // Cards with no replay callback (sighting, sabotage note) show Got it only.
+      radioReplayBtn.style.display = typeof onReplay === 'function' ? '' : 'none';
       radioDismissBtn.textContent = dismissLabel ? String(dismissLabel) : 'Got it';
       radioCbs = { onReplay, onDismiss };
       if (radioTimer !== null) {

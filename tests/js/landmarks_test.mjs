@@ -32,7 +32,7 @@ eq(LANDMARK_SITES.home.x, HOME_SITE.x, 'home x matches story_state');
 eq(LANDMARK_SITES.home.y, HOME_SITE.y, 'home y matches story_state');
 eq(LANDMARK_SITES.help.x, HELP_SITE.x, 'help x matches story_state');
 eq(LANDMARK_SITES.help.y, HELP_SITE.y, 'help y matches story_state');
-eq(NATHAN_SITE.x, 2351.7, 'canon nathan x');
+eq(NATHAN_SITE.x, 2359.7, 'canon nathan x (moved 8 m east in Slice 3: old 2351.7 sat inside retail footprint osm/way/642669449)');
 eq(DELLA_SITE.x, 2289.7, 'canon della x');
 eq(HOME_SITE.x, 154, 'canon home x');
 eq(HELP_SITE.x, 420, 'canon help x');
@@ -91,7 +91,7 @@ ok(scene.children.includes(layer.group), 'group added to scene');
 eq(layer.group.children.filter(o => o.name && o.name.startsWith('landmark-') && o.isMesh && !o.isInstancedMesh).length, 4,
   'one mesh per site');
 const nathan = layer.group.getObjectByName('landmark-nathan');
-ok(nathan && Math.abs(nathan.position.x - 2351.7) < 1e-6, 'nathan seated at canon x');
+ok(nathan && Math.abs(nathan.position.x - 2359.7) < 1e-6, 'nathan seated at canon x');
 ok(nathan && Math.abs(nathan.position.z + NATHAN_SITE.y) < 1e-6, 'nathan seated at canon y');
 ok(nathan && Math.abs(nathan.position.y - 1.5) < 1e-6, 'nathan uses ground height');
 layer.setNight(1);

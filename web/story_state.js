@@ -117,12 +117,21 @@ export function defaultStoryState() {
     hunterOutcome: 'none', // none | caught | dead | escaped
     hunterLostDay: 0, fallbackLead: false, fallbackNoteDay: 0, fallbackNoteRead: false,
     weekExpired: false, weekExpiredDay: 0,
+    // Slice 3: watcher seen (fires once), letter hand-over skipped, town
+    // power restored (lights stay on), sabotage note read. Old saves default
+    // cleanly; a save already past the generator reads as power restored.
+    hallowWatcherSeen: false, letterHanded: false, sabotageNoteRead: false, powerRestored: false,
   };
 }
+
+const EARLY_STAGE_IDS = ['none','help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'];
+const POWER_DONE_STAGES = ['power','home','early-done'];
+const LETTER_DONE_STAGES = ['nathan','della','defend','council','power-out','power','home','early-done'];
 
 export function normalizeStoryState(raw) {
   const d = defaultStoryState();
   const src = raw && typeof raw === 'object' ? raw : {};
+  const early = EARLY_STAGE_IDS.includes(src.early)?src.early:'none';
   return {
     v: 1,
     letterRead: !!src.letterRead,
@@ -132,15 +141,15 @@ export function normalizeStoryState(raw) {
       ? src.nathanContact : d.nathanContact,
     samTrust: clampInt(src.samTrust, -10, 10),
     wanted: clampInt(src.wanted, 0, 5),
-    early: ['none','help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(src.early)?src.early:'none',
+    early,
     helpDay: clampInt(src.helpDay,0,999), hunterDeadline: clampInt(src.hunterDeadline,0,999),
     hallowWatched: !!src.hallowWatched,
     trustNathan: clampInt(src.trustNathan,-5,5), trustDella: clampInt(src.trustDella,-5,5),
     trustCouncil: clampInt(src.trustCouncil,-5,5), trustHunter: clampInt(src.trustHunter,-5,5),
-    dellaJob: ['none','accepted','declined','asked-pay'].includes(src.dellaJob)?src.dellaJob:'none',
+    dellaJob: ['none','accepted','declined','asked-pay','board','skipped'].includes(src.dellaJob)?src.dellaJob:'none',
     nathanReaction: ['none','silent','mama','transmitter'].includes(src.nathanReaction)?src.nathanReaction:'none',
     hunterAsk: ['none','sent','coming','power','beat','beat-ask','water-then-beat'].includes(src.hunterAsk)?src.hunterAsk:'none',
-    councilPledge: ['none','thanks','warn','work'].includes(src.councilPledge)?src.councilPledge:'none',
+    councilPledge: ['none','thanks','warn','work','notice'].includes(src.councilPledge)?src.councilPledge:'none',
     hunterHits: clampInt(src.hunterHits, 0, HUNTER_BEAT_HITS),
     hunterOutcome: HUNTER_OUTCOMES.includes(src.hunterOutcome) ? src.hunterOutcome : 'none',
     hunterLostDay: clampInt(src.hunterLostDay, 0, 999),
@@ -149,6 +158,10 @@ export function normalizeStoryState(raw) {
     fallbackNoteRead: !!src.fallbackNoteRead,
     weekExpired: !!src.weekExpired,
     weekExpiredDay: clampInt(src.weekExpiredDay, 0, 999),
+    hallowWatcherSeen: !!src.hallowWatcherSeen,
+    letterHanded: src.letterHanded === undefined ? LETTER_DONE_STAGES.includes(early) : !!src.letterHanded,
+    sabotageNoteRead: !!src.sabotageNoteRead,
+    powerRestored: src.powerRestored === undefined ? POWER_DONE_STAGES.includes(early) : !!src.powerRestored,
   };
 }
 
@@ -249,12 +262,44 @@ export function storyObjective(state, sedanUnlocked, day=1) {
 // silent -> beat him up -> more hunters, one week to prepare.
 export const HELP_SITE = Object.freeze({ x: 420, y: -980 }); // outskirts, not town
 export const TOWN_SITE = Object.freeze({ x: 2317.7, y: -2553.1 });
-// Old offset (TOWN+34,+18) sat inside a downtown footprint. This pad is the
-// nearest walkable transmitter ground so Nathan, the marker, and talk range agree.
-export const NATHAN_SITE = Object.freeze({ x: TOWN_SITE.x + 34, y: TOWN_SITE.y + 6 });
+// Old offset (TOWN+34,+18) sat inside a downtown footprint, and TOWN+34,+6
+// sat 3.9 m inside the retail footprint osm/way/642669449. TOWN+42,+6 is
+// 4.1 m clear of every building footprint and keeps the TOWN.y+6 pad line.
+export const NATHAN_SITE = Object.freeze({ x: TOWN_SITE.x + 42, y: TOWN_SITE.y + 6 });
 export const DELLA_SITE = Object.freeze({ x: TOWN_SITE.x - 28, y: TOWN_SITE.y - 14 }); // Last Stop bar
 export const GENERATOR_SITE = Object.freeze({ x: TOWN_SITE.x + 12, y: TOWN_SITE.y - 30 });
 export const HOME_SITE = Object.freeze({ x: 154, y: -683 }); // 1205 Turner Lindsey, only base plot
+// Slice 3 (Bible E6-E8). A Hallow watches from a safe distance behind town:
+// a sighting, not a fight. WATCHER_SITE is 18.5 m clear of every footprint.
+export const WATCHER_SITE = Object.freeze({ x: TOWN_SITE.x - 40, y: TOWN_SITE.y + 45 });
+export const WATCHER_RADIUS = 90; // sighting fires when Eli is in town
+export const WATCHER_SHOW_SECS = 8; // stands still, then leaves
+// Sighting card. No chase, no damage, fires once (hallowWatcherSeen saved).
+export const WATCHER_CARD = Object.freeze({
+  title: 'TOWN EDGE · A HALLOW WATCHING',
+  line: 'It watches. It does not follow.',
+  body: 'A Hallow stands still behind town, far off, eyes on Eli. It does not chase and does not call. Then it is walking away.',
+  objective: 'A Hallow watched from the town edge — no chase',
+});
+export const HALLOW_SIGHTING_LINE = 'A Hallow watches from a safe distance behind town. It does not chase. Then it leaves.';
+// Named council seats (Bible): each line names the job, so the town feels
+// staffed. Della, the council and the letter hand-over all stay optional.
+export const COUNCIL_ROLES = Object.freeze([
+  Object.freeze({ id: 'npc-may-doss', name: 'May Doss', job: 'pantry', role: 'food', line: 'May Doss runs the pantry. “Supper first. Rogersville eats tonight because of you.”' }),
+  Object.freeze({ id: 'npc-curtis-hale', name: 'Curtis Hale', job: 'patrols', role: 'patrols', line: 'Curtis Hale runs the patrols. “We walked the ditch with you. Waterloo stranger saved our street.”' }),
+  Object.freeze({ id: 'npc-leon-ward', name: 'Leon Ward', job: 'pumps', role: 'power and water', line: 'Leon Ward runs the pumps. “Power and water hold as long as that generator does.”' }),
+]);
+export const COUNCIL_LINE = COUNCIL_ROLES.map((r) => r.line).join(' ');
+export const COUNCIL_NOTICE_TITLE = 'TOWN HALL NOTICE · COUNCIL';
+export const COUNCIL_NOTICE_LINE = 'Council notice on the Town Hall board: “Thank you, Waterloo stranger. The street held. The generator is cut — cut wires at the pump house.” The council itself is gone; the notice stays.';
+// Slice 3 fallbacks: all in the world before they are needed, no money, no
+// key, no unique item and no living friendly contact. The Shepherd note never
+// names Sam and never mentions Ruth.
+export const SABOTAGE_NOTE_TITLE = 'SHEPHERD NOTE · GENERATOR';
+export const SABOTAGE_NOTE_LINE = 'Cut wires at the generator. A Shepherd note: “We cut the wires. Towns that talk draw them back. Stay quiet.”';
+export const TRANSMITTER_NOTE_TITLE = 'TRANSMITTER CABINET · REPAIR NOTES';
+export const TRANSMITTER_NOTE_LINE = 'Transmitter repair notes in the cabinet: “Panel first. Mast next. Town net comes back when the power does.” The tower still stands.';
+export const CHALKBOARD_JOB_LINE = 'Chalkboard at the Last Stop: “Job — haul generator parts before dark. Ask nobody. The board speaks for the town.”';
 // Silent interrogation: three solid in-world melee hits, or the hunter-beat
 // dialogue choice, and he talks. Old saves without hunterHits start at 0.
 export const HUNTER_BEAT_HITS = 3;
@@ -299,13 +344,13 @@ export const EARLY_LINES = Object.freeze({
   caught: 'Snare snaps shut. Hunter caught alive. Walk him back to town — he follows you.',
   town: 'Town questions him. He stays silent.',
   silent: 'He stays silent. Walk up and beat him up until he talks.',
-  week: 'He talks: more hunters are coming. Rogersville has one week to prepare. Find Nathan at the transmitter — give him Ruth\u2019s letter in person.',
+  week: 'He talks: more hunters are coming. Rogersville has one week to prepare. Find Nathan at the transmitter — give him Ruth\u2019s letter in person, or read the cabinet notes.',
   nathan: 'Nathan takes the letter. He still does not know Ruth is gone. “Della at the Last Stop decides who eats. Go meet her.”',
   della: 'Della Price looks Eli over — stranger from Waterloo. Then shouts outside: Hallows in the street!',
-  defend: 'Hallows attack the town. Defend Rogersville together — swing at them!',
-  council: 'Street clear. The council thanks Eli first: “Waterloo stranger just saved our street.”',
-  'power-out': 'Town lights die. Shepherd sabotage — cut wires at the generator. Restore power!',
-  power: 'Generator coughs back. Lights return. Town is yours to help — but Eli lives outside it, on his own grid.',
+  defend: 'Hallows attack the town. Defend Rogersville together — swing at them! May Doss, Curtis Hale and Leon Ward fight beside Eli.',
+  council: 'Street clear. The council thanks Eli first: May Doss (pantry), Curtis Hale (patrols) and Leon Ward (pumps) — “Waterloo stranger just saved our street.”',
+  'power-out': 'Town lights die. Shepherd sabotage — cut wires at the generator. A Shepherd note: “We cut the wires. Towns that talk draw them back.” Restore power!',
+  power: 'Generator coughs back. Street lights come on and stay on. Town is yours to help — but Eli lives outside it, on his own grid.',
   home: 'Back to 1205 Turner Lindsey — the only house plot. Make it home.',
   'early-done': '1205 is home, outside town, own grid. One week until more hunters. Prepare.',
   watching: 'A Hallow, close and still — watching Eli. Not chasing. Watching.',
@@ -347,12 +392,48 @@ export function advanceEarlyStory(state, ctx = {}) {
   if (s.early==='caught' && ctx.hunterNearTown) return go('town');
   if (s.early==='town' && ctx.action==='question') return go('silent');
   if (s.early==='silent' && ctx.action==='beat') return go('week',{hunterDeadline:day+WEEK_DAYS, hunterHits:HUNTER_BEAT_HITS});
-  if (s.early==='week' && ctx.action==='meet-nathan' && near(NATHAN_SITE,6)) return go('nathan');
-  if (s.early==='nathan' && ctx.action==='meet-della' && near(DELLA_SITE,6)) return go('della');
+  // Slice 3 (E6): first close Hallow sighting in town. A sighting only —
+  // stands, watches, leaves. Fires once, saved in hallowWatcherSeen. Passive
+  // ticks only, so an explicit Use action is never pre-empted.
+  const idle = !ctx.action;
+  if (['week','nathan','della'].includes(s.early) && !s.hallowWatcherSeen
+      && idle && near(TOWN_SITE, WATCHER_RADIUS)) {
+    return { state:{...s, hallowWatcherSeen:true}, event:'hallow-watcher', line:HALLOW_SIGHTING_LINE };
+  }
+  // E6: Nathan and the letter hand-over stay optional. A dead, hostile or
+  // absent Nathan still leaves the transmitter repair notes in the cabinet.
+  // No letter, no key, no money and no living contact are needed.
+  if (s.early==='week' && ctx.action==='meet-nathan' && near(NATHAN_SITE,6)) return go('nathan',{letterHanded:true});
+  if (s.early==='week' && ctx.action==='read-transmitter' && near(NATHAN_SITE,6)) {
+    return go('nathan',{letterHanded:false, nathanReaction:'transmitter'}, TRANSMITTER_NOTE_LINE);
+  }
+  // E7: street fight. It starts whether or not Eli took Della's job: Use on
+  // Della or the chalkboard at the Last Stop, or walk to the town square once
+  // Nathan's beat is open. Council and Della may be dead, hostile or unmet.
+  if (['week','nathan'].includes(s.early) && ctx.action==='read-chalkboard' && near(DELLA_SITE,6)) {
+    return go('della',{dellaJob:'board'}, CHALKBOARD_JOB_LINE);
+  }
+  if (['week','nathan'].includes(s.early) && ctx.action==='meet-della' && near(DELLA_SITE,6)) return go('della');
+  if (s.early==='nathan' && idle && near(TOWN_SITE,22)) return go('defend');
   if (s.early==='della') return go('defend');
   if (s.early==='defend' && ctx.action==='defended') return go('council');
-  if (s.early==='council' && ctx.action==='talk-council' && near(TOWN_SITE,8)) return go('power-out');
-  if (s.early==='power-out' && ctx.action==='repair-power' && near(GENERATOR_SITE,6)) return go('power');
+  // E7 council stays optional: talk, read the board notice, or go straight to
+  // the cut wires at the generator and skip the council entirely.
+  if (s.early==='council' && ctx.action==='talk-council' && near(TOWN_SITE,8)) return go('power-out',{sabotageNoteRead:true});
+  if (s.early==='council' && ctx.action==='read-council-notice' && near(TOWN_SITE,8)) {
+    return go('power-out',{councilPledge:'notice', sabotageNoteRead:true}, COUNCIL_NOTICE_LINE);
+  }
+  if (s.early==='council' && near(GENERATOR_SITE,8) && (idle || ctx.action==='inspect-generator')) {
+    return go('power-out',{councilPledge:'notice', sabotageNoteRead:true});
+  }
+  // E7 power: cut wires visible at the generator; the Shepherd note says the
+  // Shepherds cut them. Repair needs no parts, no money, no living contact.
+  if (s.early==='power-out' && ctx.action==='read-sabotage-note' && near(GENERATOR_SITE,8)) {
+    return { state:{...s, sabotageNoteRead:true}, event:'sabotage-note', line:SABOTAGE_NOTE_LINE };
+  }
+  if (s.early==='power-out' && ctx.action==='repair-power' && near(GENERATOR_SITE,8)) {
+    return go('power',{powerRestored:true, sabotageNoteRead:true});
+  }
   if (s.early==='power') return go('home');
   if (s.early==='home' && ctx.action==='make-home' && near(HOME_SITE,14)) return go('early-done');
   // Soft deadline: one week after the confession the Shepherds arrive. Never a
@@ -385,11 +466,17 @@ export function weekCounter(state, day=1) {
     text: up ? 'ONE WEEK UP · SHEPHERDS HERE' : ('ONE WEEK · ' + left + (left===1 ? ' DAY LEFT' : ' DAYS LEFT')),
   };
 }
-// Save-beat label for slice 2 (each beat change persists profile.flags.story).
+// Save-beat label for slices 2+3 (each beat change persists profile.flags.story).
 export function storySaveBeat(state) {
   const s=normalizeStoryState(state);
   return ({ help2:'help2', investigate:'investigate', trap:'investigate', 'hunter-coming':'trap-set', caught:'hunter-caught',
-    'hunter-dead':'hunter-dead', 'hunter-escaped':'hunter-escaped', town:'town', silent:'silent', week:'talk' })[s.early] || null;
+    'hunter-dead':'hunter-dead', 'hunter-escaped':'hunter-escaped', town:'town', silent:'silent', week:'talk',
+    nathan:'transmitter', della:'last-stop', defend:'street-fight', council:'council-thanks',
+    'power-out':'power-out', power:'town-power', home:'home-1205', 'early-done':'home-claimed' })[s.early] || null;
+}
+// Slice 3 save-beat label for beat events that keep the current stage.
+export function storyEventBeat(event) {
+  return ({ 'hallow-watcher':'hallow-sighting', 'sabotage-note':'sabotage-note' })[event] || null;
 }
 export function earlyObjective(state, day=1) {
   const s=normalizeStoryState(state);
@@ -409,10 +496,10 @@ export function earlyObjective(state, day=1) {
     town:'Question the hunter',
     silent:'Beat him up — make him talk',
     week,
-    nathan:'Meet Della at the Last Stop bar',
+    nathan:'Last Stop street — Della, the chalkboard, or the square',
     della:'Hallows in the street!',
     defend:'Defend the town — swing at the Hallows!',
-    council:'Talk to the council at Town Hall',
+    council:'Talk to the council — or check the cut wires',
     'power-out':'Restore town power at the generator',
     power:'Head home to 1205',
     home:'Make 1205 Turner Lindsey home — own grid',
@@ -461,8 +548,8 @@ export const NPC_DIALOGUES = Object.freeze({
       Object.freeze({id:'asked-pay',label:'“What does it pay?”',reply:'“Supper, chits, and nobody shooting at you. Take it or leave it.” The job stays on the board.',trust:0}),
       Object.freeze({id:'declined',label:'“Not today.”',reply:'“Suit yourself, stranger.” Della shrugs — then shouts from outside cut her off.',trust:-1}),
     ])}),
-  council: Object.freeze({ name:'Rogersville council', stage:'council', action:'talk-council',
-    prompt:'The council thanks Eli first, in front of the street he just defended. “Waterloo stranger saved our street. What do you need?”',
+  council: Object.freeze({ name:'Rogersville council — May Doss, Curtis Hale, Leon Ward', stage:'council', action:'talk-council',
+    prompt:'The council thanks Eli first, in front of the street he just defended. ' + COUNCIL_LINE + ' “What do you need?”',
     choices:Object.freeze([
       Object.freeze({id:'thanks',label:'“Just a place outside town. 1205.”',reply:'“1205 is yours. Own grid, own rules. Town will remember this.” Council trust rises.',trust:2}),
       Object.freeze({id:'warn',label:'“Warn everyone: hunters in a week.”',reply:'Faces harden. “Then we prepare together. You brought us the warning and the prisoner.”',trust:2}),
@@ -622,6 +709,109 @@ export function walkSlice2AllCases() {
   const out = [];
   for (const outcome of ['dead', 'escaped', 'caught']) {
     for (const waitForSecond of [true, false]) out.push(walkSlice2FailForward({ outcome, waitForSecond }));
+  }
+  return out;
+}
+
+// Slice 3 fail-forward walker (node): plays the town / Hallow / power / 1205
+// chain under combined failures. Debug only sets the failure context BEFORE
+// the slice; every step is played through the normal pure functions.
+// Combined failures in every case: Della dead or hostile, all three council
+// members dead or hostile, Nathan dead or hostile, wanted 5, 0 chits, no car,
+// empty pack, no letter. Route 'transmitter' reads the cabinet notes; route
+// 'chalkboard' skips the letter hand-over and reads the Last Stop board.
+export const SLICE3_WALKER_FAILURES = Object.freeze({
+  chits: 0, money: 0, car: false, items: Object.freeze([]), keys: Object.freeze([]),
+  wanted: 5, letter: false,
+  deadContacts: Object.freeze(['npc-nathan','npc-della','npc-may-doss','npc-curtis-hale','npc-leon-ward','npc-red-hollis','npc-sam','npc-vernon-pike','npc-hunter']),
+  hostileContacts: Object.freeze(['npc-della','npc-may-doss','npc-curtis-hale','npc-leon-ward']),
+});
+export function walkSlice3FailForward(opts = {}) {
+  const route = opts.route === 'chalkboard' ? 'chalkboard' : 'transmitter';
+  const della = opts.della === 'hostile' ? 'hostile' : 'dead';
+  const council = opts.council === 'hostile' ? 'hostile' : 'dead';
+  const failures = SLICE3_WALKER_FAILURES;
+  const steps = [];
+  const mismatches = [];
+  let day = 2;
+  // Debug only: start where the slice 2 fallback lands (week, one week left).
+  let s = normalizeStoryState({
+    ...defaultStoryState(), early: 'week', hunterDeadline: day + WEEK_DAYS,
+    hunterOutcome: 'dead', fallbackLead: true, fallbackNoteRead: true,
+    letterRead: false, letterHanded: false, hallowWatcherSeen: false,
+    dellaJob: 'none', councilPledge: 'none', sabotageNoteRead: false, powerRestored: false,
+  });
+  const push = (name, r, expectStage) => {
+    const ev = r && r.event !== undefined ? r.event : null;
+    steps.push({ step: name, day, event: ev, early: r && r.state ? r.state.early : s.early });
+    if (r && r.state) s = r.state;
+    if (expectStage && s.early !== expectStage) mismatches.push(name + ': early=' + s.early + ', expected ' + expectStage);
+    if (expectStage !== false && r && r.event === null) mismatches.push(name + ': no event');
+    return r;
+  };
+  const town = { x: TOWN_SITE.x, y: TOWN_SITE.y };
+  const nathan = { x: NATHAN_SITE.x, y: NATHAN_SITE.y };
+  const dellaSite = { x: DELLA_SITE.x, y: DELLA_SITE.y };
+  const gen = { x: GENERATOR_SITE.x, y: GENERATOR_SITE.y };
+  const home = { x: HOME_SITE.x, y: HOME_SITE.y };
+  // Beat 1: Hallow watcher in town. Fires once, passive, no chase.
+  push('hallow-watcher', advanceEarlyStory(s, { day, ...town }), 'week');
+  if (!s.hallowWatcherSeen) mismatches.push('hallow-watcher flag not saved');
+  const again = advanceEarlyStory(s, { day, x: TOWN_SITE.x + 60, y: TOWN_SITE.y, ...gen });
+  steps.push({ step: 'watcher-once', day, event: again.event, early: again.state.early });
+  if (again.event === 'hallow-watcher' || again.event !== null) mismatches.push('watcher fired again or stray event: ' + again.event);
+  // Beat 2: transmitter notes (no letter hand-over) or the Last Stop chalkboard.
+  if (route === 'transmitter') {
+    push('read-transmitter-notes', advanceEarlyStory(s, { day, ...nathan, action: 'read-transmitter' }), 'nathan');
+    if (s.letterHanded !== false) mismatches.push('transmitter fallback must not hand the letter over');
+    if (s.nathanReaction !== 'transmitter') mismatches.push('transmitter fallback reaction');
+    // Beat 3: street fight opens at the town square with no Della and no job.
+    push('street-fight', advanceEarlyStory(s, { day, ...town }), 'defend');
+  } else {
+    push('read-chalkboard-job', advanceEarlyStory(s, { day, ...dellaSite, action: 'read-chalkboard' }), 'della');
+    if (s.dellaJob !== 'board') mismatches.push('chalkboard job not recorded: ' + s.dellaJob);
+    if (s.letterHanded !== false) mismatches.push('chalkboard route must not hand the letter over');
+    push('street-fight', advanceEarlyStory(s, { day, ...dellaSite }), 'defend');
+  }
+  push('defended', advanceEarlyStory(s, { day, action: 'defended' }), 'council');
+  // Beat 4: council thanks. Dead council -> board notice; hostile council ->
+  // skip the council at the cut wires (no friendly talk at all).
+  if (council === 'dead') {
+    push('council-notice', advanceEarlyStory(s, { day, ...town, action: 'read-council-notice' }), 'power-out');
+    if (s.councilPledge !== 'notice') mismatches.push('council notice pledge');
+  } else {
+    push('inspect-cut-wires', advanceEarlyStory(s, { day, ...gen }), 'power-out');
+    if (s.councilPledge !== 'notice') mismatches.push('generator skip pledge');
+  }
+  // Beat 5: Shepherd sabotage note and free repair. Visible power state saved.
+  const note = advanceEarlyStory(s, { day, ...gen, action: 'read-sabotage-note' });
+  steps.push({ step: 'read-sabotage-note', day, event: note.event, early: note.state.early });
+  s = note.state;
+  if (note.event !== 'sabotage-note' || note.line !== SABOTAGE_NOTE_LINE) mismatches.push('sabotage note did not read');
+  if (/\bsam\b/i.test(note.line) || /ruth|dead|died/i.test(note.line)) mismatches.push('sabotage note leaks Sam or Ruth');
+  push('repair-power', advanceEarlyStory(s, { day, ...gen, action: 'repair-power' }), 'power');
+  if (!s.powerRestored) mismatches.push('powerRestored not saved');
+  push('head-home', advanceEarlyStory(s, { day }), 'home');
+  if (earlyTarget(s, day) !== HOME_SITE) mismatches.push('home target not 1205');
+  push('make-1205-home', advanceEarlyStory(s, { day, ...home, action: 'make-home' }), 'early-done');
+  if (!s.powerRestored) mismatches.push('powerRestored lost after home');
+  // Save round trip: JSON copy + normalize keeps the same beat and power.
+  const back = normalizeStoryState(JSON.parse(JSON.stringify(s)));
+  if (back.early !== 'early-done' || back.powerRestored !== true || back.letterHanded !== false
+      || back.hallowWatcherSeen !== true) mismatches.push('reload lost a slice 3 flag');
+  const ok = mismatches.length === 0 && s.early === 'early-done' && s.powerRestored === true
+    && failures.chits === 0 && failures.letter === false && !!storySaveBeat(s);
+  return {
+    ok, route, della, council,
+    failures: { chits: failures.chits, wanted: failures.wanted, della, council, nathan: 'dead', letter: failures.letter, npcs: 'dead-or-hostile' },
+    beat: storySaveBeat(s), eventBeats: steps.filter((x) => ['hallow-watcher','sabotage-note'].includes(x.event)).map((x) => x.event + '=' + storyEventBeat(x.event)),
+    midReady: s.early === 'early-done', state: s, steps, mismatches,
+  };
+}
+export function walkSlice3AllCases() {
+  const out = [];
+  for (const route of ['transmitter', 'chalkboard']) {
+    for (const council of ['dead', 'hostile']) out.push(walkSlice3FailForward({ route, council, della: council === 'dead' ? 'dead' : 'hostile' }));
   }
   return out;
 }
