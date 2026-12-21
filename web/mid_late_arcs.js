@@ -9,7 +9,8 @@
 // is dead or hostile, the player has 0 chits, and no unique items.
 
 import {
-  HOME_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE,
+  HOME_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE, HELP_SITE, GENERATOR_SITE,
+  defaultStoryState, normalizeStoryState, advanceEarlyStory,
 } from './story_state.js';
 
 export { HOME_SITE, TOWN_SITE, NATHAN_SITE, DELLA_SITE };
@@ -99,6 +100,95 @@ export const PIKE_SITE = Object.freeze({ x: 2180, y: -2650 }); // Strip roadside
 export const RELAY_SITE = Object.freeze({ x: 1065, y: -1091 }); // First Light, Red's drop
 export const BOUNTY_SITE = Object.freeze({ x: 2312, y: -2568 }); // town hall board
 export const LEDGER_SITE = Object.freeze({ x: 2352, y: -2518 }); // Cypress Vault ledger
+// Slice 5 marker pads: clear ground outside every building footprint. The
+// town hall board and vault sites sit inside footprints, so markers and Use
+// pads use these nearby clear points (each within 16 m of its site).
+export const BOUNTY_MARKER = Object.freeze({ x: 2304, y: -2575 });
+export const LEDGER_MARKER = Object.freeze({ x: 2352, y: -2524 });
+// L1: the same toll seal is painted at every Highway 72 approach.
+export const TOLL_SEALS = Object.freeze([
+  Object.freeze({ id: 'seal-west', site: HIGHWAY_72_WEST, label: 'Highway 72 west approach' }),
+  Object.freeze({ id: 'seal-east', site: HIGHWAY_72_EAST, label: 'Highway 72 east approach' }),
+  Object.freeze({ id: 'seal-strip', site: TOLL_CHECKPOINT, label: 'US-72 strip at Redrock' }),
+]);
+// L2: the roadblock run is a real skate action, not a dice roll.
+export const RUN_SPEED_MIN = 4.5; // m/s on the board through the gap
+export const TOLL_HEAT_STEP = 2; // wanted >= 4 raises the toll by this much
+// L5: Ruth's death date is before Eli arrived. The Tollmen charged families
+// for deliveries to the dead.
+export const RUTH_DEATH = Object.freeze({ name: 'Ruth Bell', date: '3 October', beforeEli: true });
+export const LEDGER_ENTRIES = Object.freeze([
+  Object.freeze({ family: 'Bell', name: 'Ruth Bell', date: '3 October', charge: 6, note: 'letter to the dead' }),
+  Object.freeze({ family: 'Tate', name: 'Ada Tate', date: '12 September', charge: 4, note: 'parcel to the dead' }),
+  Object.freeze({ family: 'Mercer', name: 'Roy Mercer', date: '28 September', charge: 5, note: 'letter to the dead' }),
+]);
+
+export const TOLL_SEAL_CARD = Object.freeze({
+  title: 'HIGHWAY 72 · TOLL SEAL',
+  line: 'Same toll seal at every 72 approach.',
+  body: 'The same toll seal is painted at every Highway 72 approach. No conversation is needed. The Tollmen are here.',
+  objective: 'Skate Highway 72 — read the toll seals',
+});
+export const CHECKPOINT_CARD = Object.freeze({
+  title: 'REDROCK TOLL CHECKPOINT',
+  line: 'Tollmen hold the US-72 strip.',
+  body: 'The Tollmen hold the road. Pick how to pass.',
+});
+export const PIKE_CARD = Object.freeze({
+  title: 'VERNON PIKE · ROADSIDE STOP',
+  line: '“I let you go. Remember?”',
+  body: 'Vernon Pike remembers Eli escaped Waterloo and stayed free. He claims he released him. Contradict him, play along, or leave.',
+});
+export const PIKE_SIGN_CARD = Object.freeze({
+  title: 'NEW TOLL SIGNS · US-72',
+  line: 'THE COURIER WAS RELEASED. TOLLMEN HOLD THE HIGHWAY.',
+  body: 'New toll signs on every road name the occupation and the claim. No conversation is needed to know the story.',
+});
+export const COUNCIL_NOTICE_CARD = Object.freeze({
+  title: 'TOWN HALL BOARD · COUNCIL NOTICE',
+  line: 'The council asks Eli about the seals.',
+  body: 'A notice nailed to the Town Hall board asks the Waterloo courier about the toll seals. It stays up whether the council is alive, dead or gone.',
+  objective: 'Read the council notice about the seals',
+});
+export const BOUNTY_CARD = Object.freeze({
+  title: 'WATERLOO BOUNTY POSTER',
+  line: 'Bull horns down. The brand on Eli\u2019s back.',
+  body: 'Waterloo prison bounty posters carry the bull-horn mark. Wanted heat makes the road harder. The brand is on Eli\u2019s back and cannot be dropped.',
+  objective: 'Read the Waterloo bounty posters — the brand is the mark',
+});
+export const LEDGER_CARD = Object.freeze({
+  title: 'CYPRESS VAULT · TOLLMEN LEDGER',
+  line: 'Ruth Bell died 3 October — before Eli arrived.',
+  prompt: 'Ledger: Ruth Bell died 3 October, before Eli came. Families were charged for letters to the dead: Bell 6, Tate 4, Mercer 5.',
+  body: 'The ledger records Ruth\u2019s death date before Eli arrived, and charges to families for deliveries to the dead.',
+});
+export const RESOLVE_CARD = Object.freeze({
+  title: 'THE ROAD · RESOLVE',
+  line: 'The ledger is out.',
+  prompt: 'The ledger is out. Pike, the families, a cut, or the road. Eli picks.',
+  body: 'Confront Pike, tell the families, take a cut or leave the road. The main story completes and free roam continues.',
+});
+export const LATE_DONE_CARD = Object.freeze({
+  title: 'MAIN STORY COMPLETE · FREE ROAM',
+  line: 'The road is yours.',
+  body: 'The Tollmen beat is settled. Free roam and the whole sandbox continue. No ending screen locks the save.',
+  objective: 'Main story complete — free roam continues',
+});
+export const MAIN_DONE_OBJECTIVE = LATE_DONE_CARD.objective;
+
+// Wanted heat makes the toll road harder: a higher toll at high heat.
+export function tollCostFor(wanted) {
+  const w = clampInt(wanted, 0, 5);
+  return TOLL_COST + (w >= 4 ? TOLL_HEAT_STEP : w >= 2 ? 1 : 0);
+}
+
+// The brand is on Eli's back. There is no item or action that removes it.
+export function brandIntact() { return true; }
+
+export function lateChoicesWantedLabel(wanted) {
+  const w = clampInt(wanted, 0, 5);
+  return w >= 4 ? 'Wanted heat: the road is harder.' : w >= 2 ? 'Wanted heat: patrols watch.' : '';
+}
 
 export const SAM = Object.freeze({
   name: 'Samuel Thadberry',
@@ -118,6 +208,7 @@ export const TOLL_COST = 4; // chits; paying is optional, never required
 export const TOWN_CONTACTS = Object.freeze([
   'npc-nathan', 'npc-della', 'npc-may-doss', 'npc-curtis-hale',
   'npc-leon-ward', 'npc-red-hollis', 'npc-sam', 'npc-vernon-pike',
+  'npc-hunter',
 ]);
 
 export const MID_STAGES = Object.freeze([
@@ -136,6 +227,8 @@ const SAM_PATHS = new Set(['unset', 'heroic', 'neutral', 'villainous']);
 const TOLL_PATHS = new Set(['unset', 'pay', 'run', 'ally', 'criminal', 'confront']);
 const PIKE_STANCES = new Set(['unset', 'contradict', 'play-along', 'leave']);
 const RESOLVE_CHOICES = new Set(['unset', 'confront', 'families', 'cut', 'leave']);
+const NATHAN_REVEAL_CHOICES = new Set(['unset', 'tell', 'silent']);
+export const RESOLVE_CHOICES_ALL = Object.freeze(['confront', 'families', 'cut', 'leave']);
 
 export const MID_LINES = Object.freeze({
   glimpse: 'A boy on the ridge, same stance as Eli. Then he is gone. He looks like family.',
@@ -330,6 +423,9 @@ export function defaultMidLateState() {
     tollPaid: false,
     brandSeen: false,
     ledgerFound: false,
+    ledgerRead: false,
+    nathanChoice: 'unset',
+    toldNathanRuth: false,
     sealsSeen: false,
     samAlive: true,
     mainDone: false,
@@ -362,6 +458,9 @@ export function normalizeMidLateState(raw) {
     tollPaid: !!src.tollPaid,
     brandSeen: !!src.brandSeen,
     ledgerFound: !!src.ledgerFound,
+    ledgerRead: !!src.ledgerRead,
+    nathanChoice: pickEnum(src.nathanChoice, NATHAN_REVEAL_CHOICES, d.nathanChoice),
+    toldNathanRuth: !!src.toldNathanRuth,
     sealsSeen: !!src.sealsSeen,
     samAlive: src.samAlive !== false,
     mainDone: !!src.mainDone,
@@ -432,7 +531,7 @@ export function failForwardLead(state, ctx = {}) {
 
 export function midLateObjective(state, ctx = {}) {
   const s = normalizeMidLateState(state);
-  if (s.mainDone || s.late === 'late-done') return LATE_LINES['late-done'];
+  if (s.mainDone || s.late === 'late-done') return MAIN_DONE_OBJECTIVE;
   if (!ctx.earlyDone && s.mid === 'none') return null;
   if (s.mid === 'none') return 'Watch the ridge — someone small is keeping Eli\'s pace';
   if (s.mid !== 'mid-done') {
@@ -454,7 +553,11 @@ export function midLateObjective(state, ctx = {}) {
   if (s.late === 'council') return 'Read the council notice about the seals';
   if (s.late === 'pike') return 'Vernon Pike at the Strip — contradict, play along, or leave';
   if (s.late === 'bounty') return 'Read the Waterloo bounty posters — the brand is the mark';
-  if (s.late === 'resolve') return 'Finish the Tollmen beat: confront, tell families, take a cut, or leave';
+  if (s.late === 'resolve') {
+    if (!s.ledgerFound) return 'Read the Tollmen ledger at Cypress Vault';
+    if (s.nathanChoice === 'unset') return 'Tell Nathan about Ruth, or say nothing';
+    return 'Finish: confront Pike, tell families, take a cut, or leave';
+  }
   return failForwardLead(s, ctx).text;
 }
 
@@ -595,6 +698,119 @@ export function midChoiceCard(state) {
   return null;
 }
 
+// L5: only Eli can tell Nathan, and only when Nathan is alive and the letter
+// was taken. No automatic text reveals Ruth to Nathan; only Eli's choice can.
+export function canTellNathan(state, ctx = {}) {
+  const letterTaken = !!(ctx.letterTaken || ctx.letterHanded);
+  if (!letterTaken) return false;
+  return contactUsable(ctx, 'npc-nathan');
+}
+
+// One card per late beat. Every choice maps to an action in
+// applyMidLateChoice / advanceMidLateStory. No player control is taken.
+export function lateChoiceCard(state, ctx = {}) {
+  const s = normalizeMidLateState(state);
+  if (s.mainDone || s.late === 'late-done') return null;
+  const wanted = clampInt(ctx.wanted, 0, 5);
+  if (s.late === 'none' || s.late === 'seals') return null; // seal auto-opens, no talk
+  if (s.late === 'checkpoints') {
+    const cost = tollCostFor(wanted);
+    const heat = lateChoicesWantedLabel(wanted);
+    return {
+      id: 'checkpoints',
+      name: CHECKPOINT_CARD.title,
+      prompt: CHECKPOINT_CARD.body + (heat ? ' ' + heat : ''),
+      line: CHECKPOINT_CARD.line,
+      choices: [
+        { id: 'pay', label: 'Pay the toll (' + cost + ' chits)' },
+        { id: 'run', label: 'Run the roadblock on the skate' },
+        { id: 'ally', label: 'Ally with the Tollmen' },
+        { id: 'criminal', label: 'Go criminal \u2014 fight the Tollmen' },
+      ],
+    };
+  }
+  if (s.late === 'council') {
+    return {
+      id: 'council',
+      name: COUNCIL_NOTICE_CARD.title,
+      prompt: COUNCIL_NOTICE_CARD.body,
+      line: COUNCIL_NOTICE_CARD.line,
+      choices: [{ id: 'read-notice', label: 'Read the council notice' }],
+    };
+  }
+  if (s.late === 'pike') {
+    const alive = contactUsable(ctx, 'npc-vernon-pike');
+    if (alive) {
+      return {
+        id: 'pike',
+        name: PIKE_CARD.title,
+        prompt: PIKE_CARD.body,
+        line: PIKE_CARD.line,
+        choices: [
+          { id: 'contradict', label: 'Contradict him: \u201cYou never let me go.\u201d' },
+          { id: 'play-along', label: 'Play along: \u201cYou let me go.\u201d' },
+          { id: 'leave', label: 'Leave \u2014 the signs told the story' },
+        ],
+      };
+    }
+    return {
+      id: 'pike-signs',
+      name: PIKE_SIGN_CARD.title,
+      prompt: PIKE_SIGN_CARD.body,
+      line: PIKE_SIGN_CARD.line,
+      choices: [{ id: 'pike-leave', label: 'Read the toll signs and move on' }],
+    };
+  }
+  if (s.late === 'bounty') {
+    return {
+      id: 'bounty',
+      name: BOUNTY_CARD.title,
+      prompt: BOUNTY_CARD.body,
+      line: BOUNTY_CARD.line,
+      choices: [{ id: 'read-bounty', label: 'Read the bounty poster' }],
+    };
+  }
+  if (s.late === 'resolve') {
+    if (!s.ledgerFound) {
+      return {
+        id: 'ledger-open',
+        name: LEDGER_CARD.title,
+        prompt: LEDGER_CARD.prompt,
+        line: LEDGER_CARD.line,
+        choices: [{ id: 'read-ledger', label: 'Read the Tollmen ledger' }],
+      };
+    }
+    if (s.nathanChoice === 'unset') {
+      const canTell = canTellNathan(s, ctx);
+      const nathanAlive = contactUsable(ctx, 'npc-nathan');
+      const note = canTell ? '' : (nathanAlive ? ' The letter never reached Nathan.' : ' Nathan is gone.');
+      const choices = canTell
+        ? [{ id: 'tell-nathan', label: 'Tell Nathan about Ruth' }, { id: 'keep-silent', label: 'Say nothing' }]
+        : [{ id: 'keep-silent', label: 'Say nothing' }];
+      return {
+        id: 'ledger',
+        name: LEDGER_CARD.title,
+        prompt: LEDGER_CARD.prompt + note,
+        line: LEDGER_CARD.line,
+        choices,
+      };
+    }
+    return {
+      id: 'resolve',
+      name: RESOLVE_CARD.title,
+      prompt: RESOLVE_CARD.prompt,
+      line: RESOLVE_CARD.line,
+      choices: [
+        { id: 'confront', label: 'Confront Pike' },
+        { id: 'families', label: 'Tell the families' },
+        { id: 'cut', label: 'Take a cut' },
+        { id: 'leave', label: 'Leave the road' },
+      ],
+    };
+  }
+  return null;
+}
+
 export function midLateTarget(state) {
   const s = normalizeMidLateState(state);
   if (s.mid === 'glimpse' || s.mid === 'none') return GLIMPSE_SITE;
@@ -604,7 +820,8 @@ export function midLateTarget(state) {
   if (s.late === 'seals' || s.late === 'none') return HIGHWAY_72_EAST;
   if (s.late === 'checkpoints') return TOLL_CHECKPOINT;
   if (s.late === 'council' || s.late === 'bounty') return BOUNTY_SITE;
-  if (s.late === 'pike' || s.late === 'resolve') return PIKE_SITE;
+  if (s.late === 'resolve') return s.ledgerFound ? PIKE_SITE : LEDGER_SITE;
+  if (s.late === 'pike') return PIKE_SITE;
   return null;
 }
 
@@ -790,8 +1007,9 @@ export function advanceMidLateStory(state, ctx = {}) {
 
   if (s.late === 'checkpoints') {
     const at = near(ctx, TOLL_CHECKPOINT, 22) || nearAny(ctx, [HIGHWAY_72_EAST, HIGHWAY_72_WEST], 28) || ctx.anywhere;
+    const tollCost = tollCostFor(ctx.wanted);
     if (at && action === 'pay-toll') {
-      if (chitsOf(ctx) < TOLL_COST) {
+      if (chitsOf(ctx) < tollCost) {
         return {
           state: s,
           event: null,
@@ -799,13 +1017,29 @@ export function advanceMidLateStory(state, ctx = {}) {
           ok: false,
           reason: 'no-chits',
           message: 'No chits. Run the checkpoint or leave.',
+          cost: tollCost,
         };
       }
       s = observeFallback(s, ctx, 'checkpoints');
       return goLate(s, 'council', { tollPath: 'pay', tollPaid: true });
     }
-    if (at && (action === 'run-roadblock' || action === 'see-evidence' || action === 'hear-radio'
-      || action === 'read-note')) {
+    if (at && action === 'run-roadblock') {
+      // L2: running the roadblock is a real skate action, not a dice roll.
+      // The game passes runGate; unit walkers drive the pure action directly.
+      if (ctx.runGate && !(ctx.onSkate && (Number(ctx.speed) || 0) >= RUN_SPEED_MIN)) {
+        return {
+          state: s,
+          event: null,
+          line: 'Get on the skate and hit the gap at speed.',
+          ok: false,
+          reason: 'not-skating',
+          message: 'Get on the skate and hit the gap at speed.',
+        };
+      }
+      s = observeFallback(s, ctx, 'checkpoints');
+      return goLate(s, 'council', { tollPath: s.tollPath === 'unset' ? 'run' : s.tollPath });
+    }
+    if (at && (action === 'see-evidence' || action === 'hear-radio' || action === 'read-note')) {
       s = observeFallback(s, ctx, 'checkpoints');
       return goLate(s, 'council', { tollPath: s.tollPath === 'unset' ? 'run' : s.tollPath });
     }
@@ -827,18 +1061,20 @@ export function advanceMidLateStory(state, ctx = {}) {
   if (s.late === 'pike') {
     const at = near(ctx, PIKE_SITE, 22) || near(ctx, TOLL_CHECKPOINT, 22) || ctx.anywhere;
     if (at && (action === 'pike-contradict' || action === 'pike-play-along' || action === 'pike-leave'
-      || action === 'read-note' || action === 'hear-radio' || action === 'see-evidence')) {
+      || action === 'read-sign' || action === 'read-note' || action === 'hear-radio'
+      || action === 'see-evidence')) {
       let stance = 'leave';
       if (action === 'pike-contradict') stance = 'contradict';
       if (action === 'pike-play-along') stance = 'play-along';
-      if (action === 'pike-leave' || action === 'read-note' || action === 'hear-radio' || action === 'see-evidence') {
+      if (action === 'pike-leave' || action === 'pike-contradict' || action === 'pike-play-along') {
+        // Keep the player's chosen stance when Pike is there.
+      } else {
         stance = s.pikeStance === 'unset' ? 'leave' : s.pikeStance;
-        if (action === 'pike-leave') stance = 'leave';
       }
-      // Missed encounter: signs still reveal occupation.
+      // Missed encounter: the new toll signs still carry the story.
       if (!contactUsable(ctx, 'npc-vernon-pike')) {
         s = rememberFallback(s, 'pike:signs');
-        stance = s.pikeStance === 'unset' ? 'leave' : stance;
+        stance = 'leave';
       }
       s = observeFallback(s, ctx, 'pike');
       return goLate(s, 'bounty', { pikeStance: stance });
@@ -857,19 +1093,61 @@ export function advanceMidLateStory(state, ctx = {}) {
     const at = near(ctx, PIKE_SITE, 22) || near(ctx, LEDGER_SITE, 16) || near(ctx, TOLL_CHECKPOINT, 22)
       || ctx.anywhere;
     const finish = (choice, extra = {}) => {
+      // L5/L6 in real play (ledgerBeat): read the ledger and make the
+      // tell-Nathan choice before the four resolve lines. Old callers that do
+      // not pass ledgerBeat keep the slice-4 direct resolve path.
+      if (ctx.ledgerBeat && !s.ledgerFound) {
+        return { state: s, event: null, line: LATE_LINES.resolve, ok: false, reason: 'ledger-unread', message: 'Read the Tollmen ledger at Cypress Vault first.' };
+      }
+      if (ctx.ledgerBeat && s.nathanChoice === 'unset') {
+        return { state: s, event: null, line: LATE_LINES.resolve, ok: false, reason: 'nathan-choice', message: 'Tell Nathan about Ruth, or say nothing.' };
+      }
       let next = { ...s, resolveChoice: choice, late: 'late-done', mainDone: true, ...extra };
       next = { ...next, samPath: pathFromChoices(next) };
       if (choice === 'confront') next.tollPath = next.tollPath === 'unset' ? 'confront' : next.tollPath;
       return { state: next, event: 'late-done', line: LATE_LINES['late-done'] };
     };
+    // L5: reading the Tollmen ledger records Ruth's death date (before Eli
+    // arrived) and the family charges. Works even if Nathan is dead or gone,
+    // or Eli never took the letter.
+    if (at && (action === 'read-ledger' || (ctx.ledgerBeat && action === 'read-note'))) {
+      if (ctx.ledgerBeat) {
+        const led = { ...s, ledgerFound: true, ledgerRead: true };
+        return { state: observeFallback(led, ctx, 'resolve'), event: 'ledger', line: LEDGER_CARD.prompt, ok: true };
+      }
+      s = { ...s, ledgerFound: true };
+      s = observeFallback(s, ctx, 'resolve');
+      return finish(s.resolveChoice === 'unset' ? 'leave' : s.resolveChoice, { ledgerFound: true });
+    }
+    // L5: tell Nathan or say nothing. Only Eli can tell Nathan, and only if
+    // Nathan is alive and the letter was taken.
+    if (at && action === 'tell-nathan' && ctx.ledgerBeat) {
+      if (!s.ledgerFound) {
+        return { state: s, event: null, ok: false, reason: 'ledger-unread', message: 'Read the Tollmen ledger at Cypress Vault first.' };
+      }
+      if (!canTellNathan(s, ctx)) {
+        const nathanAlive = contactUsable(ctx, 'npc-nathan');
+        const msg = nathanAlive ? 'The letter never reached Nathan.' : 'Nathan is gone.';
+        return { state: s, event: null, ok: false, reason: 'cannot-tell', message: msg };
+      }
+      const next = { ...s, nathanChoice: 'tell', toldNathanRuth: true };
+      return { state: next, event: 'ledger-choice', line: 'Eli tells Nathan about Ruth. The ledger stays in his bag.', ok: true };
+    }
+    if (at && action === 'keep-silent' && ctx.ledgerBeat) {
+      if (!s.ledgerFound) {
+        return { state: s, event: null, ok: false, reason: 'ledger-unread', message: 'Read the Tollmen ledger at Cypress Vault first.' };
+      }
+      const next = { ...s, nathanChoice: 'silent', toldNathanRuth: false };
+      return { state: next, event: 'ledger-choice', line: 'Eli says nothing about Ruth. The ledger stays closed.', ok: true };
+    }
     if (at && action === 'confront-pike') return finish('confront', { tollPath: 'confront' });
     if (at && action === 'tell-families') return finish('families');
     if (at && action === 'take-cut') return finish('cut', { tollPath: 'criminal', samPath: 'villainous' });
-    if (at && (action === 'leave-pike' || action === 'read-ledger' || action === 'read-note'
-      || action === 'see-evidence' || action === 'hear-radio' || action === 'see-seal')) {
-      if (action === 'read-ledger' || action === 'read-note') s = { ...s, ledgerFound: true };
+    if (at && action === 'leave-pike') return finish(s.resolveChoice === 'unset' ? 'leave' : s.resolveChoice, { ledgerFound: s.ledgerFound });
+    if (!ctx.ledgerBeat && at && (action === 'read-note' || action === 'see-evidence'
+      || action === 'hear-radio' || action === 'see-seal')) {
       s = observeFallback(s, ctx, 'resolve');
-      return finish(s.resolveChoice === 'unset' ? 'leave' : s.resolveChoice, { ledgerFound: s.ledgerFound || action === 'read-ledger' });
+      return finish(s.resolveChoice === 'unset' ? 'leave' : s.resolveChoice, { ledgerFound: s.ledgerFound });
     }
   }
 
@@ -896,6 +1174,9 @@ export function applyMidLateChoice(state, choiceId, ctx = {}) {
     confront: 'confront-pike',
     families: 'tell-families',
     cut: 'take-cut',
+    'read-ledger': 'read-ledger',
+    'tell-nathan': 'tell-nathan',
+    'keep-silent': 'keep-silent',
   };
   const action = map[choiceId] || choiceId;
   return advanceMidLateStory(state, { ...ctx, action });
@@ -1080,6 +1361,195 @@ export function walkSlice4Case(mode) {
 
 export function walkSlice4AllCases() {
   return ['dead', 'handed', 'sent-away', 'hidden'].map((m) => walkSlice4Case(m));
+}
+
+// Slice 5 combined-failure walker. Everything is gone: all town contacts dead
+// (Nathan, Della, May, Curtis, Leon, Red, Sam, Pike and the hunter), wanted 5,
+// 0 chits, empty pack, no keys and no letter. Debug only sets the failures;
+// every beat is played through the same advance/choice calls the game uses.
+// Each resolve choice completes the main story and the sandbox still runs.
+export const SLICE5_WALKER_FAILURES = Object.freeze({
+  chits: 0, money: 0, wanted: 5, letter: false, letterTaken: false,
+  items: Object.freeze([]), keys: Object.freeze([]), pack: Object.freeze([]),
+  deadContacts: TOWN_CONTACTS, hostileContacts: TOWN_CONTACTS,
+});
+
+export function walkSlice5FailForward(opts = {}) {
+  const choice = RESOLVE_CHOICES_ALL.includes(opts.resolveChoice) ? opts.resolveChoice : 'confront';
+  const dead = SLICE5_WALKER_FAILURES.deadContacts;
+  const base = {
+    earlyDone: true, early: 'early-done', day: 15,
+    chits: 0, money: 0, items: [], uniqueItems: [], keys: [], pack: [], letter: false, letterTaken: false,
+    wanted: 5, deadContacts: dead, hostileContacts: dead,
+    contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
+    ledgerBeat: true, runGate: true,
+    anywhere: true,
+  };
+  const steps = [];
+  const mismatches = [];
+  let s = normalizeMidLateState(defaultMidLateState());
+  const step = (name, action, extra = {}) => {
+    const r = advanceMidLateStory(s, { ...base, ...extra, action: action || null, day: extra.day || base.day });
+    steps.push({ step: name, action: action || null, event: r.event, mid: r.state.mid, late: r.state.late, ok: r.ok });
+    s = r.state;
+    return r;
+  };
+  const at = (site, extra = {}) => ({ ...base, x: site.x, y: site.y, ...extra });
+  // Mid arc with dead Sam, all contacts dead, no money or items.
+  step('glimpse-offer', null, { day: 12 });
+  step('glimpse', 'see-evidence', { ...at(GLIMPSE_SITE), day: 12 });
+  step('sneak', 'follow-tracks', { ...at(HOME_SITE), day: 12 });
+  step('sam-dies', 'sam-dies', { ...at(HOME_SITE), day: 12 });
+  if (s.samAlive !== false) mismatches.push('Sam not dead');
+  step('kinship', 'see-evidence', { ...at(HOME_SITE), day: 12 });
+  step('brothers', 'read-note', { ...at(HOME_SITE), day: 12 });
+  step('secret', 'see-evidence', { ...at(HOME_SITE), day: 12 });
+  step('mid-done', 'sam-keeps-secret', { ...at(HOME_SITE), day: 12 });
+  if (s.mid !== 'mid-done') mismatches.push('mid not done: ' + s.mid);
+  // L1: seal opens the late arc; seeing one seal is enough.
+  step('seals-offer', null, { day: 15 });
+  step('seal-seen', 'see-seal', { ...at(HIGHWAY_72_EAST), day: 15 });
+  if (s.late !== 'checkpoints' || !s.sealsSeen) mismatches.push('seals not seen');
+  // L2: pay is impossible with 0 chits; the roadblock run works on the skate.
+  const pay = advanceMidLateStory(s, { ...base, ...at(TOLL_CHECKPOINT), action: 'pay-toll', day: 15 });
+  steps.push({ step: 'pay-toll', action: 'pay-toll', event: pay.event, ok: pay.ok, reason: pay.reason, late: pay.state.late });
+  if (pay.ok !== false || pay.reason !== 'no-chits') mismatches.push('0-chit pay should fail with no-chits');
+  const slow = advanceMidLateStory(s, { ...base, ...at(TOLL_CHECKPOINT), action: 'run-roadblock', day: 15, onSkate: false, speed: 0 });
+  steps.push({ step: 'run-slow', action: 'run-roadblock', event: slow.event, ok: slow.ok, reason: slow.reason });
+  if (slow.ok !== false || slow.reason !== 'not-skating') mismatches.push('run on foot should fail');
+  step('run-roadblock', 'run-roadblock', { ...at(TOLL_CHECKPOINT), day: 15, onSkate: true, speed: 7.5 });
+  if (s.late !== 'council' || s.tollPath !== 'run') mismatches.push('checkpoint run failed: ' + s.late + '/' + s.tollPath);
+  // L2 council notice stays even with the council dead.
+  step('council-notice', 'read-notice', { ...at(BOUNTY_MARKER), day: 15 });
+  if (s.late !== 'pike') mismatches.push('council notice did not advance: ' + s.late);
+  // L3: Pike is dead; the new toll signs carry the story.
+  step('pike-signs', 'pike-leave', { ...at(PIKE_SITE), day: 15 });
+  if (s.late !== 'bounty' || s.pikeStance !== 'leave') mismatches.push('pike sign fallback failed: ' + s.late);
+  if (!s.fallbacks.includes('pike:signs')) mismatches.push('pike sign fallback not recorded');
+  // L4: Waterloo bounty poster with the bull-horn brand.
+  step('bounty-poster', 'read-bounty', { ...at(BOUNTY_MARKER), day: 15 });
+  if (s.late !== 'resolve' || !s.brandSeen) mismatches.push('bounty did not advance: ' + s.late);
+  // L5: ledger readable with Nathan dead and no letter. Cannot tell Nathan.
+  step('read-ledger', 'read-ledger', { ...at(LEDGER_MARKER), day: 15 });
+  if (!s.ledgerFound || !s.ledgerRead || s.late !== 'resolve') mismatches.push('ledger not read');
+  const tryTell = advanceMidLateStory(s, { ...base, ...at(LEDGER_MARKER), action: 'tell-nathan', day: 15 });
+  steps.push({ step: 'try-tell-dead-nathan', action: 'tell-nathan', event: tryTell.event, ok: tryTell.ok, reason: tryTell.reason });
+  if (tryTell.ok !== false || tryTell.reason !== 'cannot-tell') mismatches.push('dead Nathan should block tell-nathan');
+  if (tryTell.state.toldNathanRuth) mismatches.push('Ruth revealed to dead Nathan');
+  step('say-nothing', 'keep-silent', { ...at(LEDGER_MARKER), day: 15 });
+  if (s.nathanChoice !== 'silent' || s.toldNathanRuth) mismatches.push('silent choice failed');
+  // L6: every resolve choice completes the main story.
+  const actionFor = { confront: 'confront-pike', families: 'tell-families', cut: 'take-cut', leave: 'leave-pike' };
+  step('resolve-' + choice, actionFor[choice], { ...at(PIKE_SITE), day: 15 });
+  if (!mainStoryComplete(s)) mismatches.push('main story did not complete');
+  if (!s.mainDone || s.late !== 'late-done' || s.resolveChoice !== choice) mismatches.push('wrong resolve state');
+  // The sandbox still runs after the ending: another tick is quiet and safe.
+  const after = advanceMidLateStory(s, { ...base, ...at(PIKE_SITE), day: 16 });
+  steps.push({ step: 'sandbox-after-done', action: null, event: after.event, late: after.state.late });
+  if (after.event !== null || after.state.mainDone !== true) mismatches.push('sandbox tick after ending failed');
+  if (after.state.late !== 'late-done') mismatches.push('ending state lost after sandbox tick');
+  const back = normalizeMidLateState(JSON.parse(JSON.stringify(s)));
+  if (!mainStoryComplete(back) || back.resolveChoice !== choice || back.ledgerFound !== true
+    || back.nathanChoice !== 'silent' || back.toldNathanRuth !== false) mismatches.push('save round trip lost slice 5 state');
+  if (midLateObjective(s, base) !== MAIN_DONE_OBJECTIVE) mismatches.push('done objective missing');
+  const ok = mismatches.length === 0;
+  return {
+    ok, resolveChoice: choice, failures: SLICE5_WALKER_FAILURES, steps, mismatches,
+    state: { ...s, wanted: 5, chits: 0, letter: false, pack: 0, keys: 0 },
+  };
+}
+
+export function walkSlice5AllCases() {
+  return RESOLVE_CHOICES_ALL.map((c) => walkSlice5FailForward({ resolveChoice: c }));
+}
+
+// Whole-story combined-failure walker: one run from the opening to the end of
+// the main story with everything gone — all town contacts dead (Nathan,
+// Della, May, Curtis, Leon, Red, Sam, Pike and the hunter), wanted 5, 0 chits,
+// empty pack, no keys and no letter, then the chosen resolve choice.
+export function walkFullStoryEverythingGone(opts = {}) {
+  const choice = RESOLVE_CHOICES_ALL.includes(opts.resolveChoice) ? opts.resolveChoice : 'confront';
+  const dead = TOWN_CONTACTS;
+  const failures = SLICE5_WALKER_FAILURES;
+  const steps = [];
+  const mismatches = [];
+  let story = normalizeStoryState(defaultStoryState());
+  const pushEarly = (name, ctx) => {
+    const r = advanceEarlyStory(story, { day: ctx.day === undefined ? 1 : ctx.day, ...ctx });
+    steps.push({ phase: 'early', step: name, event: r.event, early: r.state.early });
+    story = r.state;
+    return r;
+  };
+  pushEarly('help1', { day: 1, progress: 0.5 });
+  pushEarly('ride-help', { day: 1, progress: 0.6, x: HELP_SITE.x, y: HELP_SITE.y });
+  pushEarly('investigate', { day: 1, x: HELP_SITE.x, y: HELP_SITE.y });
+  pushEarly('set-trap', { day: 1, x: HELP_SITE.x, y: HELP_SITE.y, action: 'set-trap' });
+  pushEarly('hunter-dead', { day: 1, action: 'hunter-killed' });
+  pushEarly('slate', { day: 1, x: HELP_SITE.x, y: HELP_SITE.y, action: 'read-fallback' });
+  pushEarly('note', { day: 2, x: HOME_SITE.x, y: HOME_SITE.y });
+  if (story.early !== 'week') mismatches.push('early week not reached: ' + story.early);
+  pushEarly('watcher', { day: 2, x: TOWN_SITE.x, y: TOWN_SITE.y });
+  pushEarly('transmitter', { day: 2, x: NATHAN_SITE.x, y: NATHAN_SITE.y, action: 'read-transmitter' });
+  if (story.letterHanded !== false) mismatches.push('letter was handed over with dead Nathan');
+  pushEarly('defend', { day: 2, x: TOWN_SITE.x, y: TOWN_SITE.y });
+  pushEarly('defended', { day: 2, action: 'defended' });
+  pushEarly('notice', { day: 2, x: TOWN_SITE.x, y: TOWN_SITE.y, action: 'read-council-notice' });
+  pushEarly('sabotage-note', { day: 2, x: GENERATOR_SITE.x, y: GENERATOR_SITE.y, action: 'read-sabotage-note' });
+  pushEarly('repair', { day: 2, x: GENERATOR_SITE.x, y: GENERATOR_SITE.y, action: 'repair-power' });
+  pushEarly('home', { day: 2 });
+  pushEarly('make-home', { day: 2, x: HOME_SITE.x, y: HOME_SITE.y, action: 'make-home' });
+  if (story.early !== 'early-done') mismatches.push('early not done: ' + story.early);
+  let s = normalizeMidLateState(defaultMidLateState());
+  const base = {
+    earlyDone: true, early: 'early-done', day: 15,
+    chits: 0, money: 0, items: [], uniqueItems: [], keys: [], pack: [], letter: false, letterTaken: false,
+    wanted: 5, deadContacts: dead, hostileContacts: dead,
+    contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
+    ledgerBeat: true, runGate: true, anywhere: true,
+  };
+  const stepM = (name, action, extra = {}) => {
+    const r = advanceMidLateStory(s, { ...base, ...extra, action: action || null, day: extra.day || base.day });
+    steps.push({ phase: 'mid-late', step: name, action: action || null, event: r.event, mid: r.state.mid, late: r.state.late, ok: r.ok });
+    s = r.state;
+    return r;
+  };
+  const at = (site, extra = {}) => ({ ...base, x: site.x, y: site.y, ...extra });
+  stepM('glimpse', null, { day: 12 });
+  stepM('sneak', 'see-evidence', { ...at(GLIMPSE_SITE), day: 12 });
+  stepM('hide', 'follow-tracks', { ...at(HOME_SITE), day: 12 });
+  stepM('sam-dies', 'sam-dies', { ...at(HOME_SITE), day: 12 });
+  stepM('kinship', 'see-evidence', { ...at(HOME_SITE), day: 12 });
+  stepM('brothers', 'read-note', { ...at(HOME_SITE), day: 12 });
+  stepM('secret', 'see-evidence', { ...at(HOME_SITE), day: 12 });
+  stepM('mid-done', 'sam-keeps-secret', { ...at(HOME_SITE), day: 12 });
+  stepM('seals', null, { day: 15 });
+  stepM('seal', 'see-seal', { ...at(HIGHWAY_72_EAST), day: 15 });
+  const pay = advanceMidLateStory(s, { ...base, ...at(TOLL_CHECKPOINT), action: 'pay-toll', day: 15 });
+  steps.push({ phase: 'mid-late', step: 'pay-fail', action: 'pay-toll', event: pay.event, ok: pay.ok, reason: pay.reason });
+  if (pay.ok !== false || pay.reason !== 'no-chits') mismatches.push('0-chit pay should fail with no-chits');
+  stepM('run', 'run-roadblock', { ...at(TOLL_CHECKPOINT), day: 15, onSkate: true, speed: 7 });
+  stepM('council-notice', 'read-notice', { ...at(BOUNTY_MARKER), day: 15 });
+  stepM('pike-signs', 'pike-leave', { ...at(PIKE_SITE), day: 15 });
+  stepM('bounty', 'read-bounty', { ...at(BOUNTY_MARKER), day: 15 });
+  stepM('ledger', 'read-ledger', { ...at(LEDGER_MARKER), day: 15 });
+  stepM('silent', 'keep-silent', { ...at(LEDGER_MARKER), day: 15 });
+  const actionFor = { confront: 'confront-pike', families: 'tell-families', cut: 'take-cut', leave: 'leave-pike' };
+  stepM('resolve-' + choice, actionFor[choice], { ...at(PIKE_SITE), day: 15 });
+  if (!mainStoryComplete(s)) mismatches.push('main story not complete');
+  const after = advanceMidLateStory(s, { ...base, ...at(PIKE_SITE), day: 16 });
+  steps.push({ phase: 'mid-late', step: 'sandbox-after-done', event: after.event, late: after.state.late });
+  if (after.event !== null || after.state.mainDone !== true || after.state.late !== 'late-done') mismatches.push('sandbox after ending failed');
+  if (s.toldNathanRuth !== false || s.nathanChoice !== 'silent') mismatches.push('Ruth revealed without Eli telling Nathan');
+  const backStory = normalizeStoryState(JSON.parse(JSON.stringify(story)));
+  const backArc = normalizeMidLateState(JSON.parse(JSON.stringify(s)));
+  if (backStory.early !== 'early-done' || backStory.letterHanded !== false) mismatches.push('story save round trip failed');
+  if (!mainStoryComplete(backArc) || backArc.resolveChoice !== choice || backArc.ledgerFound !== true
+    || backArc.toldNathanRuth !== false) mismatches.push('arc save round trip failed');
+  return { ok: mismatches.length === 0, resolveChoice: choice, failures, steps, mismatches, story, state: s };
+}
+
+export function walkFullStoryAllChoices() {
+  return RESOLVE_CHOICES_ALL.map((c) => walkFullStoryEverythingGone({ resolveChoice: c }));
 }
 
 export function mainStoryComplete(state) {

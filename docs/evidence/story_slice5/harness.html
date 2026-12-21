@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Story Slice 5 — 390x844 HUD evidence (harness)</title>
+<link rel="stylesheet" href="hud_c.css">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #16212a;
+    font-family: Georgia, "Times New Roman", serif; }
+  #scene { position: fixed; left: 0; top: 0; width: 390px; height: 844px; z-index: 0; }
+  /* Exact #npc-dialogue rules from index.html (the in-game talk card). */
+  #npc-dialogue { display:none; position:fixed; left:50%; transform:translateX(-50%);
+    top: calc(118px + env(safe-area-inset-top, 0px)); z-index:60; box-sizing:border-box;
+    width:min(560px,92vw); max-height: min(42vh, 360px); overflow-y: auto;
+    background:rgba(10,12,16,.94); color:#f2ead8; border:1px solid #8a7a52;
+    border-radius:14px; padding:14px 16px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.6);
+    -webkit-overflow-scrolling: touch; }
+  #npc-dialogue.open { display:block; }
+  #npc-dialogue h2 { margin:0 0 6px; font-size:18px; letter-spacing:.04em; }
+  #npc-dialogue p { margin:0 0 10px; font-size:18px; line-height:1.42; }
+  #npc-dialogue button { display:block; width:100%; box-sizing:border-box; margin-top:8px; min-height:48px; padding:12px 12px; font-size:18px;
+    background:#1c222b; color:#f2ead8; border:1px solid #8a7a52; border-radius:10px; touch-action:manipulation; cursor:pointer; }
+  #npc-dialogue button:focus-visible { outline:3px solid #ffe2a0; outline-offset:2px; }
+  @media (max-width: 430px) {
+    #npc-dialogue { width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      top: calc(112px + env(safe-area-inset-top, 0px)); max-height: min(38vh, 320px); padding: 12px; }
+    #npc-dialogue button { min-height: 50px; font-size: 18px; }
+  }
+  @media (max-width: 430px) and (min-height: 800px) {
+    #npc-dialogue.late-card { max-height: min(52vh, 440px); }
+  }
+  .harness-tag { position:fixed; left:50%; transform:translateX(-50%); bottom:6px; z-index:2;
+    font: 700 10px system-ui, sans-serif; letter-spacing:.06em; color:#cbd5c9; opacity:.9;
+    text-align:center; width:370px; line-height:1.35; }
+  #err { position:fixed; left:8px; bottom:28px; z-index:99; display:none; max-width:360px;
+    padding:6px 9px; border-radius:7px; background:#7a1a10; color:#ffd4cc; font:700 11px system-ui; }
+  .harness-badge { position:fixed; left:50%; transform:translateX(-50%); bottom:146px; z-index:8;
+    width:374px; box-sizing:border-box; padding:5px 8px; border-radius:6px; text-align:center;
+    background:rgba(10,12,16,.88); border:1px solid #ffe2a0; color:#ffe2a0;
+    font:700 11px system-ui, sans-serif; letter-spacing:.04em; line-height:1.3; pointer-events:none; }
+</style>
+</head>
+<body class="survival-mode rsw-touch">
+<canvas id="scene" width="390" height="844"></canvas>
+<div class="harness-tag" id="tag">HARNESS · REAL HUD + REAL STORY LOGIC · SCENE IS A HARNESS DRAWING, NOT A 3D GAME RENDER</div>
+<div class="harness-badge" id="harness-badge">HARNESS DRAWING · NOT A 3D GAME RENDER · REAL HUD + REAL STORY LOGIC</div>
+<div id="npc-dialogue"></div>
+<div id="err"></div>
+<script>
+  window.addEventListener('error', (e) => { const b = document.getElementById('err'); b.textContent = 'HARNESS ERROR: ' + e.message; b.style.display = 'block'; });
+  window.addEventListener('unhandledrejection', (e) => { const b = document.getElementById('err'); b.textContent = 'HARNESS ERROR: ' + (e.reason && e.reason.message || e.reason); b.style.display = 'block'; });
+</script>
+<script type="module">
+import { createSurvivalHud } from '../../../web/survival_hud.js';
+import {
+  defaultMidLateState, normalizeMidLateState, advanceMidLateStory, applyMidLateChoice,
+  midLateObjective, lateChoiceCard, HIGHWAY_72_WEST, HIGHWAY_72_EAST, TOLL_CHECKPOINT,
+  PIKE_SITE, BOUNTY_SITE, LEDGER_SITE, BOUNTY_MARKER, LEDGER_MARKER, TOLL_SEALS,
+  TOLL_SEAL_CARD, CHECKPOINT_CARD, PIKE_CARD, COUNCIL_NOTICE_CARD, BOUNTY_CARD,
+  LEDGER_CARD, RESOLVE_CARD, LATE_DONE_CARD, RUTH_DEATH, LEDGER_ENTRIES, LATE_LINES,
+} from '../../../web/mid_late_arcs.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'seal';
+const base = { earlyDone: true, early: 'early-done', day: 16, chits: 6, wanted: 2,
+  ledgerBeat: true, runGate: true, anywhere: true, deadContacts: [], hostileContacts: [] };
+
+// Build real slice-5 states with the real pure logic.
+let s = normalizeMidLateState({ ...defaultMidLateState(), mid: 'mid-done' });
+s = advanceMidLateStory(s, { ...base, x: HIGHWAY_72_EAST.x, y: HIGHWAY_72_EAST.y }).state; // late = seals
+const sealState = s;
+s = advanceMidLateStory(s, { ...base, x: HIGHWAY_72_EAST.x, y: HIGHWAY_72_EAST.y, action: 'see-seal' }).state; // checkpoints
+const checkpointState = s;
+let b = applyMidLateChoice(s, 'pay', { ...base, x: TOLL_CHECKPOINT.x, y: TOLL_CHECKPOINT.y }).state; // council (cost 5, 6 chits)
+b = advanceMidLateStory(b, { ...base, x: BOUNTY_MARKER.x, y: BOUNTY_MARKER.y, action: 'read-notice' }).state; // pike
+b = advanceMidLateStory(b, { ...base, x: PIKE_SITE.x, y: PIKE_SITE.y, action: 'pike-play-along' }).state; // bounty
+const bountyState = b;
+let l = advanceMidLateStory(bountyState, { ...base, x: BOUNTY_MARKER.x, y: BOUNTY_MARKER.y, action: 'read-bounty' }).state; // resolve
+l = advanceMidLateStory(l, { ...base, x: LEDGER_MARKER.x, y: LEDGER_MARKER.y, action: 'read-ledger' }).state; // ledger found
+const ledgerState = l;
+const resolveState = advanceMidLateStory(ledgerState, { ...base, x: LEDGER_MARKER.x, y: LEDGER_MARKER.y, action: 'keep-silent' }).state;
+
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const W = 390, H = 844;
+function paperSky(top, bottom) {
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+  g.addColorStop(0, top); g.addColorStop(1, bottom);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function ground(y, color) { ctx.fillStyle = color; ctx.fillRect(0, y, W, H - y); }
+function road(y) {
+  ctx.fillStyle = '#4b4a48'; ctx.fillRect(0, y, W, H - y);
+  ctx.strokeStyle = '#d8d2bc'; ctx.lineWidth = 4; ctx.setLineDash([22, 16]);
+  ctx.beginPath(); ctx.moveTo(W / 2, y + 8); ctx.lineTo(W / 2 + 36, H); ctx.stroke(); ctx.setLineDash([]);
+}
+function label(text, x, y, color = '#f8f0da') {
+  ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function figure(x, y, h, body, accent) {
+  const u = h / 5.2;
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.arc(x, y - h + u * 0.7, u * 0.62, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(x - u * 0.7, y - h + u * 1.35, u * 1.4, u * 2.2);
+  ctx.fillRect(x - u * 0.62, y - h + u * 3.5, u * 0.5, u * 1.7);
+  ctx.fillRect(x + u * 0.12, y - h + u * 3.5, u * 0.5, u * 1.7);
+  if (accent) { ctx.fillStyle = accent; ctx.fillRect(x - u * 0.7, y - h + u * 1.35, u * 1.4, u * 0.35); }
+}
+function drawSeal(cx, cy, r) {
+  ctx.fillStyle = '#7a1f1a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e8d9a8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#e8d9a8';
+  for (const s of [-1, 1]) {
+    ctx.save(); ctx.translate(cx + s * r * 0.2, cy); ctx.rotate(s * 0.5);
+    ctx.fillRect(-r * 0.07, -r * 0.35, r * 0.14, r * 0.7); ctx.restore();
+  }
+}
+function drawHorn(cx, cy, r, color = '#2a1c14') {
+  ctx.fillStyle = color;
+  for (const s of [-1, 1]) {
+    ctx.save(); ctx.translate(cx + s * r * 0.28, cy); ctx.rotate(s * 0.55);
+    ctx.fillRect(-r * 0.08, -r * 0.5, r * 0.16, r * 1.0); ctx.restore();
+  }
+}
+function drawScene() {
+  ctx.clearRect(0, 0, W, H);
+  label('HARNESS DRAWING — NOT A 3D GAME RENDER', 12, 20, '#ffe2a0');
+  if (view === 'seal') {
+    paperSky('#31485a', '#c7b58a');
+    ground(392, '#5d6a4d');
+    road(470);
+    drawSeal(285, 610, 86);
+    ctx.fillStyle = '#e8d9a8'; ctx.font = '700 13px Georgia, serif';
+    ctx.fillText('TOLL SEAL · SAME AT EVERY 72 APPROACH', 20, 486);
+    ctx.fillStyle = '#7a1f1a'; ctx.fillRect(28, 496, 330, 4);
+    label('Highway 72 east approach', 28, 452);
+    label('Same seal painted at west, east and the US-72 strip', 28, 700, '#f2ead8');
+    figure(112, 742, 92, '#2d3a4a', '#c65f33');
+    label('Eli', 124, 700);
+  } else if (view === 'checkpoint') {
+    paperSky('#2c3e4b', '#b8a67e');
+    ground(392, '#6a6a4e');
+    road(470);
+    // Redrock roadblock: two barrier segments with a 4 m centre gap.
+    ctx.fillStyle = '#b5502a'; ctx.fillRect(96, 560, 16, 74); ctx.fillRect(278, 560, 16, 74);
+    ctx.fillStyle = '#f2ead8'; ctx.fillRect(64, 560, 72, 24); ctx.fillRect(254, 560, 72, 24);
+    ctx.fillStyle = '#7a1f1a'; ctx.fillRect(92, 566, 16, 12); ctx.fillRect(282, 566, 16, 12);
+    ctx.fillStyle = '#c7b58a'; ctx.fillRect(170, 566, 50, 60); // open gap
+    label('GAP — skate through at speed', 150, 648, '#e8d9a8');
+    figure(150, 610, 76, '#4a4034', '#2a1c14'); figure(248, 610, 76, '#4a4034', '#2a1c14');
+    label('Tollmen — Redrock Fuel', 22, 448);
+    ctx.fillStyle = '#1c222b'; ctx.fillRect(228, 398, 140, 34); ctx.strokeStyle = '#8a7a52'; ctx.strokeRect(228, 398, 140, 34);
+    label('REDROCK FUEL', 240, 420, '#f2ead8');
+    figure(330, 760, 92, '#2d3a4a', '#c65f33');
+  } else if (view === 'bounty') {
+    paperSky('#3a4652', '#c2ad80');
+    ground(392, '#6a6a4e');
+    // Town Hall board with the Waterloo bounty poster.
+    ctx.fillStyle = '#6b4a2c'; ctx.fillRect(54, 436, 13, 210);
+    ctx.fillStyle = '#efe4cc'; ctx.fillRect(34, 420, 180, 136);
+    ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 3; ctx.strokeRect(34, 420, 180, 136);
+    ctx.fillStyle = '#2a1c14'; ctx.font = '700 14px Georgia, serif';
+    ctx.fillText('WATERLOO BOUNTY', 48, 444);
+    drawHorn(124, 492, 56);
+    ctx.font = '700 11px system-ui, sans-serif'; ctx.fillText('BULL HORNS DOWN', 54, 540);
+    ctx.fillStyle = '#7a1f1a'; ctx.fillRect(34, 420, 180, 8);
+    label('Town Hall board — posters at the board and checkpoints', 18, 700, '#f2ead8');
+    figure(318, 748, 92, '#2d3a4a', '#c65f33');
+    label('Eli — brand on his back', 230, 690);
+  } else if (view === 'ledger') {
+    paperSky('#2c3a44', '#b8a67e');
+    ground(392, '#5d6a4d');
+    // Cypress Vault and the Tollmen ledger on its clear pad.
+    ctx.fillStyle = '#d9cfb8'; ctx.fillRect(40, 408, 190, 200);
+    ctx.fillStyle = '#5d3a2e'; ctx.beginPath(); ctx.moveTo(28, 408); ctx.lineTo(135, 356); ctx.lineTo(242, 408); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2e2620'; ctx.fillRect(104, 500, 44, 108);
+    ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 3; ctx.strokeRect(40, 408, 190, 200);
+    label('CYPRESS VAULT', 76, 446, '#2a1c14');
+    ctx.fillStyle = '#6b4a2c'; ctx.fillRect(276, 606, 58, 70);
+    ctx.fillStyle = '#efe4cc'; ctx.fillRect(266, 580, 78, 34);
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(278, 588, 54, 4); ctx.fillRect(278, 596, 44, 4); ctx.fillRect(278, 604, 48, 4);
+    label('Tollmen ledger — on the clear pad', 214, 704, '#f2ead8');
+    figure(330, 770, 92, '#2d3a4a', '#c65f33');
+  } else {
+    paperSky('#33495a', '#c7b58a');
+    ground(392, '#6a6a4e');
+    road(470);
+    // Roadside stop with Pike, new toll signs and the open road out.
+    ctx.fillStyle = '#6b4a2c'; ctx.fillRect(58, 512, 12, 150);
+    ctx.fillStyle = '#e8d9a8'; ctx.fillRect(36, 486, 130, 54);
+    ctx.fillStyle = '#7a1f1a'; ctx.fillRect(36, 516, 130, 10);
+    ctx.fillStyle = '#2a1c14'; ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillText('TOLLMEN HOLD', 44, 506); ctx.fillText('THE HIGHWAY', 48, 534);
+    figure(232, 640, 84, '#4a4034', '#2a1c14');
+    label('Vernon Pike — roadside stop', 196, 588);
+    ctx.strokeStyle = '#e8d9a8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(300, 730); ctx.lineTo(370, 640); ctx.stroke();
+    label('The road out', 286, 756, '#e8d9a8');
+    figure(174, 720, 92, '#2d3a4a', '#c65f33');
+  }
+}
+drawScene();
+
+const hud = createSurvivalHud();
+hud.show();
+hud.setDay(16);
+hud.setClockText('17:10');
+hud.setPhase('Dusk');
+hud.setNeeds({ health: 84, stamina: 66, hunger: 61, thirst: 55 });
+hud.setHaul({ wood: 0, metal: 1, meds: 0, cloth: 1, food: 0, water: 1, fuel: 0, parts: 0 });
+
+function showCard(card) {
+  const box = document.getElementById('npc-dialogue');
+  box.className = 'open late-card'; box.textContent = '';
+  const h = document.createElement('h2'); h.textContent = card.name; box.appendChild(h);
+  const p = document.createElement('p'); p.textContent = card.prompt; box.appendChild(p);
+  card.choices.forEach((c, i) => {
+    const b = document.createElement('button'); b.textContent = (i + 1) + '. ' + c.label; box.appendChild(b);
+  });
+  const close = document.createElement('button'); close.textContent = 'Walk away'; box.appendChild(close);
+}
+
+let card = null;
+if (view === 'seal') {
+  hud.setObjective(midLateObjective(sealState, base));
+  hud.toast(LATE_LINES.seals, 120);
+  hud.radioCall({ title: TOLL_SEAL_CARD.title, line: TOLL_SEAL_CARD.line, body: TOLL_SEAL_CARD.body,
+    objective: TOLL_SEAL_CARD.objective, seconds: 120, dismissLabel: 'Got it' });
+} else if (view === 'checkpoint') {
+  card = lateChoiceCard(checkpointState, { ...base, wanted: 2 });
+  hud.setObjective(midLateObjective(checkpointState, base));
+  hud.prompt('Redrock checkpoint — choose how to pass');
+  hud.toast(CHECKPOINT_CARD.line, 120);
+  showCard(card);
+} else if (view === 'bounty') {
+  card = lateChoiceCard(bountyState, base);
+  hud.setObjective(midLateObjective(bountyState, base));
+  hud.prompt('Read the Waterloo bounty poster');
+  hud.toast(BOUNTY_CARD.line, 120);
+  showCard(card);
+} else if (view === 'ledger') {
+  card = lateChoiceCard(ledgerState, { ...base, letterTaken: true });
+  hud.setObjective(midLateObjective(ledgerState, base));
+  hud.prompt('Ledger — tell Nathan or say nothing');
+  hud.toast(LEDGER_CARD.line, 120);
+  showCard(card);
+} else {
+  card = lateChoiceCard(resolveState, base);
+  hud.setObjective(midLateObjective(resolveState, base));
+  hud.prompt('Finish the Tollmen beat — resolve');
+  hud.toast(RESOLVE_CARD.line, 120);
+  showCard(card);
+}
+
+window.__rswEvidence = {
+  view, sealState, checkpointState, bountyState, ledgerState, resolveState, card,
+  sites: { TOLL_CHECKPOINT, PIKE_SITE, BOUNTY_SITE, LEDGER_SITE, BOUNTY_MARKER, LEDGER_MARKER },
+  seals: TOLL_SEALS, ruth: RUTH_DEATH, entries: LEDGER_ENTRIES,
+  cards: { TOLL_SEAL_CARD, CHECKPOINT_CARD, PIKE_CARD, COUNCIL_NOTICE_CARD, BOUNTY_CARD, LEDGER_CARD, RESOLVE_CARD, LATE_DONE_CARD },
+};
+</script>
+</body>
+</html>

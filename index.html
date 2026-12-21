@@ -503,6 +503,9 @@
       top: calc(112px + env(safe-area-inset-top, 0px)); max-height: min(38vh, 320px); padding: 12px; }
     #npc-dialogue button { min-height: 50px; font-size: 18px; }
   }
+  @media (max-width: 430px) and (min-height: 800px) {
+    #npc-dialogue.late-card { max-height: min(52vh, 440px); }
+  }
 
   button:focus-visible,
   [role="button"]:focus-visible,
