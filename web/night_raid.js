@@ -258,6 +258,8 @@ export function createNightRaid(opts = {}) {
       holder.rotation.y = Math.PI;
       holder.add(inst);
       g.add(holder);
+      const ring = makeTelegraphRing();
+      g.add(ring);
       const clips = Array.isArray(tpl.animations) ? tpl.animations : [];
       let mixer = null;
       const actions = {};
@@ -272,7 +274,8 @@ export function createNightRaid(opts = {}) {
       const pivot = () => new THREE.Object3D();
       return {
         group: g, legL: pivot(), legR: pivot(), armL: pivot(), armR: pivot(),
-        materials: [], sharedModel: true, mixer, actions, clipRoot: inst,
+        materials: [ring.material], sharedModel: true, mixer, actions, clipRoot: inst,
+        telegraphRing: ring,
       };
     }
     const jacketCol = index % 2 ? 0x7a3b2e : 0x6a3546;
@@ -315,8 +318,24 @@ export function createNightRaid(opts = {}) {
     const pipe = box(steel, 0.07, 0.72, 0.07, 0, -0.82, 0.18);
     pipe.rotation.x = 0.45;
     armR.add(pipe);
-    g.add(body, strap, head, hood, mask, legL, legR, armL, armR);
-    return { group: g, legL, legR, armL, armR, materials: [jacket, cloth, skin, dark, steel, red] };
+    const ring = makeTelegraphRing();
+    g.add(body, strap, head, hood, mask, legL, legR, armL, armR, ring);
+    return { group: g, legL, legR, armL, armR, materials: [jacket, cloth, skin, dark, steel, red, ring.material], telegraphRing: ring };
+  }
+
+  function makeTelegraphRing() {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.52, 0.74, 18),
+      new THREE.MeshBasicMaterial({
+        color: 0xff6a3a, transparent: true, opacity: 0,
+        side: THREE.DoubleSide, depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    ring.visible = false;
+    ring.name = 'raider-telegraph';
+    return ring;
   }
 
   // Clip handoff for GLB actors. Placeholders have no mixer and keep the box
@@ -401,6 +420,11 @@ export function createNightRaid(opts = {}) {
     a.clipRoot = null;
     a.currentAnim = '';
     try { group.remove(a.group); } catch (e) { /* already removed */ }
+    if (a.telegraphRing) {
+      try { a.group.remove(a.telegraphRing); } catch (e) { /* already removed */ }
+      try { if (a.telegraphRing.geometry) a.telegraphRing.geometry.dispose(); } catch (e) { /* ignore */ }
+      a.telegraphRing = null;
+    }
     if (!a.sharedModel) {
       a.group.traverse((o) => {
         if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) { /* ignore */ } }
@@ -498,10 +522,19 @@ export function createNightRaid(opts = {}) {
     return { x: sp.x, y: sp.y };
   }
 
-  function face(a, tx, ty, dt) {
+  function face(a, tx, ty, dt, ease) {
     const dx = tx - a.x, dy = ty - a.y;
     if (Math.hypot(dx, dy) < 1e-4) return;
-    a.group.rotation.y = Math.atan2(dx, -dy);
+    const want = Math.atan2(dx, -dy);
+    if (ease) {
+      let delta = want - a.group.rotation.y;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      const maxStep = 8.2 * Math.max(0, dt || 0);
+      a.group.rotation.y += Math.abs(delta) <= maxStep ? delta : Math.sign(delta) * maxStep;
+    } else {
+      a.group.rotation.y = want;
+    }
     // walk bob
     const sp = Math.hypot(a.vx || 0, a.vy || 0);
     if (sp > 0.1) {
@@ -533,6 +566,16 @@ export function createNightRaid(opts = {}) {
   function syncActorPosition(a, dt) {
     const gz = groundAt(a.x, a.y);
     a.group.position.set(a.x, gz + (a.zBob || 0), -a.y);
+    if (a.telegraphRing) {
+      const winding = a.state === 'telegraph';
+      const hunting = a.state === 'hunting';
+      a.telegraphRing.visible = winding || hunting;
+      if (a.telegraphRing.material) {
+        a.telegraphRing.material.opacity = winding
+          ? 0.42 + 0.28 * Math.sin(raidClock * 11)
+          : (hunting ? 0.22 : 0);
+      }
+    }
     if (a.state === 'attacking') {
       a.hitSwing = Math.max(0, (a.hitSwing || 0) - dt);
       const sw = a.hitSwing > 0 ? Math.sin((1 - a.hitSwing / 0.35) * Math.PI) : 0;
@@ -741,6 +784,7 @@ export function createNightRaid(opts = {}) {
                 group: mesh.group, legL: mesh.legL, legR: mesh.legR, armL: mesh.armL, armR: mesh.armR,
         materials: mesh.materials, sharedModel: !!mesh.sharedModel,
         mixer: mesh.mixer || null, actions: mesh.actions || null, clipRoot: mesh.clipRoot || null,
+        telegraphRing: mesh.telegraphRing || null,
         currentAnim: '', pointT: 0, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
         huntT: 0, telegraphT: 0, hitReactT: 0, oneShotT: 0,
         walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
@@ -961,7 +1005,7 @@ export function createNightRaid(opts = {}) {
         else {
           const dx = prey.x - a.x, dy = prey.y - a.y;
           const dist = Math.hypot(dx, dy) || 1;
-          face(a, prey.x, prey.y, step);
+          face(a, prey.x, prey.y, step, true);
           if (a.state === 'telegraph' || dist < 1.85) {
             a.state = 'telegraph';
             a.telegraphT = Math.max(0, (a.telegraphT || RAIDER_TELEGRAPH) - step);
@@ -1124,6 +1168,8 @@ export function createNightRaid(opts = {}) {
     if (!active) return '';
     const pieces = piecesNow();
     const target = targetIndex >= 0 ? pieces.find((p) => p.index === targetIndex) : null;
+    if (actors.some((a) => a.state === 'telegraph')) return 'Raider winding up — dodge or swing!';
+    if (actors.some((a) => a.state === 'hunting')) return 'Raider spotted you — dodge, swing, or skate clear';
     if (phase === 'walking') return 'Night raid — ' + actors.length + ' raiders heading for your base!';
     if (phase === 'attacking' && target) return 'Night raid — raiders hitting ' + labelOf(target) + ' (' + Math.round(target.hp) + '/' + maxHpOf(target) + ')';
     if (phase === 'toStash') return 'Raiders broke in — protect your stash!';

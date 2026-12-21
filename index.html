@@ -504,6 +504,19 @@
       top: calc(112px + env(safe-area-inset-top, 0px)); max-height: min(38vh, 320px); padding: 12px; }
     #npc-dialogue button { min-height: 50px; font-size: 18px; }
   }
+  /* Survival phones: sit the talk card under the objective/week stack and
+     keep it clear of the stick. Touch controls step aside while talking. */
+  body.survival-mode #npc-dialogue {
+    top: calc(160px + env(safe-area-inset-top, 0px));
+    max-height: min(48vh, 400px);
+  }
+  body.npc-talking #rsw-touch,
+  body.npc-talking #use-btn,
+  body.npc-talking #rsw-survival-hud .sh-prompt,
+  body.npc-talking #rsw-survival-hud .sh-week,
+  body.npc-talking #rsw-survival-hud .sh-raid,
+  body.npc-talking #rsw-survival-hud .sh-goal,
+  body.npc-talking #rsw-survival-hud .sh-radio-card { display: none !important; }
 
   button:focus-visible,
   [role="button"]:focus-visible,

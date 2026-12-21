@@ -106,6 +106,10 @@ import { createChaseCameraSolver, footprintPoly, cameraCrossesShell, cameraClear
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { attachStoryRig, playBoundClip, rebindStoryPack, storyClipFor } from './story_actors.js';
 import {
+  yawToward, easeYaw, shouldFacePlayer, talkOrbLabel, dialogueBlocksPlay, dialogueInputLocked,
+  DIALOGUE_INPUT_LOCK_MS,
+} from './story_talk.js';
+import {
   createCombatState, tickCombat, tryDodge, incomingDamage, dodgeOffset,
   HALLOW_LUNGE_RANGE, HALLOW_TELEGRAPH,
 } from './combat_feel.js';
@@ -8068,14 +8072,22 @@ const KEYS = {
 window.addEventListener('keydown', e => {
   if (KEYS[e.key]) {
     // Movement/trick keys never tick while paused, over or building.
-    if (state.mode === 'paused' || state.mode === 'over' || buildMode) { e.preventDefault(); return; }
+    if (state.mode === 'paused' || state.mode === 'over' || buildMode || npcDialogueOpen) { e.preventDefault(); return; }
     input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault();
   }
   if ((e.key === 'e' || e.key === 'E') && !e.repeat) pressUse();
 });
+window.addEventListener('keydown', e => {
+  if (!npcDialogueOpen) return;
+  if (e.key === 'Escape' || e.key === 'Backspace') {
+    e.preventDefault();
+    closeNpcDialogue();
+  }
+});
 // Context Use edge (E key / pad X): starter sedan first when its prompt is
 // up (Drive/Park), then the walk-up door prompt wins over loot at the spot.
 function pressUse() {
+  if (npcDialogueOpen) return;
   if (state.mode === 'play' && !buildMode && state.survival && survival) {
     const starterAct = survivalUseAction();
     if (starterAct && starterAct.kind && starterAct.kind.startsWith('story-')) earlyStoryAction(starterAct.kind.slice(6));
@@ -12205,11 +12217,21 @@ function standClear(x, y, radius=0.55){
  }
  return pushed;
 }
-function placeEarly(obj,x,y,faceX,faceY,bob=0){
+function placeEarly(obj,x,y,faceX,faceY,bob=0,easeDt){
  const stand=standClear(x,y);
  const gz=groundHeight(stand.x,stand.y); obj.position.set(stand.x,(Number.isFinite(gz)?gz:0)+bob,-stand.y);
- if(faceX!==undefined)obj.rotation.y=Math.atan2(faceX-stand.x,faceY-stand.y);
+ if(faceX!==undefined){
+  const want=yawToward(stand.x,stand.y,faceX,faceY);
+  obj.rotation.y = easeDt ? easeYaw(obj.rotation.y, want, easeDt) : want;
+ }
  return stand;
+}
+function faceStoryToward(fig, dt, talking){
+ if(!fig||!fig.visible) return;
+ const x=fig.position.x, y=-fig.position.z;
+ const dist=Math.hypot(player.x-x, player.y-y);
+ if(!shouldFacePlayer(dist, talking)) return;
+ fig.rotation.y=easeYaw(fig.rotation.y, yawToward(x,y,player.x,player.y), dt);
 }
 function trySkinStoryActor(fig, role) {
   if (!fig || fig.userData.skinned) return fig;
@@ -12408,11 +12430,7 @@ function tryHunterMelee(){
  vfxHitFx(hunterPos.x,hunterPos.y);
  if(typeof actionFlash==='function') actionFlash('rgba(255,190,90,.45)',280);
  if(r.broke){
-  if(npcDialogueOpen){
-   const box=document.getElementById('npc-dialogue');
-   if(box) box.className='';
-   npcDialogueOpen=false;
-  }
+  if(npcDialogueOpen) closeNpcDialogue();
   applyEarlyEvent(r);
  }else{
   storyState=r.state; persistStory();
@@ -12571,19 +12589,51 @@ function applyEarlyEvent(r){
 }
 
 let npcDialogueOpen=false;
+let dialogueUnlockAt=0;
+function setNpcDialogueOpen(open){
+ npcDialogueOpen=!!open;
+ if(typeof document!=='undefined'&&document.body) document.body.classList.toggle('npc-talking', npcDialogueOpen);
+ if(!npcDialogueOpen) dialogueUnlockAt=performance.now()+DIALOGUE_INPUT_LOCK_MS;
+}
+function closeNpcDialogue(){
+ const box=document.getElementById('npc-dialogue');
+ if(box){ box.className=''; box.textContent=''; }
+ setNpcDialogueOpen(false);
+ syncUseButton();
+}
+function bindDialogueTap(btn, fn){
+ if(!btn) return;
+ let armed=false;
+ let fired=false;
+ const run=()=>{ if(fired) return; fired=true; fn(); };
+ const down=(e)=>{ e.preventDefault(); e.stopPropagation(); armed=true; fired=false; };
+ const up=(e)=>{
+  e.preventDefault(); e.stopPropagation();
+  if(!armed) return;
+  armed=false;
+  run();
+ };
+ btn.addEventListener('pointerdown', down);
+ btn.addEventListener('pointerup', up);
+ btn.addEventListener('pointercancel', ()=>{ armed=false; });
+ // Gamepad A / keyboard activate still arrive as click.
+ btn.addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation(); run(); });
+}
 function openNpcDialogue(npcId){
  const d=NPC_DIALOGUES[npcId]; const box=document.getElementById('npc-dialogue');
  if(!d||!box)return false;
  if (npcId === 'nathan') playActionClip('HandOverItem', { once: true });
  else playActionClip('TalkGesture', { once: false, hold: 1.4 });
- npcDialogueOpen=true; box.className='open'; box.textContent='';
+ if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall();
+ setNpcDialogueOpen(true); box.className='open'; box.textContent='';
+ box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
  const h=document.createElement('h2'); h.textContent=d.name; box.appendChild(h);
  const prompt=document.createElement('p'); prompt.textContent=d.prompt; box.appendChild(prompt);
  d.choices.forEach((c,i)=>{
    const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.npcChoice=c.id;
-   b.addEventListener('click',()=>{
+   bindDialogueTap(b,()=>{
      const r=applyNpcDialogue(storyState,npcId,c.id,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
-     box.className=''; npcDialogueOpen=false;
+     closeNpcDialogue();
      if(r.event){ storyState=r.state; persistStory();
        raidSay(r.reply,7); if(survival.hud)survival.hud.toast(r.reply,7);
        // Reuse event side-effects (hunter recoil, defend spawn, flashes)
@@ -12597,7 +12647,7 @@ function openNpcDialogue(npcId){
    box.appendChild(b);
  });
  const close=document.createElement('button'); close.textContent='Walk away';
- close.addEventListener('click',()=>{box.className='';npcDialogueOpen=false;syncUseButton();});
+ bindDialogueTap(close,()=>{ closeNpcDialogue(); });
  box.appendChild(close);
  syncUseButton(); return true;
 }
@@ -12666,7 +12716,7 @@ function tickEarlyStory(dt=0.016){
  if(showHunter){
   const bob=moving?Math.abs(Math.sin(hunterPos.walk))*.08:0;
   const face=stage==='hunter-coming'?HELP_SITE:player;
-  const hunterStand=placeEarly(earlyHunter,hunterPos.x,hunterPos.y,face.x,face.y,bob);
+  const hunterStand=placeEarly(earlyHunter,hunterPos.x,hunterPos.y,face.x,face.y,bob, moving?0:dt);
   hunterPos.x=hunterStand.x; hunterPos.y=hunterStand.y;
   earlyHunter.rotation.z=hunterPos.beatT>0?Math.sin(hunterPos.beatT*18)*.18:0;
   earlyHunter.userData.walkPhase=hunterPos.walk;
@@ -12676,8 +12726,14 @@ function tickEarlyStory(dt=0.016){
  }
  const talkingNathan = npcDialogueOpen && storyState.early==='week';
  const talkingDella = npcDialogueOpen && storyState.early==='nathan';
- if (earlyNathan && earlyNathan.visible) tickStoryFigure(earlyNathan, dt, false, storyClipFor('nathan', { talking: talkingNathan, radio: storyState.early==='week' && !talkingNathan }));
- if (earlyDella && earlyDella.visible) tickStoryFigure(earlyDella, dt, false, storyClipFor('della', { talking: talkingDella }));
+ if (earlyNathan && earlyNathan.visible) {
+  faceStoryToward(earlyNathan, dt, talkingNathan);
+  tickStoryFigure(earlyNathan, dt, false, storyClipFor('nathan', { talking: talkingNathan, radio: storyState.early==='week' && !talkingNathan }));
+ }
+ if (earlyDella && earlyDella.visible) {
+  faceStoryToward(earlyDella, dt, talkingDella);
+  tickStoryFigure(earlyDella, dt, false, storyClipFor('della', { talking: talkingDella }));
+ }
  // Town cast + Hallow defense + power, all in-world.
  const st2=storyState.early;
  const councilIds=['npc-may-doss','npc-curtis-hale','npc-leon-ward'];
@@ -12686,7 +12742,10 @@ function tickEarlyStory(dt=0.016){
  // Slice 3: the council fights beside Eli in the street when alive; a dead
  // or hostile member is absent, but the street fight and town swing go on.
  earlyCouncil.forEach((f,i)=>f.visible=['defend','council','power-out','power'].includes(st2) && !npcGone(councilIds[i]));
- earlyCouncil.forEach((f,i)=>tickStoryFigure(f, dt, false, storyClipFor('council', { index:i, talking: npcDialogueOpen && storyState.early==='council' })));
+ earlyCouncil.forEach((f,i)=>{
+  if(f&&f.visible) faceStoryToward(f, dt, npcDialogueOpen && storyState.early==='council');
+  tickStoryFigure(f, dt, false, storyClipFor('council', { index:i, talking: npcDialogueOpen && storyState.early==='council' }));
+ });
  earlyGenerator.visible=['council','power-out','power'].includes(st2);
  earlyTownLights.visible=!!storyState.powerRestored; // saved street lights: on after repair, stay on
  if(st2==='defend'){
@@ -12794,7 +12853,7 @@ function tickTownLife(dt) {
     if (storyBeatLocksNpc(id)) continue;
     if (!row.available || !row.site) { fig.visible = false; continue; }
     fig.visible = true;
-    const stand = placeEarly(fig, row.site.x, row.site.y, player.x, player.y);
+    const stand = placeEarly(fig, row.site.x, row.site.y, player.x, player.y, 0, dt > 0 ? dt : 0.016);
     fig.userData.idleClip = row.clip;
     tickStoryFigure(fig, dt > 0 ? dt : 0.016, false, row.clip || fig.userData.idleClip || 'Idle');
     if (row.chatter && Math.hypot(player.x - stand.x, player.y - stand.y) < 7
@@ -12808,7 +12867,7 @@ function tickTownLife(dt) {
     const showPike = mid.late === 'pike' || mid.late === 'resolve';
     earlyPike.visible = !!showPike;
     if (showPike) {
-      placeEarly(earlyPike, 2180, -2650, player.x, player.y);
+      placeEarly(earlyPike, 2180, -2650, player.x, player.y, 0, dt > 0 ? dt : 0.016);
       tickStoryFigure(earlyPike, dt, false, 'TalkGesture');
     }
   }
@@ -12890,13 +12949,14 @@ function openMidChoiceCard(){
  if(!card||!box) return false;
  if(buildMode) exitBuildMode();
  if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall();
- npcDialogueOpen=true; box.className='open'; box.textContent='';
+ setNpcDialogueOpen(true); box.className='open'; box.textContent='';
+ box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
  const h=document.createElement('h2'); h.textContent=card.name; box.appendChild(h);
  const p=document.createElement('p'); p.textContent=card.prompt; box.appendChild(p);
  card.choices.forEach((c,i)=>{
   const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.midChoice=c.id;
-  b.addEventListener('click',()=>{
-   box.className=''; npcDialogueOpen=false;
+  bindDialogueTap(b,()=>{
+   closeNpcDialogue();
    const ctxMid=midLateWorldCtx({ anywhere:true });
    const r=midLateArcs.choose(c.id,ctxMid);
    if(c.id==='fences'||c.id==='torches'){
@@ -12914,7 +12974,7 @@ function openMidChoiceCard(){
   box.appendChild(b);
  });
  const close=document.createElement('button'); close.textContent='Walk away';
- close.addEventListener('click',()=>{box.className='';npcDialogueOpen=false;syncUseButton();});
+ bindDialogueTap(close,()=>{ closeNpcDialogue(); });
  box.appendChild(close);
  syncUseButton();
  return true;
@@ -12947,8 +13007,8 @@ function tickSamWorld(dt){
     placeEarly(earlySam,sx,sy,sx+(b.x-a.x)*0.05*dir,sy+(b.y-a.y)*0.05*dir,Math.abs(Math.sin(samWorld.ridgeT*6))*.05);
     tickStoryFigure(earlySam,dt,true,storyClipFor('sam',{moving:true,stage:mid}));
    } else if(pres.where==='door'){
-    placeEarly(earlySam,SAM_DOOR_SITE.x,SAM_DOOR_SITE.y,player.x,player.y);
-    tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:'hide'}));
+    placeEarly(earlySam,SAM_DOOR_SITE.x,SAM_DOOR_SITE.y,player.x,player.y,0,dt);
+    tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:'hide', talking: npcDialogueOpen}));
    } else {
     samWorld.yardT+=dt;
     const loop=[{x:SAM_YARD_SITE.x,y:SAM_YARD_SITE.y},{x:SAM_YARD_SITE.x+1.8,y:SAM_YARD_SITE.y-1.2},{x:SAM_YARD_SITE.x+0.4,y:SAM_YARD_SITE.y-2.2},{x:SAM_YARD_SITE.x-1.2,y:SAM_YARD_SITE.y-1.0}];
@@ -12960,8 +13020,8 @@ function tickSamWorld(dt){
      placeEarly(earlySam,sx,sy,loop[nxt].x,loop[nxt].y,Math.abs(Math.sin(samWorld.yardT*5))*.04);
      tickStoryFigure(earlySam,dt,true,storyClipFor('sam',{moving:true,stage:mid}));
     } else {
-     placeEarly(earlySam,SAM_YARD_SITE.x,SAM_YARD_SITE.y,player.x,player.y);
-     tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:mid}));
+     placeEarly(earlySam,SAM_YARD_SITE.x,SAM_YARD_SITE.y,player.x,player.y,0,dt);
+     tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:mid, talking: npcDialogueOpen}));
     }
    }
   }
@@ -12976,7 +13036,7 @@ function tickSamWorld(dt){
   const t=samWorld.searchT>0?Math.max(0,Math.min(1,1-samWorld.searchT/3)):1;
   const px=from.x+(slot.x-from.x)*t, py=from.y+(slot.y-from.y)*t;
   const moving=t<1;
-  placeEarly(f,px,py,player.x,player.y,moving?Math.abs(Math.sin(performance.now()*.006+i*2))*.05:0);
+  placeEarly(f,px,py,player.x,player.y,moving?Math.abs(Math.sin(performance.now()*.006+i*2))*.05:0, moving?0:dt);
   tickStoryFigure(f,dt,moving,storyClipFor('shepherd',{moving,talking:npcDialogueOpen&&mid==='search',index:i}));
  }
  if(samWorld.searchT>0) samWorld.searchT=Math.max(0,samWorld.searchT-dt);
@@ -13526,11 +13586,20 @@ function survivalConsume(kind) {
   return false;
 }
 function syncUseButton() {
-  if (!useBtn || !state.survival || !survival) return;
+  if (!state.survival || !survival) return;
   const act = survivalUseAction();
-  if (useBtn.textContent !== act.label) useBtn.textContent = act.label;
-  const dis = !act.kind;
-  if (useBtn.disabled !== dis) useBtn.disabled = dis;
+  if (useBtn) {
+    if (useBtn.textContent !== act.label) useBtn.textContent = act.label;
+    const dis = !act.kind;
+    if (useBtn.disabled !== dis) useBtn.disabled = dis;
+  }
+  const orb = document.getElementById('rsw-use');
+  if (orb) {
+    const talk = talkOrbLabel(act.kind);
+    if (orb.textContent !== talk) orb.textContent = talk;
+    orb.setAttribute('aria-label', act.label || 'Use or interact');
+    orb.classList.toggle('rsw-on', talk === 'Talk');
+  }
 }
 window.__rsw.survivalUseAction = survivalUseAction;
 window.__rsw.buildingDoors = () => doorBook.all();
@@ -14484,6 +14553,12 @@ function update(dt, clockDt) {
     zeroInput();
     return;
   }
+  // Dialogue holds Eli still so a choice tap cannot also skate or ollie.
+  // Story figures still tick below so they can turn toward him while talking.
+  if (state.survival && (dialogueBlocksPlay(npcDialogueOpen) || dialogueInputLocked(performance.now(), dialogueUnlockAt))) {
+    player.v = 0;
+    zeroInput();
+  }
   state.frames += 1;
   if (baseHouse && camera) { try { baseHouse.updateLod(camera.position, dt); } catch (e) {} }
   tickDoorAnimation(dt);
@@ -14547,6 +14622,10 @@ function update(dt, clockDt) {
   if (buildMode) clearMotionState();
   if (input.gas || input.brake || input.left || input.right) leaveCompare();
 
+  if (state.survival && (dialogueBlocksPlay(npcDialogueOpen) || dialogueInputLocked(performance.now(), dialogueUnlockAt))) {
+    player.v = 0;
+    zeroInput();
+  }
   // The ground is the real DEM, so the hills push and pull: sample the grade
   // 2 m either side of the rider and let gravity do the rest.
   const fx0 = Math.sin(player.h), fy0 = Math.cos(player.h);
