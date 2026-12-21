@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c8c2b5">
+<title>Skater — three.js preview</title>
+<style>
+  :root { --ink: #241a14; --paper: #c8c2b5; --chip: rgba(36,26,20,.86); --chip-on: #2c1f17; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  #top { position: fixed; left: 0; right: 0; top: 0; z-index: 2; display: flex; justify-content: space-between;
+    align-items: baseline; gap: 10px; pointer-events: none;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 0; }
+  #top b { font-size: 13px; letter-spacing: .24em; }
+  #top span { font-size: 10.5px; opacity: .72; letter-spacing: .03em; text-align: right; line-height: 1.3; }
+  #stats { position: fixed; left: 10px; right: 10px; z-index: 2; pointer-events: none; text-align: center;
+    bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+    font: 600 10.5px ui-monospace, Menlo, Consolas, monospace; opacity: .8; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  #views { display: flex; gap: 6px; }
+  #views button { flex: 1; min-height: 44px; padding: 0 2px; border-radius: 12px; cursor: pointer;
+    border: 1px solid rgba(36,26,20,.38); background: rgba(250,245,235,.62); color: var(--ink);
+    font: 700 12px system-ui, sans-serif; letter-spacing: .05em; }
+  #views button.on { background: var(--chip); color: #f1e7d6; border-color: var(--chip); }
+  #pose { width: 100%; min-height: 52px; border-radius: 14px; border: 0; cursor: pointer;
+    background: var(--chip-on); color: #f4ead9; font: 800 15px system-ui, sans-serif; letter-spacing: .1em; }
+  #pose:active { transform: translateY(1px); }
+  .cell-label { position: fixed; z-index: 2; pointer-events: none; font: 700 10px system-ui, sans-serif;
+    letter-spacing: .16em; opacity: .62; }
+  #err { position: fixed; left: 10px; right: 10px; top: 64px; z-index: 9; display: none; padding: 8px 10px;
+    border-radius: 10px; background: #7c2418; color: #ffe2d8; font: 700 12px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Skater from three.js in four views"></canvas>
+<div id="top"><b>SKATER</b><span>After the Quiet · three.js only<br>no GLB, no Blender</span></div>
+<div id="stats" aria-live="polite"></div>
+<nav id="bar" aria-label="Skater preview controls">
+  <div id="views">
+    <button type="button" data-view="sheet" class="on">SHEET</button>
+    <button type="button" data-view="front">FRONT</button>
+    <button type="button" data-view="side">SIDE</button>
+    <button type="button" data-view="back">BACK</button>
+    <button type="button" data-view="q34">3/4</button>
+  </div>
+  <button type="button" id="pose">POSE · STAND</button>
+</nav>
+<div id="err"></div>
+<script>
+  window.addEventListener('error', (e) => {
+    const b = document.getElementById('err');
+    b.textContent = 'PREVIEW ERROR: ' + (e.message || e.error);
+    b.style.display = 'block';
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    const b = document.getElementById('err');
+    b.textContent = 'PREVIEW ERROR: ' + (e.reason && e.reason.message || e.reason);
+    b.style.display = 'block';
+  });
+</script>
+<script type="module">
+import * as THREE from './three.module.js';
+import { createSkater, setSkaterPose, getSkaterStats, SKATER_POSE_NAMES } from './skater_three.js';
+
+const params = new URLSearchParams(location.search);
+const VIEW_DEFS = {
+  front: { az: 0, el: 0.05, label: 'FRONT' },
+  side: { az: Math.PI / 2, el: 0.05, label: 'SIDE' },
+  back: { az: Math.PI, el: 0.05, label: 'BACK' },
+  q34: { az: 0.66, el: 0.05, label: '3/4' },
+};
+const SHEET = ['front', 'side', 'back', 'q34'];
+const VIEW_KEYS = ['sheet', ...SHEET];
+const POSE_LABELS = { stand: 'STAND', skate: 'SKATE', push: 'PUSH' };
+
+let view = VIEW_KEYS.includes(params.get('view')) ? params.get('view') : 'sheet';
+let pose = SKATER_POSE_NAMES.includes(params.get('pose')) ? params.get('pose') : 'stand';
+const ZOOM = params.get('zoom') || ''; // 'face' = head close-up (look checks)
+
+const canvas = document.getElementById('c');
+const statsEl = document.getElementById('stats');
+const poseBtn = document.getElementById('pose');
+const viewBtns = [...document.querySelectorAll('#views button')];
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.setClearColor(0xc8c2b5, 1); // paper, same as the scene background
+
+const PAPER = 0xc8c2b5;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PAPER);
+
+const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 40);
+const TARGET_Y = 0.93;
+const FOV = camera.fov;
+
+// Matte 3-band lighting: soft ambient + warm key + cool low fill. The key and
+// fill follow each view so all four angles read the same way.
+const ambient = new THREE.AmbientLight(0xf3e6d4, 1.05);
+const key = new THREE.DirectionalLight(0xfff0d8, 2.05);
+const fill = new THREE.DirectionalLight(0xc4d2e2, 0.42);
+scene.add(ambient, key, key.target, fill, fill.target);
+
+// soft contact shadow under the feet
+const shadow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.42, 28),
+  new THREE.MeshBasicMaterial({ color: 0x5c5147, transparent: true, opacity: 0.34, depthWrite: false }),
+);
+shadow.rotation.x = -Math.PI / 2;
+shadow.position.y = 0.004;
+scene.add(shadow);
+
+const skater = createSkater({ pose });
+scene.add(skater);
+
+const labelEls = [];
+function makeLabels(keys, size, top) {
+  while (labelEls.length < keys.length) {
+    const el = document.createElement('div');
+    el.className = 'cell-label';
+    document.body.appendChild(el);
+    labelEls.push(el);
+  }
+  for (let i = 0; i < labelEls.length; i++) {
+    const el = labelEls[i];
+    if (i >= keys.length) { el.style.display = 'none'; continue; }
+    const [x, y] = size(i);
+    el.style.display = 'block';
+    el.textContent = VIEW_DEFS[keys[i]].label;
+    el.style.left = (x + 10) + 'px';
+    el.style.top = (y + top) + 'px';
+  }
+}
+
+let measuredCalls = 0;
+function render() {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, W, H);
+  renderer.clear();
+
+  const single = view !== 'sheet';
+  // Sheet mode keeps the 2x2 grid clear of the top header and the bottom controls.
+  const topPad = 46, botPad = 156;
+  const gh = H - topPad - botPad;
+  const cells = single
+    ? [[0, 0, W, H, view]]
+    : [
+        [0, topPad, W / 2, gh / 2, 'front'], [W / 2, topPad, W / 2, gh / 2, 'side'],
+        [0, topPad + gh / 2, W / 2, gh / 2, 'back'], [W / 2, topPad + gh / 2, W / 2, gh / 2, 'q34'],
+      ];
+  if (single) makeLabels([view], () => [0, 0], 52);
+  else makeLabels(SHEET, (i) => [(i % 2) * W / 2, topPad + Math.floor(i / 2) * gh / 2], 10);
+
+  // optional close-ups for look checks: zoom=face | waist | feet
+  const ZOOMS = { face: [1.655, 0.34], waist: [1.05, 0.62], feet: [0.30, 0.62] };
+  const zm = ZOOMS[ZOOM];
+  const tY = zm ? zm[0] : TARGET_Y;
+  const zoomMul = zm ? zm[1] : 1;
+  for (let c = 0; c < cells.length; c++) {
+    const [x, y, w, h, keyName] = cells[c];
+    const v = VIEW_DEFS[keyName];
+    // 3/4 view: stand keeps the sheet's front-left angle; the sideways skate and
+    // push poses are shown from the front-right so both arms stay in view.
+    const az = (keyName === 'q34' && pose !== 'stand') ? -0.66 : v.az;
+    const aspect = w / h;
+    // keep the figure at a readable size and leave room for arms out wide
+    const visH = Math.max(2.42, 1.80 / aspect) * zoomMul;
+    const dist = visH / (2 * Math.tan(FOV * Math.PI / 360));
+    const ce = Math.cos(v.el), se = Math.sin(v.el);
+    const sx = Math.sin(az) * ce, sz = Math.cos(az) * ce;
+    const cx = sx * dist, cy = tY + se * dist, cz = sz * dist;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    camera.position.set(cx, cy, cz);
+    camera.lookAt(0, tY, 0);
+    // viewer's right vector = (cos az, 0, -sin az)
+    const rx = Math.cos(az), rz = -Math.sin(az);
+    key.position.set(cx - rx * 2.2, cy + 2.0, cz - rz * 2.2);
+    key.target.position.set(0, tY + 0.12, 0);
+    key.target.updateMatrixWorld();
+    fill.position.set(cx + rx * 2.4, 1.1, cz + rz * 2.4);
+    fill.target.position.set(0, tY + 0.12, 0);
+    fill.target.updateMatrixWorld();
+
+    renderer.setViewport(x, H - (y + h), w, h);
+    renderer.setScissor(x, H - (y + h), w, h);
+    renderer.setScissorTest(true);
+    renderer.render(scene, camera);
+    if (c === 0) measuredCalls = renderer.info.render.calls;
+  }
+  renderer.setScissorTest(false);
+  updateStats();
+}
+
+const stats = getSkaterStats(skater);
+function updateStats() {
+  statsEl.textContent =
+    `${stats.triangles.toLocaleString('en-US')} tris · ${stats.meshTriangles.toLocaleString('en-US')} body + ` +
+    `${stats.outlineTriangles.toLocaleString('en-US')} ink · ${stats.drawCalls} draw calls ` +
+    `(${stats.parts} parts · ${measuredCalls} drawn with shadow)`;
+}
+
+function syncUI() {
+  for (const b of viewBtns) b.classList.toggle('on', b.dataset.view === view);
+  poseBtn.textContent = 'POSE · ' + POSE_LABELS[pose];
+}
+for (const b of viewBtns) {
+  b.addEventListener('click', () => { view = b.dataset.view; syncUI(); render(); });
+}
+poseBtn.addEventListener('click', () => {
+  const i = SKATER_POSE_NAMES.indexOf(pose);
+  pose = SKATER_POSE_NAMES[(i + 1) % SKATER_POSE_NAMES.length];
+  setSkaterPose(skater, pose);
+  syncUI();
+  render();
+});
+
+function resize() {
+  const W = canvas.clientWidth || window.innerWidth || 390;
+  const H = canvas.clientHeight || window.innerHeight || 844;
+  renderer.setSize(W, H, false);
+  render();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+syncUI();
+resize();
+// expose for the evidence screenshots / console checks
+window.__skaterPreview = { skater, stats, get view() { return view; }, get pose() { return pose; } };
+</script>
+</body>
+</html>
