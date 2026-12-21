@@ -24,6 +24,7 @@ import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupM
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
+import { VARIANT_IDS, variantSample } from './atmosphere_variants.js';
 import { createAmbientAir } from './ambient_air.js';
 import { createWeatherTeeth, splashVisual } from './weather_teeth.js';
 import { createDreadController } from './dread.js';
@@ -1393,8 +1394,9 @@ function tickRain(dt) {
 // sheds this whole layer first (atmosphereShed in applyVisualQuality).
 let air = null, teeth = null, dreadCtl = null;
 let splashMesh = null, debrisMesh = null;
-const atmoForce = { progress: null, rain: null, storm: null, holdQuality: false };
+const atmoForce = { progress: null, rain: null, storm: null, variant: null, weather: null, holdQuality: false };
 const atmoGradeOut = {};
+let atmoLastLook = null;
 let atmoT = 0, atmoGradeT = 0, atmoInterest = 0, atmoInterestT = 0, atmoCanopy = 0;
 let atmoWaterSrc = null, atmoDreadOut = null, atmoTeethOut = null;
 try {
@@ -1446,6 +1448,16 @@ function atmoProgress() {
 // Forced weather (QA/screenshots) builds the same state shape as the seeded
 // weather system, so the fog applier and particles read one shared state.
 function atmoForcedWeather() {
+  // QA weather force (S2): weather:'clear' pins a clear state so the live rain
+  // and storm particles stop and the cloud/sky layers see a dry sky. rain:0
+  // alone still reports kind 'rain' with a zero rate.
+  if (atmoForce.weather === 'clear') {
+    return {
+      kind: 'clear', nextKind: 'clear', gather: 0, intensity: 0,
+      cloudCover: 0.08, rainRate: 0, windBoost: 0,
+      fogNearScale: 1, fogFarScale: 1, fogGrey: 0, lightDim: 0,
+    };
+  }
   if (atmoForce.rain === null) return null;
   const storm = !!atmoForce.storm;
   const kind = storm ? 'storm' : 'rain';
@@ -1460,13 +1472,19 @@ function tickAtmosphere(dt) {
   try {
     const step = Math.min(0.1, Math.max(0, dt || 0));
     atmoT += step;
-    const progress = atmoProgress();
+    // Forced variant (QA/screenshots, S1): the sample feeds the same
+    // variantLook path the live clock + weather use, so the capture is real.
+    const forcedSample = atmoForce.variant ? variantSample(atmoForce.variant) : null;
+    const progress = forcedSample ? forcedSample.progress : atmoProgress();
     const night01 = Math.max(0, Math.min(1, (progress - 0.62) / 0.30));
     const zone = zoneFor(player.x, player.y);
-    // Weather for visuals: forced (QA/screenshots) or the seeded state.
-    // tickWeather() applies the fog scaling later in the same frame, after
-    // the grade writer, so forced weather also closes the fog.
-    const wx = atmoForcedWeather() || weatherState;
+    // Weather for visuals: forced variant sample, forced weather, or the
+    // seeded state. composeGrade() blends the weather rows itself (S1), so
+    // tickWeather() no longer re-scales fog/sun after the grade writer.
+    const wx = forcedSample
+      ? (forcedSample.weather || { kind: 'clear', nextKind: 'clear', gather: 0, intensity: 0, cloudCover: 0.08, rainRate: 0 })
+      : (atmoForcedWeather() || weatherState);
+    const wxLook = forcedSample ? forcedSample.weather : (atmoForcedWeather() || weatherState);
     // Dread inputs at 2 Hz for the expensive interest score.
     atmoInterestT -= step;
     if (atmoInterestT <= 0) {
@@ -1578,18 +1596,41 @@ function tickAtmosphere(dt) {
       atmoCanopy += (canopyTarget - atmoCanopy) * Math.min(1, step * 2.2 + 0.18);
       const g = composeGrade({
         progress, zone, wet: wetGrade, dread: atmoDreadOut, flash,
-        canopy: atmoCanopy,
+        canopy: atmoCanopy, weather: wxLook || null,
       }, atmoGradeOut);
       scene.fog.color.setHex(g.fog);
       scene.fog.near = g.fogNear;
       scene.fog.far = g.fogFar;
       renderer.toneMappingExposure = g.exposure;
+      // S1 variant look writes the light and sky too (one writer per frame):
+      // sheet sun/moon path, hemisphere colours, cloud/sky tint.
+      sun.color.setHex(g.sun);
+      sun.intensity = g.sunI;
+      SUN_OFFSET.set(g.sunPos[0], g.sunPos[1], g.sunPos[2]);
+      hemi.color.setHex(g.hemiSky);
+      hemi.groundColor.setHex(g.hemiGround);
       hemi.intensity = g.hemiI;
+      if (sky && sky.material && sky.material.color) sky.material.color.setHex(g.sky);
+      if (atmosphere && atmosphere.setVariant) atmosphere.setVariant(g.variant, g);
+      const hex6 = (v) => '#' + ((v >>> 0) & 0xffffff).toString(16).padStart(6, '0');
+      atmoLastLook = {
+        id: g.variant, name: g.variantName, phase: g.phase,
+        forced: !!atmoForce.variant, progress: +g.progress.toFixed(3),
+        fog: hex6(g.fog), fogNear: Math.round(g.fogNear), fogFar: Math.round(g.fogFar),
+        visibilityM: Math.round(g.visibilityM), fogAmount: +g.fogAmount.toFixed(2),
+        exposure: +g.exposure.toFixed(3), sun: hex6(g.sun), sunI: +g.sunI.toFixed(2),
+        sunPos: [Math.round(g.sunPos[0]), Math.round(g.sunPos[1]), Math.round(g.sunPos[2])],
+        hemiSky: hex6(g.hemiSky), hemiGround: hex6(g.hemiGround), hemiI: +g.hemiI.toFixed(2),
+        cloudCover: +g.cloudCover.toFixed(2), cloudNature: g.cloudNature,
+        layers: g.layers ? g.layers.slice() : [],
+        weights: { mist: +g.weights.mist.toFixed(2), gather: +g.weights.gather.toFixed(2), storm: +g.weights.storm.toFixed(2) },
+      };
       // Noir owns its own grade (comic_look STYLES.noir); the filmic
       // patch would crush it (real-screenshot finding).
       if (post && post.setGrade && !(post.isNoir && post.isNoir())) post.setGrade(g.post);
       window.__rsw.grade = {
-        phase: g.phase, zone, fogFar: Math.round(g.fogFar), canopy: +(g.canopy || 0).toFixed(3),
+        phase: g.phase, variant: g.variant, zone, fogFar: Math.round(g.fogFar),
+        visibilityM: Math.round(g.visibilityM), canopy: +(g.canopy || 0).toFixed(3),
         exposure: +g.exposure.toFixed(3),
         saturation: +g.post.saturation.toFixed(3),
         vignette: +g.post.vignette.toFixed(3),
@@ -1600,7 +1641,17 @@ function tickAtmosphere(dt) {
 
 // QA/screenshot probe: force phase/weather, read the whole layer back.
 window.__rsw.atmosphere = {
+  // QA probe (S1): the active variant look, the numbers actually written.
+  variant() {
+    if (!atmoLastLook) return null;
+    return { ...atmoLastLook, sunPos: atmoLastLook.sunPos.slice(), layers: atmoLastLook.layers.slice(), weights: { ...atmoLastLook.weights } };
+  },
+  variants: () => VARIANT_IDS.slice(),
   force(patch = {}) {
+    if ('variant' in patch) {
+      atmoForce.variant = typeof patch.variant === 'string' && VARIANT_IDS.includes(patch.variant)
+        ? patch.variant : null;
+    }
     if ('progress' in patch) {
       atmoForce.progress = patch.progress === null ? null
         : Math.max(0, Math.min(1, patch.progress));
@@ -1610,9 +1661,26 @@ window.__rsw.atmosphere = {
         if (typeof applyTimeOfDay === 'function') applyTimeOfDay(name, true);
       }
     }
+    if ('weather' in patch) {
+      atmoForce.weather = patch.weather === 'clear' ? 'clear' : null;
+      // weather:'clear' also stops the rain line layer unless rain is given.
+      if (atmoForce.weather === 'clear' && !('rain' in patch)) {
+        atmoForce.rain = 0;
+        if (window.__rsw.setRainRate) window.__rsw.setRainRate(0);
+      }
+    }
     if ('rain' in patch) {
       atmoForce.rain = patch.rain === null ? null : Math.max(0, Math.min(1, patch.rain));
       if (window.__rsw.setRainRate) window.__rsw.setRainRate(atmoForce.rain);
+    }
+    // QA: rate 0 stops new drops, but drops already in the air keep falling
+    // for their whole lifetime. Flush them at once so a forced shot is dry.
+    if (atmoForce.rain === 0 && rainHook && rainLines) {
+      try {
+        rainHook.state.activeCount = 0;
+        rainLines.visible = false;
+        if (rainLines.geometry) rainLines.geometry.setDrawRange(0, 0);
+      } catch (e) { /* rain is optional */ }
     }
     if ('storm' in patch) atmoForce.storm = !!patch.storm;
     if (patch.flash && teeth && teeth._armFlash) teeth._armFlash(0);
@@ -11652,6 +11720,8 @@ function applyTimeOfDay(name, silent) {
 }
 
 function cycleTimeOfDay() {
+  // A manual T press leaves QA variant forcing; the clock owns the look again.
+  if (typeof atmoForce !== 'undefined' && atmoForce.variant) atmoForce.variant = null;
   applyTimeOfDay(TOD_ORDER[(todIdx + 1) % TOD_ORDER.length]);
 }
 
@@ -13761,7 +13831,10 @@ function tickWeather(dt) {
     // Forced weather must drive the fog distances too (was overwritten by
     // the seeded state); time-of-day base fog comes from composeGrade.
     const shown = atmoForcedWeather() || weatherState;
-    if (weatherApplier) weatherApplier.apply(shown);
+    // Atmosphere S1: composeGrade() now blends the weather rows (fog, sun,
+    // exposure) itself, so the old fog/sun applier would scale twice. Keep
+    // the seam and call it only before the variant look has written.
+    if (weatherApplier && !atmoLastLook) weatherApplier.apply(shown);
   } catch (e) { /* weather is atmosphere, never a requirement */ }
 }
 
@@ -15269,7 +15342,8 @@ function update(dt, clockDt) {
         }
       }
       const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
-      survival.night.setProgress(Math.round(day01 * 1000) / 1000);
+      // Clock only moves the sun offset; composeGrade owns the visuals (S1).
+      survival.night.setProgress(Math.round(day01 * 1000) / 1000, { offsetOnly: true });
       raidTelegraphTick(day01);
       if (pendingDawn && !buildMode && state.mode === 'play') {
         if (pendingDawn.lines) survival.hud.intro({ title: 'DAY ' + pendingDawn.day + ' · DAWN REPORT', lines: pendingDawn.lines, seconds: 6 });

@@ -57,13 +57,20 @@ export function createDayNight({ scene, sun, hemi, sky, fog, renderer } = {}) {
     return best.name;
   }
 
-  function write(t) {
+  // offsetOnly: keep the sun offset in step with the clock but leave every
+  // visual (fog, sun colour/intensity, hemi, sky, exposure) to the single
+  // grade writer in game.js (S1: composeGrade + variant look).
+  function write(t, offsetOnly) {
     if (!Number.isFinite(t)) return;
     const i = keyFor(t);
     const a = KEYS[i];
     const b = KEYS[i + 1];
     const span = b.p - a.p || 1;
     const f = clamp01((t - a.p) / span);
+    if (offsetOnly) {
+      if (sun) offset.lerpVectors(a.offset, b.offset, f);
+      return;
+    }
 
     if (sun) {
       if (sun.color && sun.color.isColor) sun.color.copy(a.sunColor).lerp(b.sunColor, f);
@@ -91,12 +98,17 @@ export function createDayNight({ scene, sun, hemi, sky, fog, renderer } = {}) {
     lastWritten = t;
   }
 
-  function setProgress(t) {
+  function setProgress(t, opts) {
     const n = Number(t);
     // Ignore NaN/undefined: keep the last valid lighting rather than writing
     // NaN into colors or leaving progress stuck at a non-finite value.
     if (!Number.isFinite(n)) return progress;
     const v = clamp01(n);
+    if (opts && opts.offsetOnly) {
+      progress = v;
+      write(v, true);
+      return progress;
+    }
     // Same frame or a repeated call: do nothing. Colours are expensive writes.
     if (Math.abs(v - lastWritten) < 1e-6) { progress = v; return progress; }
     progress = v;
