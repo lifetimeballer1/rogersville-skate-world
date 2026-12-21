@@ -1373,7 +1373,7 @@ function tickRain(dt) {
 // sheds this whole layer first (atmosphereShed in applyVisualQuality).
 let air = null, teeth = null, dreadCtl = null;
 let splashMesh = null, debrisMesh = null;
-const atmoForce = { progress: null, rain: null, storm: null, variant: null, holdQuality: false };
+const atmoForce = { progress: null, rain: null, storm: null, variant: null, weather: null, holdQuality: false };
 const atmoGradeOut = {};
 let atmoLastLook = null;
 let atmoT = 0, atmoGradeT = 0, atmoInterest = 0, atmoInterestT = 0, atmoCanopy = 0;
@@ -1427,6 +1427,16 @@ function atmoProgress() {
 // Forced weather (QA/screenshots) builds the same state shape as the seeded
 // weather system, so the fog applier and particles read one shared state.
 function atmoForcedWeather() {
+  // QA weather force (S2): weather:'clear' pins a clear state so the live rain
+  // and storm particles stop and the cloud/sky layers see a dry sky. rain:0
+  // alone still reports kind 'rain' with a zero rate.
+  if (atmoForce.weather === 'clear') {
+    return {
+      kind: 'clear', nextKind: 'clear', gather: 0, intensity: 0,
+      cloudCover: 0.08, rainRate: 0, windBoost: 0,
+      fogNearScale: 1, fogFarScale: 1, fogGrey: 0, lightDim: 0,
+    };
+  }
   if (atmoForce.rain === null) return null;
   const storm = !!atmoForce.storm;
   const kind = storm ? 'storm' : 'rain';
@@ -1630,9 +1640,26 @@ window.__rsw.atmosphere = {
         if (typeof applyTimeOfDay === 'function') applyTimeOfDay(name, true);
       }
     }
+    if ('weather' in patch) {
+      atmoForce.weather = patch.weather === 'clear' ? 'clear' : null;
+      // weather:'clear' also stops the rain line layer unless rain is given.
+      if (atmoForce.weather === 'clear' && !('rain' in patch)) {
+        atmoForce.rain = 0;
+        if (window.__rsw.setRainRate) window.__rsw.setRainRate(0);
+      }
+    }
     if ('rain' in patch) {
       atmoForce.rain = patch.rain === null ? null : Math.max(0, Math.min(1, patch.rain));
       if (window.__rsw.setRainRate) window.__rsw.setRainRate(atmoForce.rain);
+    }
+    // QA: rate 0 stops new drops, but drops already in the air keep falling
+    // for their whole lifetime. Flush them at once so a forced shot is dry.
+    if (atmoForce.rain === 0 && rainHook && rainLines) {
+      try {
+        rainHook.state.activeCount = 0;
+        rainLines.visible = false;
+        if (rainLines.geometry) rainLines.geometry.setDrawRange(0, 0);
+      } catch (e) { /* rain is optional */ }
     }
     if ('storm' in patch) atmoForce.storm = !!patch.storm;
     if (patch.flash && teeth && teeth._armFlash) teeth._armFlash(0);

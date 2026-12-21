@@ -1,7 +1,7 @@
 {
   "baseUrl": "http://127.0.0.1:8080",
   "label": "s1",
-  "when": "2026-12-21T11:44:28.909Z",
+  "when": "2026-12-21T12:01:25.923Z",
   "loadState": "ready",
   "tier": {
     "coarse": true,
@@ -17,44 +17,43 @@
     "renderer": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
   },
   "beforeForce": {
-    "calls": 57,
-    "triangles": 165428,
-    "countedCalls": 57,
-    "countedTris": 165428,
+    "calls": 56,
+    "triangles": 165492,
+    "countedCalls": 56,
+    "countedTris": 165492,
     "tier": 0
   },
   "defaultLook": {
-    "id": "storm",
-    "name": "Storm",
+    "id": "clearDawn",
+    "name": "Clear Dawn",
     "phase": "Dawn",
     "forced": false,
-    "progress": 0.003,
-    "fog": "#818584",
-    "fogNear": 35,
-    "fogFar": 320,
-    "visibilityM": 250,
-    "fogAmount": 0.85,
-    "exposure": 0.859,
-    "sun": "#c4ccd4",
-    "sunI": 1.2,
+    "progress": 0.002,
+    "fog": "#deccb5",
+    "fogNear": 219,
+    "fogFar": 3180,
+    "visibilityM": 10000,
+    "fogAmount": 0.1,
+    "exposure": 1,
+    "sun": "#ffa870",
+    "sunI": 2.9,
     "sunPos": [
-      138,
+      139,
       27,
       46
     ],
-    "hemiSky": "#7c8894",
-    "hemiGround": "#4c5250",
-    "hemiI": 0.95,
-    "cloudCover": 1,
-    "cloudNature": "cumulusNimbus",
+    "hemiSky": "#9fb0b8",
+    "hemiGround": "#756a58",
+    "hemiI": 0.92,
+    "cloudCover": 0.25,
+    "cloudNature": "cumulusHumilis",
     "layers": [
-      "L2",
-      "L4"
+      "L1"
     ],
     "weights": {
       "mist": 0,
       "gather": 0,
-      "storm": 1
+      "storm": 0
     }
   },
   "variants": {
@@ -67,10 +66,10 @@
         "progress": 0,
         "fog": "#deccb5",
         "fogNear": 220,
-        "fogFar": 3195,
+        "fogFar": 3200,
         "visibilityM": 10000,
         "fogAmount": 0.1,
-        "exposure": 0.999,
+        "exposure": 1,
         "sun": "#ffa870",
         "sunI": 2.9,
         "sunPos": [
@@ -96,17 +95,21 @@
         "phase": "Dawn",
         "variant": "clearDawn",
         "zone": "homestead",
-        "fogFar": 3195,
+        "fogFar": 3200,
         "visibilityM": 10000,
         "canopy": 0,
-        "exposure": 0.999,
-        "saturation": 0.697,
-        "vignette": 0.171
+        "exposure": 1,
+        "saturation": 0.7,
+        "vignette": 0.17
       },
       "fog": {
-        "near": 219.70702248471432,
-        "far": 3195.2271299328004,
+        "near": 220,
+        "far": 3200,
         "color": "#deccb5"
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
       },
       "sky": {
         "variant": "clearDawn",
@@ -116,18 +119,18 @@
         "sunGlow": false,
         "farHaze": 0.34,
         "sunDir": [
-          0.9303831812289253,
-          0.19018486295286652,
-          0.31339568278766067
+          0.9324771114674909,
+          0.18353175623567028,
+          0.3111310512345157
         ],
         "fogMatch": true,
-        "drawCalls": 184
+        "drawCalls": 183
       },
       "stats": {
-        "calls": 184,
-        "triangles": 246796,
-        "countedCalls": 184,
-        "countedTris": 246796,
+        "calls": 183,
+        "triangles": 244578,
+        "countedCalls": 183,
+        "countedTris": 244578,
         "tier": 0
       },
       "file": "/tmp/cap_after/clearDawn_390x844.png"
@@ -141,10 +144,10 @@
         "progress": 0.08,
         "fog": "#c7c6ba",
         "fogNear": 35,
-        "fogFar": 419,
+        "fogFar": 420,
         "visibilityM": 400,
         "fogAmount": 0.6,
-        "exposure": 0.939,
+        "exposure": 0.94,
         "sun": "#d8d2c4",
         "sunI": 1.1,
         "sunPos": [
@@ -172,17 +175,21 @@
         "phase": "Dawn",
         "variant": "mistyMorning",
         "zone": "homestead",
-        "fogFar": 419,
+        "fogFar": 420,
         "visibilityM": 400,
         "canopy": 0,
-        "exposure": 0.939,
-        "saturation": 0.597,
-        "vignette": 0.171
+        "exposure": 0.94,
+        "saturation": 0.599,
+        "vignette": 0.17
       },
       "fog": {
         "near": 35,
-        "far": 418.9600748766946,
+        "far": 419.34514370615034,
         "color": "#c7c6ba"
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
       },
       "sky": {
         "variant": "mistyMorning",
@@ -192,18 +199,18 @@
         "sunGlow": false,
         "farHaze": 0.85,
         "sunDir": [
-          0.9280836556737286,
-          0.19677878155499295,
-          0.316131047511978
+          0.9303173823620425,
+          0.19012599779276676,
+          0.31362664593165834
         ],
         "fogMatch": true,
-        "drawCalls": 184
+        "drawCalls": 183
       },
       "stats": {
-        "calls": 184,
-        "triangles": 246794,
-        "countedCalls": 184,
-        "countedTris": 246794,
+        "calls": 183,
+        "triangles": 244578,
+        "countedCalls": 183,
+        "countedTris": 244578,
         "tier": 0
       },
       "file": "/tmp/cap_after/mistyMorning_390x844.png"
@@ -217,10 +224,10 @@
         "progress": 0.55,
         "fog": "#bab6a8",
         "fogNear": 139,
-        "fogFar": 1891,
+        "fogFar": 1890,
         "visibilityM": 6000,
         "fogAmount": 0.2,
-        "exposure": 0.958,
+        "exposure": 0.959,
         "sun": "#ffd2a0",
         "sunI": 2.6,
         "sunPos": [
@@ -247,17 +254,21 @@
         "phase": "Golden",
         "variant": "gathering",
         "zone": "homestead",
-        "fogFar": 1891,
+        "fogFar": 1890,
         "visibilityM": 6000,
         "canopy": 0,
-        "exposure": 0.958,
-        "saturation": 0.655,
-        "vignette": 0.181
+        "exposure": 0.959,
+        "saturation": 0.657,
+        "vignette": 0.18
       },
       "fog": {
-        "near": 139.3308564226466,
-        "far": 1889.8290176242283,
+        "near": 139.28163092868581,
+        "far": 1889.0807901160244,
         "color": "#bab6a8"
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
       },
       "sky": {
         "variant": "gathering",
@@ -267,18 +278,18 @@
         "sunGlow": false,
         "farHaze": 0.45,
         "sunDir": [
-          0.9257743342950813,
-          0.20348974134845477,
-          0.31864369933585374
+          0.9280836556737286,
+          0.19677878155499295,
+          0.316131047511978
         ],
         "fogMatch": true,
-        "drawCalls": 184
+        "drawCalls": 183
       },
       "stats": {
-        "calls": 184,
-        "triangles": 246794,
-        "countedCalls": 184,
-        "countedTris": 246794,
+        "calls": 183,
+        "triangles": 244578,
+        "countedCalls": 183,
+        "countedTris": 244578,
         "tier": 0
       },
       "file": "/tmp/cap_after/gathering_390x844.png"
@@ -290,12 +301,12 @@
         "phase": "Dusk",
         "forced": true,
         "progress": 0.7,
-        "fog": "#7b8184",
+        "fog": "#7a8184",
         "fogNear": 35,
         "fogFar": 320,
         "visibilityM": 400,
         "fogAmount": 0.82,
-        "exposure": 0.861,
+        "exposure": 0.859,
         "sun": "#c5c9cf",
         "sunI": 1.24,
         "sunPos": [
@@ -325,14 +336,18 @@
         "fogFar": 320,
         "visibilityM": 400,
         "canopy": 0,
-        "exposure": 0.861,
-        "saturation": 0.498,
+        "exposure": 0.859,
+        "saturation": 0.492,
         "vignette": 0.211
       },
       "fog": {
         "near": 35,
         "far": 320,
-        "color": "#7b8184"
+        "color": "#7a8184"
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
       },
       "sky": {
         "variant": "storm",
@@ -342,18 +357,18 @@
         "sunGlow": false,
         "farHaze": 0.688,
         "sunDir": [
-          0.9245908243221588,
-          0.2068669084685186,
-          0.3199029380295658
+          0.9257743342950813,
+          0.20348974134845477,
+          0.31864369933585374
         ],
         "fogMatch": true,
-        "drawCalls": 184
+        "drawCalls": 183
       },
       "stats": {
-        "calls": 184,
-        "triangles": 246732,
-        "countedCalls": 184,
-        "countedTris": 246732,
+        "calls": 183,
+        "triangles": 244516,
+        "countedCalls": 183,
+        "countedTris": 244516,
         "tier": 0
       },
       "file": "/tmp/cap_after/storm_390x844.png"
@@ -365,12 +380,12 @@
         "phase": "Golden",
         "forced": true,
         "progress": 0.5,
-        "fog": "#d1a480",
-        "fogNear": 175,
-        "fogFar": 2416,
+        "fog": "#d0a480",
+        "fogNear": 174,
+        "fogFar": 2399,
         "visibilityM": 8000,
         "fogAmount": 0.15,
-        "exposure": 0.97,
+        "exposure": 0.968,
         "sun": "#f59a52",
         "sunI": 3.1,
         "sunPos": [
@@ -396,17 +411,21 @@
         "phase": "Golden",
         "variant": "goldenDusk",
         "zone": "homestead",
-        "fogFar": 2420,
+        "fogFar": 2404,
         "visibilityM": 8000,
         "canopy": 0,
-        "exposure": 0.97,
-        "saturation": 0.711,
+        "exposure": 0.969,
+        "saturation": 0.706,
         "vignette": 0.202
       },
       "fog": {
-        "near": 174.86543431669358,
-        "far": 2420.128978259678,
-        "color": "#d1a580"
+        "near": 174.0868690794065,
+        "far": 2408.0179634574347,
+        "color": "#d0a480"
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
       },
       "sky": {
         "variant": "goldenDusk",
@@ -416,18 +435,18 @@
         "sunGlow": false,
         "farHaze": 0.26,
         "sunDir": [
-          0.9221650997580608,
-          0.21366432993198134,
-          0.3224268644249777
+          0.9233878133239152,
+          0.2102584582975278,
+          0.32116401871820144
         ],
         "fogMatch": true,
-        "drawCalls": 55
+        "drawCalls": 116
       },
       "stats": {
-        "calls": 55,
-        "triangles": 140552,
-        "countedCalls": 55,
-        "countedTris": 140552,
+        "calls": 116,
+        "triangles": 192543,
+        "countedCalls": 116,
+        "countedTris": 192543,
         "tier": 0
       },
       "file": "/tmp/cap_after/goldenDusk_390x844.png"
@@ -439,12 +458,12 @@
         "phase": "Night",
         "forced": true,
         "progress": 1,
-        "fog": "#394754",
-        "fogNear": 68,
-        "fogFar": 615,
+        "fog": "#394755",
+        "fogNear": 67,
+        "fogFar": 610,
         "visibilityM": 2000,
         "fogAmount": 0.3,
-        "exposure": 0.939,
+        "exposure": 0.937,
         "sun": "#b4c6da",
         "sunI": 1.7,
         "sunPos": [
@@ -471,17 +490,21 @@
         "phase": "Night",
         "variant": "moonlitNight",
         "zone": "homestead",
-        "fogFar": 615,
+        "fogFar": 610,
         "visibilityM": 2000,
         "canopy": 0,
-        "exposure": 0.939,
-        "saturation": 0.458,
+        "exposure": 0.937,
+        "saturation": 0.454,
         "vignette": 0.302
       },
       "fog": {
-        "near": 67.32413246195993,
-        "far": 612.5991164104697,
-        "color": "#394754"
+        "near": 66.87378761976139,
+        "far": 607.9875852263567,
+        "color": "#394855"
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
       },
       "sky": {
         "variant": "moonlitNight",
@@ -491,62 +514,61 @@
         "sunGlow": false,
         "farHaze": 0.22,
         "sunDir": [
-          0.914403753083562,
-          0.23439645501578635,
-          0.33003648013928477
+          0.9221650997580608,
+          0.21366432993198134,
+          0.3224268644249777
         ],
         "fogMatch": true,
-        "drawCalls": 52
+        "drawCalls": 116
       },
       "stats": {
-        "calls": 52,
-        "triangles": 140244,
-        "countedCalls": 52,
-        "countedTris": 140244,
+        "calls": 124,
+        "triangles": 196959,
+        "countedCalls": 124,
+        "countedTris": 196959,
         "tier": 0
       },
       "file": "/tmp/cap_after/moonlitNight_390x844.png"
     }
   },
   "afterClear": {
-    "id": "storm",
-    "name": "Storm",
+    "id": "clearDawn",
+    "name": "Clear Dawn",
     "phase": "Dawn",
     "forced": false,
-    "progress": 0.021,
-    "fog": "#7f8484",
-    "fogNear": 35,
-    "fogFar": 320,
-    "visibilityM": 250,
-    "fogAmount": 0.85,
-    "exposure": 0.847,
-    "sun": "#c4ccd4",
-    "sunI": 1.2,
+    "progress": 0.013,
+    "fog": "#d6c8b1",
+    "fogNear": 203,
+    "fogFar": 2894,
+    "visibilityM": 10000,
+    "fogAmount": 0.1,
+    "exposure": 0.981,
+    "sun": "#ffaa72",
+    "sunI": 2.92,
     "sunPos": [
-      129,
-      35,
+      133,
+      31,
       47
     ],
-    "hemiSky": "#7c8894",
-    "hemiGround": "#4c5250",
-    "hemiI": 0.95,
-    "cloudCover": 1,
-    "cloudNature": "cumulusNimbus",
+    "hemiSky": "#a0b0b8",
+    "hemiGround": "#756a58",
+    "hemiI": 0.9,
+    "cloudCover": 0.25,
+    "cloudNature": "cumulusHumilis",
     "layers": [
-      "L2",
-      "L4"
+      "L1"
     ],
     "weights": {
       "mist": 0,
       "gather": 0,
-      "storm": 1
+      "storm": 0
     }
   },
   "afterClearStats": {
-    "calls": 54,
-    "triangles": 142272,
-    "countedCalls": 54,
-    "countedTris": 142272,
+    "calls": 127,
+    "triangles": 435073,
+    "countedCalls": 127,
+    "countedTris": 435073,
     "tier": 0
   },
   "consoleErrors": [],
