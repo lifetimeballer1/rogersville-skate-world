@@ -249,6 +249,9 @@ export function createNightRaid(opts = {}) {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
         if (o.userData) o.userData.rswSharedGeometry = true;
       });
+      if (typeof opts.enhanceActor === 'function') {
+        try { opts.enhanceActor(inst); } catch (e) { /* look polish is optional */ }
+      }
       // Raider GLBs face -Z (shared model convention). face() turns +Z
       // forward on the actor group, so wrap the clone like makeHollow does.
       const holder = new THREE.Group();
@@ -391,9 +394,12 @@ export function createNightRaid(opts = {}) {
       try { if (a.clipRoot) a.mixer.uncacheRoot(a.clipRoot); } catch (e) { /* bindings gone */ }
       a.mixer = null;
       a.actions = null;
-      a.clipRoot = null;
-      a.currentAnim = '';
     }
+    if (a.clipRoot && typeof opts.disposeActorLook === 'function') {
+      try { opts.disposeActorLook(a.clipRoot); } catch (e) { /* look already gone */ }
+    }
+    a.clipRoot = null;
+    a.currentAnim = '';
     try { group.remove(a.group); } catch (e) { /* already removed */ }
     if (!a.sharedModel) {
       a.group.traverse((o) => {

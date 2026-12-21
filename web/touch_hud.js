@@ -88,13 +88,27 @@ body.rsw-touch #hud-speed { font-size: 10.5px; line-height: 1.2; color: #a8b6bd;
 body.rsw-touch #hud-combo {
   top: calc(74px + env(safe-area-inset-top, 0px));
   right: calc(66px + env(safe-area-inset-right, 0px));
-  font-size: 17px; padding: 3px 9px; border-radius: 9px;
+  font-size: 16px; padding: 4px 10px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(22,27,29,.82), rgba(8,12,15,.76));
+  border: 1px solid rgba(255,190,70,.38);
+  text-shadow: none;
+}
+body.rsw-touch #hud-combo.low {
+  border-color: rgba(255,138,114,.55);
 }
 body.rsw-touch #spot-hint {
-  top: calc(74px + env(safe-area-inset-top, 0px));
+  top: calc(108px + env(safe-area-inset-top, 0px));
   right: calc(66px + env(safe-area-inset-right, 0px));
   left: auto; transform: none; max-width: min(58vw, 300px);
   font-size: 11px;
+}
+body.rsw-touch #toast {
+  top: calc(18% + env(safe-area-inset-top, 0px));
+  padding: 7px 12px; border-radius: 12px;
+  background: rgba(10,14,18,.72);
+  border: 1px solid rgba(255,255,255,.14);
+  text-shadow: none;
+  font-size: 16px;
 }
 
 /* ------------------------------------------------------------- minimap --- */
@@ -103,7 +117,7 @@ body.rsw-touch #minimap {
   width: 96px !important; height: 96px !important;
   right: calc(12px + env(safe-area-inset-right, 0px)) !important;
   bottom: auto !important;
-  top: calc(112px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(148px + env(safe-area-inset-top, 0px)) !important;
   border-radius: 12px !important;
   border-color: rgba(255,255,255,.16) !important;
   opacity: .62;
@@ -443,7 +457,10 @@ export function createTouchHud({ input, status } = {}) {
     moveStick(e);
   });
 
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+  // pointerleave is omitted: with capture, iOS can fire it while the thumb is
+  // still down and dump steer mid-carve. lostpointercapture covers a stolen
+  // pointer without dropping a live drag.
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     stickEl.addEventListener(ev, e => {
       if (stickPointer !== e.pointerId) return;
       e.preventDefault();
@@ -541,7 +558,8 @@ export function createTouchHud({ input, status } = {}) {
   });
   // The old pad's Walk button goes with the pad, so the mode switch lives
   // here: a tap toggles on foot and the button lights while walking.
-  walkBtn.addEventListener('click', () => {
+  walkBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
     const rsw = window.__rsw;
     if (rsw && typeof rsw.toggleOnFoot === 'function') {
       rsw.toggleOnFoot();

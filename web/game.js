@@ -11601,7 +11601,9 @@ function applyTimeOfDay(name, silent) {
   renderer.toneMappingExposure = p.exposure;
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
-  rswSetRoadNight(lighting && lighting.debug ? lighting.debug().night : 0);
+  const todNight = lighting && lighting.debug ? lighting.debug().night : 0;
+  rswSetRoadNight(todNight);
+  setModelLookNight(todNight);
   if (dressing) dressing.setPreset(name);
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
@@ -11634,7 +11636,9 @@ function syncSurvivalVisualTod(force) {
   if (window.__rsw) window.__rsw.timeOfDay = name;
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
-  rswSetRoadNight(lighting && lighting.debug ? lighting.debug().night : 0);
+  const todNight = lighting && lighting.debug ? lighting.debug().night : 0;
+  rswSetRoadNight(todNight);
+  setModelLookNight(todNight);
   if (dressing) dressing.setPreset(name);
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
@@ -11842,7 +11846,7 @@ function landTrick() {
   sound('land', { scale: clamp(fallV / 7, 0.15, 1) });
 }
 
-const hudDirty = { veh: '', speed: '', score: '', time: '', combo: '', comboOp: '', low: null, spot: '', arrow: '', hintOp: '' };
+const hudDirty = { veh: '', speed: '', score: '', time: '', combo: '', comboOp: '', comboLow: null, low: null, spot: '', arrow: '', hintOp: '' };
 let hudLastDomMs = 0;
 function setHudText(el, key, value) {
   if (!el || hudDirty[key] === value) return;
@@ -11867,9 +11871,17 @@ function updateHud() {
   const low = !!(state.timed && state.time <= 10 && state.mode === 'play');
   if (hudDirty.low !== low) { hudDirty.low = low; hudTime.classList.toggle('low', low); }
   const mult = comboMult();
-  setHudText(hudCombo, 'combo', state.combo > 0 ? 'x' + mult : '');
+  const comboLabel = state.combo > 0
+    ? ('x' + mult + (state.comboTimer > 0 ? ' · ' + state.comboTimer.toFixed(1) : ''))
+    : '';
+  setHudText(hudCombo, 'combo', comboLabel);
   const comboOp = state.combo > 0 ? '1' : '0';
   if (hudDirty.comboOp !== comboOp) { hudDirty.comboOp = comboOp; hudCombo.style.opacity = comboOp; }
+  const comboLow = !!(state.combo > 0 && state.comboTimer > 0 && state.comboTimer <= 1.0);
+  if (hudDirty.comboLow !== comboLow) {
+    hudDirty.comboLow = comboLow;
+    hudCombo.classList.toggle('low', comboLow);
+  }
   // Manual/wheelie balance meter: needle at pitch/35 of half-scale, red near the bail.
   if (manual && state.mode === 'play') {
     manualHud.style.display = 'flex';
@@ -16915,6 +16927,8 @@ function initSurvival(poisData, siteData) {
       const id = MODEL_IDS.raiders[keys[index % keys.length]];
       return id ? modelPack.peek(id) : null;
     },
+    enhanceActor: (clone) => enhanceModelLook(clone, { pedestrian: true }),
+    disposeActorLook: (clone) => disposeRiderLook(clone),
     getSite: () => (base && base.isLoaded() ? base.getSite() : null),
     getClaimedSiteId: () => claimedBaseId(),
     isGateOpen: (p) => raidIsGateOpen(p),
