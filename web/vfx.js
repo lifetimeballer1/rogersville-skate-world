@@ -94,6 +94,7 @@ const CURVE_POP = 1;    // instant, hold, quick fade (sparks)
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _up = new THREE.Vector3(0, 1, 0);
+const _fwd = new THREE.Vector3(0, 0, 1);
 const _c = new THREE.Color();
 
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
@@ -689,6 +690,7 @@ export function createEffects({ scene, camera, ground } = {}) {
     const scale = opts.scale !== undefined ? opts.scale : 1;
     const baseRate = opts.rate !== undefined ? opts.rate : 14;
     const life = opts.life || 1.4;
+    const origin = { x: point.x, y: point.y, z: point.z };
     let acc = 0;
     let live = true;
     return {
@@ -702,9 +704,9 @@ export function createEffects({ scene, camera, ground } = {}) {
           acc -= 1;
           const ang = rng() * Math.PI * 2;
           spawn(glowPool, {
-            x: point.x + Math.cos(ang) * 0.14 * scale,
-            y: point.y + 0.05,
-            z: point.z + Math.sin(ang) * 0.14 * scale,
+            x: origin.x + Math.cos(ang) * 0.14 * scale,
+            y: origin.y + 0.05,
+            z: origin.z + Math.sin(ang) * 0.14 * scale,
             vx: Math.cos(ang) * 0.16, vy: 0.55 + rng() * 0.5, vz: Math.sin(ang) * 0.16,
             r: 1.0 * glow, g: 0.62 * glow, b: 0.24 * glow,
             size0: 0.055 * scale, size1: 0.012 * scale,
@@ -728,6 +730,7 @@ export function createEffects({ scene, camera, ground } = {}) {
     const scale = opts.scale !== undefined ? opts.scale : 1;
     const baseRate = opts.rate !== undefined ? opts.rate : 7;
     const life = opts.life || 3.0;
+    const origin = { x: point.x, y: point.y, z: point.z };
     let acc = 0;
     let live = true;
     return {
@@ -739,9 +742,9 @@ export function createEffects({ scene, camera, ground } = {}) {
         while (acc >= 1) {
           acc -= 1;
           spawn(solidPool, {
-            x: point.x + (rng() - 0.5) * 0.3 * scale,
-            y: point.y,
-            z: point.z + (rng() - 0.5) * 0.3 * scale,
+            x: origin.x + (rng() - 0.5) * 0.3 * scale,
+            y: origin.y,
+            z: origin.z + (rng() - 0.5) * 0.3 * scale,
             vx: (rng() - 0.5) * 0.2, vy: 0.42 + rng() * 0.25, vz: (rng() - 0.5) * 0.2,
             r, g, b,
             size0: 0.28 * scale, size1: 1.25 * scale,
@@ -780,7 +783,7 @@ export function createEffects({ scene, camera, ground } = {}) {
     slot.mesh.position.copy(point);
     slot.mesh.position.y += 0.035;
     // Lie the ring's +Z along the surface normal.
-    _q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), _v.copy(normal).normalize());
+    _q.setFromUnitVectors(_fwd, _v.copy(normal).normalize());
     slot.mesh.quaternion.copy(_q);
     slot.mesh.scale.setScalar(0.35);
 

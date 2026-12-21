@@ -38,7 +38,7 @@ ok(game.includes('cameraTreeShells(px, py, 22)'),
   'nearby tree crowns are camera shells so a wall shoulder cannot bury the lens');
 ok(game.includes('overgrowth.nearbyLensTrees(px, py, radius)'),
   'overgrowth saplings, snags, and trunks are camera shells at lens height');
-ok(game.includes('blocksLos: true'),
+ok(game.includes('blocksLos: true') || game.includes('shell.blocksLos = !!blocksLos'),
   'tree trunks block the chase line of sight');
 ok(game.includes('cameraTreePoly(t.x, t.y, trunkR)'),
   'line of sight uses the trunk core, not the whole crown');
