@@ -42,14 +42,21 @@ assert.equal(s.paint.emissive.getHex(), 0, 'template paint emissive untouched');
 assert.equal(s.ink.emissive.getHex(), 0, 'template ink emissive untouched');
 
 const pm = s.paintMesh.material;
+assert.equal(pm.isMeshStandardMaterial, true, 'physical specular paint converts to MeshStandardMaterial');
+assert.equal(!!pm.isMeshPhysicalMaterial, false, 'converted paint is no longer physical');
+assert.equal(s.paint.isMeshPhysicalMaterial, true, 'template paint stays physical');
 assert.equal(pm.emissiveMap, s.tex, 'textured paint uses its own atlas as emissiveMap');
 assert.equal(pm.emissive.getHex(), 0xffffff, 'textured paint emissive is white');
 assert.ok(Math.abs(pm.emissiveIntensity - 0.25) < 1e-6, 'day paint lift applied as emissiveIntensity');
-assert.equal(pm.metalness, s.paint.metalness, 'paint PBR metalness kept');
-assert.equal(pm.roughness, s.paint.roughness, 'paint PBR roughness kept');
+assert.equal(pm.metalness, 0, 'watercolor paint metalness locked to 0');
+assert.ok(pm.roughness >= 0.90, 'watercolor paint roughness is matte');
+assert.ok(pm.envMapIntensity <= 0.18, 'watercolor paint env intensity stays low');
 assert.equal(pm.map, s.tex, 'shared paint atlas kept (no texture copy)');
 
 const im = s.inkMesh.material;
+assert.equal(im.isMeshStandardMaterial, true, 'physical ink converts to MeshStandardMaterial');
+assert.equal(im.roughness, 1, 'ink hull stays fully rough');
+assert.equal(im.envMapIntensity, 0, 'ink hull takes no environment specular');
 assert.equal(im.emissiveMap, null, 'untextured ink has no emissiveMap');
 assert.ok(im.emissive.r > 0 && im.emissive.g > 0 && im.emissive.b > 0, 'ink gets own-colour lift');
 assert.ok(im.emissive.r < 0.05, 'ink lift stays dark (own colour, not white)');
@@ -80,7 +87,9 @@ pm.onBeforeCompile(shader, {});
 assert.ok(shader.uniforms.uRswRimStrength, 'rim strength uniform injected');
 assert.ok(shader.uniforms.uRswRimColor, 'rim colour uniform injected');
 assert.ok(shader.fragmentShader.includes('uRswRimStrength'), 'rim term added to fragment shader');
-assert.match(pm.customProgramCacheKey(), /^rsw-rim-v1\|/, 'rim program cache key set');
+assert.ok(shader.fragmentShader.includes('NUM_DIR_LIGHTS'), 'rim uses the existing key light');
+assert.ok(shader.fragmentShader.includes('rswCel'), 'subtle cel contrast is in the rim block');
+assert.match(pm.customProgramCacheKey(), /^rsw-rim-v2\|/, 'rim program cache key set');
 
 // 3. Idempotent: a second call keeps the same material clones and count.
 const ownedBefore = s.root.userData.__rswLookMats.length;
