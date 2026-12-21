@@ -200,3 +200,24 @@ gone behind the 220 m fog far.
 - `atmosphere_mist_test`: 1308 checks (adds lane-band and storm cross-lane
   placement checks); `atmosphere_clouds_test`: 29518 checks (adds ceiling tier
   and ragged-base checks).
+
+## Merge with S2 final return (S2 head `be4a1e9d`, merge `a4c2ea26`)
+
+Merged `feat/atmosphere-s2-clouds` (`be4a1e9d`) into this branch: the S3 tree
+(mist band, `web/atmosphere_mist.js`, S3 evidence) is unchanged; the merge brings
+the S2 final congestus cell, the gathering layout with one cloud at cover 0.75,
+and the noise-blended ceiling fade (plus continuous heap rim paths, which
+removed a hairline vertical stroke from every stratocumulus / alto sheet).
+
+Re-taken on this merged tree (390x844, Q2 forced unless noted):
+
+- `mistyMorning_390x844.png`, `storm_390x844.png`, `clearDawn_390x844.png`,
+  `moonlitNight_390x844.png`: ceiling clouds now have soft blobby undersides
+  with no vertical streaks; the mist sheet on the road is the accepted S3 one.
+  Q2 report: calls 337, mist L2+L3 24 cards (Misty Morning) / L2+L4 24 cards
+  (Storm), fog far 220 / 250 m, clouds 14, console/page errors 0,
+  `visualError` null; SwiftShader frame median 779 ms (Q2), 475 ms (Q0).
+- `q0_phone_mistyMorning_390x844.png`, `q0_phone_storm_390x844.png`: 6 mist
+  cards, 3 clouds, 187 calls.
+- `ride_mistyMorning_q2_step*.png` + report: 25 steps, 21-24 cards drawn,
+  nearest card 3.99 m, 0 frames with a card under 3 m, 0 flashes, fog far 220.
