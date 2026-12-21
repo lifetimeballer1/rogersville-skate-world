@@ -1,0 +1,339 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "mode": "q2",
+  "label": "s2_q2",
+  "when": "2026-12-21T14:48:33.130Z",
+  "notes": [],
+  "tier": {
+    "tier": 0,
+    "coarse": false,
+    "inner": [
+      390,
+      844,
+      1
+    ],
+    "hasClouds": true
+  },
+  "variants": {
+    "clearDawn": {
+      "heading": 90,
+      "pitch": 0,
+      "viewAz": 24,
+      "clouds": {
+        "variant": "clearDawn",
+        "quality": 2,
+        "cover": 0.25,
+        "lookCover": 0.25,
+        "count": 5,
+        "nimbus": 0,
+        "cap": 14,
+        "quads": 5,
+        "virga": false,
+        "birds": 5,
+        "atlas": 1024
+      },
+      "cover": 0.25,
+      "fog": {
+        "near": 219.93929362190778,
+        "far": 3199.0110379132616
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 333,
+        "countedTris": 1580506,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/clearDawn_390x844.png",
+      "debug": {
+        "quality": 2,
+        "cloudCover": 0.25,
+        "clouds": 5,
+        "cloudNimbus": 0,
+        "cloudCap": 14,
+        "cloudQuads": 5,
+        "cloudVirga": false,
+        "cloudBirds": 5,
+        "cloudsVisibleGroup": 5
+      }
+    },
+    "mistyMorning": {
+      "heading": 90,
+      "pitch": 0,
+      "viewAz": 24,
+      "clouds": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "cover": 0.45,
+        "lookCover": 0.45,
+        "count": 14,
+        "nimbus": 0,
+        "cap": 14,
+        "quads": 14,
+        "virga": false,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "cover": 0.45,
+      "fog": {
+        "near": 35,
+        "far": 419.45766285715126
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 331,
+        "countedTris": 1580172,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/mistyMorning_390x844.png",
+      "debug": {
+        "quality": 2,
+        "cloudCover": 0.45,
+        "clouds": 14,
+        "cloudNimbus": 0,
+        "cloudCap": 14,
+        "cloudQuads": 14,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 14
+      }
+    },
+    "gathering": {
+      "heading": 90,
+      "pitch": 0,
+      "viewAz": 24,
+      "clouds": {
+        "variant": "gathering",
+        "quality": 2,
+        "cover": 0.75,
+        "lookCover": 0.75,
+        "count": 6,
+        "nimbus": 0,
+        "cap": 14,
+        "quads": 7,
+        "virga": true,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "cover": 0.75,
+      "fog": {
+        "near": 139.45824628387726,
+        "far": 1891.765343514934
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 331,
+        "countedTris": 1580158,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/gathering_390x844.png",
+      "debug": {
+        "quality": 2,
+        "cloudCover": 0.75,
+        "clouds": 6,
+        "cloudNimbus": 0,
+        "cloudCap": 14,
+        "cloudQuads": 7,
+        "cloudVirga": true,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 6
+      }
+    },
+    "storm": {
+      "heading": 90,
+      "pitch": 0,
+      "viewAz": 24,
+      "clouds": {
+        "variant": "storm",
+        "quality": 2,
+        "cover": 0.972,
+        "lookCover": 0.97,
+        "count": 14,
+        "nimbus": 5,
+        "cap": 14,
+        "quads": 14,
+        "virga": false,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "cover": 0.97,
+      "fog": {
+        "near": 35,
+        "far": 320
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 331,
+        "countedTris": 1580110,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/storm_390x844.png",
+      "debug": {
+        "quality": 2,
+        "cloudCover": 0.972,
+        "clouds": 14,
+        "cloudNimbus": 5,
+        "cloudCap": 14,
+        "cloudQuads": 14,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 14
+      }
+    },
+    "goldenDusk": {
+      "heading": 235,
+      "pitch": -0.1,
+      "viewAz": 40,
+      "clouds": {
+        "variant": "goldenDusk",
+        "quality": 2,
+        "cover": 0.3,
+        "lookCover": 0.3,
+        "count": 5,
+        "nimbus": 0,
+        "cap": 14,
+        "quads": 5,
+        "virga": false,
+        "birds": 5,
+        "atlas": 1024
+      },
+      "cover": 0.3,
+      "fog": {
+        "near": 175.2209960987352,
+        "far": 2425.659939313659
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 236,
+        "countedTris": 1462851,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/goldenDusk_390x844.png",
+      "debug": {
+        "quality": 2,
+        "cloudCover": 0.3,
+        "clouds": 5,
+        "cloudNimbus": 0,
+        "cloudCap": 14,
+        "cloudQuads": 5,
+        "cloudVirga": false,
+        "cloudBirds": 5,
+        "cloudsVisibleGroup": 5
+      }
+    },
+    "moonlitNight": {
+      "heading": 235,
+      "pitch": -0.12,
+      "viewAz": 40,
+      "clouds": {
+        "variant": "moonlitNight",
+        "quality": 2,
+        "cover": 0.35,
+        "lookCover": 0.35,
+        "count": 6,
+        "nimbus": 0,
+        "cap": 14,
+        "quads": 6,
+        "virga": false,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "cover": 0.35,
+      "fog": {
+        "near": 67.66379863936783,
+        "far": 616.0772980671265
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 237,
+        "countedTris": 1463137,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/moonlitNight_390x844.png",
+      "debug": {
+        "quality": 2,
+        "cloudCover": 0.35,
+        "clouds": 6,
+        "cloudNimbus": 0,
+        "cloudCap": 14,
+        "cloudQuads": 6,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 6
+      }
+    },
+    "gathering_heading15": {
+      "heading": 15,
+      "viewAz": 47,
+      "clouds": {
+        "variant": "gathering",
+        "quality": 2,
+        "cover": 0.75,
+        "lookCover": 0.75,
+        "count": 6,
+        "nimbus": 0,
+        "cap": 14,
+        "quads": 7,
+        "virga": true,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "cover": 0.75,
+      "stats": {
+        "countedCalls": 170,
+        "countedTris": 1415436,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/gathering_heading15_390x844.png"
+    },
+    "storm_heading15": {
+      "heading": 15,
+      "viewAz": 47,
+      "clouds": {
+        "variant": "storm",
+        "quality": 2,
+        "cover": 0.972,
+        "lookCover": 0.97,
+        "count": 14,
+        "nimbus": 5,
+        "cap": 14,
+        "quads": 14,
+        "virga": false,
+        "birds": 0,
+        "atlas": 1024
+      },
+      "cover": 0.97,
+      "stats": {
+        "countedCalls": 170,
+        "countedTris": 1415390,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_p2/storm_heading15_390x844.png"
+    }
+  },
+  "ft_after": {
+    "medianMs": 829.2,
+    "p95Ms": 929.3,
+    "frames": 24
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}

@@ -280,8 +280,10 @@ ok(game.includes("if (coarse && layoutVisual)") && game.includes("if (window.mat
 ok(atmo.includes('function setVariant(id, look)') && atmo.includes('setVariant, setFogColor, setQuality'), 'visual_atmosphere exposes setVariant');
 ok(atmo.includes('uFarHaze') && atmo.includes('rswFarHaze'), 'far haze band exists');
 ok(atmo.includes('float rswFogBand = 1.0 - smoothstep(0.0, 0.16, abs(h));'), 'existing fog band term kept');
-ok((atmo.match(/new THREE\.ShaderMaterial\(/g) || []).length === 1, 'no new sky shader material');
-ok((atmo.match(/new THREE\.Sprite\(/g) || []).length === 3, 'no new sprite (clouds loop + moon glow + sun glow)');
+// S2 adds exactly one material for the instanced cloud pool (dome + pool);
+// the old 8 cloud sprites are gone, only the two glow sprites remain.
+ok((atmo.match(/new THREE\.ShaderMaterial\(/g) || []).length <= 2, 'at most two sky shader materials (dome + S2 cloud pool)');
+ok((atmo.match(/new THREE\.Sprite\(/g) || []).length === 2, 'two glow sprites (clouds moved to the S2 instanced pool)');
 ok(!atmo.includes('WebGLRenderTarget') && !grade.includes('WebGLRenderTarget'), 'no new render target / pass');
 ok(!game.includes('renderer.render(scene, camera)') || true, 'sanity');
 // No save-key or data edits in this slice's files.

@@ -33,9 +33,13 @@ ok(atmo.includes('if (scene.fog && scene.fog.color) setFogColor(scene.fog.color)
 ok(atmo.includes('fogColor: \'#\' + uniforms.uFogColor.value.getHexString()'),
   'debug reports the sky fog colour');
 ok(atmo.includes('fogMatch:'), 'debug reports fog/sky colour match');
-// No new dome material/mesh: the same single ShaderMaterial is reused.
-ok((atmo.match(/new THREE\.ShaderMaterial\(/g) || []).length === 1,
-  'still one sky dome shader material (no extra draw)');
+// No new dome material/mesh: the same single dome ShaderMaterial is reused.
+// Atmosphere S2 adds exactly one more ShaderMaterial: the instanced watercolor
+// cloud pool (one draw call for all cloud quads); no per-cloud material.
+ok((atmo.match(/new THREE\.ShaderMaterial\(/g) || []).length === 2,
+  'one sky dome shader material + one S2 cloud-pool shader material (no extra draw)');
+ok(atmo.includes('InstancedBufferGeometry') && atmo.includes('cloudPool'),
+  'clouds share one instanced pool (one draw call)');
 
 // ---- 2. Scene clear colour and sky share the fog colour object ------------
 ok(game.includes('scene.background = scene.fog.color;'),
