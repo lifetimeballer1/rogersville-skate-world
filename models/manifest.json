@@ -15,7 +15,7 @@
     {
       "id": "atv",
       "file": "atv/atv.glb",
-      "bytes": 229316
+      "bytes": 218876
     },
     {
       "id": "bank-the-vault",
@@ -25,88 +25,88 @@
     {
       "id": "base-barricade",
       "file": "base-barricade/base-barricade.glb",
-      "bytes": 136780,
+      "bytes": 85872,
       "variants": [
         {
           "tier": 2,
           "file": "base-barricade/base-barricade-t2.glb",
-          "bytes": 137332
+          "bytes": 99908
         },
         {
           "tier": 3,
           "file": "base-barricade/base-barricade-t3.glb",
-          "bytes": 137348
+          "bytes": 122348
         }
       ]
     },
     {
       "id": "base-beacon",
       "file": "base-beacon/base-beacon.glb",
-      "bytes": 162072
+      "bytes": 118296
     },
     {
       "id": "base-bedroll",
       "file": "base-bedroll/base-bedroll.glb",
-      "bytes": 138324
+      "bytes": 79044
     },
     {
       "id": "base-board-rack",
       "file": "base-board-rack/base-board-rack.glb",
-      "bytes": 134152
+      "bytes": 95660
     },
     {
       "id": "base-campfire",
       "file": "base-campfire/base-campfire.glb",
-      "bytes": 179484
+      "bytes": 130948
     },
     {
       "id": "base-door",
       "file": "base-door/base-door.glb",
-      "bytes": 93728,
+      "bytes": 97440,
       "variants": [
         {
           "tier": 2,
           "file": "base-door/base-door-t2.glb",
-          "bytes": 93900
+          "bytes": 83976
         },
         {
           "tier": 3,
           "file": "base-door/base-door-t3.glb",
-          "bytes": 93896
+          "bytes": 103040
         }
       ]
     },
     {
       "id": "base-fence",
       "file": "base-fence/base-fence.glb",
-      "bytes": 114004
+      "bytes": 101360
     },
     {
       "id": "base-floor",
       "file": "base-floor/base-floor.glb",
-      "bytes": 171100,
+      "bytes": 78400,
       "variants": [
         {
           "tier": 2,
           "file": "base-floor/base-floor-t2.glb",
-          "bytes": 171288
+          "bytes": 87880
         },
         {
           "tier": 3,
           "file": "base-floor/base-floor-t3.glb",
-          "bytes": 171280
+          "bytes": 92232
         }
       ]
     },
     {
       "id": "base-garden-plot",
       "file": "base-garden-plot/base-garden-plot.glb",
-      "bytes": 241904
+      "bytes": 143128
     },
     {
       "id": "base-gate",
       "file": "base-gate/base-gate.glb",
-      "bytes": 142868
+      "bytes": 116748
     },
     {
       "id": "base-house",
@@ -116,51 +116,51 @@
     {
       "id": "base-roof",
       "file": "base-roof/base-roof.glb",
-      "bytes": 79232,
+      "bytes": 91076,
       "variants": [
         {
           "tier": 2,
           "file": "base-roof/base-roof-t2.glb",
-          "bytes": 79292
+          "bytes": 80856
         },
         {
           "tier": 3,
           "file": "base-roof/base-roof-t3.glb",
-          "bytes": 79292
+          "bytes": 74772
         }
       ]
     },
     {
       "id": "base-stash",
       "file": "base-stash/base-stash.glb",
-      "bytes": 127208
+      "bytes": 87644
     },
     {
       "id": "base-wall",
       "file": "base-wall/base-wall.glb",
-      "bytes": 79632,
+      "bytes": 129668,
       "variants": [
         {
           "tier": 2,
           "file": "base-wall/base-wall-t2.glb",
-          "bytes": 79820
+          "bytes": 126408
         },
         {
           "tier": 3,
           "file": "base-wall/base-wall-t3.glb",
-          "bytes": 79812
+          "bytes": 128720
         }
       ]
     },
     {
       "id": "base-water-collector",
       "file": "base-water-collector/base-water-collector.glb",
-      "bytes": 155680
+      "bytes": 99452
     },
     {
       "id": "base-workbench",
       "file": "base-workbench/base-workbench.glb",
-      "bytes": 191164
+      "bytes": 114968
     },
     {
       "id": "beacon-tower",
@@ -170,7 +170,7 @@
     {
       "id": "bicycle",
       "file": "bicycle/bicycle.glb",
-      "bytes": 212108
+      "bytes": 149204
     },
     {
       "id": "bridge-broken-span",
@@ -210,12 +210,12 @@
     {
       "id": "ebike",
       "file": "ebike/ebike.glb",
-      "bytes": 258372
+      "bytes": 156076
     },
     {
       "id": "farm-pickup",
       "file": "farm-pickup/farm-pickup.glb",
-      "bytes": 433616
+      "bytes": 333612
     },
     {
       "id": "farm-the-orchard",
@@ -245,7 +245,7 @@
     {
       "id": "garden-plot",
       "file": "garden-plot/garden-plot.glb",
-      "bytes": 236644
+      "bytes": 144924
     },
     {
       "id": "gun-pistol",
@@ -275,37 +275,37 @@
     {
       "id": "item-food",
       "file": "item-food/item-food.glb",
-      "bytes": 87992
+      "bytes": 62036
     },
     {
       "id": "item-fuel",
       "file": "item-fuel/item-fuel.glb",
-      "bytes": 67420
+      "bytes": 44668
     },
     {
       "id": "item-meds",
       "file": "item-meds/item-meds.glb",
-      "bytes": 82824
+      "bytes": 31956
     },
     {
       "id": "item-parts",
       "file": "item-parts/item-parts.glb",
-      "bytes": 92764
+      "bytes": 108520
     },
     {
       "id": "item-scrap",
       "file": "item-scrap/item-scrap.glb",
-      "bytes": 64568
+      "bytes": 50188
     },
     {
       "id": "item-water",
       "file": "item-water/item-water.glb",
-      "bytes": 65532
+      "bytes": 65408
     },
     {
       "id": "item-wood",
       "file": "item-wood/item-wood.glb",
-      "bytes": 85956
+      "bytes": 55620
     },
     {
       "id": "lake-the-shallows",
@@ -325,32 +325,32 @@
     {
       "id": "longboard",
       "file": "longboard/longboard.glb",
-      "bytes": 171608
+      "bytes": 100140
     },
     {
       "id": "loot-crate",
       "file": "loot-crate/loot-crate.glb",
-      "bytes": 218120
+      "bytes": 60960
     },
     {
       "id": "loot-duffel",
       "file": "loot-duffel/loot-duffel.glb",
-      "bytes": 132396
+      "bytes": 119944
     },
     {
       "id": "loot-fridge",
       "file": "loot-fridge/loot-fridge.glb",
-      "bytes": 137252
+      "bytes": 67860
     },
     {
       "id": "loot-fuelcan",
       "file": "loot-fuelcan/loot-fuelcan.glb",
-      "bytes": 98808
+      "bytes": 48508
     },
     {
       "id": "loot-toolbox",
       "file": "loot-toolbox/loot-toolbox.glb",
-      "bytes": 82304
+      "bytes": 39356
     },
     {
       "id": "metal-barn",
@@ -430,7 +430,7 @@
     {
       "id": "pickup",
       "file": "pickup/pickup.glb",
-      "bytes": 415124
+      "bytes": 297300
     },
     {
       "id": "pinewood-outlet",
@@ -440,62 +440,62 @@
     {
       "id": "police-cruiser",
       "file": "police-cruiser/police-cruiser.glb",
-      "bytes": 968312
+      "bytes": 282636
     },
     {
       "id": "prop-board-stack",
       "file": "prop-board-stack/prop-board-stack.glb",
-      "bytes": 142428
+      "bytes": 115996
     },
     {
       "id": "prop-bridge-out-board",
       "file": "prop-bridge-out-board/prop-bridge-out-board.glb",
-      "bytes": 83552
+      "bytes": 60908
     },
     {
       "id": "prop-burned-car",
       "file": "prop-burned-car/prop-burned-car.glb",
-      "bytes": 254180
+      "bytes": 268092
     },
     {
       "id": "prop-floodlight",
       "file": "prop-floodlight/prop-floodlight.glb",
-      "bytes": 161196
+      "bytes": 142304
     },
     {
       "id": "prop-planter-box",
       "file": "prop-planter-box/prop-planter-box.glb",
-      "bytes": 161684
+      "bytes": 150796
     },
     {
       "id": "prop-quarantine-barricade",
       "file": "prop-quarantine-barricade/prop-quarantine-barricade.glb",
-      "bytes": 217448
+      "bytes": 103024
     },
     {
       "id": "prop-sandbag-stack",
       "file": "prop-sandbag-stack/prop-sandbag-stack.glb",
-      "bytes": 226172
+      "bytes": 122296
     },
     {
       "id": "prop-steel-drum",
       "file": "prop-steel-drum/prop-steel-drum.glb",
-      "bytes": 139768
+      "bytes": 113820
     },
     {
       "id": "prop-tarped-crate",
       "file": "prop-tarped-crate/prop-tarped-crate.glb",
-      "bytes": 160712
+      "bytes": 127388
     },
     {
       "id": "prop-town-sign",
       "file": "prop-town-sign/prop-town-sign.glb",
-      "bytes": 182152
+      "bytes": 95996
     },
     {
       "id": "prop-wood-crate",
       "file": "prop-wood-crate/prop-wood-crate.glb",
-      "bytes": 210040
+      "bytes": 129464
     },
     {
       "id": "public-library",
@@ -560,7 +560,7 @@
     {
       "id": "sedan",
       "file": "sedan/sedan.glb",
-      "bytes": 328560
+      "bytes": 227312
     },
     {
       "id": "self-storage",
@@ -575,7 +575,7 @@
     {
       "id": "skateboard",
       "file": "skateboard/skateboard.glb",
-      "bytes": 151836
+      "bytes": 100036
     },
     {
       "id": "sombrero-express",
@@ -605,12 +605,12 @@
     {
       "id": "suv",
       "file": "suv/suv.glb",
-      "bytes": 336020
+      "bytes": 269364
     },
     {
       "id": "taxi",
       "file": "taxi/taxi.glb",
-      "bytes": 289388
+      "bytes": 253224
     },
     {
       "id": "town-hall",
@@ -620,12 +620,12 @@
     {
       "id": "trail-suv",
       "file": "trail-suv/trail-suv.glb",
-      "bytes": 457976
+      "bytes": 271028
     },
     {
       "id": "workbench-crafting",
       "file": "workbench-crafting/workbench-crafting.glb",
-      "bytes": 257684
+      "bytes": 92724
     }
   ]
 }

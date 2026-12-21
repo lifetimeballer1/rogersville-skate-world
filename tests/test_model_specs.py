@@ -208,8 +208,8 @@ def test_glass_m2a_fake_bumper_glass_row_is_caught():
 def test_glass_m3_windshield_tri_mismatch_is_caught():
     # M3: real pane row, wrong triangle count (14 vs 12).
     text = _spec_text("pickup").replace(
-        "| 0, 1.53, -1.595 | #7C8A88 | 12 | glass |",
-        "| 0, 1.53, -1.595 | #7C8A88 | 14 | glass |",
+        "| 0, 1.505, 0.76 | #7C8A88 | 12 | glass |",
+        "| 0, 1.505, 0.76 | #7C8A88 | 14 | glass |",
         1,
     )
     errs = cms.check_spec_text(text, "pickup", ROOT)
@@ -217,8 +217,8 @@ def test_glass_m3_windshield_tri_mismatch_is_caught():
 
 
 def test_glass_m5_side_pane_swapped_for_hull_rows_is_caught():
-    # M5: delete Glass_Side_L (24) and move Turn_Signal_L/R (12 each) under
-    # Pickup_Glass as glass; glass row sum stays 84.
+    # M5: delete Glass_Side_L (12) and move Turn_Signal_L/R (12 each) under
+    # Pickup_Glass as glass.
     text = _spec_text("pickup")
     ts_l = _row_line(text, "Turn_Signal_L")
     ts_r = _row_line(text, "Turn_Signal_R")
@@ -244,20 +244,20 @@ def test_glass_m6_zero_tri_fake_row_is_caught():
 
 
 def test_glass_m9_rebalanced_pane_tris_are_caught():
-    # M9: rebalance real rows 24 -> 20 and 24 -> 28; sum stays 84.
+    # M9: rebalance real rows 12 -> 10 and 12 -> 14; sum stays 48.
     text = _spec_text("pickup")
     text = text.replace(
-        "| -0.835, 1.525, -0.96 | #7C8A88 | 24 | glass |",
-        "| -0.835, 1.525, -0.96 | #7C8A88 | 20 | glass |",
+        "| -0.79, 1.49, 0.085 | #7C8A88 | 12 | glass |",
+        "| -0.79, 1.49, 0.085 | #7C8A88 | 10 | glass |",
         1,
     ).replace(
-        "| 0.835, 1.525, -0.96 | #7C8A88 | 24 | glass |",
-        "| 0.835, 1.525, -0.96 | #7C8A88 | 28 | glass |",
+        "| 0.79, 1.49, 0.085 | #7C8A88 | 12 | glass |",
+        "| 0.79, 1.49, 0.085 | #7C8A88 | 14 | glass |",
         1,
     )
     errs = cms.check_spec_text(text, "pickup", ROOT)
-    assert any("Glass_Side_L: tris 20 != GLB pane" in e for e in errs), errs
-    assert any("Glass_Side_R: tris 28 != GLB pane" in e for e in errs), errs
+    assert any("Glass_Side_L: tris 10 != GLB pane" in e for e in errs), errs
+    assert any("Glass_Side_R: tris 14 != GLB pane" in e for e in errs), errs
 
 
 def test_glass_manifest_requires_glass_count_and_row_count():
