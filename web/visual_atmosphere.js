@@ -125,7 +125,6 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     uSunIntensity: { value: 1.0 },
     uHaze: { value: 0.55 },
     uFarHaze: { value: 0.30 },
-    uFogAmount: { value: 0.1 },
     uFogColor: { value: new THREE.Color(0xcfd6d2) },
   };
 
@@ -154,7 +153,6 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       uniform float uSunIntensity;
       uniform float uHaze;
       uniform float uFarHaze;
-      uniform float uFogAmount;
       uniform vec3 uFogColor;
       varying vec3 vDir;
 
@@ -205,18 +203,11 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
         // Fog and sky share one colour: the eye-level horizon band is the live
         // scene fog colour, so far terrain fogged to that colour melts into
         // the dome. Higher sky keeps the painted palette.
-        // Atmosphere S3 L1 (valley haze): the eye-level fog band and the far
-        // ridge wash both widen with the variant's fogAmount (0 dry..1 solid),
-        // so Clear Dawn keeps a thin horizon strip and Misty Morning gets a
-        // tall soft wash swallowing the far hills. No extra mesh.
-        float fogAmt = clamp(uFogAmount, 0.0, 1.0);
         float rswFogBand = 1.0 - smoothstep(0.0, 0.16, abs(h));
-        float rswFogBandWide = (1.0 - smoothstep(0.0, 0.16 + 0.20 * fogAmt, abs(h))) * (0.55 + 0.45 * fogAmt);
-        rswFogBand = max(rswFogBand, rswFogBandWide);
-        // Far haze (atmosphere S1/S3): lifts the fog wash into the low sky with
+        // Far haze (atmosphere S1): lifts the fog wash into the low sky with
         // the variant's farHaze, so a 3 km fog far still melts the far ridge.
-        float rswFarHaze = (1.0 - smoothstep(0.0, 0.34 + 0.46 * fogAmt, abs(h))) * clamp(uFarHaze, 0.0, 1.0);
-        rswFogBand = max(rswFogBand, rswFarHaze * (0.62 + 0.22 * fogAmt));
+        float rswFarHaze = (1.0 - smoothstep(0.0, 0.34, abs(h))) * clamp(uFarHaze, 0.0, 1.0);
+        rswFogBand = max(rswFogBand, rswFarHaze * 0.62);
         col = mix(col, uFogColor, rswFogBand);
 
         // A tiny dither hides 8-bit banding in the long gradient.
@@ -659,7 +650,6 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       u.uGroundColor.value.set(sk.ground);
       u.uHaze.value = sk.haze;
       u.uFarHaze.value = sk.farHaze;
-      u.uFogAmount.value = Number.isFinite(look.fogAmount) ? clamp(look.fogAmount, 0, 1) : 0.1;
       starMat.opacity = sk.star;
       moonMat.opacity = sk.moon;
       moonGlowMat.opacity = sk.moon * 0.32;
@@ -726,7 +716,6 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       preset: currentPreset,
       variant: currentVariant,
       farHaze: +uniforms.uFarHaze.value.toFixed(3),
-      fogAmount: +uniforms.uFogAmount.value.toFixed(2),
       quality,
       clouds: visibleClouds,
       cloudCover: +cloudCoverNow.toFixed(3),
