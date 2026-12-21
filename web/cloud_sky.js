@@ -6,10 +6,12 @@
 // `cloudPlan(variant, cover, tier)`. `tests/js/atmosphere_clouds_test.mjs`
 // checks the same numbers in Node.
 //
-// Atlas: 512x512 canvas, 4x2 cells of 128x256 px.
+// Atlas: 1024x1024 canvas, 4x2 cells of 256x512 px (art box 240x496, 8 px bleed).
 //   row 0: stratocumulus, cumulusHumilis, cumulusCongestus, cumulusNimbus
 //   row 1: altostratus, cirrus, virga, wash
-// Soft cream tops (#F2EAD8) fall to a wet firm slate underside (#5B6566).
+// Watercolor cells: one closed silhouette filled once, cream -> warm -> wet
+// slate value bands, 300..800 brush strokes, a soft wet rim on the underside
+// and shadow side, and fine hatching in the underbelly. No visible circles.
 // Every cell keeps its art 8 px inside the cell edge (BLEED), and the UV rect
 // handed to the pool is grown by that 8 px bleed ring, so linear filtering
 // never reaches a hard cell edge.
@@ -25,11 +27,11 @@
 
 const clamp01 = v => Math.min(1, Math.max(0, Number.isFinite(Number(v)) ? Number(v) : 0));
 
-export const ATLAS_SIZE = 512;
+export const ATLAS_SIZE = 1024;
 export const COLS = 4;
 export const ROWS = 2;
-export const CELL_W = ATLAS_SIZE / COLS;   // 128
-export const CELL_H = ATLAS_SIZE / ROWS;   // 256
+export const CELL_W = ATLAS_SIZE / COLS;   // 256
+export const CELL_H = ATLAS_SIZE / ROWS;   // 512
 export const BLEED = 8;                    // px of clear margin inside every cell
 export const CLOUD_CELL_NAMES = Object.freeze([
   'stratocumulus', 'cumulusHumilis', 'cumulusCongestus', 'cumulusNimbus',
@@ -37,6 +39,15 @@ export const CLOUD_CELL_NAMES = Object.freeze([
 ]);
 
 const cellIndex = (name) => CLOUD_CELL_NAMES.indexOf(name);
+
+// Painted band height (px) inside the 240x496 art box per cell. Each sprite
+// samples only its band (grown by the 8 px bleed), so the quad aspect equals
+// the painted shape's own aspect (240 / bandH) and the shape keeps its true
+// proportions on screen whatever the quad is sized to.
+export const CELL_BAND = Object.freeze({
+  stratocumulus: 112, cumulusHumilis: 150, cumulusCongestus: 400, cumulusNimbus: 150,
+  altostratus: 90, cirrus: 90, virga: 440, wash: 496,
+});
 
 // Cell metadata + UV rects. uv is the exact cell in Three UV space (v up,
 // canvas row 0 is the top); bleedUv grows that rect by BLEED px on all sides,
@@ -50,8 +61,20 @@ export const CLOUD_CELLS = Object.freeze(CLOUD_CELL_NAMES.map((name, index) => {
   const v1 = 1 - y / ATLAS_SIZE, v0 = 1 - (y + CELL_H) / ATLAS_SIZE;
   const bx0 = Math.max(0, x - BLEED), bx1 = Math.min(ATLAS_SIZE, x + CELL_W + BLEED);
   const by0 = Math.max(0, y - BLEED), by1 = Math.min(ATLAS_SIZE, y + CELL_H + BLEED);
+  const bandH = CELL_BAND[name];
+  const bandY0 = y + Math.round((CELL_H - bandH) / 2);
+  const bandY1 = bandY0 + bandH;
+  const qx0 = x + BLEED, qx1 = x + CELL_W - BLEED;
+  const qy0 = Math.max(y, bandY0 - BLEED), qy1 = Math.min(y + CELL_H, bandY1 + BLEED);
+  const aspect = (CELL_W - 2 * BLEED) / bandH;
   return Object.freeze({
     index, name, col, row, x, y, w: CELL_W, h: CELL_H,
+    band: Object.freeze({ y0: bandY0, y1: bandY1, h: bandH }),
+    aspect,
+    quadUv: Object.freeze({
+      u0: qx0 / ATLAS_SIZE, v0: 1 - qy1 / ATLAS_SIZE,
+      u1: qx1 / ATLAS_SIZE, v1: 1 - qy0 / ATLAS_SIZE,
+    }),
     // art box: cell rect inset by BLEED on every side
     art: Object.freeze({ x0: x + BLEED, y0: y + BLEED, x1: x + CELL_W - BLEED, y1: y + CELL_H - BLEED }),
     uv: Object.freeze({ u0, v0, u1, v1 }),
@@ -69,6 +92,13 @@ export function cellByName(name) {
 }
 
 // ------------------------------------------------------------- painter -----
+// Hand-painted watercolor method, in this order for every cloud cell:
+//   1. one closed silhouette path, filled once (no circle seams),
+//   2. value bands top to bottom (cream top, warm mid, wet slate underbelly)
+//      as one soft vertical gradient,
+//   3. 300..800 short semi-transparent brush strokes along the form,
+//   4. a soft wet rim (dark, 2..4 px) on the underside and shadow side only,
+//   5. fine sparse hatching in the underbelly shade.
 // Deterministic PRNG so the atlas pixels are identical on every load.
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -82,174 +112,497 @@ function mulberry32(seed) {
 }
 
 const CREAM = '242,234,216';   // #F2EAD8 paper highlight
-const SAND = '232,217,195';    // #E9D9C3 warm sand mid
+const SAND = '232,217,195';    // #E8D9C3 warm sand mid
+const GOLD = '246,194,122';    // #F6C27A lit rim
+const BURNT = '166,90,58';     // #A65A3A burnt umber
+const MID = '176,180,176';     // warm grey between sand and steel
 const STEEL = '128,138,140';   // wet grey mid
 const SLATE = '91,101,102';    // #5B6566 slate underside
 const INK = '46,56,66';        // deep wet underside
 
-// One watercolor puff: cream/warm top fading down to the wet underside, laid
-// down as nested soft ellipses so the rim feathers out instead of ending on a
-// hard elliptical edge (the old stacked-saucer look).
-const RINGS = [1.0, 0.84, 0.68, 0.52, 0.36];
-function lobe(g, cx, cy, rx, ry, top, bot, alpha) {
-  if (alpha <= 0.004) return;
-  const grad = g.createLinearGradient(cx, cy - ry, cx, cy + ry);
-  grad.addColorStop(0.00, `rgba(${top},${alpha * 0.62})`);
-  grad.addColorStop(0.42, `rgba(${top},${alpha})`);
-  grad.addColorStop(0.82, `rgba(${bot},${alpha})`);
-  grad.addColorStop(1.00, `rgba(${bot},${alpha * 0.94})`);
-  g.fillStyle = grad;
-  const ringA = 1 - Math.pow(1 - Math.min(1, alpha), 1 / RINGS.length);
-  for (let k = 0; k < RINGS.length; k++) {
-    const s = RINGS[k];
-    const a = k === RINGS.length - 1 ? 0.4 : ringA;
-    g.save();
+const rgba = (c, a) => `rgba(${c},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+
+function pointInPoly(x, y, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function bez(p0, p1, p2, p3, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    out.push([
+      u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+    ]);
+  }
+  return out;
+}
+
+// One closed cloud silhouette: flat base (left -> right), rounded side up to
+// the shoulder, a crown of small cauliflower bumps (right -> left) only on the
+// top edge, and the other side back down to the base. With waistW < halfW the
+// sides flare from the base, pull into a narrow waist, then bulge out to the
+// shoulder (the congestus tower).
+function heapOutline(rng, o) {
+  const { cx, baseY, halfW, waistW, shoulderW, shoulderY, crownTop, bumps } = o;
+  const pts = [];
+  const N = 12;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    pts.push([cx - halfW + 2 * halfW * t, baseY + Math.sin(Math.PI * t) * 2.5]);
+  }
+  const side = (sgn) => {
+    if (waistW >= halfW * 0.94) {
+      // plain rounded heap: convex side bulging to the shoulder
+      const dy = baseY - shoulderY;
+      return bez([cx + sgn * halfW, baseY], [cx + sgn * (halfW + 7), baseY - dy * 0.40], [cx + sgn * (halfW - 2), baseY - dy * 0.78], [cx + sgn * shoulderW, shoulderY], 16);
+    }
+    // tower: flare from base, narrow waist, bulge to the shoulder
+    const yW = baseY - (baseY - shoulderY) * 0.52;
+    const lower = bez([cx + sgn * halfW, baseY], [cx + sgn * (halfW - 8), baseY - (baseY - yW) * 0.45], [cx + sgn * (waistW + 12), yW + (baseY - yW) * 0.45], [cx + sgn * waistW, yW], 10);
+    const upper = bez([cx + sgn * waistW, yW], [cx + sgn * (waistW + 4), yW - (yW - shoulderY) * 0.30], [cx + sgn * (shoulderW + 11), shoulderY + (yW - shoulderY) * 0.46], [cx + sgn * shoulderW, shoulderY], 10);
+    return [...lower, ...upper.slice(1)];
+  };
+  const right = side(1);
+  pts.push(...right.slice(1));
+  // crown: bumps across [cx + shoulderW .. cx - shoulderW], right to left.
+  // Each bump is a shallow semicircle (height ~ rx) so the top edge reads as
+  // small cauliflower lobes, not fingers.
+  const span = 2 * shoulderW;
+  const wts = [];
+  let wtot = 0;
+  for (let k = 0; k < bumps; k++) { const w = 0.72 + 0.56 * rng(); wts.push(w); wtot += w; }
+  let acc = 0;
+  for (let k = 0; k < bumps; k++) {
+    const t0 = acc / wtot, t1 = (acc + wts[k]) / wtot;
+    acc += wts[k];
+    const xr = cx + shoulderW - span * t0;
+    const xl = cx + shoulderW - span * t1;
+    const xc = (xr + xl) / 2, rx = Math.abs(xr - xl) / 2;
+    const valley = crownTop + rx * (0.95 + 0.5 * rng());
+    const peak = crownTop + (rng() - 0.5) * 5;
+    const h = Math.max(5, valley - peak);
+    const M = 8;
+    for (let i = 1; i <= M; i++) {
+      const a = Math.PI * i / M;
+      pts.push([xc + rx * Math.cos(a), valley - h * Math.pow(Math.sin(a), 0.68)]);
+    }
+  }
+  const left = side(-1).slice().reverse();
+  pts.push(...left.slice(1, left.length - 1));
+  const rim = [...right.slice().reverse(), ...pts.slice(1, N + 2).reverse(), ...left.slice(0, 3)];
+  return { pts, rim, crownLine: shoulderY, shoulderY };
+}
+
+// Dark wall silhouette: near-vertical full-width sides, flat base, and a torn
+// ragged top edge: sharp irregular teeth of uneven width and height (some deep
+// tears, some shallow nicks), not round lobes.
+function wallOutline(rng, xl, xr, baseY, topY, depth, teeth) {
+  const pts = [];
+  const N = 12;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    pts.push([xl + (xr - xl) * t, baseY + Math.sin(Math.PI * t) * 2]);
+  }
+  const shoulderY = topY + depth + 20;
+  const right = bez([xr, baseY], [xr, baseY - (baseY - shoulderY) * 0.4], [xr - 2, baseY - (baseY - shoulderY) * 0.75], [xr - 4, shoulderY], 10);
+  pts.push(...right.slice(1));
+  // torn top: walk right to left with uneven tooth widths and heights
+  let x = xr - 4;
+  const xEnd = xl + 4;
+  const topStart = pts.length;
+  const avg = (x - xEnd) / teeth;
+  while (x > xEnd + avg * 0.5) {
+    const w = Math.min(avg * (0.55 + 1.0 * rng()), x - xEnd);
+    const deep = rng() < 0.32;
+    const v1 = topY + depth * (deep ? 0.55 + 0.4 * rng() : 0.28 + 0.3 * rng());
+    const p1 = topY + depth * (deep ? 0.02 + 0.12 * rng() : 0.12 + 0.2 * rng());
+    const v2 = topY + depth * (0.34 + 0.36 * rng());
+    const p2 = topY + depth * (0.10 + 0.28 * rng());
+    pts.push([x - w * 0.12, v1]);
+    pts.push([x - w * 0.42, p1]);
+    pts.push([x - w * 0.56, v2]);
+    pts.push([x - w * 0.84, p2]);
+    x -= w;
+  }
+  const topEnd = pts.length;
+  pts.push([xEnd, shoulderY]);
+  const left = bez([xl + 4, shoulderY], [xl + 2, baseY - (baseY - shoulderY) * 0.75], [xl, baseY - (baseY - shoulderY) * 0.4], [xl, baseY], 10);
+  pts.push(...left.slice(1, left.length - 1));
+  const topContour = pts.slice(topStart, topEnd).sort((a, b) => a[0] - b[0]);
+  return { pts, rim: [...right.slice().reverse(), ...pts.slice(1, N + 2).reverse(), ...left.slice(1, 4)], topContour, shoulderY, topY };
+}
+
+function fillPoly(g, pts, style) {
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath();
+  g.fillStyle = style;
+  g.fill();
+}
+function strokeLine(g, pts, style, lw, cap = 'round') {
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.strokeStyle = style;
+  g.lineWidth = lw;
+  g.lineCap = cap;
+  g.lineJoin = 'round';
+  g.stroke();
+}
+
+// Value bands: one vertical gradient over the shape height.
+function bandFill(g, pts, topY, botY, stops) {
+  const gx = pts[0][0];
+  const grad = g.createLinearGradient(gx, topY, gx, botY);
+  for (const [t, col, a] of stops) grad.addColorStop(t, rgba(col, a));
+  fillPoly(g, pts, grad);
+}
+
+// Brush texture: short semi-transparent strokes inside the silhouette, colour
+// by depth band (cream top, sand mid, slate underbelly), angle following the
+// crown curve near the top and flattening into the belly.
+function brushTexture(g, rng, pts, o) {
+  const { x0, x1, topY, botY, cx, halfW, count, dark, palette, angleK = 0.95, len = [12, 34], width = [2, 6], alpha = [0.06, 0.17] } = o;
+  let placed = 0, guard = 0;
+  while (placed < count && guard < count * 16) {
+    guard += 1;
+    const x = x0 + rng() * (x1 - x0);
+    const y = topY + rng() * (botY - topY);
+    if (!pointInPoly(x, y, pts)) continue;
+    placed += 1;
+    const depth = (y - topY) / Math.max(1, botY - topY);
+    const pal = dark
+      ? (depth < 0.3 ? palette.lit : depth < 0.66 ? palette.mid : palette.dark)
+      : (depth < 0.3 ? palette.lit : depth < 0.64 ? palette.mid : palette.dark);
+    const col = pal[Math.floor(rng() * pal.length)];
+    const a = alpha[0] + rng() * (alpha[1] - alpha[0]);
+    const L = len[0] + rng() * (len[1] - len[0]);
+    const w = width[0] + rng() * (width[1] - width[0]);
+    const dome = -(x - cx) / Math.max(1, halfW) * angleK * (1 - depth) * (1 - depth);
+    const ang = dome + (rng() - 0.5) * 0.34;
+    const dx = Math.cos(ang) * L, dy = Math.sin(ang) * L;
+    const ax0 = x - dx * 0.5, ay0 = y - dy * 0.5, ax1 = x + dx * 0.5, ay1 = y + dy * 0.5;
+    if (ax0 < x0 || ax1 < x0 || ax1 > x1 || ax0 > x1 || ay0 < topY || ay1 < topY || ay1 > botY || ay0 > botY) continue;
+    const bend = (rng() - 0.5) * L * 0.34;
+    const mx = Math.min(x1, Math.max(x0, x + dx * 0.5 - Math.sin(ang) * bend));
+    const my = Math.min(botY, Math.max(topY, y + dy * 0.5 + Math.cos(ang) * bend));
     g.beginPath();
-    g.ellipse(cx, cy, rx * s, ry * s, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
+    g.moveTo(x - dx * 0.5, y - dy * 0.5);
+    g.quadraticCurveTo(mx, my, x + dx * 0.5, y + dy * 0.5);
+    g.strokeStyle = rgba(col, a);
+    g.lineWidth = w;
+    g.lineCap = 'round';
+    g.stroke();
   }
 }
 
-// Soft dry base band under a bank (feathered so it never reads as a hard plate).
-function base(g, cx, cy, rx, ry, col, alpha) {
-  lobe(g, cx, cy, rx, ry, col, INK, alpha * 0.62);
-  lobe(g, cx, cy + ry * 0.15, rx * 0.86, ry * 0.62, col, INK, alpha * 0.42);
+// Soft wet rim: a darker gradient stroke on the underside and shadow side only
+// (2..4 px), fading to nothing up the shoulder. No ink outline on the crown.
+function wetRim(g, rim, topFadeY, baseY, col, strength = 1) {
+  const gx = rim[Math.floor(rim.length / 2)][0];
+  const grad = g.createLinearGradient(gx, topFadeY, gx, baseY);
+  grad.addColorStop(0.00, rgba(col, 0));
+  grad.addColorStop(0.45, rgba(col, 0.16 * strength));
+  grad.addColorStop(1.00, rgba(col, 0.52 * strength));
+  strokeLine(g, rim, grad, 3.4, 'round');
+  const grad2 = g.createLinearGradient(gx, topFadeY, gx, baseY);
+  grad2.addColorStop(0.00, rgba(col, 0));
+  grad2.addColorStop(0.55, rgba(col, 0.10 * strength));
+  grad2.addColorStop(1.00, rgba(col, 0.32 * strength));
+  strokeLine(g, rim, grad2, 1.7, 'round');
 }
 
-// Firm flat base: a low, wide, dark slab with a soft wet rim. A cumulus base is
-// flat, not a row of balls.
-function flatBase(g, cx, cy, rx, ry, col, alpha) {
-  lobe(g, cx, cy - ry * 0.5, rx * 0.95, ry * 1.15, col, INK, alpha * 0.72);
-  lobe(g, cx, cy, rx, ry, col, INK, alpha * 0.92);
+// Fine, sparse hatching in the underbelly shade only.
+function hatch(g, rng, pts, x0, x1, y0, y1, count, col = INK) {
+  let placed = 0, guard = 0;
+  while (placed < count && guard < count * 8) {
+    guard += 1;
+    const x = x0 + rng() * (x1 - x0);
+    const y = y0 + rng() * (y1 - y0);
+    if (!pointInPoly(x, y, pts)) continue;
+    placed += 1;
+    const L = 12 + rng() * 18;
+    const ang = -0.34 + rng() * 0.2;
+    const ex = x + Math.cos(ang) * L, ey = y + Math.sin(ang) * L;
+    if (ex < x0 || ex > x1 || ey < y0 || ey > y1) continue;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(ang) * L, y + Math.sin(ang) * L);
+    g.strokeStyle = rgba(col, 0.06 + rng() * 0.08);
+    g.lineWidth = 0.7 + rng() * 0.6;
+    g.stroke();
+  }
 }
+
+// Paint one watercolor heap cell: silhouette, bands, strokes, wet rim, hatch.
+function paintHeap(g, cell, rng, o) {
+  const { x0, y0, x1, y1 } = cell.art;
+  const cx = o.cx !== undefined ? o.cx : x0 + 120;
+  const shape = heapOutline(rng, {
+    cx, baseY: o.baseY, halfW: o.halfW, waistW: o.waistW, shoulderW: o.shoulderW,
+    shoulderY: o.shoulderY, crownTop: o.crownTop, bumps: o.bumps,
+  });
+  const { pts, rim } = shape;
+  const span = Math.max(1, o.baseY - o.crownTop);
+  // 1 + 2: one fill, value bands top to bottom.
+  bandFill(g, pts, o.crownTop, o.baseY, o.bands);
+  // broad soft washes to melt the bands together
+  const washCols = o.washCols || [CREAM, SAND, MID, STEEL, SLATE];
+  for (let i = 0; i < 5; i++) {
+    const wy = o.crownTop + span * (0.14 + i * 0.18);
+    // stay inside the silhouette at this height (the waist of a tower is narrow)
+    let lo = cx - o.halfW, hi = cx + o.halfW;
+    const band = Math.max(5, span * 0.07);
+    let hit = false;
+    for (const [px, py] of pts) if (Math.abs(py - wy) <= band) { if (!hit) { lo = hi = px; hit = true; } else { lo = Math.min(lo, px); hi = Math.max(hi, px); } }
+    if (!hit || hi - lo < 16) continue;
+    const hw = (hi - lo) / 2 * 0.78, mid = (lo + hi) / 2;
+    strokeLine(g, [[mid - hw, wy + 3], [mid, wy - 2], [mid + hw, wy + 3]], rgba(washCols[Math.min(4, i)], 0.10), Math.min(Math.max(8, span * 0.09), (hi - lo) * 0.34), 'round');
+  }
+  // 3: brush texture along the form.
+  brushTexture(g, rng, pts, {
+    x0: cx - o.halfW, x1: cx + o.halfW, topY: o.crownTop, botY: o.baseY, cx,
+    halfW: o.halfW, count: o.strokes, dark: !!o.dark, palette: o.palette, len: o.len, width: o.width, alpha: o.alpha,
+  });
+  // 4: wet rim on the underside and shadow side.
+  wetRim(g, rim, o.shoulderY - (o.baseY - o.shoulderY) * 0.1, o.baseY, o.rimCol || INK, o.rimStrength || 1);
+  // 5: sparse hatching in the underbelly.
+  const underTop = o.baseY - span * 0.32;
+  hatch(g, rng, pts, x0 + 6, x1 - 6, underTop, o.baseY - 3, o.hatch || 50, o.hatchCol || INK);
+  return shape;
+}
+
+const PAL_LIGHT = { lit: [CREAM, SAND], mid: [SAND, MID, CREAM], dark: [STEEL, SLATE, MID] };
+const PAL_DARK = { lit: [STEEL, '150,158,160'], mid: [SLATE, STEEL], dark: [INK, SLATE, '36,44,54'] };
+const PAL_ALTO = { lit: [SAND, MID], mid: [MID, STEEL, SAND], dark: [STEEL, SLATE] };
+
+const BANDS_LIGHT = [[0, CREAM, 1], [0.26, SAND, 1], [0.52, MID, 1], [0.76, STEEL, 1], [0.93, SLATE, 1], [1, SLATE, 1]];
+const BANDS_DARK = [[0, STEEL, 1], [0.22, SLATE, 1], [0.52, SLATE, 1], [0.78, INK, 1], [1, INK, 1]];
+const BANDS_ALTO = [[0, SAND, 1], [0.30, MID, 1], [0.62, STEEL, 1], [0.86, SLATE, 1], [1, SLATE, 1]];
 
 // Each painter draws inside the cell's art box [x0..x1] x [y0..y1] only
-// (112 x 240 px, 8 px clear margin all round). Shapes are sized to fill the
-// cell so a stretched quad reads as one painted mass, not a small saucer.
+// (240 x 496 px, 8 px clear margin all round).
+// Each painter draws inside its cell's band: a horizontal strip of the art box
+// whose height matches the sprite's quad aspect (cell.aspect = 240 / band.h),
+// so the painted shape keeps its true proportions on screen. The band is
+// centred in the 240x496 art box, which keeps the 8 px bleed all round.
 const PAINTERS = {
   stratocumulus(g, c, rng) {
-    const { x0, y0 } = c.art;
-    const cx = x0 + 56;
-    // Low wide bank: soft cream crowns over three rows of slate-wet lobes.
-    lobe(g, cx - 22, y0 + 60, 26, 30, CREAM, STEEL, 0.72);
-    lobe(g, cx + 8, y0 + 52, 30, 32, CREAM, STEEL, 0.74);
-    lobe(g, cx + 32, y0 + 70, 22, 26, SAND, STEEL, 0.70);
-    for (let i = 0; i < 4; i++) {
-      lobe(g, cx - 30 + i * 20 + (rng() - 0.5) * 3, y0 + 112 + (i % 2 ? 6 : 0), 24, 32,
-        i % 2 ? CREAM : SAND, SLATE, 0.74);
-    }
-    for (let i = 0; i < 4; i++) {
-      lobe(g, cx - 30 + i * 20 + (rng() - 0.5) * 3, y0 + 168 + (i % 2 ? 5 : 0), 24, 30,
-        SAND, SLATE, 0.76);
-    }
-    base(g, cx, y0 + 210, 54, 26, SLATE, 0.86);
+    const { x0, x1 } = c.art;
+    const T = c.band.y0, B = c.band.y1;
+    // Low flat heap, soft cream top, slate base.
+    paintHeap(g, c, rng, {
+      cx: x0 + 120, baseY: B - 4, halfW: 114, waistW: 112, shoulderW: 88, shoulderY: T + 22, crownTop: T + 4, bumps: 6,
+      bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 560, len: [10, 30], width: [2, 6], alpha: [0.06, 0.16], hatch: 60,
+    });
   },
   cumulusHumilis(g, c, rng) {
-    const { x0, y0 } = c.art;
-    const cx = x0 + 56;
-    // One small puffy mound, lit crown up top, flat wet base.
-    lobe(g, cx - 4 + (rng() - 0.5) * 4, y0 + 76, 24, 28, CREAM, SAND, 0.80);
-    lobe(g, cx + 20, y0 + 104, 22, 26, CREAM, STEEL, 0.76);
-    lobe(g, cx - 24, y0 + 110, 24, 28, SAND, STEEL, 0.76);
-    lobe(g, cx - 4, y0 + 128, 34, 34, CREAM, STEEL, 0.80);
-    lobe(g, cx - 28, y0 + 158, 26, 30, SAND, SLATE, 0.78);
-    lobe(g, cx + 24, y0 + 156, 28, 30, SAND, SLATE, 0.78);
-    lobe(g, cx - 8, y0 + 182, 36, 26, SAND, SLATE, 0.76);
-    lobe(g, cx + 16, y0 + 186, 32, 24, SAND, SLATE, 0.74);
-    base(g, cx, y0 + 214, 50, 20, SLATE, 0.84);
+    const { x0, x1 } = c.art;
+    const T = c.band.y0, B = c.band.y1;
+    // Small puffy heap, flat base, cauliflower crown.
+    paintHeap(g, c, rng, {
+      cx: x0 + 120, baseY: B - 4, halfW: 92, waistW: 90, shoulderW: 74, shoulderY: T + 26, crownTop: T + 4, bumps: 5,
+      bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 480, len: [10, 28], width: [2, 6], alpha: [0.06, 0.17], hatch: 52,
+    });
   },
   cumulusCongestus(g, c, rng) {
-    const { x0, y0 } = c.art;
-    const cx = x0 + 56;
-    // One tall tower: a wide shadowed belly, a bulging lit crown, a firm flat
-    // base. The right side and the lower third are wet slate; only the left
-    // crown takes cream.
-    lobe(g, cx + 10, y0 + 186, 44, 34, SLATE, INK, 0.92);     // wet underside right
-    lobe(g, cx - 16, y0 + 192, 34, 28, STEEL, SLATE, 0.88);   // underside left
-    lobe(g, cx + 6, y0 + 152, 48, 34, STEEL, SLATE, 0.90);    // wide belly
-    lobe(g, cx - 14, y0 + 124, 38, 34, SAND, STEEL, 0.90);    // mid pile, lit
-    lobe(g, cx + 16, y0 + 112, 32, 32, STEEL, SLATE, 0.84);   // mid right shade
-    lobe(g, cx - 10, y0 + 86, 34, 32, CREAM, SAND, 0.90);     // upper pile
-    lobe(g, cx + 8, y0 + 60, 30, 28, CREAM, STEEL, 0.90);     // crown
-    lobe(g, cx - 18, y0 + 68, 20, 20, CREAM, SAND, 0.84);     // crown left bulge
-    lobe(g, cx + 22, y0 + 76, 18, 18, SAND, STEEL, 0.80);     // crown right bulge
-    flatBase(g, cx, y0 + 226, 50, 9, SLATE, 0.92);
+    const { x0 } = c.art;
+    const T = c.band.y0, B = c.band.y1;
+    // One tall tower: wide base, narrow waist, bulging shoulder, lit crown on
+    // top. No stacked side lobes: one crisp silhouette.
+    paintHeap(g, c, rng, {
+      cx: x0 + 120, baseY: B - 6, halfW: 78, waistW: 50, shoulderW: 66, shoulderY: T + 30, crownTop: T + 8, bumps: 4,
+      bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 620, len: [12, 32], width: [2.5, 6.5], alpha: [0.06, 0.17], hatch: 70,
+    });
   },
   cumulusNimbus(g, c, rng) {
-    const { x0, y0 } = c.art;
-    const cx = x0 + 56;
-    // A dark wall, not a pile: a full-width slab with a torn top, pale wet top
-    // edges, and a near-black flat rain-dark underside.
-    lobe(g, cx - 10, y0 + 150, 46, 44, SLATE, INK, 0.94);
-    lobe(g, cx + 20, y0 + 156, 34, 40, SLATE, INK, 0.94);
-    lobe(g, cx - 30, y0 + 190, 26, 34, STEEL, INK, 0.92);
-    lobe(g, cx + 28, y0 + 192, 28, 32, STEEL, INK, 0.92);
-    lobe(g, cx - 18, y0 + 74, 34, 34, STEEL, SLATE, 0.90);
-    lobe(g, cx + 14, y0 + 66, 34, 32, STEEL, SLATE, 0.90);
-    lobe(g, cx + 30, y0 + 86, 24, 26, SLATE, INK, 0.88);
-    lobe(g, cx - 32, y0 + 96, 22, 24, SLATE, INK, 0.86);
-    lobe(g, cx - 2, y0 + 44, 26, 24, CREAM, STEEL, 0.34);     // pale wet top edge
-    lobe(g, cx + 22, y0 + 50, 18, 18, CREAM, STEEL, 0.22);
-    flatBase(g, cx, y0 + 222, 52, 11, INK, 0.95);
+    const { x0, x1 } = c.art;
+    const cx = x0 + 120;
+    const xl = x0 + 6, xr = x1 - 6;
+    const T = c.band.y0, B = c.band.y1;
+    const topY = T + 10, baseY = B - 4, depth = 38;
+    const shape = wallOutline(rng, xl, xr, baseY, topY, depth, 7);
+    const { pts, rim, topContour } = shape;
+    // 1 + 2: dark wall, one fill, bands steel -> slate -> ink.
+    bandFill(g, pts, topY - 2, baseY, BANDS_DARK);
+    for (let i = 0; i < 5; i++) {
+      const wy = topY + 16 + (baseY - topY - 16) * (0.14 + i * 0.18);
+      strokeLine(g, [[xl + 14, wy + 2], [cx, wy - 2], [xr - 14, wy + 2]], rgba([SLATE, SLATE, INK, INK, '36,44,54'][i], 0.12), Math.max(8, (baseY - topY) * 0.14), 'round');
+    }
+    // 3: brush strokes, dark palette, mostly flat along the wall.
+    brushTexture(g, rng, pts, {
+      x0: xl, x1: xr, topY: topY + 14, botY: baseY, cx, halfW: 114, count: 680, dark: true, palette: PAL_DARK,
+      angleK: 0.30, len: [12, 36], width: [2.5, 6.5], alpha: [0.06, 0.16],
+    });
+    // pale wet strip along the very top edge: the torn top catches light
+    strokeLine(g, topContour, rgba(STEEL, 0.50), 4.6, 'round');
+    strokeLine(g, topContour.map(([x, y]) => [x, y + 1.2]), rgba(CREAM, 0.42), 2.8, 'round');
+    for (let i = 0; i < 14; i++) {
+      const t = (i + rng() * 0.6) / 14;
+      const k = Math.floor(t * (topContour.length - 1));
+      const [px, py] = topContour[k];
+      g.beginPath();
+      g.moveTo(px, py + 5 + rng() * 3);
+      g.quadraticCurveTo(px + 6, py + 8 + rng() * 3, px + 12 + rng() * 12, py + 7 + rng() * 4);
+      g.strokeStyle = rgba(rng() < 0.5 ? CREAM : '200,204,200', 0.10 + rng() * 0.10);
+      g.lineWidth = 2 + rng() * 2;
+      g.lineCap = 'round';
+      g.stroke();
+    }
+    // 4: wet rim on the underside and shadow side only.
+    wetRim(g, rim, topY + depth + 12, baseY, INK, 0.9);
+    // near-black flat rain base: a low soft strip along the bottom edge
+    strokeLine(g, [[xl + 8, baseY - 4], [cx, baseY - 2], [xr - 8, baseY - 4]], rgba('24,30,38', 0.58), 8, 'round');
+    // 5: hatching in the underbelly.
+    hatch(g, rng, pts, xl + 4, xr - 4, baseY - (baseY - topY) * 0.34, baseY - 3, 70, '24,30,38');
   },
   altostratus(g, c, rng) {
-    const { x0, y0 } = c.art;
-    const cx = x0 + 56;
-    // Overcast sheets: four soft wide daubs that overlap into one veil, no
-    // firm base (altostratus is a flat layer, not a puffy cloud).
-    const rows = [
-      [y0 + 44, 50, 26, CREAM, STEEL, 0.40],
-      [y0 + 96, 52, 26, SAND, STEEL, 0.40],
-      [y0 + 148, 51, 28, SAND, SLATE, 0.36],
-      [y0 + 200, 48, 26, STEEL, SLATE, 0.32],
-    ];
-    for (const [y, rx, ry, top, bot, a] of rows) {
-      lobe(g, cx + (rng() - 0.5) * 2, y, rx, ry, top, bot, a);
-      lobe(g, cx - 22 + (rng() - 0.5) * 2, y + 14, rx * 0.50, ry * 0.72, top, bot, a * 0.7);
-      lobe(g, cx + 22 + (rng() - 0.5) * 2, y + 16, rx * 0.50, ry * 0.72, top, bot, a * 0.7);
+    const { x0, x1 } = c.art;
+    const cx = x0 + 120;
+    const xl = x0 + 4, xr = x1 - 4;
+    const T = c.band.y0, B = c.band.y1;
+    const topY = T + 4, botY = B - 4;
+    // Wide grey ceiling band with soft tapered ends: a long flat lens.
+    const pts = [];
+    const N = 30;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const env = Math.pow(Math.sin(Math.PI * t), 0.15);
+      pts.push([xl + (xr - xl) * t, topY + (1 - env) * (botY - topY) * 0.5 + Math.sin(t * 11 + 1) * 1.5]);
     }
+    for (let i = N; i >= 0; i--) {
+      const t = i / N;
+      const env = Math.pow(Math.sin(Math.PI * t), 0.15);
+      pts.push([xl + (xr - xl) * t, botY - (1 - env) * (botY - topY) * 0.5 + Math.sin(t * 9 + 2) * 1.5]);
+    }
+    bandFill(g, pts, topY, botY, BANDS_ALTO);
+    for (let i = 0; i < 4; i++) {
+      const wy = topY + (botY - topY) * (0.2 + i * 0.2);
+      strokeLine(g, [[xl + 24, wy + 1], [cx, wy - 2], [xr - 24, wy + 1]], rgba([SAND, MID, STEEL, SLATE][i], 0.10), 10, 'round');
+    }
+    // 380 soft horizontal strokes; long thin strokes feather the ends.
+    brushTexture(g, rng, pts, {
+      x0: xl, x1: xr, topY, botY, cx, halfW: 116, count: 380, dark: false, palette: PAL_ALTO,
+      angleK: 0.04, len: [20, 62], width: [2.5, 7], alpha: [0.05, 0.13],
+    });
+    // soft darker underside only (no crown outline)
+    const under = pts.slice(N - 8, N + 8);
+    const grad = g.createLinearGradient(cx, botY - 26, cx, botY);
+    grad.addColorStop(0, rgba(SLATE, 0));
+    grad.addColorStop(1, rgba(SLATE, 0.36));
+    strokeLine(g, under, grad, 2.8, 'round');
+    hatch(g, rng, pts, xl + 20, xr - 20, botY - 24, botY - 3, 34, SLATE);
   },
   cirrus(g, c, rng) {
-    const { x0, y0 } = c.art;
-    // Five thin diagonal wisps across the full cell.
-    for (let k = 0; k < 5; k++) {
-      const baseY = y0 + 22 + k * 46;
-      const len = 10;
-      for (let i = 0; i < len; i++) {
-        const t = i / (len - 1);
-        const taper = Math.sin(Math.PI * t);
-        lobe(g, x0 + 8 + t * 96, baseY + t * 18 + (rng() - 0.5) * 3,
-          4 + 7 * taper, 3.0 + 4.0 * taper, CREAM, k < 2 ? SAND : SLATE, 0.30 + 0.26 * taper);
+    const { x0 } = c.art;
+    const T = c.band.y0, B = c.band.y1;
+    // Thin pulled streaks: long tapered slivers, gold on the lit upper half and
+    // cool steel on the lower half, with fine strokes along each streak.
+    const streaks = 5;
+    for (let k = 0; k < streaks; k++) {
+      const t = (k + 0.5) / streaks;
+      const cy = T + 8 + t * (B - T - 16) + (rng() - 0.5) * 4;
+      const long = 150 + rng() * 50;
+      const sx = x0 + 14 + rng() * Math.max(4, 240 - long - 28);
+      const rise = -4 - rng() * 6;
+      const wmax = 6 + rng() * 5;
+      const top = [], bot = [];
+      const M = 16;
+      for (let i = 0; i <= M; i++) {
+        const u = i / M;
+        const x = sx + u * long;
+        const yc = cy + u * rise + Math.sin(u * Math.PI * 1.1 + k) * 2.5;
+        const w = wmax * Math.pow(Math.sin(Math.PI * u), 0.8);
+        top.push([x, yc - w * 0.55]);
+        bot.push([x, yc + w * 0.55]);
+      }
+      const sliver = [...top, ...bot.reverse()];
+      const midY = cy + rise * 0.5;
+      const grad = g.createLinearGradient(sx + long * 0.5, midY - wmax, sx + long * 0.5, midY + wmax + 6);
+      grad.addColorStop(0.00, rgba(GOLD, 0.60));
+      grad.addColorStop(0.42, rgba(CREAM, 0.56));
+      grad.addColorStop(0.72, rgba(SAND, 0.44));
+      grad.addColorStop(1.00, rgba(STEEL, 0.32));
+      fillPoly(g, sliver, grad);
+      // lower shaded sliver: the cool underside of the same pulled streak
+      const under = [...top.map(([x, y]) => [x + long * 0.06, y + wmax * 0.72]), ...bot.map(([x, y]) => [x - long * 0.04, y + wmax * 0.5]).reverse()];
+      const ugrad = g.createLinearGradient(sx + long * 0.5, midY + wmax * 0.3, sx + long * 0.5, midY + wmax * 1.7);
+      ugrad.addColorStop(0.00, rgba(SAND, 0.42));
+      ugrad.addColorStop(0.55, rgba(STEEL, 0.36));
+      ugrad.addColorStop(1.00, rgba(STEEL, 0.08));
+      fillPoly(g, under, ugrad);
+      // fine strokes along the streak
+      for (let j = 0; j < 8; j++) {
+        const off = (j - 3.5) * 1.6;
+        const line = top.map(([x, y]) => [x + (rng() - 0.5) * 2, y + off + 2.5 + (rng() - 0.5) * 2]);
+        strokeLine(g, line.slice(1, M - 1), rgba(j < 4 ? GOLD : BURNT, 0.09 + rng() * 0.09), 1.8 + rng() * 1.6, 'round');
       }
     }
   },
   virga(g, c, rng) {
-    const { x0, y0 } = c.art;
-    const cx = x0 + 56;
-    // Cap cloud on top, then rain streaks falling and fading down the cell.
-    lobe(g, cx - 18, y0 + 36, 22, 24, SAND, SLATE, 0.80);
-    lobe(g, cx + 4, y0 + 24, 24, 24, CREAM, STEEL, 0.82);
-    lobe(g, cx + 22, y0 + 40, 18, 20, SAND, SLATE, 0.78);
-    base(g, cx, y0 + 52, 36, 14, SLATE, 0.80);
-    for (let j = 0; j < 7; j++) {
-      const xi = cx - 36 + j * 12 + (rng() - 0.5) * 3;
-      for (let n = 0; n < 11; n++) {
-        const cy = y0 + 74 + n * 14 + (rng() - 0.5) * 3;
-        lobe(g, xi, cy, 3.4, 9.0, SLATE, STEEL, 0.64 - n * 0.045);
+    const { x0 } = c.art;
+    const cx = x0 + 120;
+    const T = c.band.y0, B = c.band.y1;
+    // Small cloud hem on top: a compact heap with a flat base.
+    const shape = heapOutline(rng, { cx, baseY: T + 100, halfW: 82, waistW: 80, shoulderW: 62, shoulderY: T + 30, crownTop: T + 4, bumps: 4 });
+    const { pts, rim } = shape;
+    bandFill(g, pts, T + 2, T + 100, BANDS_LIGHT);
+    brushTexture(g, rng, pts, { x0: cx - 82, x1: cx + 82, topY: T + 2, botY: T + 100, cx, halfW: 82, count: 140, dark: false, palette: PAL_LIGHT, len: [10, 26], width: [2, 5.5], alpha: [0.06, 0.16] });
+    wetRim(g, rim, T + 56, T + 100, INK, 1);
+    // Curtain of soft grey streaks hanging from the hem: scattered strands of
+    // uneven drop and sway, dense at the hem and fading down the cell.
+    const curtainTop = T + 100;
+    const strands = 30;
+    for (let b = 0; b < strands; b++) {
+      const sx = cx - 74 + (b + rng()) / strands * 148;
+      const edge = 1 - Math.pow(Math.abs(sx - cx) / 78, 2);
+      const drop = Math.min(B - 4 - curtainTop, (170 + rng() * 150) * (0.55 + 0.45 * edge));
+      const sway = (rng() - 0.5) * 34 + (sx - cx) * 0.12;
+      // soft veil under the strand
+      g.beginPath();
+      g.moveTo(sx, curtainTop);
+      g.quadraticCurveTo(sx + sway * 0.6, curtainTop + drop * 0.5, sx + sway, curtainTop + drop);
+      g.strokeStyle = rgba(STEEL, 0.09 + rng() * 0.06);
+      g.lineWidth = 10 + rng() * 6;
+      g.lineCap = 'round';
+      g.stroke();
+      const grad = g.createLinearGradient(sx, curtainTop, sx + sway, curtainTop + drop);
+      grad.addColorStop(0.0, rgba(SLATE, 0.58 + rng() * 0.10));
+      grad.addColorStop(0.45, rgba(STEEL, 0.42));
+      grad.addColorStop(1.0, rgba(STEEL, 0.06));
+      g.beginPath();
+      g.moveTo(sx, curtainTop + rng() * 4);
+      g.quadraticCurveTo(sx + sway * 0.6, curtainTop + drop * 0.5, sx + sway, curtainTop + drop);
+      g.strokeStyle = grad;
+      g.lineWidth = 2.4 + rng() * 2.6;
+      g.lineCap = 'round';
+      g.stroke();
+      if (b % 3 === 0) {
+        g.beginPath();
+        g.moveTo(sx + 1.5, curtainTop + 8);
+        g.quadraticCurveTo(sx + sway * 0.6 + 1.5, curtainTop + drop * 0.45, sx + sway + 1, curtainTop + drop * 0.8);
+        g.strokeStyle = rgba(INK, 0.20);
+        g.lineWidth = 1.4;
+        g.stroke();
       }
     }
   },
   wash(g, c, rng) {
-    const { x0, y0 } = c.art;
-    const cx = x0 + 56;
-    const cy = y0 + 120;
-    const grad = g.createRadialGradient(cx, cy, 0, cx, cy, 56);
+    const { x0, y0, x1, y1 } = c.art;
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const grad = g.createRadialGradient(cx, cy, 0, cx, cy, 112);
     grad.addColorStop(0.00, `rgba(${CREAM},0.55)`);
     grad.addColorStop(0.55, `rgba(${SAND},0.28)`);
     grad.addColorStop(1.00, `rgba(${SAND},0)`);
     g.fillStyle = grad;
-    g.fillRect(x0, y0, 112, 240);
+    g.fillRect(x0, y0, x1 - x0, y1 - y0);
   },
 };
 
@@ -265,7 +618,7 @@ export function paintCloudCell(g, index) {
   return cell;
 }
 
-// Paint the whole 512x512 atlas on any canvas-2D context (browser or mock).
+// Paint the whole 1024x1024 atlas on any canvas-2D context (browser or mock).
 // Returns the number of cells painted (8).
 export function paintCloudAtlas(g) {
   if (!g) throw new Error('paintCloudAtlas needs a 2D context');
@@ -301,37 +654,37 @@ const S = (cell, az, y, dist, w, h, alpha, t, ramp = 0.15) => Object.freeze({
 // bank (az 3..45); the right side (az 49..150) stays open. More low clouds
 // fade in only as cover rises.
 const LAYOUT_CLEAR_DAWN = Object.freeze([
-  S('cumulusHumilis', 18, 210, 580, 108, 46, 0.66, -0.5, 0.5),
-  S('cumulusHumilis', 27, 221, 620, 118, 52, 0.66, -0.5, 0.5),
-  S('cumulusHumilis', 35, 211, 590, 100, 44, 0.62, -0.5, 0.5),
-  S('cumulusHumilis', 42, 217, 610, 110, 48, 0.62, -0.5, 0.5),
-  S('cirrus', 23, 285, 700, 200, 74, 0.52, -0.5, 0.5),
-  S('altostratus', 17, 249, 680, 230, 72, 0.36, 0.30, 0.15),
-  S('cumulusHumilis', 9, 205, 570, 96, 42, 0.62, 0.35, 0.15),
-  S('altostratus', 39, 253, 690, 240, 76, 0.36, 0.42, 0.15),
-  S('cumulusHumilis', 44, 208, 590, 104, 46, 0.60, 0.50, 0.15),
-  S('altostratus', 29, 235, 650, 220, 66, 0.38, 0.58, 0.14),
-  S('cumulusHumilis', 5, 220, 600, 108, 48, 0.60, 0.66, 0.14),
-  S('altostratus', 33, 265, 690, 230, 72, 0.36, 0.74, 0.14),
-  S('stratocumulus', 23, 230, 640, 210, 74, 0.50, 0.82, 0.10),
-  S('stratocumulus', 11, 235, 660, 220, 78, 0.50, 0.90, 0.08),
+  S('cumulusHumilis', 18, 210, 580, 108, 68, 0.66, -0.5, 0.5),
+  S('cumulusHumilis', 27, 221, 620, 118, 74, 0.66, -0.5, 0.5),
+  S('cumulusHumilis', 35, 211, 590, 100, 62, 0.62, -0.5, 0.5),
+  S('cumulusHumilis', 42, 217, 610, 110, 69, 0.62, -0.5, 0.5),
+  S('cirrus', 23, 285, 700, 200, 75, 0.52, -0.5, 0.5),
+  S('altostratus', 17, 249, 680, 230, 86, 0.36, 0.30, 0.15),
+  S('cumulusHumilis', 9, 205, 570, 96, 60, 0.62, 0.35, 0.15),
+  S('altostratus', 39, 253, 690, 240, 90, 0.36, 0.42, 0.15),
+  S('cumulusHumilis', 44, 208, 590, 104, 65, 0.60, 0.50, 0.15),
+  S('altostratus', 29, 235, 650, 220, 82, 0.38, 0.58, 0.14),
+  S('cumulusHumilis', 5, 220, 600, 108, 68, 0.60, 0.66, 0.14),
+  S('altostratus', 33, 265, 690, 230, 86, 0.36, 0.74, 0.14),
+  S('stratocumulus', 23, 230, 640, 210, 98, 0.50, 0.82, 0.10),
+  S('stratocumulus', 11, 235, 660, 220, 103, 0.50, 0.90, 0.08),
 ]);
 
 // 02 Misty Morning: a flat stratocumulus blanket all round, low and wide, with
 // soft alto sheets and two washes. No tall shapes.
 const LAYOUT_MISTY_MORNING = Object.freeze([
-  S('stratocumulus', 10, 220, 560, 300, 90, 0.50, 0.00, 0.12),
-  S('stratocumulus', 24, 210, 540, 320, 92, 0.52, 0.02, 0.12),
-  S('stratocumulus', 33, 219, 570, 300, 88, 0.50, 0.05, 0.12),
-  S('stratocumulus', 19, 243, 580, 290, 86, 0.46, 0.08, 0.12),
-  S('altostratus', 14, 260, 620, 340, 96, 0.40, 0.10, 0.12),
-  S('stratocumulus', 359, 225, 560, 300, 88, 0.46, 0.12, 0.12),
-  S('stratocumulus', 260, 215, 560, 300, 88, 0.40, 0.15, 0.12),
-  S('stratocumulus', 180, 218, 570, 300, 88, 0.40, 0.17, 0.12),
-  S('stratocumulus', 280, 219, 565, 300, 86, 0.40, 0.20, 0.12),
-  S('altostratus', 28, 266, 640, 340, 96, 0.38, 0.22, 0.12),
-  S('altostratus', 4, 255, 630, 330, 92, 0.36, 0.25, 0.12),
-  S('stratocumulus', 220, 222, 560, 300, 86, 0.40, 0.28, 0.12),
+  S('stratocumulus', 10, 220, 560, 300, 140, 0.50, 0.00, 0.12),
+  S('stratocumulus', 24, 210, 540, 320, 149, 0.52, 0.02, 0.12),
+  S('stratocumulus', 33, 219, 570, 300, 140, 0.50, 0.05, 0.12),
+  S('stratocumulus', 19, 243, 580, 290, 135, 0.46, 0.08, 0.12),
+  S('altostratus', 14, 260, 620, 340, 128, 0.40, 0.10, 0.12),
+  S('stratocumulus', 359, 225, 560, 300, 140, 0.46, 0.12, 0.12),
+  S('stratocumulus', 260, 215, 560, 300, 140, 0.40, 0.15, 0.12),
+  S('stratocumulus', 180, 218, 570, 300, 140, 0.40, 0.17, 0.12),
+  S('stratocumulus', 280, 219, 565, 300, 140, 0.40, 0.20, 0.12),
+  S('altostratus', 28, 266, 640, 340, 128, 0.38, 0.22, 0.12),
+  S('altostratus', 4, 255, 630, 330, 124, 0.36, 0.25, 0.12),
+  S('stratocumulus', 220, 222, 560, 300, 140, 0.40, 0.28, 0.12),
   S('wash', 16, 245, 700, 360, 200, 0.24, 0.31, 0.12),
   S('wash', 140, 235, 700, 360, 200, 0.24, 0.34, 0.12),
 ]);
@@ -340,19 +693,19 @@ const LAYOUT_MISTY_MORNING = Object.freeze([
 // with the right side open; alto sheets fill in as cover rises, nimbus only
 // near full cover.
 const LAYOUT_GATHERING = Object.freeze([
-  S('cumulusCongestus', 21, 244, 590, 120, 170, 0.80, -0.5, 0.5),
-  S('cumulusCongestus', 31, 240, 580, 112, 160, 0.76, 0.35, 0.18),
-  S('cumulusCongestus', 41, 243, 585, 115, 162, 0.76, 0.45, 0.18),
-  S('altostratus', 13, 253, 680, 250, 84, 0.40, 0.55, 0.16),
-  S('altostratus', 37, 258, 680, 250, 84, 0.40, 0.62, 0.16),
-  S('altostratus', 9, 240, 670, 230, 78, 0.36, 0.70, 0.14),
-  S('altostratus', 43, 243, 660, 230, 78, 0.36, 0.76, 0.14),
-  S('cumulusHumilis', 25, 205, 580, 110, 48, 0.60, 0.80, 0.14),
-  S('cumulusHumilis', 17, 200, 560, 100, 44, 0.60, 0.84, 0.14),
-  S('altostratus', 5, 235, 650, 220, 74, 0.36, 0.88, 0.12),
-  S('cumulusNimbus', 23, 240, 610, 300, 150, 0.64, 0.90, 0.10),
-  S('cumulusNimbus', 37, 237, 620, 290, 146, 0.64, 0.93, 0.07),
-  S('stratocumulus', 11, 225, 600, 220, 80, 0.46, 0.90, 0.10),
+  S('cumulusCongestus', 21, 198, 590, 120, 200, 0.80, -0.5, 0.5),
+  S('cumulusCongestus', 31, 195, 580, 112, 187, 0.76, 0.35, 0.18),
+  S('cumulusCongestus', 41, 197, 585, 115, 192, 0.76, 0.45, 0.18),
+  S('altostratus', 13, 253, 680, 250, 94, 0.40, 0.55, 0.16),
+  S('altostratus', 37, 258, 680, 250, 94, 0.40, 0.62, 0.16),
+  S('altostratus', 9, 240, 670, 230, 86, 0.36, 0.70, 0.14),
+  S('altostratus', 43, 243, 660, 230, 86, 0.36, 0.76, 0.14),
+  S('cumulusHumilis', 25, 205, 580, 110, 69, 0.60, 0.80, 0.14),
+  S('cumulusHumilis', 17, 200, 560, 100, 62, 0.60, 0.84, 0.14),
+  S('altostratus', 5, 235, 650, 220, 82, 0.36, 0.88, 0.12),
+  S('cumulusNimbus', 23, 226, 610, 300, 188, 0.64, 0.90, 0.10),
+  S('cumulusNimbus', 37, 224, 620, 290, 181, 0.64, 0.93, 0.07),
+  S('stratocumulus', 11, 225, 600, 220, 103, 0.46, 0.90, 0.10),
   S('wash', 29, 265, 700, 340, 190, 0.24, 0.95, 0.05),
 ]);
 
@@ -360,38 +713,38 @@ const LAYOUT_GATHERING = Object.freeze([
 // edge across the road view (az 355..44) so they read as one closed dark bank,
 // low enough to leave daylight only near the horizon. Then alto, strato, wash.
 const LAYOUT_STORM = Object.freeze([
-  S('cumulusNimbus', 355, 228, 550, 300, 150, 0.78, 0.020, 0.12),
-  S('cumulusNimbus', 8, 224, 545, 310, 154, 0.80, 0.088, 0.12),
-  S('cumulusNimbus', 20, 221, 540, 310, 156, 0.80, 0.156, 0.12),
-  S('altostratus', 32, 266, 660, 300, 96, 0.50, 0.224, 0.12),
-  S('cumulusNimbus', 32, 223, 545, 310, 154, 0.80, 0.292, 0.12),
-  S('altostratus', 4, 268, 660, 300, 96, 0.50, 0.360, 0.12),
-  S('cumulusNimbus', 44, 227, 548, 300, 150, 0.78, 0.428, 0.12),
-  S('altostratus', 160, 271, 690, 300, 96, 0.42, 0.496, 0.12),
-  S('stratocumulus', 280, 220, 590, 270, 98, 0.54, 0.564, 0.11),
-  S('altostratus', 220, 265, 680, 300, 96, 0.42, 0.624, 0.11),
-  S('stratocumulus', 100, 225, 580, 280, 120, 0.60, 0.684, 0.10),
-  S('stratocumulus', 190, 218, 590, 270, 96, 0.54, 0.736, 0.10),
+  S('cumulusNimbus', 355, 200, 550, 300, 188, 0.78, 0.020, 0.12),
+  S('cumulusNimbus', 8, 196, 545, 310, 194, 0.80, 0.088, 0.12),
+  S('cumulusNimbus', 20, 193, 540, 310, 194, 0.80, 0.156, 0.12),
+  S('altostratus', 32, 266, 660, 300, 112, 0.50, 0.224, 0.12),
+  S('cumulusNimbus', 32, 195, 545, 310, 194, 0.80, 0.292, 0.12),
+  S('altostratus', 4, 268, 660, 300, 112, 0.50, 0.360, 0.12),
+  S('cumulusNimbus', 44, 199, 548, 300, 188, 0.78, 0.428, 0.12),
+  S('altostratus', 160, 271, 690, 300, 112, 0.42, 0.496, 0.12),
+  S('stratocumulus', 280, 220, 590, 270, 126, 0.54, 0.564, 0.11),
+  S('altostratus', 220, 265, 680, 300, 112, 0.42, 0.624, 0.11),
+  S('stratocumulus', 100, 225, 580, 280, 131, 0.60, 0.684, 0.10),
+  S('stratocumulus', 190, 218, 590, 270, 126, 0.54, 0.736, 0.10),
   S('wash', 24, 255, 700, 360, 200, 0.26, 0.788, 0.08),
-  S('stratocumulus', 130, 215, 585, 260, 92, 0.54, 0.832, 0.08),
+  S('stratocumulus', 130, 215, 585, 260, 121, 0.54, 0.832, 0.08),
 ]);
 
 // 05 Golden Dusk: warm high cirrus streaks and alto sheets over the low west
 // sun; only a few low humilis at high cover. No nimbus.
 const LAYOUT_GOLDEN_DUSK = Object.freeze([
-  S('cirrus', 37, 290, 700, 200, 74, 0.72, -0.5, 0.5),
-  S('cirrus', 51, 283, 710, 210, 78, 0.70, -0.5, 0.5),
-  S('altostratus', 41, 254, 680, 250, 84, 0.46, 0.05, 0.15),
-  S('cirrus', 25, 285, 700, 190, 70, 0.66, 0.15, 0.20),
-  S('altostratus', 55, 263, 680, 240, 82, 0.44, 0.24, 0.20),
-  S('altostratus', 29, 241, 670, 240, 80, 0.42, 0.45, 0.15),
-  S('altostratus', 59, 248, 670, 230, 78, 0.42, 0.53, 0.15),
-  S('cirrus', 15, 278, 705, 190, 70, 0.62, 0.60, 0.15),
-  S('altostratus', 21, 260, 665, 230, 76, 0.40, 0.66, 0.14),
-  S('altostratus', 63, 255, 680, 230, 76, 0.40, 0.72, 0.14),
-  S('cumulusHumilis', 45, 210, 600, 110, 48, 0.60, 0.78, 0.14),
-  S('cumulusHumilis', 33, 207, 610, 110, 48, 0.60, 0.84, 0.14),
-  S('cumulusHumilis', 55, 214, 590, 100, 44, 0.56, 0.90, 0.10),
+  S('cirrus', 37, 290, 700, 200, 75, 0.72, -0.5, 0.5),
+  S('cirrus', 51, 283, 710, 210, 79, 0.70, -0.5, 0.5),
+  S('altostratus', 41, 254, 680, 250, 94, 0.46, 0.05, 0.15),
+  S('cirrus', 25, 285, 700, 190, 71, 0.66, 0.15, 0.20),
+  S('altostratus', 55, 263, 680, 240, 90, 0.44, 0.24, 0.20),
+  S('altostratus', 29, 241, 670, 240, 90, 0.42, 0.45, 0.15),
+  S('altostratus', 59, 248, 670, 230, 86, 0.42, 0.53, 0.15),
+  S('cirrus', 15, 278, 705, 190, 71, 0.62, 0.60, 0.15),
+  S('altostratus', 21, 260, 665, 230, 86, 0.40, 0.66, 0.14),
+  S('altostratus', 63, 255, 680, 230, 86, 0.40, 0.72, 0.14),
+  S('cumulusHumilis', 45, 210, 600, 110, 69, 0.60, 0.78, 0.14),
+  S('cumulusHumilis', 33, 207, 610, 110, 69, 0.60, 0.84, 0.14),
+  S('cumulusHumilis', 55, 214, 590, 100, 62, 0.56, 0.90, 0.10),
   S('wash', 43, 245, 700, 340, 190, 0.24, 0.95, 0.05),
 ]);
 
@@ -399,20 +752,20 @@ const LAYOUT_GOLDEN_DUSK = Object.freeze([
 // direction (az 225, elevation ~18-24 deg, in the upper chase frame band;
 // the moon sits higher at 38 deg el), with thin alto, wash and one wisp. No nimbus.
 const LAYOUT_MOONLIT_NIGHT = Object.freeze([
-  S('stratocumulus', 35, 246, 660, 200, 78, 0.62, 0.020, 0.12),
-  S('stratocumulus', 26, 230, 640, 185, 72, 0.58, 0.082, 0.12),
-  S('stratocumulus', 44, 232, 640, 185, 72, 0.58, 0.144, 0.12),
-  S('altostratus', 30, 268, 690, 230, 80, 0.42, 0.206, 0.12),
-  S('stratocumulus', 39, 254, 670, 190, 74, 0.56, 0.268, 0.12),
+  S('stratocumulus', 35, 246, 660, 200, 93, 0.62, 0.020, 0.12),
+  S('stratocumulus', 26, 230, 640, 185, 86, 0.58, 0.082, 0.12),
+  S('stratocumulus', 44, 232, 640, 185, 86, 0.58, 0.144, 0.12),
+  S('altostratus', 30, 268, 690, 230, 86, 0.42, 0.206, 0.12),
+  S('stratocumulus', 39, 254, 670, 190, 89, 0.56, 0.268, 0.12),
   S('wash', 35, 250, 700, 300, 170, 0.24, 0.330, 0.12),
-  S('stratocumulus', 21, 250, 670, 180, 70, 0.50, 0.392, 0.12),
-  S('stratocumulus', 49, 248, 665, 180, 70, 0.50, 0.454, 0.12),
-  S('altostratus', 42, 262, 640, 220, 76, 0.40, 0.516, 0.12),
-  S('stratocumulus', 46, 216, 630, 170, 66, 0.48, 0.578, 0.12),
-  S('stratocumulus', 22, 218, 630, 170, 66, 0.48, 0.640, 0.12),
+  S('stratocumulus', 21, 250, 670, 180, 84, 0.50, 0.392, 0.12),
+  S('stratocumulus', 49, 248, 665, 180, 84, 0.50, 0.454, 0.12),
+  S('altostratus', 42, 262, 640, 220, 82, 0.40, 0.516, 0.12),
+  S('stratocumulus', 46, 216, 630, 170, 79, 0.48, 0.578, 0.12),
+  S('stratocumulus', 22, 218, 630, 170, 79, 0.48, 0.640, 0.12),
   S('wash', 28, 272, 710, 300, 170, 0.22, 0.702, 0.12),
-  S('altostratus', 46, 276, 700, 220, 76, 0.36, 0.764, 0.12),
-  S('cirrus', 35, 284, 720, 190, 68, 0.42, 0.826, 0.12),
+  S('altostratus', 46, 276, 700, 220, 82, 0.36, 0.764, 0.12),
+  S('cirrus', 35, 284, 720, 190, 71, 0.42, 0.826, 0.12),
 ]);
 
 export const CLOUD_LAYOUTS = Object.freeze({
@@ -438,7 +791,7 @@ export const PRESENCE_MIN = 0.02;
 // Virga card: under the gathering congestus bank, gathering only, cover >= 0.35,
 // Q1/Q2 only (the Q0 phone keeps its 3-cloud cap).
 export const VIRGA = Object.freeze({
-  cell: 'virga', az: 21, y: 66, dist: 595, w: 62, h: 130,
+  cell: 'virga', az: 21, y: 66, dist: 595, w: 62, h: 114,
   alpha: 0.62, minCover: 0.35, minTier: 1,
 });
 

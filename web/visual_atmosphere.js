@@ -7,7 +7,7 @@
 //
 // Everything is procedural: no image files, no addons, no per-frame allocation.
 // The module is deliberately conservative: one opaque dome, one points cloud
-// (stars), one instanced cloud pool (S2: 512x512 watercolor canvas atlas, one
+// (stars), one instanced cloud pool (S2: 1024x1024 watercolor canvas atlas, one
 // material, one draw call), one birds Points draw (S2, Q1/Q2), one moon sphere
 // and two glow sprites.
 //
@@ -271,7 +271,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   group.add(stars);
 
   // --------------------------------------------------------------- clouds ---
-  // Atmosphere S2: one 512x512 canvas atlas (4x2 cells) painted in code, one
+  // Atmosphere S2: one 1024x1024 canvas atlas (4x2 cells of 256x512) painted in code, one
   // instanced billboard quad pool and one ShaderMaterial = one draw call. Per
   // quad: atlas cell (iUv), size (iSize), sky offset (iPos) and tint+opacity
   // (iColor). Count and opacity come from cloudPlan(variant, cloudCover, tier).
@@ -495,7 +495,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       const cell = cellByName(s.cell);
       if (!cell) continue;
       const az = s.az * Math.PI / 180;
-      const buv = cell.bleedUv;
+      const buv = cell.quadUv;
       pos.setXYZ(q, Math.cos(az) * s.dist, s.y, Math.sin(az) * s.dist);
       siz.setXY(q, s.w, s.h);
       uvs.setXYZW(q, buv.u0, buv.v0, buv.u1, buv.v1);
@@ -507,7 +507,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       const cell = cellByName(plan.virga.cell);
       if (cell) {
         const az = plan.virga.az * Math.PI / 180;
-        const buv = cell.bleedUv;
+        const buv = cell.quadUv;
         pos.setXYZ(q, Math.cos(az) * plan.virga.dist, plan.virga.y, Math.sin(az) * plan.virga.dist);
         siz.setXY(q, plan.virga.w, plan.virga.h);
         uvs.setXYZW(q, buv.u0, buv.v0, buv.u1, buv.v1);

@@ -3,9 +3,9 @@
   "mode": "q2",
   "cases": {
     "clearDawn": {
-      "calls": 334,
-      "tris": 1578558,
-      "frameMedianMs": 1783.3,
+      "calls": 337,
+      "tris": 1580002,
+      "frameMedianMs": 1733.2,
       "frames": 10,
       "clouds": {
         "variant": "clearDawn",
@@ -18,16 +18,16 @@
         "quads": 5,
         "virga": false,
         "birds": 5,
-        "atlas": 512
+        "atlas": 1024
       },
       "tier": 0,
       "hasClouds": true,
       "visualError": null
     },
     "storm": {
-      "calls": 332,
-      "tris": 1578162,
-      "frameMedianMs": 1849.8,
+      "calls": 335,
+      "tris": 1579606,
+      "frameMedianMs": 1633.4,
       "frames": 10,
       "clouds": {
         "variant": "storm",
@@ -40,7 +40,7 @@
         "quads": 14,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "tier": 0,
       "hasClouds": true,

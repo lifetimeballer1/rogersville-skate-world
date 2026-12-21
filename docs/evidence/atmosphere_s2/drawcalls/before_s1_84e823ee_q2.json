@@ -4,8 +4,8 @@
   "cases": {
     "clearDawn": {
       "calls": 339,
-      "tris": 1579554,
-      "frameMedianMs": 1383.3,
+      "tris": 1580448,
+      "frameMedianMs": 1699.9,
       "frames": 10,
       "clouds": null,
       "tier": 0,
@@ -14,8 +14,8 @@
     },
     "storm": {
       "calls": 338,
-      "tris": 1579140,
-      "frameMedianMs": 1483.3,
+      "tris": 1580034,
+      "frameMedianMs": 1766.5,
       "frames": 10,
       "clouds": null,
       "tier": 0,

@@ -2,7 +2,7 @@
   "baseUrl": "http://127.0.0.1:8080",
   "mode": "q0",
   "label": "s2_q0",
-  "when": "2026-12-21T14:12:47.067Z",
+  "when": "2026-12-21T14:55:57.298Z",
   "notes": [],
   "tier": {
     "tier": 0,
@@ -30,23 +30,23 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.25,
       "fog": {
-        "near": 219.93678420412058,
-        "far": 3198.970157216219
+        "near": 219.84031821076275,
+        "far": 3197.3986384880627
       },
       "rain": {
         "rate": 0,
-        "active": 0
+        "active": 44
       },
       "stats": {
-        "countedCalls": 190,
-        "countedTris": 247780,
+        "countedCalls": 191,
+        "countedTris": 248974,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/clearDawn_390x844.png",
+      "file": "/tmp/cap_s2_p2_q0/clearDawn_390x844.png",
       "debug": {
         "quality": 0,
         "cloudCover": 0.25,
@@ -74,23 +74,23 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.45,
       "fog": {
         "near": 35,
-        "far": 419.23243411864337
+        "far": 419.00262315748586
       },
       "rain": {
         "rate": 0,
-        "active": 0
+        "active": 13
       },
       "stats": {
-        "countedCalls": 190,
-        "countedTris": 247778,
+        "countedCalls": 191,
+        "countedTris": 248972,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/mistyMorning_390x844.png",
+      "file": "/tmp/cap_s2_p2_q0/mistyMorning_390x844.png",
       "debug": {
         "quality": 0,
         "cloudCover": 0.45,
@@ -118,23 +118,23 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.75,
       "fog": {
-        "near": 139.33606757026882,
-        "far": 1889.9082270680863
+        "near": 139.29042563874998,
+        "far": 1889.2144697089998
       },
       "rain": {
         "rate": 0,
-        "active": 0
+        "active": 4
       },
       "stats": {
-        "countedCalls": 190,
-        "countedTris": 247778,
+        "countedCalls": 191,
+        "countedTris": 248972,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/gathering_390x844.png",
+      "file": "/tmp/cap_s2_p2_q0/gathering_390x844.png",
       "debug": {
         "quality": 0,
         "cloudCover": 0.75,
@@ -162,7 +162,7 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.97,
       "fog": {
@@ -171,14 +171,14 @@
       },
       "rain": {
         "rate": 0,
-        "active": 0
+        "active": 1
       },
       "stats": {
-        "countedCalls": 190,
-        "countedTris": 247716,
+        "countedCalls": 191,
+        "countedTris": 248910,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/storm_390x844.png",
+      "file": "/tmp/cap_s2_p2_q0/storm_390x844.png",
       "debug": {
         "quality": 0,
         "cloudCover": 0.972,
@@ -206,23 +206,23 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.3,
       "fog": {
-        "near": 174.4691516027601,
-        "far": 2413.964580487379
+        "near": 174.40389242433125,
+        "far": 2412.9494377118194
       },
       "rain": {
         "rate": 0,
         "active": 0
       },
       "stats": {
-        "countedCalls": 121,
-        "countedTris": 194171,
+        "countedCalls": 113,
+        "countedTris": 191151,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/goldenDusk_390x844.png",
+      "file": "/tmp/cap_s2_p2_q0/goldenDusk_390x844.png",
       "debug": {
         "quality": 0,
         "cloudCover": 0.3,
@@ -250,23 +250,23 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.35,
       "fog": {
-        "near": 67.22415589853546,
-        "far": 611.575356401003
+        "near": 67.18643675347695,
+        "far": 611.1891123556039
       },
       "rain": {
         "rate": 0,
         "active": 0
       },
       "stats": {
-        "countedCalls": 121,
-        "countedTris": 194103,
+        "countedCalls": 113,
+        "countedTris": 191085,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/moonlitNight_390x844.png",
+      "file": "/tmp/cap_s2_p2_q0/moonlitNight_390x844.png",
       "debug": {
         "quality": 0,
         "cloudCover": 0.35,
@@ -293,15 +293,15 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.75,
       "stats": {
-        "countedCalls": 103,
-        "countedTris": 185749,
+        "countedCalls": 99,
+        "countedTris": 185529,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/gathering_heading15_390x844.png"
+      "file": "/tmp/cap_s2_p2_q0/gathering_heading15_390x844.png"
     },
     "storm_heading15": {
       "heading": 15,
@@ -317,20 +317,20 @@
         "quads": 3,
         "virga": false,
         "birds": 0,
-        "atlas": 512
+        "atlas": 1024
       },
       "cover": 0.97,
       "stats": {
-        "countedCalls": 110,
-        "countedTris": 631855,
+        "countedCalls": 106,
+        "countedTris": 631635,
         "tier": 0
       },
-      "file": "/tmp/cap_s2_p1_q0/storm_heading15_390x844.png"
+      "file": "/tmp/cap_s2_p2_q0/storm_heading15_390x844.png"
     }
   },
   "ft_after": {
-    "medianMs": 776.1,
-    "p95Ms": 807.7,
+    "medianMs": 505.2,
+    "p95Ms": 645.2,
     "frames": 24
   },
   "consoleErrors": [],

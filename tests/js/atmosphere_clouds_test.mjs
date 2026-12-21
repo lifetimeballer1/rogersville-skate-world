@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-  ATLAS_SIZE, COLS, ROWS, CELL_W, CELL_H, BLEED, CLOUD_CELL_NAMES, CLOUD_CELLS,
+  ATLAS_SIZE, COLS, ROWS, CELL_W, CELL_H, BLEED, CELL_BAND, CLOUD_CELL_NAMES, CLOUD_CELLS,
   CLOUD_LAYOUTS, CLOUD_SLOTS, CLOUD_TIER_CAP, Q0_ALPHA_CAP, VARIANT_COVER,
   ROAD_VIEW_AZ, ROAD_BANK_AZ, OPEN_RIGHT_AZ, MOON_AZ, VIRGA, BIRDS, PRESENCE_MIN,
   cellByName, paintCloudAtlas, paintCloudCell, slotPresence, cloudPlan, smoothstep,
@@ -27,9 +27,9 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const VARIANTS = ['clearDawn', 'mistyMorning', 'gathering', 'storm', 'goldenDusk', 'moonlitNight'];
 
 // ---------------------------------------------------------------- atlas ----
-ok(ATLAS_SIZE === 512, 'atlas is 512x512');
+ok(ATLAS_SIZE === 1024, 'atlas is 1024x1024');
 ok(COLS === 4 && ROWS === 2, 'atlas is 4x2 cells');
-ok(CELL_W === 128 && CELL_H === 256, 'cell is 128x256');
+ok(CELL_W === 256 && CELL_H === 512, 'cell is 256x512');
 ok(BLEED === 8, 'bleed is 8 px');
 ok(CLOUD_CELL_NAMES.length === 8, 'eight cells in the atlas');
 ok(JSON.stringify(CLOUD_CELL_NAMES) === JSON.stringify([
@@ -42,7 +42,8 @@ for (const c of CLOUD_CELLS) {
   ok(!seen.has(c.name), `unique cell ${c.name}`);
   seen.add(c.name);
   ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= ATLAS_SIZE && c.y + c.h <= ATLAS_SIZE, `${c.name} inside atlas`);
-  ok(near(c.w, 128) && near(c.h, 256), `${c.name} cell w/h`);
+  ok(near(c.w, 256) && near(c.h, 512), `${c.name} cell w/h`);
+  ok(c.art.x1 - c.art.x0 === 240 && c.art.y1 - c.art.y0 === 496, `${c.name} art box is 240x496`);
   ok(near(c.uv.u1 - c.uv.u0, 0.25) && near(c.uv.v1 - c.uv.v0, 0.5), `${c.name} uv rect is one cell`);
   ok(c.bleedUv.px === BLEED, `${c.name} bleed px`);
   // bleedUv grows uv by 8 px on every side, clamped to the atlas edge
@@ -55,26 +56,60 @@ for (const c of CLOUD_CELLS) {
   ok(c.art.x0 === c.x + BLEED && c.art.y0 === c.y + BLEED, `${c.name} art inset top/left by bleed`);
   ok(c.art.x1 === c.x + c.w - BLEED && c.art.y1 === c.y + c.h - BLEED, `${c.name} art inset bottom/right by bleed`);
   ok(c.bleedUv.u1 >= c.uv.u1 && c.bleedUv.v1 >= c.uv.v1 && c.bleedUv.u0 <= c.uv.u0 && c.bleedUv.v0 <= c.uv.v0, `${c.name} bleedUv covers uv`);
+  // painted band: a horizontal strip of the art box, centred, grown by the 8 px
+  // bleed; the quad aspect (240 / band.h) equals the cell's painted aspect.
+  ok(c.band.h === CELL_BAND[c.name] && c.band.y1 - c.band.y0 === c.band.h, `${c.name} band height`);
+  ok(c.band.y0 >= c.art.y0 && c.band.y1 <= c.art.y1, `${c.name} band inside art box`);
+  ok(Math.abs((c.band.y0 + c.band.y1) / 2 - (c.y + c.h / 2)) <= 1, `${c.name} band centred in cell`);
+  ok(near(c.aspect, 240 / c.band.h), `${c.name} aspect = 240 / band.h`);
+  ok(near(c.quadUv.u0, (c.x + BLEED) / ATLAS_SIZE) && near(c.quadUv.u1, (c.x + c.w - BLEED) / ATLAS_SIZE), `${c.name} quadUv u spans the art width`);
+  ok(near(c.quadUv.v1, 1 - Math.max(c.y, c.band.y0 - BLEED) / ATLAS_SIZE) && near(c.quadUv.v0, 1 - Math.min(c.y + c.h, c.band.y1 + BLEED) / ATLAS_SIZE), `${c.name} quadUv v spans the band + bleed`);
+  ok(c.quadUv.u0 >= c.bleedUv.u0 - 1e-9 && c.quadUv.u1 <= c.bleedUv.u1 + 1e-9 && c.quadUv.v0 >= c.bleedUv.v0 - 1e-9 && c.quadUv.v1 <= c.bleedUv.v1 + 1e-9, `${c.name} quadUv inside cell bleed`);
 }
 ok(cellByName('cirrus').index === 5 && cellByName('nope') === null, 'cellByName lookup');
 
 // ------------------------------------------------- painter / bleed check ----
+// Recording 2D context: records every fill and stroke with its path bounds,
+// line width and colour alpha, so the test checks the watercolor method:
+// one closed silhouette fill, 300..800 brush strokes, a soft wet rim on a
+// gradient (2..4 px, no ink outline), underbelly hatching, and 8 px bleed.
+function parseAlpha(style) {
+  if (typeof style !== 'string') return null;
+  const m = /rgba\([^)]*,\s*([0-9.]+)\s*\)/.exec(style);
+  return m ? Number(m[1]) : null;
+}
 function recorder() {
   const rec = {
-    ops: 0, ellipses: [], rects: [], grads: [], styles: [], alphas: 0, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity,
-    fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: 'butt', globalAlpha: 1,
-    save() {}, restore() {}, beginPath() {}, closePath() {}, fill() {}, stroke() {},
-    moveTo() {}, lineTo() {}, translate() {}, rotate() {}, clip() {}, rect() {}, clearRect() {},
+    ops: 0, fills: [], strokes: [], rects: [], grads: [], styles: [], alphas: 0,
+    minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity,
+    fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', _path: [],
+    save() {}, restore() {}, clip() {}, translate() {}, rotate() {}, closePath() {},
   };
   const mark = (x0, y0, x1, y1) => {
     rec.minX = Math.min(rec.minX, x0); rec.maxX = Math.max(rec.maxX, x1);
     rec.minY = Math.min(rec.minY, y0); rec.maxY = Math.max(rec.maxY, y1);
   };
+  const markPath = (pts, pad) => { for (const [x, y] of pts) mark(x - pad, y - pad, x + pad, y + pad); };
+  rec.beginPath = () => { rec._path = []; };
+  rec.moveTo = (x, y) => { rec._path.push([x, y]); };
+  rec.lineTo = (x, y) => { rec._path.push([x, y]); };
+  rec.quadraticCurveTo = (cx, cy, x, y) => { rec._path.push([cx, cy], [x, y]); };
+  rec.bezierCurveTo = (c1x, c1y, c2x, c2y, x, y) => { rec._path.push([c1x, c1y], [c2x, c2y], [x, y]); };
+  rec.fill = () => {
+    rec.ops += 1;
+    rec.fills.push({ pts: rec._path.length, alpha: parseAlpha(rec.fillStyle) });
+    markPath(rec._path, 0);
+  };
+  rec.stroke = () => {
+    rec.ops += 1;
+    const grad = typeof rec.strokeStyle !== 'string';
+    rec.strokes.push({ lw: rec.lineWidth, pts: rec._path.length, style: grad ? 'grad' : 'rgba', alpha: parseAlpha(rec.strokeStyle) });
+    markPath(rec._path, rec.lineWidth / 2);
+  };
+  rec.fillRect = (x, y, w, h) => { rec.ops += 1; rec.rects.push([x, y, w, h]); mark(x, y, x + w, y + h); };
   const makeGrad = (stops) => ({
     addColorStop(t, col) { stops.push(col); rec.styles.push(col); if (String(col).includes('rgba(')) rec.alphas += 1; },
   });
-  rec.ellipse = (x, y, rx, ry) => { rec.ops += 1; rec.ellipses.push([x, y, rx, ry]); mark(x - rx, y - ry, x + rx, y + ry); };
-  rec.fillRect = (x, y, w, h) => { rec.ops += 1; rec.rects.push([x, y, w, h]); mark(x, y, x + w, y + h); };
   rec.createLinearGradient = (x0, y0, x1, y1) => { mark(x0, y0, x1, y1); const g = makeGrad([]); rec.grads.push(g); return g; };
   rec.createRadialGradient = (x0, y0, r0, x1, y1, r1) => {
     mark(x0 - r0, y0 - r0, x0 + r0, y0 + r0); mark(x1 - r1, y1 - r1, x1 + r1, y1 + r1);
@@ -82,16 +117,24 @@ function recorder() {
   };
   Object.defineProperty(rec, 'fillStyle', {
     get() { return rec._fs || ''; },
-    set(v) { rec._fs = v; if (typeof v === 'string') rec.styles.push(v); else if (v && v._stops) { /* gradient */ } },
+    set(v) { rec._fs = v; if (typeof v === 'string') rec.styles.push(v); },
+  });
+  Object.defineProperty(rec, 'strokeStyle', {
+    get() { return rec._ss || ''; },
+    set(v) { rec._ss = v; if (typeof v === 'string') rec.styles.push(v); },
   });
   return rec;
 }
 
-// Whole atlas: 8 cells painted and nothing outside the 512x512 canvas.
+// Whole atlas: 8 cells painted and nothing outside the 1024x1024 canvas.
 const all = recorder();
 ok(paintCloudAtlas(all) === 8, 'paintCloudAtlas paints 8 cells');
-// clearRect covers the whole atlas then each cell stays in its own box.
-ok(all.ops >= 40, 'atlas painter draws every cell');
+ok(all.ops >= 400, 'atlas painter draws every cell');
+ok(all.minX >= -0.01 && all.minY >= -0.01 && all.maxX <= ATLAS_SIZE + 0.01 && all.maxY <= ATLAS_SIZE + 0.01, 'atlas stays inside the 1024 canvas');
+const BRUSH = {
+  stratocumulus: 300, cumulusHumilis: 300, cumulusCongestus: 300, cumulusNimbus: 300,
+  altostratus: 300, cirrus: 40, virga: 100,
+};
 for (let i = 0; i < CLOUD_CELLS.length; i++) {
   const cell = CLOUD_CELLS[i];
   const rec = recorder();
@@ -99,32 +142,47 @@ for (let i = 0; i < CLOUD_CELLS.length; i++) {
   ok(painted === cell, `${cell.name} painted by paintCloudCell`);
   ok(rec.ops > 0, `${cell.name} has geometry`);
   ok(rec.grads.length > 0, `${cell.name} uses gradient shading`);
-  // Art (every ellipse, rect and gradient endpoint) stays inside the art box:
-  // 8 px of clear margin on every side, so no hard cell edge can show.
+  // Art (every fill, stroke with its half width, rect and gradient endpoint)
+  // stays inside the art box: 8 px of clear margin on every side.
   const eps = 0.01;
   ok(rec.minX >= cell.art.x0 - eps, `${cell.name} left edge keeps bleed (${rec.minX} >= ${cell.art.x0})`);
   ok(rec.maxX <= cell.art.x1 + eps, `${cell.name} right edge keeps bleed (${rec.maxX} <= ${cell.art.x1})`);
   ok(rec.minY >= cell.art.y0 - eps, `${cell.name} top edge keeps bleed (${rec.minY} >= ${cell.art.y0})`);
   ok(rec.maxY <= cell.art.y1 + eps, `${cell.name} bottom edge keeps bleed (${rec.maxY} <= ${cell.art.y1})`);
-  // cream -> slate shading: at least one cream and one slate/ink/steel stop
+  // cream -> slate shading: at least one light and one dark stop
   const stops = rec.styles.join('|');
-  const hasLight = /242,234,216|232,217,195/.test(stops);
+  const hasLight = /242,234,216|232,217,195|246,194,122/.test(stops);
   const hasDark = /91,101,102|46,56,66|128,138,140/.test(stops);
-  ok(hasLight, `${cell.name} has a cream/sand top`);
+  ok(hasLight, `${cell.name} has a cream/sand/gold top`);
   if (cell.name !== 'wash') ok(hasDark, `${cell.name} has a wet slate/ink underside`);
   ok(rec.alphas > 0, `${cell.name} shades with alpha`);
-  if (cell.name === 'wash') ok(rec.rects.length === 1, 'wash is one soft fillRect');
-  else ok(rec.ellipses.length >= 3, `${cell.name} uses soft lobes/streaks`);
-  if (cell.name === 'cumulusNimbus') ok(rec.ellipses.length >= 8, 'nimbus is a full dark mass');
-  if (cell.name === 'cumulusCongestus') ok(rec.ellipses.length >= 8, 'congestus is a tall pile');
-  if (cell.name === 'cirrus') ok(rec.ellipses.length >= 30, 'cirrus is thin tapering wisps');
-  if (cell.name === 'virga') ok(rec.ellipses.length >= 40, 'virga is a falling streak curtain');
+  if (cell.name === 'wash') {
+    ok(rec.rects.length === 1, 'wash is one soft fillRect');
+    ok(rec.strokes.length === 0, 'wash has no strokes');
+    continue;
+  }
+  // no opaque ink outline on any cloud: every string-colour stroke is translucent
+  ok(rec.strokes.every(s => s.alpha === null || s.alpha < 0.7), `${cell.name} has no opaque ink outline`);
+  if (cell.name === 'cirrus') {
+    ok(rec.fills.length >= 10, 'cirrus: thin pulled streak slivers');
+    ok(rec.fills.every(f => f.alpha === null), 'cirrus: gold-to-steel gradient slivers');
+    ok(rec.strokes.length >= 40, 'cirrus: fine strokes along the streaks');
+    continue;
+  }
+  // one closed silhouette, filled once (no circle stacks)
+  ok(rec.fills.some(f => f.pts >= 14), `${cell.name}: one closed silhouette fill`);
+  ok(rec.strokes.length >= BRUSH[cell.name] && rec.strokes.length <= 900, `${cell.name}: ${rec.strokes.length} strokes (want ${BRUSH[cell.name]}..800 brush + rim + hatch)`);
+  // soft wet rim: a 2..4 px gradient stroke on the underside / shadow side
+  ok(rec.strokes.some(s => s.style === 'grad' && s.lw >= 2 && s.lw <= 4.2), `${cell.name}: soft wet rim stroke 2..4 px`);
+  // fine, sparse hatching in the underbelly shade
+  const hatchN = rec.strokes.filter(s => s.lw <= 1.4 && s.alpha !== null && s.alpha <= 0.15).length;
+  if (cell.name !== 'virga') ok(hatchN >= 20, `${cell.name}: underbelly hatching (${hatchN} thin strokes)`);
 }
 
-// Deterministic paint: two runs record the same ellipse bounds.
+// Deterministic paint: two runs record the same strokes.
 const r1 = recorder(), r2 = recorder();
 paintCloudCell(r1, 2); paintCloudCell(r2, 2);
-ok(JSON.stringify(r1.ellipses) === JSON.stringify(r2.ellipses), 'atlas paint is deterministic');
+ok(JSON.stringify(r1.strokes) === JSON.stringify(r2.strokes), 'atlas paint is deterministic');
 
 // ---------------------------------------------------------- layouts --------
 ok(CLOUD_SLOTS === 14, '14 cloud slots per variant');
@@ -143,6 +201,8 @@ for (const id of VARIANTS) {
     for (const k of ['az', 'y', 'dist', 'w', 'h', 'alpha', 't', 'ramp']) ok(fin(s[k]), `${id}[${i}].${k} finite`);
     ok(s.az >= 0 && s.az <= 360, `${id}[${i}] az in 0..360`);
     ok(s.w > 0 && s.h > 0 && s.alpha > 0 && s.alpha <= 0.8, `${id}[${i}] size/alpha sane`);
+    // every quad keeps its cell's painted aspect, so shapes are not stretched
+    if (s.cell !== 'wash') ok(Math.abs(s.w / s.h - cellByName(s.cell).aspect) <= 0.03, `${id}[${i}] quad aspect matches ${s.cell} (${(s.w / s.h).toFixed(2)} vs ${cellByName(s.cell).aspect.toFixed(2)})`);
     ok(s.dist >= 500 && s.dist <= 760, `${id}[${i}] dist inside the dome (ring 540..720)`);
     ok(s.y > 0 && s.y < 520, `${id}[${i}] height inside the dome`);
     ok(s.ramp > 0, `${id}[${i}] fade ramp > 0`);
