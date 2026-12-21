@@ -202,6 +202,18 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
   out.layers = base.layers;
   out.cloudCover = base.cloudCover;
   out.cloudNature = base.cloudNature;
+  // S5 storm flash: the sky itself goes pale, not just the ground. The sky
+  // colour and the dome's top/mid/horizon/ground/cloud colours lean toward
+  // pale blue-grey with the same flash share as the fog (c7d2dc, f * 0.55).
+  if (f > 0) {
+    out.sky = blendHex(base.skyColor, 0xd9e2ea, f * 0.55);
+    const sl = base.skyLook;
+    if (sl) {
+      for (const k of ['top', 'mid', 'horizon', 'ground', 'cloud']) {
+        sl[k] = blendHex(sl[k], 0xc9d4de, f * 0.55);
+      }
+    }
+  }
   out.skyLook = base.skyLook;
   out.weights = base.weights;
   return out;

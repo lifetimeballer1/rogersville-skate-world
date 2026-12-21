@@ -9,7 +9,7 @@
 // When PR #18 lands its weather state simply takes over via (2); nothing
 // here needs to change. Rendering lives in game.js; this module is pure.
 
-import { createRainState, updateRain, rainSummary } from './rain_particles.js';
+import { createRainState, updateRain, rainSummary, setRainMaxActive } from './rain_particles.js';
 
 function clamp01(v) {
   const n = Number(v);
@@ -69,6 +69,8 @@ export function createRainHook(opts) {
       override = v == null ? null : clamp01(v);
       return override;
     },
+    // Live drop cap by quality tier (Q0 360, else 900).
+    setMaxActive(n) { return setRainMaxActive(state, n); },
     update(dt, ctx) {
       const c = ctx || {};
       rate = resolveRainRate({ override, weather: c.weather, seed, day: c.day, day01: c.day01 });

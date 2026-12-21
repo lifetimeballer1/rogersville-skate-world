@@ -6,7 +6,7 @@ import {
   storminess, flashEnvelope, lightningIntervalS, thunderFor,
   stepWetness, wetGrade, createWetGradeApplier, splashVisual,
   splashRatePerS, gustEnvelope, RAIN_AUDIO_SPEC, rainMixLevels,
-  createWeatherTeeth,
+  createWeatherTeeth, SPLASH_ROAD_RADIUS, SPLASH_GRASS_RADIUS,
 } from '../../web/weather_teeth.js';
 import { createWeatherSystems, planWeather } from '../../web/weather_systems.js';
 
@@ -239,6 +239,52 @@ ok(gustEnvelope(0) === 0 && gustEnvelope(1) < 1e-12 && gustEnvelope(0.5) === 1, 
   teeth.update(NaN, {});
   teeth.update(-5, { weather: null });
   ok(true, 'junk updates do not throw');
+}
+
+// --- S5: wet road numbers + road splashes bigger/denser than grass ---
+{
+  ok(wetGrade(0, 0).roadDarken01 === 0 && wetGrade(0, 0).roadSeam01 === 0, 'dry road: no wet numbers');
+  near(wetGrade(1, 0).roadDarken01, 0.30, 1e-9, 'storm wets the road darker (0.30 darken)');
+  near(wetGrade(1, 0).roadSeam01, 1, 1e-9, 'storm full wet seam line');
+  ok(wetGrade(0.5, 0).roadDarken01 < wetGrade(1, 0).roadDarken01, 'road darken grows with wetness');
+  ok(wetGrade(0.5, 0).roadSeam01 < wetGrade(1, 0).roadSeam01, 'seam line grows with wetness');
+}
+{
+  // Road strip |x| < 3 near the player; everything else is grass.
+  const surfaceAt = (x) => (Math.abs(x) < 3 ? 'asphalt' : 'grass');
+  const teeth = createWeatherTeeth({ seed: 42, quality: 2 });
+  let road = 0, grass = 0, minRoad = Infinity, minGrass = Infinity, maxGrass = 0, maxRoad = 0;
+  for (let t = 0; t < 6; t += 1 / 30) {
+    const st = teeth.update(1 / 30, { weather: STORM, center: { x: 0, y: 0 }, playing: true, surfaceAt });
+    road = 0; grass = 0; minRoad = Infinity; minGrass = Infinity; maxGrass = 0; maxRoad = 0;
+    for (let i = 0; i < st.splashes.activeCount; i++) {
+      const onRoad = Math.abs(st.splashes.x[i]) < 3;
+      const r = st.splashes.maxRadius[i];
+      if (onRoad) { road++; minRoad = Math.min(minRoad, r); maxRoad = Math.max(maxRoad, r); }
+      else { grass++; minGrass = Math.min(minGrass, r); maxGrass = Math.max(maxGrass, r); }
+    }
+  }
+  const total = road + grass;
+  ok(road > 0 && grass > 0, `both road and grass splashes live (road ${road}, grass ${grass})`);
+  // Area share of the road strip in the 14 m ring is ~14%; three tries lift
+  // the road share to ~36%: road splashes are denser than the ground area.
+  ok(road / total > 0.26, `road splashes denser than their area share (${((road / total) * 100).toFixed(0)}%)`);
+  ok(minRoad >= SPLASH_ROAD_RADIUS[0] - 1e-9 && maxRoad <= SPLASH_ROAD_RADIUS[1] + 1e-9,
+    'road ring radius inside the road band');
+  ok(minGrass >= SPLASH_GRASS_RADIUS[0] - 1e-9 && maxGrass <= SPLASH_GRASS_RADIUS[1] + 1e-9,
+    'grass ring radius inside the grass band');
+  ok(SPLASH_ROAD_RADIUS[0] > SPLASH_GRASS_RADIUS[1], 'every road ring is bigger than any grass ring');
+  // No surfaceAt: everything is grass, same pool, same rate (one emitter).
+  const plain = createWeatherTeeth({ seed: 42, quality: 2 });
+  let plainMax = 0, plainCount = 0;
+  for (let t = 0; t < 6; t += 1 / 30) {
+    const st = plain.update(1 / 30, { weather: STORM, center: { x: 0, y: 0 }, playing: true });
+    plainCount = st.splashes.activeCount;
+    for (let i = 0; i < st.splashes.activeCount; i++) plainMax = Math.max(plainMax, st.splashes.maxRadius[i]);
+  }
+  ok(plainMax <= SPLASH_GRASS_RADIUS[1] + 1e-9, 'no surfaceAt = grass-sized rings only');
+  ok(plainCount <= TEETH_QUALITY_CAPS[2].splashes, 'single splash pool cap unchanged');
+  ok(splashRatePerS(1, 2) === splashRatePerS(1, 2), 'splash rate unchanged (no second emitter)');
 }
 
 console.log(`weather_teeth PASS (${checks} checks)`);

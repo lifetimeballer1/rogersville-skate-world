@@ -17,10 +17,29 @@
 // arrives). Exported for a later atmosphere slice to consume; not applied
 // anywhere yet. Colours are hex numbers, matching daynight.js conventions.
 
-export const RAIN_DEFAULT_MAX = 900;
+export const RAIN_DEFAULT_MAX = 900;   // desktop drop cap
+export const RAIN_Q0_MAX = 360;        // phone (Q0) drop cap
 export const RAIN_FALL_SPEED = Object.freeze([9, 14]); // m/s, per-drop range
 export const RAIN_EASE_PER_SEC = 1.2;  // intensity approach rate toward rainRate
 export const RAIN_DT_MAX = 0.1;        // hitch clamp, seconds
+export const RAIN_SLANT_PER_WIND = 0.35; // drop x/z drift = 0.35 x wind speed
+export const RAIN_WIND_MS = 12;        // wind speed at windBoost 1, m/s
+
+// Wind drift for the drops: 0.35 x wind, wind = windBoost x 12 m/s along
+// windDir (unit vector). Returns a plain {x, y} in m/s; pure numbers.
+export function rainWindDrift(windBoost, windDir) {
+  const wb = clamp01(windBoost);
+  let dx = Number(windDir && windDir.x), dy = Number(windDir && windDir.y);
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) { dx = 0.8; dy = 0.6; }
+  const l = Math.hypot(dx, dy) || 1;
+  const speed = RAIN_SLANT_PER_WIND * RAIN_WIND_MS * wb;
+  return { x: (dx / l) * speed, y: (dy / l) * speed };
+}
+
+// Drop cap per visual quality tier: Q0 (phone) 360, Q1/Q2 900.
+export function rainCapForQuality(quality) {
+  return Math.round(Number(quality) || 0) <= 0 ? RAIN_Q0_MAX : RAIN_DEFAULT_MAX;
+}
 
 // Pale fields + fog. `dry` is the sun-bleached field/sky of the painted
 // look; `wet` is where rain pulls it: fields darken and cool, fog comes
@@ -105,6 +124,8 @@ export function createRainState(opts) {
   const maxParticles = Math.max(1, Math.min(10000, Math.round(Number(o.maxParticles) || RAIN_DEFAULT_MAX)));
   const state = {
     maxParticles,
+    maxActive: maxParticles, // live cap (setRainMaxActive lowers it at Q0)
+    windX: 0, windY: 0,      // last drift used, m/s (renderer slants streaks by it)
     radius: Math.max(2, Number(o.radius) || 26),
     height: Math.max(2, Number(o.height) || 18),
     center: {
@@ -161,8 +182,10 @@ export function updateRain(state, dt, weather, opts) {
   }
   const windX = Number(o.wind && o.wind.x) || 0;
   const windY = Number(o.wind && o.wind.y) || 0;
+  state.windX = windX; state.windY = windY;
 
-  const wanted = Math.round(state.intensity * state.maxParticles);
+  const cap = Math.max(1, Math.min(state.maxParticles, state.maxActive || state.maxParticles));
+  const wanted = Math.min(cap, Math.round(state.intensity * state.maxParticles));
   // Grow instantly into newly-wanted slots (they respawn at the top);
   // shrink by letting surplus drops land instead of vanishing mid-air.
   if (wanted > state.activeCount) {
@@ -203,12 +226,23 @@ export function updateRain(state, dt, weather, opts) {
   return state;
 }
 
+// Lower (or raise) the live cap without resizing the buffers: the phone tier
+// keeps 360 drops, desktop keeps 900. Surplus drops retire on the next tick.
+export function setRainMaxActive(state, cap) {
+  const n = Math.round(Number(cap) || 0);
+  if (!state || !(n >= 0)) return state ? state.maxActive : 0;
+  state.maxActive = Math.max(1, Math.min(state.maxParticles, n));
+  return state.maxActive;
+}
+
 // Snapshot for a renderer/HUD without exposing the buffers.
 export function rainSummary(state) {
   return {
     intensity: state.intensity,
     activeCount: state.activeCount,
     maxParticles: state.maxParticles,
+    maxActive: state.maxActive,
+    windX: state.windX, windY: state.windY,
     raining: state.activeCount > 0,
   };
 }

@@ -1,0 +1,130 @@
+{
+  "baseUrl": "http://127.0.0.1:8087",
+  "mode": "q0",
+  "label": "s5_before_q0",
+  "when": "2026-12-21T18:48:15.693Z",
+  "shots": {
+    "clear": {
+      "tier": 0,
+      "calls": 187,
+      "tris": 252438,
+      "variant": "clearDawn",
+      "grade": {
+        "phase": "Dawn",
+        "variant": "clearDawn",
+        "zone": "homestead",
+        "fogFar": 3199,
+        "visibilityM": 10000,
+        "canopy": 0,
+        "exposure": 1,
+        "saturation": 0.7,
+        "vignette": 0.17
+      },
+      "fog": {
+        "color": "#deccb5",
+        "far": 3199
+      },
+      "teeth": {
+        "wetness": 0,
+        "quality": 0,
+        "splashCount": 0,
+        "debrisCount": 0,
+        "flash": 0
+      },
+      "rain": {
+        "intensity": 0,
+        "activeCount": 0,
+        "maxParticles": 900,
+        "raining": false,
+        "rate": 0,
+        "override": 0
+      },
+      "shaft": null,
+      "roadWet": null,
+      "comic": {
+        "live": 0,
+        "caps": {
+          "quality": 0,
+          "cap": 180,
+          "drawCalls": 1,
+          "sheetTaps": 1
+        }
+      },
+      "force": {
+        "progress": null,
+        "rain": 0,
+        "storm": false,
+        "variant": "clearDawn",
+        "weather": "clear",
+        "holdQuality": true,
+        "quality": null
+      },
+      "file": "/tmp/cap_s5_before/clear_390x844.png"
+    },
+    "storm": {
+      "tier": 0,
+      "calls": 189,
+      "tris": 252388,
+      "variant": "storm",
+      "grade": {
+        "phase": "Dusk",
+        "variant": "storm",
+        "zone": "homestead",
+        "fogFar": 320,
+        "visibilityM": 400,
+        "canopy": 0,
+        "exposure": 0.86,
+        "saturation": 0.495,
+        "vignette": 0.211
+      },
+      "fog": {
+        "color": "#7b8184",
+        "far": 250
+      },
+      "teeth": {
+        "wetness": 0.02512129648376844,
+        "quality": 0,
+        "splashCount": 33,
+        "debrisCount": 0,
+        "flash": 0
+      },
+      "rain": {
+        "intensity": 0.46192296963602547,
+        "activeCount": 416,
+        "maxParticles": 900,
+        "raining": true,
+        "rate": 0.9,
+        "override": 0.9
+      },
+      "shaft": null,
+      "roadWet": null,
+      "comic": {
+        "live": 0,
+        "caps": {
+          "quality": 0,
+          "cap": 180,
+          "drawCalls": 1,
+          "sheetTaps": 1
+        }
+      },
+      "force": {
+        "progress": null,
+        "rain": 0.9,
+        "storm": true,
+        "variant": "storm",
+        "weather": null,
+        "holdQuality": true,
+        "quality": null
+      },
+      "file": "/tmp/cap_s5_before/storm_390x844.png"
+    }
+  },
+  "ft": {
+    "medianMs": 482.3,
+    "p95Ms": 544.7,
+    "frames": 20
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}

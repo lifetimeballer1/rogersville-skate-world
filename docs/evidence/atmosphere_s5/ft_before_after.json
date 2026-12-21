@@ -1,0 +1,11 @@
+{
+  "note": "Q0 iPhone context 390x844, SwiftShader (not a phone), 30 frames per state; main-pass counted render; clearDawn/clear and forced Storm with wetness 0.8",
+  "before_758d9462": {
+    "clear": { "calls": 181, "tris": 250440, "rain": 0, "shaft": null, "wet": 0, "medianMs": 445.7, "p95Ms": 504.4 },
+    "storm": { "calls": 183, "tris": 250390, "rain": 365, "shaft": null, "wet": 0.02, "medianMs": 430.1, "p95Ms": 506.3 }
+  },
+  "after_s5": {
+    "clear": { "calls": 187, "tris": 254126, "rain": 0, "shaft": false, "wet": 0, "medianMs": 444.2, "p95Ms": 583.3 },
+    "storm": { "calls": 190, "tris": 254204, "rain": 360, "shaft": false, "wet": 0.8, "medianMs": 445.8, "p95Ms": 546.2 }
+  }
+}

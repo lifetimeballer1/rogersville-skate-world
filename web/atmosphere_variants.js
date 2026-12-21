@@ -110,6 +110,7 @@ export const VARIANTS = Object.freeze({
       saturation: 0.66, temperature: 0.08, contrast: 1.04, vignette: 0.20,
       bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004, lift: 0.014,
     }),
+    rain: null,
     sample: Object.freeze({ progress: 0.0, weather: null }),
   }),
   mistyMorning: Object.freeze({
@@ -128,11 +129,12 @@ export const VARIANTS = Object.freeze({
       saturation: 0.56, temperature: 0.02, contrast: 1.02, vignette: 0.20,
       bloomThreshold: 1.40, bloomStrength: 0.12, grain: 0.004, lift: 0.010,
     }),
+    rain: null,
     sample: Object.freeze({
       progress: 0.08,
       weather: Object.freeze({
         kind: 'mist', nextKind: 'mist', gather: 0, intensity: 0.35,
-        cloudCover: 0.45, rainRate: 0,
+        cloudCover: 0.45, rainRate: 0, windBoost: 0.05,
       }),
     }),
   }),
@@ -152,11 +154,12 @@ export const VARIANTS = Object.freeze({
       saturation: 0.62, temperature: 0.05, contrast: 1.05, vignette: 0.21,
       bloomThreshold: 1.32, bloomStrength: 0.16, grain: 0.004, lift: 0.012,
     }),
+    rain: Object.freeze({ id: 'gathering', color: 0xC7D3D8, opacity: 0.35 }),
     sample: Object.freeze({
       progress: 0.55,
       weather: Object.freeze({
         kind: 'rain', nextKind: 'rain', gather: 0, intensity: 0.4,
-        cloudCover: 0.75, rainRate: 0,
+        cloudCover: 0.75, rainRate: 0, windBoost: 0.35,
       }),
     }),
   }),
@@ -176,11 +179,12 @@ export const VARIANTS = Object.freeze({
       saturation: 0.46, temperature: 0.0, contrast: 1.03, vignette: 0.24,
       bloomThreshold: 1.15, bloomStrength: 0.20, grain: 0.006, lift: 0.022,
     }),
+    rain: Object.freeze({ id: 'storm', color: 0xB9C4CC, opacity: 0.62 }),
     sample: Object.freeze({
       progress: 0.70,
       weather: Object.freeze({
         kind: 'storm', nextKind: 'storm', gather: 0, intensity: 1,
-        cloudCover: 1, rainRate: 0.85,
+        cloudCover: 1, rainRate: 0.85, windBoost: 0.8,
       }),
     }),
   }),
@@ -200,6 +204,7 @@ export const VARIANTS = Object.freeze({
       saturation: 0.70, temperature: 0.12, contrast: 1.06, vignette: 0.23,
       bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004, lift: 0.009,
     }),
+    rain: null,
     sample: Object.freeze({ progress: 0.5, weather: null }),
   }),
   moonlitNight: Object.freeze({
@@ -218,9 +223,35 @@ export const VARIANTS = Object.freeze({
       saturation: 0.44, temperature: -0.04, contrast: 1.05, vignette: 0.33,
       bloomThreshold: 1.00, bloomStrength: 0.26, grain: 0.008, lift: 0.023,
     }),
+    rain: Object.freeze({ id: 'night', color: 0x7E8FA0, opacity: 0.40 }),
     sample: Object.freeze({ progress: 1.0, weather: null }),
   }),
 });
+
+// S5 rain look: colour + opacity per variant, from the variant rows above.
+// Night wins once the clock is in the Moonlit Night band (the storm row still
+// wins the sky name there, but rain reads as dim night rain). Otherwise the
+// active variant row gives the look; a variant with no rain row (Golden Dusk
+// under a passing shower) falls back to the weather weight. Returns null when
+// nothing classifies as rain. `out` may be reused.
+export function rainLookFor(progress, weather, variantId, out = {}) {
+  const p = clamp01(num(progress, 0.25));
+  const night01 = clamp01((p - 0.62) / 0.30);
+  let row = null;
+  if (night01 >= 0.8) row = VARIANTS.moonlitNight.rain;
+  else {
+    const v = variantId && VARIANTS[variantId] ? VARIANTS[variantId].rain : null;
+    if (v) row = v;
+    else {
+      const w = weatherWeights(weather, p);
+      if (w.storm >= 0.5) row = VARIANTS.storm.rain;
+      else if (w.gather >= 0.5) row = VARIANTS.gathering.rain;
+    }
+  }
+  if (!row) return null;
+  out.id = row.id; out.color = row.color; out.opacity = row.opacity;
+  return out;
+}
 
 // Clock stops: the same order as GRADE_PRESETS in visual_grade.js.
 export const CLOCK_ROWS = Object.freeze({

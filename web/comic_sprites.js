@@ -650,15 +650,20 @@ export function createComicSprites({ scene, camera, ground } = {}) {
 
   // Drive rain splash sprites from the weather_teeth splash pool. Splash
   // records are map-frame (sp.x, sp.y); groundMapAt(x, y) gives the world Y.
-  function rainSplashes(sp, groundMapAt) {
+  // sp.dt (from weather_teeth) or frameDt: at low frame rates a splash can be a frame
+  // old before it is drawn; widen the "fresh" window by the frame step so a
+  // splash still spawns its ring on the first rendered frame.
+  function rainSplashes(sp, groundMapAt, frameDt) {
     if (!enabled || disposed || !sp || !sp.activeCount) return;
     const cap = capNow();
     const limit = Math.min(sp.activeCount, 70);
     const rainCap = Math.floor(cap * 0.6);
+    const dtS = Number(frameDt) > 0 ? Number(frameDt) : Number(sp.dt) || 0;
+    const fresh = 0.05 + (dtS > 0 ? Math.min(0.12, dtS) * 1.05 : 0);
     for (let i = 0; i < limit; i++) {
       if (count >= rainCap) break;
       const age = Number(sp.age[i]) || 0;
-      if (age > 0.05) continue;
+      if (age > fresh) continue;
       const x = Number(sp.x[i]) || 0;
       const yMap = Number(sp.y[i]) || 0;
       const gy = typeof groundMapAt === 'function' ? groundMapAt(x, yMap) : 0;
