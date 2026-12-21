@@ -6,11 +6,21 @@
 // vertical gradient, a soft sun disk, horizon haze and a cheap night sky.
 //
 // Everything is procedural: no image files, no addons, no per-frame allocation.
-// The module is deliberately conservative: one opaque dome, one instanced cloud
-// mesh, one points cloud, one moon sphere and two sprites. Quality 0 keeps only
-// the gradient and sun disk.
+// The module is deliberately conservative: one opaque dome, one points cloud
+// (stars), one instanced cloud pool (S2: 512x512 watercolor canvas atlas, one
+// material, one draw call), one birds Points draw (S2, Q1/Q2), one moon sphere
+// and two glow sprites.
+//
+// Atmosphere S2: clouds are the watercolor library from cloud_sky.js. One
+// 4x2 atlas, one instanced quad pool (14 Q2 / 8 Q1 / 3 Q0 phone), per-variant
+// layouts, cloudCover-driven smooth fade, virga card under gathering, 5 bird
+// flecks on a slow circle for clearDawn + goldenDusk (Q1/Q2 only).
 
 import * as THREE from 'three';
+import {
+  paintCloudAtlas, cloudPlan, cellByName, ATLAS_SIZE, VARIANT_COVER, CLOUD_TIER_CAP,
+  BIRDS as BIRD_SPEC,
+} from './cloud_sky.js';
 
 const PRESET_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk', 'Night'];
 // Art-directed sky palettes. The game presets own the sun, exposure and fog;
@@ -46,33 +56,17 @@ function mulberry32(seed) {
   };
 }
 
-function cloudTexture() {
-  // Painted cloud daubs: a dusty underside wash and flatter warm-white tops
-  // with a firm edge, not an airbrushed radial blob. Same 256x128 canvas.
+function birdTexture() {
+  // One small dark watercolor fleck (a bird at distance is a 3-4 px dash).
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 128;
+  c.width = 32; c.height = 16;
   const g = c.getContext('2d');
-  const puffs = [
-    [58, 74, 42], [102, 56, 48], [148, 62, 50],
-    [188, 74, 40], [124, 82, 36], [80, 84, 34],
-  ];
-  g.fillStyle = 'rgba(120,104,88,0.62)';
-  for (const [x, y, r] of puffs) {
-    g.beginPath();
-    g.ellipse(x + 4, y + 8, r * 1.04, r * 0.58, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  for (const [x, y, r] of puffs) {
-    const grad = g.createRadialGradient(x, y - r * 0.12, 0, x, y, r);
-    grad.addColorStop(0.00, 'rgba(255,250,238,0.98)');
-    grad.addColorStop(0.70, 'rgba(255,245,228,0.94)');
-    grad.addColorStop(0.86, 'rgba(246,232,212,0.66)');
-    grad.addColorStop(1.00, 'rgba(240,224,202,0)');
-    g.fillStyle = grad;
-    g.beginPath();
-    g.ellipse(x, y, r * 1.10, r * 0.68, 0, 0, Math.PI * 2);
-    g.fill();
-  }
+  g.strokeStyle = 'rgba(28,26,24,0.95)';
+  g.lineWidth = 2.2;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(4, 9); g.quadraticCurveTo(10, 4, 16, 9); g.quadraticCurveTo(22, 4, 28, 9);
+  g.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -277,38 +271,100 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   group.add(stars);
 
   // --------------------------------------------------------------- clouds ---
-  // Soft billboard clouds: one procedural canvas texture, eight sprites. This
-  // is cheaper and softer than low-poly spheres, and it always faces the camera.
-  const cloudTex = cloudTexture();
-  const cloudMat = new THREE.SpriteMaterial({
-    map: cloudTex,
-    color: 0xffffff,
+  // Atmosphere S2: one 512x512 canvas atlas (4x2 cells) painted in code, one
+  // instanced billboard quad pool and one ShaderMaterial = one draw call. Per
+  // quad: atlas cell (iUv), size (iSize), sky offset (iPos) and tint+opacity
+  // (iColor). Count and opacity come from cloudPlan(variant, cloudCover, tier).
+  const atlasCanvas = document.createElement('canvas');
+  atlasCanvas.width = ATLAS_SIZE;
+  atlasCanvas.height = ATLAS_SIZE;
+  const atlasCtx = atlasCanvas.getContext('2d');
+  paintCloudAtlas(atlasCtx);
+  const cloudTex = new THREE.CanvasTexture(atlasCanvas);
+  cloudTex.colorSpace = THREE.SRGBColorSpace;
+  cloudTex.minFilter = THREE.LinearFilter;
+  cloudTex.magFilter = THREE.LinearFilter;
+  cloudTex.generateMipmaps = false;
+
+  const CLOUD_QUADS = 1 + CLOUD_TIER_CAP[2]; // 14 clouds + 1 virga card
+  const cloudGeo = new THREE.InstancedBufferGeometry();
+  cloudGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+    -0.5, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, 0.5, 0,
+  ]), 3));
+  cloudGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([
+    0, 0, 1, 0, 0, 1, 1, 1,
+  ]), 2));
+  cloudGeo.setIndex([0, 1, 2, 2, 1, 3]);
+  cloudGeo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_QUADS * 3), 3));
+  cloudGeo.setAttribute('iSize', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_QUADS * 2), 2));
+  cloudGeo.setAttribute('iUv', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_QUADS * 4), 4));
+  cloudGeo.setAttribute('iColor', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_QUADS * 4), 4));
+  cloudGeo.instanceCount = 0;
+  const cloudMat = new THREE.ShaderMaterial({
+    uniforms: { uAtlas: { value: cloudTex } },
     transparent: true,
-    opacity: 0.50,
     depthWrite: false,
     depthTest: true,
     fog: false,
+    side: THREE.DoubleSide,
+    toneMapped: true,
+    vertexShader: `
+      attribute vec3 iPos;
+      attribute vec2 iSize;
+      attribute vec4 iUv;
+      attribute vec4 iColor;
+      varying vec2 vUv;
+      varying vec4 vColor;
+      void main() {
+        // iUv = (u0, v0, u1, v1) in atlas UV space; quad uv.y is 0 at bottom.
+        vUv = vec2(mix(iUv.x, iUv.z, uv.x), mix(iUv.y, iUv.w, uv.y));
+        vColor = iColor;
+        // Camera-facing billboard in view space; iPos is camera-relative
+        // because the group follows the camera every frame.
+        vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+        mv.xy += position.xy * iSize;
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uAtlas;
+      varying vec2 vUv;
+      varying vec4 vColor;
+      void main() {
+        vec4 t = texture2D(uAtlas, vUv);
+        float a = t.a * vColor.a;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(t.rgb * vColor.rgb, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
   });
-  const clouds = new THREE.Group();
-  clouds.name = 'visual-atmosphere-clouds';
-  clouds.renderOrder = -17;
-  const cloudSprites = [];
-  for (let i = 0; i < 8; i++) {
-    // Even coverage around the horizon, with a little jitter so it does not
-    // look like a ring. One sprite always sits near the default view (-Z).
-    const az = (i / 8) * Math.PI * 2 - Math.PI / 2 + (rng() - 0.5) * 0.35;
-    const radius = 460 + rng() * 190;
-    const y = 70 + rng() * 105;
-    const sprite = new THREE.Sprite(cloudMat);
-    sprite.position.set(Math.cos(az) * radius, y, Math.sin(az) * radius);
-    const w = 150 + rng() * 85;
-    sprite.scale.set(w, w * (0.32 + rng() * 0.12), 1);
-    sprite.renderOrder = -17;
-    sprite.frustumCulled = false;
-    clouds.add(sprite);
-    cloudSprites.push(sprite);
-  }
-  group.add(clouds);
+  const cloudPool = new THREE.Mesh(cloudGeo, cloudMat);
+  cloudPool.name = 'visual-atmosphere-cloud-pool';
+  cloudPool.frustumCulled = false;
+  cloudPool.renderOrder = -17;
+  cloudPool.visible = false;
+  group.add(cloudPool);
+
+  // ---------------------------------------------------------------- birds ---
+  // S2: 5 flecks on a slow circle, one Points draw, clearDawn + goldenDusk
+  // only, Q1/Q2 only (off on Q0).
+  const birdTex = birdTexture();
+  const birdPos = new Float32Array(BIRD_SPEC.count * 3);
+  const birdGeo = new THREE.BufferGeometry();
+  birdGeo.setAttribute('position', new THREE.BufferAttribute(birdPos, 3));
+  const birdMat = new THREE.PointsMaterial({
+    map: birdTex, size: 7.5, sizeAttenuation: true, transparent: true,
+    opacity: 0, depthWrite: false, depthTest: true, fog: false, color: 0x1c1a18,
+  });
+  const birds = new THREE.Points(birdGeo, birdMat);
+  birds.name = 'visual-atmosphere-birds';
+  birds.frustumCulled = false;
+  birds.renderOrder = -16;
+  birds.visible = false;
+  group.add(birds);
+  let birdAngle = 0.7;
 
   // ---------------------------------------------------------------- moon ----
   const moonGeo = new THREE.SphereGeometry(1, 16, 12);
@@ -368,7 +424,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   // the quad, but the depth pass ignores alpha. The ink depth-edge pass then
   // sees a step between the quad (460-650 m) and the dome (830 m) and outlines
   // the whole sprite as a rectangle. Keep alpha billboards out of that pass.
-  const skySprites = [clouds, moonGlow, sunGlow];
+  const skySprites = [cloudPool, birds, moonGlow, sunGlow];
   let rswAtmoRenderBase = null, rswAtmoRenderHook = null;
   if (renderer && typeof renderer.render === 'function') {
     rswAtmoRenderBase = renderer.render.bind(renderer);
@@ -391,15 +447,21 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   let currentVariant = 'noon';
   let updated = false;
   let disposed = false;
-  let visibleClouds = cloudSprites.length;
+  let visibleClouds = 0;
+  let cloudCoverNow = 0;
+  let cloudNimbusNow = 0;
+  let cloudVirgaOn = false;
+  let cloudBirdsOn = false;
+  let cloudVariantNow = 'clearDawn';
+  const cloudTint = new THREE.Color(0xe9d4be);
+  const virgaTint = new THREE.Color(0x9aa8ae);
+  const _nightLift = new THREE.Color(0xc6d4e0);
+  const _virgaLift = new THREE.Color(0x8fa0a8);
+  const _presetTint = new THREE.Color();
+  const _cloudPlan = {};
+  const PRESET_VARIANT = { Dawn: 'clearDawn', Noon: 'clearDawn', Golden: 'goldenDusk', Dusk: 'goldenDusk', Night: 'moonlitNight' };
 
   function applyVisibility() {
-    const cloudCount = quality >= 2 ? cloudSprites.length
-      : quality === 1 ? Math.floor(cloudSprites.length * 0.55) : 0;
-    for (let i = 0; i < cloudSprites.length; i++) cloudSprites[i].visible = i < cloudCount;
-    clouds.visible = cloudCount > 0;
-    visibleClouds = cloudCount;
-
     const starCount = quality >= 2 ? STAR_MAX : quality === 1 ? Math.floor(STAR_MAX * 0.55) : 0;
     starGeo.setDrawRange(0, starCount);
     stars.visible = quality >= 1 && starMat.opacity > 0.01 && starCount > 0;
@@ -411,6 +473,79 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     sunGlow.visible = quality >= 1
       && uniforms.uSunDir.value.y > -0.05 && sunGlowMat.opacity > 0.01;
     dome.visible = true;
+  }
+
+  // S2: fill the one instanced cloud pool from cloudPlan(). No allocation,
+  // one draw call: up to 14 cloud quads (3 on Q0) plus the virga card when
+  // gathering is active. Each quad samples its atlas cell with the 8 px bleed
+  // rect, tinted per variant, opacity = slot alpha x smooth cloudCover fade.
+  function applyClouds(variantId, cover, tint) {
+    const id = VARIANT_COVER[variantId] ? variantId : 'clearDawn';
+    cloudVariantNow = id;
+    cloudCoverNow = clamp(Number.isFinite(cover) ? cover : 0, 0, 1);
+    const plan = cloudPlan(id, cloudCoverNow, quality, _cloudPlan);
+    const pos = cloudGeo.getAttribute('iPos');
+    const siz = cloudGeo.getAttribute('iSize');
+    const uvs = cloudGeo.getAttribute('iUv');
+    const col = cloudGeo.getAttribute('iColor');
+    let q = 0;
+    for (let i = 0; i < plan.slots.length; i++) {
+      const s = plan.slots[i];
+      if (!s.visible) continue;
+      const cell = cellByName(s.cell);
+      if (!cell) continue;
+      const az = s.az * Math.PI / 180;
+      const buv = cell.bleedUv;
+      pos.setXYZ(q, Math.cos(az) * s.dist, s.y, Math.sin(az) * s.dist);
+      siz.setXY(q, s.w, s.h);
+      uvs.setXYZW(q, buv.u0, buv.v0, buv.u1, buv.v1);
+      col.setXYZW(q, tint.r, tint.g, tint.b, s.opacity);
+      q += 1;
+    }
+    cloudVirgaOn = !!plan.virga.visible;
+    if (cloudVirgaOn) {
+      const cell = cellByName(plan.virga.cell);
+      if (cell) {
+        const az = plan.virga.az * Math.PI / 180;
+        const buv = cell.bleedUv;
+        pos.setXYZ(q, Math.cos(az) * plan.virga.dist, plan.virga.y, Math.sin(az) * plan.virga.dist);
+        siz.setXY(q, plan.virga.w, plan.virga.h);
+        uvs.setXYZW(q, buv.u0, buv.v0, buv.u1, buv.v1);
+        col.setXYZW(q, virgaTint.r, virgaTint.g, virgaTint.b, plan.virga.opacity);
+        q += 1;
+      } else {
+        cloudVirgaOn = false;
+      }
+    }
+    cloudGeo.instanceCount = q;
+    cloudPool.visible = q > 0;
+    pos.needsUpdate = true; siz.needsUpdate = true; uvs.needsUpdate = true; col.needsUpdate = true;
+    visibleClouds = plan.count;
+    cloudNimbusNow = plan.nimbus;
+    cloudBirdsOn = !!plan.birds.visible;
+    birdMat.opacity = plan.birds.opacity;
+    birds.visible = cloudBirdsOn;
+    if (cloudBirdsOn) {
+      const n = BIRD_SPEC.count;
+      for (let i = 0; i < n; i++) {
+        const a = birdAngle + (i / n) * Math.PI * 2;
+        const r = BIRD_SPEC.radius + (i % 2 ? 9 : -7);
+        birdPos[i * 3] = Math.cos(a) * r;
+        birdPos[i * 3 + 1] = BIRD_SPEC.height + Math.sin(a * 3 + i) * 5;
+        birdPos[i * 3 + 2] = Math.sin(a) * r * 0.82;
+      }
+      birdGeo.getAttribute('position').needsUpdate = true;
+    }
+    return plan;
+  }
+
+  // Cloud tint per look: the variant's cloud colour, lifted toward pale slate
+  // at night so the moonlit patches read against the navy sky; virga is a
+  // touch cooler than the cloud mass.
+  function setCloudTint(hex, night) {
+    cloudTint.set(hex);
+    if (night) cloudTint.lerp(_nightLift, 0.62);
+    virgaTint.copy(cloudTint).lerp(_virgaLift, 0.35);
   }
 
   // Fog colour sync: one Color copy per frame when fog changes, no draw cost.
@@ -460,15 +595,14 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     moonMat.opacity = n === 'Night' ? 0.92 : n === 'Dusk' ? 0.14 : 0;
     moonGlowMat.opacity = n === 'Night' ? 0.30 : n === 'Dusk' ? 0.06 : 0;
 
-    cloudMat.color.set(look ? look.cloud
+    const pVariant = PRESET_VARIANT[n] || 'clearDawn';
+    _presetTint.set(look ? look.cloud
       : n === 'Night' ? 0x33445e
       : n === 'Dusk' ? 0x9aa8c4
       : n === 'Golden' ? 0xffd2a8
       : n === 'Dawn' ? 0xffdcc4 : 0xffffff);
-    cloudMat.opacity = look ? look.cloudOpacity
-      : n === 'Night' ? 0.14
-      : n === 'Dusk' ? 0.28
-      : n === 'Golden' ? 0.48 : 0.50;
+    setCloudTint(_presetTint.getHex(), n === 'Night');
+    applyClouds(pVariant, VARIANT_COVER[pVariant], cloudTint);
 
     sunGlowMat.color.copy(uniforms.uSunColor.value);
     sunGlowMat.opacity = look ? look.sunGlow
@@ -519,8 +653,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       starMat.opacity = sk.star;
       moonMat.opacity = sk.moon;
       moonGlowMat.opacity = sk.moon * 0.32;
-      cloudMat.color.set(sk.cloud);
-      cloudMat.opacity = sk.cloudOpacity;
+      setCloudTint(sk.cloud, nightSky);
       sunGlowMat.opacity = sk.sunGlow;
       if (sk.moonDir) moonDir.set(sk.moonDir[0], sk.moonDir[1], sk.moonDir[2]).normalize();
       else moonDir.copy(_v);
@@ -529,6 +662,10 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     }
     sunGlowMat.color.copy(u.uSunColor.value);
     sunGlow.position.copy(_v).multiplyScalar(SUN_GLOW_RADIUS);
+    // S2 clouds: cloudCover comes from the variant look (clock row blended
+    // with the weather state's cloudCover by variantLook).
+    const cover = Number.isFinite(look.cloudCover) ? look.cloudCover : (VARIANT_COVER[currentVariant] ?? 0.25);
+    applyClouds(currentVariant, cover, cloudTint);
     applyVisibility();
   }
 
@@ -536,6 +673,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     if (disposed) return quality;
     const n = Math.round(Number(level));
     quality = clamp(Number.isFinite(n) ? n : 2, 0, 2);
+    applyClouds(cloudVariantNow, cloudCoverNow, cloudTint);
     applyVisibility();
     return quality;
   }
@@ -557,7 +695,19 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
         }
       }
     }
-    if (dt > 0) clouds.rotation.y += dt * 0.0012;
+    if (dt > 0) birdAngle += dt * BIRD_SPEC.speed;
+    if (cloudBirdsOn) {
+      // 5 flecks on a slow circle round the camera (group-local = camera-relative).
+      const n = BIRD_SPEC.count;
+      for (let i = 0; i < n; i++) {
+        const a = birdAngle + (i / n) * Math.PI * 2;
+        const r = BIRD_SPEC.radius + (i % 2 ? 9 : -7);
+        birdPos[i * 3] = Math.cos(a) * r;
+        birdPos[i * 3 + 1] = BIRD_SPEC.height + Math.sin(a * 3 + i) * 5;
+        birdPos[i * 3 + 2] = Math.sin(a) * r * 0.82;
+      }
+      birdGeo.getAttribute('position').needsUpdate = true;
+    }
     updated = true;
   }
 
@@ -568,6 +718,13 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       farHaze: +uniforms.uFarHaze.value.toFixed(3),
       quality,
       clouds: visibleClouds,
+      cloudCover: +cloudCoverNow.toFixed(3),
+      cloudNimbus: cloudNimbusNow,
+      cloudCap: CLOUD_TIER_CAP[quality],
+      cloudQuads: cloudGeo.instanceCount,
+      cloudVirga: cloudVirgaOn,
+      cloudBirds: cloudBirdsOn ? BIRD_SPEC.count : 0,
+      cloudAtlas: ATLAS_SIZE,
       stars: stars.visible ? starGeo.drawRange.count : 0,
       moon: moon.visible,
       sunGlow: sunGlow.visible,
@@ -598,6 +755,10 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     starTex.dispose();
     cloudTex.dispose();
     cloudMat.dispose();
+    cloudGeo.dispose();
+    birdGeo.dispose();
+    birdMat.dispose();
+    birdTex.dispose();
     moonGeo.dispose();
     moonMat.dispose();
     moonGlowMat.dispose();
@@ -613,5 +774,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   if (camera && camera.position) group.position.copy(camera.position);
   if (scene.fog && scene.fog.color) setFogColor(scene.fog.color);
 
-  return { group, update, setPreset, setVariant, setFogColor, setQuality, dispose, debug };
+  // QA readback: the painted atlas as a PNG data URL (used once per evidence run).
+  const cloudAtlasPNG = () => atlasCanvas.toDataURL('image/png');
+  return { group, update, setPreset, setVariant, setFogColor, setQuality, dispose, debug, cloudAtlasPNG };
 }

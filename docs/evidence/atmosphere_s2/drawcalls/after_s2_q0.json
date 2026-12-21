@@ -1,0 +1,52 @@
+{
+  "url": "http://127.0.0.1:8080",
+  "mode": "q0",
+  "cases": {
+    "clearDawn": {
+      "calls": 51,
+      "tris": 140534,
+      "frameMedianMs": 383.3,
+      "frames": 10,
+      "clouds": {
+        "variant": "clearDawn",
+        "quality": 0,
+        "cover": 0.25,
+        "lookCover": 0.25,
+        "count": 3,
+        "nimbus": 0,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "tier": 0,
+      "hasClouds": true,
+      "visualError": null
+    },
+    "storm": {
+      "calls": 51,
+      "tris": 140490,
+      "frameMedianMs": 316.7,
+      "frames": 10,
+      "clouds": {
+        "variant": "storm",
+        "quality": 0,
+        "cover": 0.972,
+        "lookCover": 0.97,
+        "count": 3,
+        "nimbus": 3,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "tier": 0,
+      "hasClouds": true,
+      "visualError": null
+    }
+  },
+  "consoleErrors": 0,
+  "pageErrors": []
+}

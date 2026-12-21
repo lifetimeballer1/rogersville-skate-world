@@ -1596,6 +1596,7 @@ function tickAtmosphere(dt) {
         id: g.variant, name: g.variantName, phase: g.phase,
         forced: !!atmoForce.variant, progress: +g.progress.toFixed(3),
         fog: hex6(g.fog), fogNear: Math.round(g.fogNear), fogFar: Math.round(g.fogFar),
+        cloudCover: +(g.cloudCover || 0).toFixed(3),
         visibilityM: Math.round(g.visibilityM), fogAmount: +g.fogAmount.toFixed(2),
         exposure: +g.exposure.toFixed(3), sun: hex6(g.sun), sunI: +g.sunI.toFixed(2),
         sunPos: [Math.round(g.sunPos[0]), Math.round(g.sunPos[1]), Math.round(g.sunPos[2])],
@@ -1626,6 +1627,17 @@ window.__rsw.atmosphere = {
     return { ...atmoLastLook, sunPos: atmoLastLook.sunPos.slice(), layers: atmoLastLook.layers.slice(), weights: { ...atmoLastLook.weights } };
   },
   variants: () => VARIANT_IDS.slice(),
+  // QA probe (S2): the cloud picture actually written to the pool this frame.
+  clouds() {
+    const d = (atmosphere && atmosphere.debug) ? atmosphere.debug() : null;
+    if (!d) return null;
+    return {
+      variant: d.variant, quality: d.quality,
+      cover: d.cloudCover, lookCover: atmoLastLook ? atmoLastLook.cloudCover : null,
+      count: d.clouds, nimbus: d.cloudNimbus, cap: d.cloudCap, quads: d.cloudQuads,
+      virga: d.cloudVirga, birds: d.cloudBirds, atlas: d.cloudAtlas,
+    };
+  },
   force(patch = {}) {
     if ('variant' in patch) {
       atmoForce.variant = typeof patch.variant === 'string' && VARIANT_IDS.includes(patch.variant)

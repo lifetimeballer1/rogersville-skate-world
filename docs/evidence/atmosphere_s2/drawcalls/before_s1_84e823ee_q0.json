@@ -1,0 +1,28 @@
+{
+  "url": "http://127.0.0.1:8083",
+  "mode": "q0",
+  "cases": {
+    "clearDawn": {
+      "calls": 50,
+      "tris": 140656,
+      "frameMedianMs": 300.1,
+      "frames": 10,
+      "clouds": null,
+      "tier": 0,
+      "hasClouds": true,
+      "visualError": null
+    },
+    "storm": {
+      "calls": 50,
+      "tris": 140612,
+      "frameMedianMs": 283.3,
+      "frames": 10,
+      "clouds": null,
+      "tier": 0,
+      "hasClouds": true,
+      "visualError": null
+    }
+  },
+  "consoleErrors": 0,
+  "pageErrors": []
+}

@@ -1,0 +1,285 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "mode": "q0",
+  "label": "s2_q0",
+  "when": "2026-12-21T13:44:54.628Z",
+  "notes": [],
+  "tier": {
+    "tier": 0,
+    "coarse": true,
+    "inner": [
+      390,
+      844,
+      1
+    ],
+    "hasClouds": true
+  },
+  "variants": {
+    "clearDawn": {
+      "heading": 30,
+      "viewAz": 187,
+      "clouds": {
+        "variant": "clearDawn",
+        "quality": 0,
+        "cover": 0.25,
+        "lookCover": 0.25,
+        "count": 3,
+        "nimbus": 0,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "cover": 0.25,
+      "fog": {
+        "near": 219.7527636820718,
+        "far": 3195.9722956206606
+      },
+      "rain": {
+        "rate": 0,
+        "active": 80
+      },
+      "stats": {
+        "countedCalls": 52,
+        "countedTris": 140600,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_q0/clearDawn_390x844.png",
+      "debug": {
+        "quality": 0,
+        "cloudCover": 0.25,
+        "clouds": 3,
+        "cloudNimbus": 0,
+        "cloudCap": 3,
+        "cloudQuads": 3,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 3
+      }
+    },
+    "mistyMorning": {
+      "heading": 30,
+      "viewAz": 187,
+      "clouds": {
+        "variant": "mistyMorning",
+        "quality": 0,
+        "cover": 0.45,
+        "lookCover": 0.45,
+        "count": 3,
+        "nimbus": 0,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "cover": 0.45,
+      "fog": {
+        "near": 35,
+        "far": 417.1152504767215
+      },
+      "rain": {
+        "rate": 0,
+        "active": 18
+      },
+      "stats": {
+        "countedCalls": 52,
+        "countedTris": 140598,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_q0/mistyMorning_390x844.png",
+      "debug": {
+        "quality": 0,
+        "cloudCover": 0.45,
+        "clouds": 3,
+        "cloudNimbus": 0,
+        "cloudCap": 3,
+        "cloudQuads": 3,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 3
+      }
+    },
+    "gathering": {
+      "heading": 30,
+      "viewAz": 187,
+      "clouds": {
+        "variant": "gathering",
+        "quality": 0,
+        "cover": 0.75,
+        "lookCover": 0.75,
+        "count": 3,
+        "nimbus": 0,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "cover": 0.75,
+      "fog": {
+        "near": 139.08494839288963,
+        "far": 1867.8190815219089
+      },
+      "rain": {
+        "rate": 0,
+        "active": 4
+      },
+      "stats": {
+        "countedCalls": 54,
+        "countedTris": 142558,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_q0/gathering_390x844.png",
+      "debug": {
+        "quality": 0,
+        "cloudCover": 0.75,
+        "clouds": 3,
+        "cloudNimbus": 0,
+        "cloudCap": 3,
+        "cloudQuads": 3,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 3
+      }
+    },
+    "storm": {
+      "heading": 30,
+      "viewAz": 187,
+      "clouds": {
+        "variant": "storm",
+        "quality": 0,
+        "cover": 0.972,
+        "lookCover": 0.97,
+        "count": 3,
+        "nimbus": 3,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "cover": 0.97,
+      "fog": {
+        "near": 35,
+        "far": 320
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 53,
+        "countedTris": 142514,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_q0/storm_390x844.png",
+      "debug": {
+        "quality": 0,
+        "cloudCover": 0.972,
+        "clouds": 3,
+        "cloudNimbus": 3,
+        "cloudCap": 3,
+        "cloudQuads": 3,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 3
+      }
+    },
+    "goldenDusk": {
+      "heading": 105,
+      "viewAz": 164,
+      "clouds": {
+        "variant": "goldenDusk",
+        "quality": 0,
+        "cover": 0.3,
+        "lookCover": 0.3,
+        "count": 3,
+        "nimbus": 0,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "cover": 0.3,
+      "fog": {
+        "near": 173.61916262922543,
+        "far": 2376.561988602379
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 46,
+        "countedTris": 138134,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_q0/goldenDusk_390x844.png",
+      "debug": {
+        "quality": 0,
+        "cloudCover": 0.3,
+        "clouds": 3,
+        "cloudNimbus": 0,
+        "cloudCap": 3,
+        "cloudQuads": 3,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 3
+      }
+    },
+    "moonlitNight": {
+      "heading": 150,
+      "viewAz": 222,
+      "clouds": {
+        "variant": "moonlitNight",
+        "quality": 0,
+        "cover": 0.35,
+        "lookCover": 0.35,
+        "count": 3,
+        "nimbus": 0,
+        "cap": 3,
+        "quads": 3,
+        "virga": false,
+        "birds": 0,
+        "atlas": 512
+      },
+      "cover": 0.35,
+      "fog": {
+        "near": 66.61165761577843,
+        "far": 605.3033739855712
+      },
+      "rain": {
+        "rate": 0,
+        "active": 0
+      },
+      "stats": {
+        "countedCalls": 48,
+        "countedTris": 575818,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s2_q0/moonlitNight_390x844.png",
+      "debug": {
+        "quality": 0,
+        "cloudCover": 0.35,
+        "clouds": 3,
+        "cloudNimbus": 0,
+        "cloudCap": 3,
+        "cloudQuads": 3,
+        "cloudVirga": false,
+        "cloudBirds": 0,
+        "cloudsVisibleGroup": 3
+      }
+    }
+  },
+  "ft_after": {
+    "medianMs": 650.2,
+    "p95Ms": 743,
+    "frames": 24
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}
