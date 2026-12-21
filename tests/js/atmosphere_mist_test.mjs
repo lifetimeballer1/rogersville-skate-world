@@ -122,6 +122,17 @@ for (const id of ['mistyMorning', 'storm', 'gathering', 'moonlitNight']) {
       const got = new Set(spots.map((s) => s.layer));
       for (const l of plan.layers) ok(got.has(l), `${id} Q${q}: layer ${l} has cards`);
     }
+    // S3 fix: a near band across the lane at 8-20 m (Misty Morning) and storm
+    // cards spread over the lane, not only the verge.
+    if (id === 'mistyMorning') {
+      const band = spots.filter((s) => s.layer === 'L2' && (() => { const a = -s.z; return a >= 8.5 && a <= 20.6 && Math.abs(s.x) <= 3.0 && s.w >= 24 && s.alpha >= 0.18; })());
+      ok(band.length >= Math.min(2, q === 0 ? 2 : 4), `mistyMorning Q${q}: ${band.length} near-band cards across the lane at 8-20 m (w >= 24 m)`);
+    }
+    if (id === 'storm') {
+      const lane = spots.filter((s) => { const a = -s.z; return a >= 8.5 && a <= 61 && Math.abs(s.x) <= 6.5; });
+      ok(lane.length >= Math.ceil(plan.count * 0.6), `storm Q${q}: ${lane.length}/${plan.count} cards cross the lane / low ground`);
+      ok(lane.some((s) => s.layer === 'L4'), `storm Q${q}: L4 cards sit across the lane`);
+    }
     // low over the ground: L2 bodies sit ~1-3 m up
     const l2 = spots.filter((s) => s.layer === 'L2');
     ok(l2.every((s) => s.h <= 3.61), `${id} Q${q}: L2 cards are low (max h ${Math.max(0, ...l2.map((s) => s.h)).toFixed(1)} m)`);
@@ -168,7 +179,7 @@ ok(JSON.stringify(d.activeLayers) === '["L2","L3"]', `Misty Morning: active laye
 ok(d.alphaMax <= 0.22 + 1e-9, 'Misty Morning alpha <= 0.22');
 {
   // cards take the live fog colour, lifted toward the Misty Morning cream tint
-  const want = new THREE.Color(0xc9ccc4).lerp(new THREE.Color(0xf2ead8), 0.45);
+  const want = new THREE.Color(0xc9ccc4).lerp(new THREE.Color(0xf2ead8), 0.62);
   const got = mist.mesh.material.uniforms.uColor.value;
   ok(got.r === want.r && got.g === want.g && got.b === want.b, 'card colour = fog colour lifted toward the cream mist tint');
   ok(d.color === '#' + got.getHexString(), 'probe reports the card colour');

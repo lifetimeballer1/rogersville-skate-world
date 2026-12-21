@@ -2,7 +2,7 @@
   "baseUrl": "http://127.0.0.1:8080",
   "mode": "q0",
   "label": "s3_q0",
-  "when": "2026-12-21T15:47:01.888Z",
+  "when": "2026-12-21T16:22:01.454Z",
   "notes": [],
   "tier": {
     "tier": 0,
@@ -50,8 +50,8 @@
         "cards": 6,
         "far": 140,
         "fogFarCap": 220,
-        "wake": 2,
-        "color": "#dcd7c8",
+        "wake": 3,
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -70,7 +70,7 @@
         "cloudCover": 0.45,
         "visibilityM": 400,
         "fogAmount": 0.6,
-        "exposure": 0.939,
+        "exposure": 0.94,
         "sun": "#d8d2c4",
         "sunI": 1.1,
         "sunPos": [
@@ -99,8 +99,8 @@
         "color": "#c7c6ba"
       },
       "stats": {
-        "countedCalls": 186,
-        "countedTris": 244934,
+        "countedCalls": 191,
+        "countedTris": 246864,
         "tier": 0
       },
       "file": "/tmp/cap_s3_q0/mistyMorning_390x844.png"
@@ -141,8 +141,8 @@
         "cards": 6,
         "far": 90,
         "fogFarCap": 250,
-        "wake": 3,
-        "color": "#8a9296",
+        "wake": 4,
+        "color": "#a4abae",
         "texture": [
           128,
           64
@@ -155,13 +155,13 @@
         "phase": "Dusk",
         "forced": true,
         "progress": 0.7,
-        "fog": "#7a8184",
+        "fog": "#7b8184",
         "fogNear": 35,
         "fogFar": 250,
         "cloudCover": 0.97,
         "visibilityM": 400,
         "fogAmount": 0.82,
-        "exposure": 0.859,
+        "exposure": 0.861,
         "sun": "#c5c9cf",
         "sunI": 1.24,
         "sunPos": [
@@ -189,16 +189,16 @@
         "color": "#7a8184"
       },
       "stats": {
-        "countedCalls": 186,
-        "countedTris": 244872,
+        "countedCalls": 191,
+        "countedTris": 246802,
         "tier": 0
       },
       "file": "/tmp/cap_s3_q0/storm_390x844.png"
     }
   },
   "ft_after": {
-    "medianMs": 332.3,
-    "p95Ms": 360.1,
+    "medianMs": 441.6,
+    "p95Ms": 483.7,
     "frames": 20
   },
   "consoleErrors": [],

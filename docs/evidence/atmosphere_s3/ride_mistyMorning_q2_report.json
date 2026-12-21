@@ -5,10 +5,10 @@
     "tier": 2,
     "heading": 270,
     "steps": 25,
-    "drawnMin": 21,
+    "drawnMin": 20,
     "drawnMax": 24,
-    "nearestCardM": 3.9,
-    "nearestCardAlpha": 0.015,
+    "nearestCardM": 3.96,
+    "nearestCardAlpha": 0.021,
     "framesWithCardUnder3m": 0,
     "framesWithFlash": 0,
     "maxAlphaUnder3m": 0,
@@ -24,9 +24,9 @@
       "x": 150,
       "y": -685,
       "camY": 2.7,
-      "drawn": 23,
-      "minD": 7.52,
-      "minDalpha": 0.2,
+      "drawn": 24,
+      "minD": 6.35,
+      "minDalpha": 0.134,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -40,17 +40,17 @@
           "L2",
           "L3"
         ],
-        "count": 23,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 23,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 2,
-        "color": "#dcd7c8",
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -63,9 +63,9 @@
       "x": 144.8,
       "y": -682.7,
       "camY": 2.46,
-      "drawn": 22,
-      "minD": 14.57,
-      "minDalpha": 0.16,
+      "drawn": 24,
+      "minD": 11.01,
+      "minDalpha": 0.196,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -79,17 +79,17 @@
           "L2",
           "L3"
         ],
-        "count": 22,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 22,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 2,
-        "color": "#dcd7c8",
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -102,9 +102,9 @@
       "x": 139.7,
       "y": -680.4,
       "camY": 4.94,
-      "drawn": 23,
-      "minD": 7.81,
-      "minDalpha": 0.16,
+      "drawn": 24,
+      "minD": 17.03,
+      "minDalpha": 0.211,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -118,17 +118,17 @@
           "L2",
           "L3"
         ],
-        "count": 23,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 23,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 2,
-        "color": "#dcd7c8",
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -141,9 +141,9 @@
       "x": 134.5,
       "y": -678.1,
       "camY": 6.41,
-      "drawn": 23,
-      "minD": 7.43,
-      "minDalpha": 0.184,
+      "drawn": 24,
+      "minD": 13.57,
+      "minDalpha": 0.211,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -157,17 +157,17 @@
           "L2",
           "L3"
         ],
-        "count": 23,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 23,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 2,
-        "color": "#dcd7c8",
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -180,9 +180,9 @@
       "x": 129.3,
       "y": -675.8,
       "camY": 6.14,
-      "drawn": 23,
-      "minD": 6.98,
-      "minDalpha": 0.143,
+      "drawn": 24,
+      "minD": 18.53,
+      "minDalpha": 0.211,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -196,17 +196,17 @@
           "L2",
           "L3"
         ],
-        "count": 23,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 23,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 2,
-        "color": "#dbd7c8",
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -220,8 +220,8 @@
       "y": -673.5,
       "camY": 6.81,
       "drawn": 23,
-      "minD": 6.25,
-      "minDalpha": 0.115,
+      "minD": 24.13,
+      "minDalpha": 0.211,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -245,7 +245,7 @@
         "far": 140,
         "fogFarCap": 220,
         "wake": 2,
-        "color": "#dbd7c8",
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -258,204 +258,9 @@
       "x": 119,
       "y": -671.3,
       "camY": 6.22,
-      "drawn": 22,
-      "minD": 10.53,
-      "minDalpha": 0.173,
-      "near3": 0,
-      "near3alpha": 0,
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 2,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 22,
-        "target": 24,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 22,
-        "cards": 24,
-        "far": 140,
-        "fogFarCap": 220,
-        "wake": 3,
-        "color": "#dbd7c7",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      }
-    },
-    {
-      "step": 7,
-      "x": 113.8,
-      "y": -669,
-      "camY": 6.04,
-      "drawn": 21,
-      "minD": 5.88,
-      "minDalpha": 0.117,
-      "near3": 0,
-      "near3alpha": 0,
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 2,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 21,
-        "target": 24,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 21,
-        "cards": 24,
-        "far": 140,
-        "fogFarCap": 220,
-        "wake": 3,
-        "color": "#dad6c7",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      }
-    },
-    {
-      "step": 8,
-      "x": 108.7,
-      "y": -666.7,
-      "camY": 6.31,
-      "drawn": 21,
-      "minD": 6.53,
-      "minDalpha": 0.15,
-      "near3": 0,
-      "near3alpha": 0,
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 2,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 21,
-        "target": 24,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 21,
-        "cards": 24,
-        "far": 140,
-        "fogFarCap": 220,
-        "wake": 3,
-        "color": "#dad6c7",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      }
-    },
-    {
-      "step": 9,
-      "x": 103.5,
-      "y": -664.4,
-      "camY": 6.13,
-      "drawn": 21,
-      "minD": 8.91,
-      "minDalpha": 0.173,
-      "near3": 0,
-      "near3alpha": 0,
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 2,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 21,
-        "target": 24,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 21,
-        "cards": 24,
-        "far": 140,
-        "fogFarCap": 220,
-        "wake": 3,
-        "color": "#dad6c7",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      }
-    },
-    {
-      "step": 10,
-      "x": 98.3,
-      "y": -662.1,
-      "camY": 6.39,
-      "drawn": 21,
-      "minD": 9.33,
-      "minDalpha": 0.19,
-      "near3": 0,
-      "near3alpha": 0,
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 2,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 21,
-        "target": 24,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 21,
-        "cards": 24,
-        "far": 140,
-        "fogFarCap": 220,
-        "wake": 3,
-        "color": "#dad6c7",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      }
-    },
-    {
-      "step": 11,
-      "x": 93.2,
-      "y": -659.8,
-      "camY": 6.12,
       "drawn": 23,
-      "minD": 8.69,
-      "minDalpha": 0.199,
+      "minD": 9.24,
+      "minDalpha": 0.208,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -478,8 +283,203 @@
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
+        "wake": 3,
+        "color": "#e3ddcd",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 220
+      }
+    },
+    {
+      "step": 7,
+      "x": 113.8,
+      "y": -669,
+      "camY": 6.04,
+      "drawn": 23,
+      "minD": 7.29,
+      "minDalpha": 0.194,
+      "near3": 0,
+      "near3alpha": 0,
+      "mist": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "layers": [
+          "L2",
+          "L3"
+        ],
+        "activeLayers": [
+          "L2",
+          "L3"
+        ],
+        "count": 23,
+        "target": 24,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0.22,
+        "quads": 23,
+        "cards": 24,
+        "far": 140,
+        "fogFarCap": 220,
+        "wake": 3,
+        "color": "#e2ddcc",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 220
+      }
+    },
+    {
+      "step": 8,
+      "x": 108.7,
+      "y": -666.7,
+      "camY": 6.31,
+      "drawn": 23,
+      "minD": 6.39,
+      "minDalpha": 0.155,
+      "near3": 0,
+      "near3alpha": 0,
+      "mist": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "layers": [
+          "L2",
+          "L3"
+        ],
+        "activeLayers": [
+          "L2",
+          "L3"
+        ],
+        "count": 23,
+        "target": 24,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0.22,
+        "quads": 23,
+        "cards": 24,
+        "far": 140,
+        "fogFarCap": 220,
+        "wake": 3,
+        "color": "#e2ddcc",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 220
+      }
+    },
+    {
+      "step": 9,
+      "x": 103.5,
+      "y": -664.4,
+      "camY": 6.13,
+      "drawn": 23,
+      "minD": 6.09,
+      "minDalpha": 0.138,
+      "near3": 0,
+      "near3alpha": 0,
+      "mist": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "layers": [
+          "L2",
+          "L3"
+        ],
+        "activeLayers": [
+          "L2",
+          "L3"
+        ],
+        "count": 23,
+        "target": 24,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0.22,
+        "quads": 23,
+        "cards": 24,
+        "far": 140,
+        "fogFarCap": 220,
+        "wake": 3,
+        "color": "#e2dccc",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 220
+      }
+    },
+    {
+      "step": 10,
+      "x": 98.3,
+      "y": -662.1,
+      "camY": 6.39,
+      "drawn": 23,
+      "minD": 8.26,
+      "minDalpha": 0.191,
+      "near3": 0,
+      "near3alpha": 0,
+      "mist": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "layers": [
+          "L2",
+          "L3"
+        ],
+        "activeLayers": [
+          "L2",
+          "L3"
+        ],
+        "count": 23,
+        "target": 24,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0.22,
+        "quads": 23,
+        "cards": 24,
+        "far": 140,
+        "fogFarCap": 220,
+        "wake": 3,
+        "color": "#e2dccc",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 220
+      }
+    },
+    {
+      "step": 11,
+      "x": 93.2,
+      "y": -659.8,
+      "camY": 6.12,
+      "drawn": 21,
+      "minD": 13.17,
+      "minDalpha": 0.21,
+      "near3": 0,
+      "near3alpha": 0,
+      "mist": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "layers": [
+          "L2",
+          "L3"
+        ],
+        "activeLayers": [
+          "L2",
+          "L3"
+        ],
+        "count": 21,
+        "target": 24,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0.22,
+        "quads": 21,
+        "cards": 24,
+        "far": 140,
+        "fogFarCap": 220,
         "wake": 4,
-        "color": "#dad6c7",
+        "color": "#e2dccc",
         "texture": [
           128,
           64
@@ -493,8 +493,8 @@
       "y": -657.5,
       "camY": 6.07,
       "drawn": 24,
-      "minD": 7.62,
-      "minDalpha": 0.178,
+      "minD": 8.28,
+      "minDalpha": 0.219,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -518,7 +518,7 @@
         "far": 140,
         "fogFarCap": 220,
         "wake": 4,
-        "color": "#dad6c7",
+        "color": "#e2ddcc",
         "texture": [
           128,
           64
@@ -531,9 +531,9 @@
       "x": 82.8,
       "y": -655.2,
       "camY": 6.75,
-      "drawn": 23,
-      "minD": 5.1,
-      "minDalpha": 0.067,
+      "drawn": 24,
+      "minD": 3.96,
+      "minDalpha": 0.021,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -547,17 +547,17 @@
           "L2",
           "L3"
         ],
-        "count": 23,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 23,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 4,
-        "color": "#dad6c7",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64
@@ -570,9 +570,9 @@
       "x": 77.7,
       "y": -652.9,
       "camY": 6.68,
-      "drawn": 24,
-      "minD": 3.9,
-      "minDalpha": 0.015,
+      "drawn": 23,
+      "minD": 12.34,
+      "minDalpha": 0.218,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -586,17 +586,17 @@
           "L2",
           "L3"
         ],
-        "count": 24,
+        "count": 23,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 24,
+        "quads": 23,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 4,
-        "color": "#dad6c7",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64
@@ -609,9 +609,48 @@
       "x": 72.5,
       "y": -650.6,
       "camY": 5.69,
+      "drawn": 24,
+      "minD": 7.62,
+      "minDalpha": 0.215,
+      "near3": 0,
+      "near3alpha": 0,
+      "mist": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "layers": [
+          "L2",
+          "L3"
+        ],
+        "activeLayers": [
+          "L2",
+          "L3"
+        ],
+        "count": 24,
+        "target": 24,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0.22,
+        "quads": 24,
+        "cards": 24,
+        "far": 140,
+        "fogFarCap": 220,
+        "wake": 4,
+        "color": "#e2ddcd",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 220
+      }
+    },
+    {
+      "step": 16,
+      "x": 67.3,
+      "y": -648.3,
+      "camY": 5.6,
       "drawn": 23,
-      "minD": 7.83,
-      "minDalpha": 0.177,
+      "minD": 11.82,
+      "minDalpha": 0.165,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -634,47 +673,8 @@
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
-        "wake": 4,
-        "color": "#dad6c7",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      }
-    },
-    {
-      "step": 16,
-      "x": 67.3,
-      "y": -648.3,
-      "camY": 5.6,
-      "drawn": 22,
-      "minD": 9.37,
-      "minDalpha": 0.171,
-      "near3": 0,
-      "near3alpha": 0,
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 2,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 22,
-        "target": 24,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 22,
-        "cards": 24,
-        "far": 140,
-        "fogFarCap": 220,
         "wake": 5,
-        "color": "#dad6c7",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64
@@ -687,9 +687,9 @@
       "x": 62.2,
       "y": -646,
       "camY": 6.46,
-      "drawn": 22,
-      "minD": 5.27,
-      "minDalpha": 0.085,
+      "drawn": 24,
+      "minD": 7.7,
+      "minDalpha": 0.164,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -703,17 +703,17 @@
           "L2",
           "L3"
         ],
-        "count": 22,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 22,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 5,
-        "color": "#dad6c7",
+        "color": "#e2dccd",
         "texture": [
           128,
           64
@@ -726,9 +726,9 @@
       "x": 57,
       "y": -643.8,
       "camY": 5.62,
-      "drawn": 22,
-      "minD": 6.41,
-      "minDalpha": 0.13,
+      "drawn": 24,
+      "minD": 11.02,
+      "minDalpha": 0.163,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -742,17 +742,17 @@
           "L2",
           "L3"
         ],
-        "count": 22,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 22,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 5,
-        "color": "#dad6c7",
+        "color": "#e2dccd",
         "texture": [
           128,
           64
@@ -765,9 +765,9 @@
       "x": 51.8,
       "y": -641.5,
       "camY": 6.64,
-      "drawn": 22,
-      "minD": 6.92,
-      "minDalpha": 0.141,
+      "drawn": 24,
+      "minD": 13.69,
+      "minDalpha": 0.163,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -781,17 +781,17 @@
           "L2",
           "L3"
         ],
-        "count": 22,
+        "count": 24,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 22,
+        "quads": 24,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 5,
-        "color": "#dad6c7",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64
@@ -804,9 +804,9 @@
       "x": 46.7,
       "y": -639.2,
       "camY": 5.85,
-      "drawn": 22,
-      "minD": 5.32,
-      "minDalpha": 0.071,
+      "drawn": 23,
+      "minD": 9.06,
+      "minDalpha": 0.21,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -820,17 +820,17 @@
           "L2",
           "L3"
         ],
-        "count": 22,
+        "count": 23,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 22,
+        "quads": 23,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 5,
-        "color": "#dad6c7",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64
@@ -843,9 +843,9 @@
       "x": 41.5,
       "y": -636.9,
       "camY": 5.92,
-      "drawn": 21,
-      "minD": 5.81,
-      "minDalpha": 0.102,
+      "drawn": 20,
+      "minD": 21.07,
+      "minDalpha": 0.22,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -859,17 +859,17 @@
           "L2",
           "L3"
         ],
-        "count": 21,
+        "count": 20,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 21,
+        "quads": 20,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 5,
-        "color": "#dbd6c7",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64
@@ -882,9 +882,9 @@
       "x": 36.3,
       "y": -634.6,
       "camY": 6.1,
-      "drawn": 21,
-      "minD": 5.99,
-      "minDalpha": 0.129,
+      "drawn": 20,
+      "minD": 21.77,
+      "minDalpha": 0.22,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -898,17 +898,17 @@
           "L2",
           "L3"
         ],
-        "count": 21,
+        "count": 20,
         "target": 24,
         "cap": 24,
         "max": 24,
         "alphaMax": 0.22,
-        "quads": 21,
+        "quads": 20,
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
         "wake": 5,
-        "color": "#dbd6c8",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64
@@ -921,9 +921,48 @@
       "x": 31.2,
       "y": -632.3,
       "camY": 6.65,
+      "drawn": 23,
+      "minD": 9.38,
+      "minDalpha": 0.213,
+      "near3": 0,
+      "near3alpha": 0,
+      "mist": {
+        "variant": "mistyMorning",
+        "quality": 2,
+        "layers": [
+          "L2",
+          "L3"
+        ],
+        "activeLayers": [
+          "L2",
+          "L3"
+        ],
+        "count": 23,
+        "target": 24,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0.22,
+        "quads": 23,
+        "cards": 24,
+        "far": 140,
+        "fogFarCap": 220,
+        "wake": 6,
+        "color": "#e2ddcd",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 220
+      }
+    },
+    {
+      "step": 24,
+      "x": 26,
+      "y": -630,
+      "camY": 6.63,
       "drawn": 24,
-      "minD": 9.37,
-      "minDalpha": 0.209,
+      "minD": 9.72,
+      "minDalpha": 0.219,
       "near3": 0,
       "near3alpha": 0,
       "mist": {
@@ -947,46 +986,7 @@
         "far": 140,
         "fogFarCap": 220,
         "wake": 6,
-        "color": "#dbd6c8",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 220
-      }
-    },
-    {
-      "step": 24,
-      "x": 26,
-      "y": -630,
-      "camY": 6.63,
-      "drawn": 23,
-      "minD": 13.33,
-      "minDalpha": 0.209,
-      "near3": 0,
-      "near3alpha": 0,
-      "mist": {
-        "variant": "mistyMorning",
-        "quality": 2,
-        "layers": [
-          "L2",
-          "L3"
-        ],
-        "activeLayers": [
-          "L2",
-          "L3"
-        ],
-        "count": 23,
-        "target": 24,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0.22,
-        "quads": 23,
-        "cards": 24,
-        "far": 140,
-        "fogFarCap": 220,
-        "wake": 6,
-        "color": "#dbd6c8",
+        "color": "#e2ddcd",
         "texture": [
           128,
           64

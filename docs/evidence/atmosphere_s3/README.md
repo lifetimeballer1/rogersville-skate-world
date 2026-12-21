@@ -123,3 +123,80 @@ are in `ride_mistyMorning_q2_step*.png`.
   closure comes from the 250 m fog far cap.
 - The Misty Morning far-town closure is a runtime fog-far cap (220 m) in
   `game.js`; the variant table still says 420 m (kept for the S1 tests).
+
+## S3 fix pass (head `a1179f93`)
+
+Re-taken at the same road spot, 390x844, forced clear, Q2 mist tier.
+
+### 1. Sky ceiling (S2 clouds, PR #383, head `cc5e7fb4`)
+
+- `web/cloud_sky.js`: stratocumulus and altostratus cells erase their lower
+  edge with a ragged 34-column `destination-out` wipe (`raggedBase` 0.34 /
+  0.30); the nimbus rain base gets a ragged 16 % wipe. No straight horizontal
+  cut across open sky in any variant.
+- Misty Morning is a stepped ceiling in three overlapping distance tiers
+  (near 540-560 m, mid 650-660 m, far 740-750 m, y 232 down to 116) plus three
+  alto sheets woven between, two strato wrapping the back. Each tier's ragged
+  bottom dissolves before the next tier's solid body starts.
+- Storm adds five low wide strato bands (dist 735-745 m, y 112-122 m) under
+  the nimbus base, across the lane and to both sides; at cover 0.5 the first
+  7 slots are still the 5 nimbus + 2 lead low bands.
+- Q0 still 3 cloud quads; cloud pool still one draw call (no new object).
+
+### 2. Mist on the road (S3, `web/atmosphere_mist.js`)
+
+- Near band: Misty Morning L2 cards are placed along the road ahead of the
+  camera at 8.6-20.4 m, lateral +-2.6 m, width 24-31 m (wider than the lane,
+  full plateau over both lanes), height 1.9-2.9 m, alpha 0.19-0.22 (cap is
+  0.22). L3 cards: 60 % follow the road at 40-140 m, lateral +-24 m.
+- Storm: all L2 cards sit over the lane at 9-30 m (lateral +-2.8 m, 22-32 m
+  wide, alpha 0.18-0.22); 70 % of L4 cards follow the road at 10-60 m, lateral
+  +-6 m, alpha 0.24-0.34. Cards spread over the lane and low ground, not only
+  the right verge.
+- Value: Misty card tint mix 0.45 -> 0.62 toward cream `#F2EAD8`; Storm tint
+  `#A8B2B8` 0.30 -> `#C2CACE` 0.50, so the cards sit clearly lighter than the
+  asphalt. Alpha caps unchanged (0.22 L2/L3, 0.34 L4).
+
+**Measured road pixels** (`road_pixels.json`, sRGB luma, 5x5 patch on the
+lane; 390x844, road spot, heading 90):
+
+| Distance | Misty Morning before | Misty Morning after | Storm before | Storm after |
+|---|---|---|---|---|
+| 10 m (in front of the near band) | 34 | 34 | 27 | 27 |
+| 20 m (first card) | 91 | 146 | 93 | 148 |
+| 30 m | 82 | 117 | 101 | 152 |
+| 60 m | 96 | 124 | 105 | 163 |
+| 90 m | 89 | 108 | 91 | 134 |
+
+The lane and centre line now fade into the mist from 20 m out: the road rises
+from luma 34 at 10 m to 124 at 60 m in Misty Morning (+90) and from 27 to 163
+in Storm (+136), before the far town. In the Q2 Misty shot the far town is
+gone behind the 220 m fog far.
+
+### 3. Gathering tower (S2 clouds, PR #383)
+
+- `web/cloud_sky.js` `heapOutline`: tower sides are now one smooth width
+  curve (linear base half-width 78 -> shoulder 66 with one gentle waist
+  pinch down to ~54 at mid height, no S-wave); the crown is 3 broad low lobes
+  (height ~0.5 rx, smooth power 0.82) instead of 4 narrow fingers; the base
+  keeps its 17 % taper into the haze.
+- Matched against sheet panel 03: "One tall bright congestus tower bank west
+  with virga hanging to the horizon and blue gaps to the right" — one tall
+  tower, virga under it, open right side. The "bright" part is still grey-white
+  (the variant cloud tint).
+
+### 4. Re-run checks
+
+- Q0 mist-pool toggle (`drawcalls/q0_mist_pool_toggle.json`): same boot, same
+  frame, storm Q0, 6 cards: 187 calls with the pool, 186 with the pool hidden
+  -> the mist pool is still exactly 1 draw call.
+- Q0 headless captures: `q0_phone_mistyMorning_390x844.png` and
+  `q0_phone_storm_390x844.png` (6 cards each). Frame time median 441.6 ms Q0
+  and 798-944 ms Q2 on SwiftShader CPU rendering; phone frame time is
+  unmeasured.
+- Ride 1205 -> 1295, Misty Morning Q2: 25 positions, 20-24 cards drawn,
+  nearest card 3.96 m at alpha 0.021, 0 frames with a card under 3 m, 0
+  flashes. `ride_mistyMorning_q2_step00.png` is the start under the shed roof.
+- `atmosphere_mist_test`: 1308 checks (adds lane-band and storm cross-lane
+  placement checks); `atmosphere_clouds_test`: 29518 checks (adds ceiling tier
+  and ragged-base checks).

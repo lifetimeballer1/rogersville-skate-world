@@ -58,9 +58,15 @@ const RECIPE = Object.freeze({
   mistyMorning: Object.freeze({
     layers: Object.freeze(['L2', 'L3']),
     mix: Object.freeze([['L2', 0.40], ['L3', 0.60]]),
-    near: 8, far: 140, counts: null, tint: Object.freeze([0xf2ead8, 0.45]),
+    near: 8, far: 140, counts: null, tint: Object.freeze([0xf2ead8, 0.62]),
     size: Object.freeze({ L2: [12, 22, 2.2, 3.6], L3: [18, 34, 3.0, 6.0] }),
     alpha: Object.freeze({ L2: [0.16, 0.22], L3: [0.12, 0.22] }),
+    // S3 fix: a near band across the full road width at 8-20 m, low and wide,
+    // at the alpha cap, so the lane and centre line fade into the mist.
+    lane: Object.freeze({
+      L2: Object.freeze({ n: 4, aheadMin: 8.6, aheadMax: 20.4, lat: 2.6, wMin: 24, wMax: 31, hMin: 1.9, hMax: 2.9, aMin: 0.19, aMax: 0.22 }),
+      L3: Object.freeze({ share: 0.6, aheadMin: 40, aheadMax: 140, lat: 24, wMin: 20, wMax: 34, hMin: 2.6, hMax: 5.0, aMin: 0.12, aMax: 0.22 }),
+    }),
   }),
   gathering: Object.freeze({
     layers: Object.freeze(['L2']),
@@ -72,9 +78,15 @@ const RECIPE = Object.freeze({
   storm: Object.freeze({
     layers: Object.freeze(['L2', 'L4']),
     mix: Object.freeze([['L2', 0.35], ['L4', 0.65]]),
-    near: 10, far: 90, counts: null, tint: Object.freeze([0xa8b2b8, 0.30]),
+    near: 10, far: 90, counts: null, tint: Object.freeze([0xc2cace, 0.50]),
     size: Object.freeze({ L2: [10, 20, 2.0, 3.6], L4: [14, 28, 2.8, 5.0] }),
     alpha: Object.freeze({ L2: [0.16, 0.22], L4: [0.22, 0.34] }),
+    // S3 fix: storm cards spread across the lane and the low ground, not only
+    // the right verge: L2 covers the lane ahead, 70 % of L4 follows the road.
+    lane: Object.freeze({
+      L2: Object.freeze({ n: 99, aheadMin: 9, aheadMax: 30, lat: 2.8, wMin: 22, wMax: 32, hMin: 2.0, hMax: 3.0, aMin: 0.18, aMax: 0.22 }),
+      L4: Object.freeze({ share: 0.7, aheadMin: 10, aheadMax: 60, lat: 6, wMin: 20, wMax: 34, hMin: 2.4, hMax: 4.4, aMin: 0.24, aMax: 0.34 }),
+    }),
   }),
   moonlitNight: Object.freeze({
     layers: Object.freeze(['L2']),
@@ -188,22 +200,47 @@ export function mistSpots(plan, ctx, out = []) {
   layerOf.length = plan.count;
   const fwdLen = Math.hypot(ctx.fwdX || 0, ctx.fwdZ || 0) || 1;
   const fx = (ctx.fwdX || 0) / fwdLen, fz = (ctx.fwdZ || 0) / fwdLen;
+  const px = -fz, pz = fx; // left of the camera forward
+  // how many cards of each layer follow the road lane ahead
+  const laneSpec = r.lane || {};
+  const totals = {};
+  for (const l of layerOf) totals[l] = (totals[l] || 0) + 1;
+  const laneTotal = {};
+  for (const l of Object.keys(totals)) {
+    const sp = laneSpec[l];
+    laneTotal[l] = sp ? (sp.n !== undefined ? Math.min(totals[l], sp.n) : Math.round(totals[l] * (sp.share || 0))) : 0;
+  }
+  const seen = {};
   for (let i = 0; i < plan.count; i++) {
     const layer = layerOf[i];
-    const [wMin, wMax, hMin, hMax] = r.size[layer];
-    const [aMin, aMax] = r.alpha[layer];
+    const sp = laneSpec[layer];
+    const laneCard = !!sp && (seen[layer] || 0) < laneTotal[layer];
+    seen[layer] = (seen[layer] || 0) + 1;
+    const [wMin, wMax, hMin, hMax] = laneCard ? [sp.wMin, sp.wMax, sp.hMin, sp.hMax] : r.size[layer];
+    const [aMin, aMax] = laneCard ? [sp.aMin, sp.aMax] : r.alpha[layer];
     let spot = null;
     for (let attempt = 0; attempt < 140 && !spot; attempt++) {
-      // distance ring: L2 near 8..30 m, L3 40..140 m, L4 10..90 m
-      let dist, az;
-      if (layer === 'L3') dist = 40 + rng() * 100;
-      else if (layer === 'L4') dist = 10 + rng() * 78;
-      else dist = r.near + rng() * 22;
-      az = rng() * Math.PI * 2;
-      const dx = Math.cos(az) * dist, dz = Math.sin(az) * dist;
-      const x = ctx.cx + dx, z = ctx.cz + dz;
+      let x, z, dist, ahead;
+      if (laneCard) {
+        // along the road ahead of the camera: a band across the lane (small
+        // lateral offset) or a low sheet following the road into the fields
+        ahead = sp.aheadMin + rng() * (sp.aheadMax - sp.aheadMin);
+        const lat = (rng() * 2 - 1) * sp.lat;
+        x = ctx.cx + fx * ahead + px * lat;
+        z = ctx.cz + fz * ahead + pz * lat;
+        dist = Math.hypot(x - ctx.cx, z - ctx.cz);
+      } else {
+        // distance ring: L2 near 8..30 m, L3 40..140 m, L4 10..90 m
+        let az;
+        if (layer === 'L3') dist = 40 + rng() * 100;
+        else if (layer === 'L4') dist = 10 + rng() * 78;
+        else dist = r.near + rng() * 22;
+        az = rng() * Math.PI * 2;
+        x = ctx.cx + Math.cos(az) * dist;
+        z = ctx.cz + Math.sin(az) * dist;
+      }
       const mapY = -z;
-      const ahead = dx * fx + dz * fz;
+      ahead = (x - ctx.cx) * fx + (z - ctx.cz) * fz;
       if (dist < MIST_MIN_DIST_M) continue;
       const rd = roadDist(x, mapY, 140);
       // never on the driving line closer than 6 m ahead (8 m with margin)

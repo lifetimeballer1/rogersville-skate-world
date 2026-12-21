@@ -2,8 +2,10 @@
   "baseUrl": "http://127.0.0.1:8080",
   "mode": "q2",
   "label": "s3_q2",
-  "when": "2026-12-21T15:54:10.414Z",
-  "notes": [],
+  "when": "2026-12-21T16:13:31.825Z",
+  "notes": [
+    "clearDawn and moonlitNight merged from the tail run (s3_q2_tail_report.json) after the mist fix"
+  ],
   "tier": {
     "tier": 0,
     "coarse": false,
@@ -14,89 +16,6 @@
     ]
   },
   "variants": {
-    "clearDawn": {
-      "heading": 90,
-      "pitch": 0,
-      "clouds": {
-        "variant": "clearDawn",
-        "quality": 2,
-        "cover": 0.25,
-        "lookCover": 0.25,
-        "count": 5,
-        "nimbus": 0,
-        "cap": 14,
-        "quads": 5,
-        "virga": false,
-        "birds": 5,
-        "atlas": 1024
-      },
-      "mist": {
-        "variant": "none",
-        "quality": 2,
-        "layers": [],
-        "activeLayers": [],
-        "count": 0,
-        "target": 0,
-        "cap": 24,
-        "max": 24,
-        "alphaMax": 0,
-        "quads": 0,
-        "cards": 0,
-        "far": 0,
-        "fogFarCap": null,
-        "wake": 1,
-        "color": "#deccb5",
-        "texture": [
-          128,
-          64
-        ],
-        "fogFar": 3199
-      },
-      "look": {
-        "id": "clearDawn",
-        "name": "Clear Dawn",
-        "phase": "Dawn",
-        "forced": true,
-        "progress": 0,
-        "fog": "#deccb5",
-        "fogNear": 220,
-        "fogFar": 3199,
-        "cloudCover": 0.25,
-        "visibilityM": 10000,
-        "fogAmount": 0.1,
-        "exposure": 1,
-        "sun": "#ffa870",
-        "sunI": 2.9,
-        "sunPos": [
-          140,
-          26,
-          46
-        ],
-        "hemiSky": "#9fb0b8",
-        "hemiGround": "#756a58",
-        "hemiI": 0.92,
-        "cloudNature": "cumulusHumilis",
-        "layers": [
-          "L1"
-        ],
-        "weights": {
-          "mist": 0,
-          "gather": 0,
-          "storm": 0
-        }
-      },
-      "fog": {
-        "near": 220,
-        "far": 3199.5,
-        "color": "#deccb5"
-      },
-      "stats": {
-        "countedCalls": 333,
-        "countedTris": 1579484,
-        "tier": 0
-      },
-      "file": "/tmp/cap_s3_q2/clearDawn_390x844.png"
-    },
     "mistyMorning": {
       "heading": 90,
       "pitch": 0,
@@ -133,8 +52,8 @@
         "cards": 24,
         "far": 140,
         "fogFarCap": 220,
-        "wake": 2,
-        "color": "#dcd7c8",
+        "wake": 5,
+        "color": "#e3ddcd",
         "texture": [
           128,
           64
@@ -182,8 +101,8 @@
         "color": "#c7c6ba"
       },
       "stats": {
-        "countedCalls": 332,
-        "countedTris": 1579198,
+        "countedCalls": 334,
+        "countedTris": 1580246,
         "tier": 0
       },
       "file": "/tmp/cap_s3_q2/mistyMorning_390x844.png"
@@ -224,8 +143,8 @@
         "cards": 24,
         "far": 90,
         "fogFarCap": 250,
-        "wake": 3,
-        "color": "#8a9296",
+        "wake": 6,
+        "color": "#a4abae",
         "texture": [
           128,
           64
@@ -272,11 +191,94 @@
         "color": "#7b8184"
       },
       "stats": {
-        "countedCalls": 332,
-        "countedTris": 1579136,
+        "countedCalls": 334,
+        "countedTris": 1580184,
         "tier": 0
       },
       "file": "/tmp/cap_s3_q2/storm_390x844.png"
+    },
+    "clearDawn": {
+      "heading": 90,
+      "pitch": 0,
+      "clouds": {
+        "variant": "clearDawn",
+        "quality": 2,
+        "cover": 0.25,
+        "lookCover": 0.25,
+        "count": 5,
+        "nimbus": 0,
+        "cap": 14,
+        "quads": 5,
+        "virga": false,
+        "birds": 5,
+        "atlas": 1024
+      },
+      "mist": {
+        "variant": "none",
+        "quality": 2,
+        "layers": [],
+        "activeLayers": [],
+        "count": 0,
+        "target": 0,
+        "cap": 24,
+        "max": 24,
+        "alphaMax": 0,
+        "quads": 0,
+        "cards": 0,
+        "far": 0,
+        "fogFarCap": null,
+        "wake": 4,
+        "color": "#deccb5",
+        "texture": [
+          128,
+          64
+        ],
+        "fogFar": 3199
+      },
+      "look": {
+        "id": "clearDawn",
+        "name": "Clear Dawn",
+        "phase": "Dawn",
+        "forced": true,
+        "progress": 0,
+        "fog": "#deccb5",
+        "fogNear": 220,
+        "fogFar": 3199,
+        "cloudCover": 0.25,
+        "visibilityM": 10000,
+        "fogAmount": 0.1,
+        "exposure": 1,
+        "sun": "#ffa870",
+        "sunI": 2.9,
+        "sunPos": [
+          140,
+          26,
+          46
+        ],
+        "hemiSky": "#9fb0b8",
+        "hemiGround": "#756a58",
+        "hemiI": 0.92,
+        "cloudNature": "cumulusHumilis",
+        "layers": [
+          "L1"
+        ],
+        "weights": {
+          "mist": 0,
+          "gather": 0,
+          "storm": 0
+        }
+      },
+      "fog": {
+        "near": 219.9,
+        "far": 3199,
+        "color": "#deccb5"
+      },
+      "stats": {
+        "countedCalls": 333,
+        "countedTris": 1579122,
+        "tier": 0
+      },
+      "file": "/tmp/cap_s3_q2/clearDawn_390x844.png"
     },
     "moonlitNight": {
       "heading": 235,
@@ -312,13 +314,13 @@
         "cards": 5,
         "far": 50,
         "fogFarCap": null,
-        "wake": 4,
+        "wake": 5,
         "color": "#63726e",
         "texture": [
           128,
           64
         ],
-        "fogFar": 618
+        "fogFar": 637
       },
       "look": {
         "id": "moonlitNight",
@@ -326,13 +328,13 @@
         "phase": "Night",
         "forced": true,
         "progress": 1,
-        "fog": "#384654",
-        "fogNear": 68,
-        "fogFar": 618,
+        "fog": "#374553",
+        "fogNear": 70,
+        "fogFar": 637,
         "cloudCover": 0.35,
         "visibilityM": 2000,
         "fogAmount": 0.3,
-        "exposure": 0.941,
+        "exposure": 0.949,
         "sun": "#b4c6da",
         "sunI": 1.7,
         "sunPos": [
@@ -355,21 +357,21 @@
         }
       },
       "fog": {
-        "near": 67.8,
-        "far": 617.6,
-        "color": "#384654"
+        "near": 69.5,
+        "far": 634.4,
+        "color": "#374553"
       },
       "stats": {
         "countedCalls": 236,
-        "countedTris": 1461173,
+        "countedTris": 1462467,
         "tier": 0
       },
       "file": "/tmp/cap_s3_q2/moonlitNight_390x844.png"
     }
   },
   "ft_after": {
-    "medianMs": 847.3,
-    "p95Ms": 965.2,
+    "medianMs": 798.7,
+    "p95Ms": 904.8,
     "frames": 20
   },
   "consoleErrors": [],
