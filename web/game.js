@@ -47,6 +47,10 @@ import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { nightProfile, isRaidNightRamp, lootSearchAttracts, canSleep, sleepNeedsDrain, SLEEP_BED_RADIUS_M, createNight3Event, eveningPrompt, nightfallLine, NIGHT3_EVENT_LINE, NIGHT3_GONE_LINE } from './night_ramp.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision, FIREARM_IDS, findHandR, attachFirearmToHandR } from './weapons.js';
 import { createGameJuice } from './game_juice.js';
+import {
+  SKATE_FEEL, ollieChargeForPop, ollieAirSpeed, canStartOllie,
+  leftCurb, followGroundZ, easeGrindLift, landingDipOffset,
+} from './skate_feel.js';
 import { createTownSchedules, adapterScheduleCtx, SCHEDULE_NPCS } from './town_schedules.js';
 import { createReputationWanted, mergeWantedIntoStory, adapterCrimeContext, bountyHunterActive } from './reputation_wanted.js';
 import {
@@ -355,6 +359,7 @@ let gasWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
+let rideGroundWas = NaN; // previous ground sample, for curb-drop coyote
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
 let fpsTimeEma = 0; // EMA of frame time (s); fpsEma = 1/this
 let overSurvival = false; // the over screen is a survival result (again restart uses it)
@@ -1076,7 +1081,19 @@ try {
     return comicVfx.debug();
   };
 } catch (err) { window.__rsw.visualError = 'comicVfx: ' + err.message; window.__rsw.comicVfx = () => null; }
-const vfxPoint = (x, y, lift = 0) => ({ x, y: groundHeight(x, y) + lift, z: -y });
+const _vfxPts = [
+  { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 },
+  { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 },
+];
+let _vfxPtI = 0;
+function vfxPoint(x, y, lift = 0) {
+  const p = _vfxPts[_vfxPtI++ & 3];
+  p.x = x;
+  p.y = groundHeight(x, y) + lift;
+  p.z = -y;
+  return p;
+}
+const _speedDir = { x: 0, z: 1 };
 let vfxBailAt = 0;
 function vfxBailFx() {
   if (!vfx) return;
@@ -3408,6 +3425,10 @@ const _bikeY = new THREE.Vector3(0, 1, 0);
 const _bikeA = new THREE.Vector3(), _bikeTo = new THREE.Vector3();
 const _bikePerp = new THREE.Vector3(), _bikeElbow = new THREE.Vector3();
 const _bikeEnd = new THREE.Vector3(), _bikeL = new THREE.Vector3(), _bikeDir = new THREE.Vector3();
+const _bikeFwd = new THREE.Vector3(), _bikeUp = new THREE.Vector3(), _bikeRight = new THREE.Vector3();
+const _bikeHand = new THREE.Vector3(), _bikeWrist = new THREE.Vector3(), _bikePole = new THREE.Vector3();
+const _bikeFootQ = new THREE.Quaternion(), _bikeSole = new THREE.Vector3(), _bikeAnkle = new THREE.Vector3();
+const _bikeSoleOff = new THREE.Vector3();
 function bikeBoneWorldQuat(bone, out) {
   bone.matrixWorld.decompose(_bikeP, out || _bikeQ, _bikeS);
   return out || _bikeQ;
@@ -3454,7 +3475,7 @@ function bikeMeshCenter(mesh, cacheMap) {
     c = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
     cacheMap.set(mesh, c);
   }
-  return c.clone().applyMatrix4(mesh.matrixWorld);
+  return _bikeP.copy(c).applyMatrix4(mesh.matrixWorld);
 }
 function bikeRiderChains(rig) {
   let ik = rig.bikeIK;
@@ -3498,17 +3519,17 @@ function solveBikeRiderIK(rig) {
   if (!ik) return;
   rig.root.updateMatrixWorld(true);
   const e = rig.root.matrixWorld.elements;
-  const fwd = new THREE.Vector3(e[0], e[1], e[2]).normalize();
-  const up = new THREE.Vector3(e[4], e[5], e[6]).normalize();
-  const right = new THREE.Vector3(e[8], e[9], e[10]).normalize();
+  const fwd = _bikeFwd.set(e[0], e[1], e[2]).normalize();
+  const up = _bikeUp.set(e[4], e[5], e[6]).normalize();
+  const right = _bikeRight.set(e[8], e[9], e[10]).normalize();
   const rootQ = _bikeRootQ.copy(bikeBoneWorldQuat(rig.root));
   const scale = rig.rider.getWorldScale(_bikeS).x || 1;
-  const handDir = BIKE_HAND_LOCAL.clone().applyQuaternion(rootQ).normalize();
+  const handDir = _bikeHand.copy(BIKE_HAND_LOCAL).applyQuaternion(rootQ).normalize();
   const arms = [[ik.armL, ik.gripL, -1], [ik.armR, ik.gripR, 1]];
   for (const [arm, gripMesh, outSign] of arms) {
     const grip = bikeMeshCenter(gripMesh, ik.centers);
-    const wrist = grip.clone().addScaledVector(handDir, -BIKE_HAND_BACK);
-    const pole = new THREE.Vector3().addScaledVector(fwd, -0.35)
+    const wrist = _bikeWrist.copy(grip).addScaledVector(handDir, -BIKE_HAND_BACK);
+    const pole = _bikePole.copy(fwd).multiplyScalar(-0.35)
       .addScaledVector(up, -0.85).addScaledVector(right, outSign * 0.45);
     bikeSolveTwoBone(arm, wrist, pole, scale);
     arm.h.updateWorldMatrix(true, false);
@@ -3516,13 +3537,13 @@ function solveBikeRiderIK(rig) {
     const hy = _bikeY.set(0, 1, 0).applyQuaternion(_bikeQ3);
     bikeSetBoneWorldQuat(arm.h, _bikeQ2.setFromUnitVectors(hy, handDir).multiply(_bikeQ3));
   }
-  const footFlatW = rootQ.clone().multiply(BIKE_FOOT_FLAT);
+  const footFlatW = _bikeFootQ.copy(rootQ).multiply(BIKE_FOOT_FLAT);
   const legs = [[ik.legL, ik.pedalL, -1], [ik.legR, ik.pedalR, 1]];
   for (const [leg, pedalMesh, outSign] of legs) {
     const pedal = bikeMeshCenter(pedalMesh, ik.centers);
-    const sole = pedal.clone().addScaledVector(up, BIKE_SOLE_LIFT);
-    const ankle = sole.clone().sub(BIKE_SOLE_LOCAL.clone().applyQuaternion(footFlatW));
-    const pole = new THREE.Vector3().addScaledVector(fwd, 0.8)
+    const sole = _bikeSole.copy(pedal).addScaledVector(up, BIKE_SOLE_LIFT);
+    const ankle = _bikeAnkle.copy(sole).sub(_bikeSoleOff.copy(BIKE_SOLE_LOCAL).applyQuaternion(footFlatW));
+    const pole = _bikePole.copy(fwd).multiplyScalar(0.8)
       .addScaledVector(up, 0.25).addScaledVector(right, outSign * 0.15);
     bikeSolveTwoBone(leg, ankle, pole, scale);
     bikeSetBoneWorldQuat(leg.f, footFlatW);
@@ -7982,6 +8003,7 @@ function setVeh(type) {
   trick.shove = 0;
   trick.shoveTarget = 0;
   camDipT = 0;
+  rideGroundWas = NaN;
   for (const key of Object.keys(rigs)) {
     const r = rigs[key];
     resetRigTimers(r); // clears emote/bail/ollie/idle timers and any old settle
@@ -11177,6 +11199,7 @@ function clearMotionState() {
   trick.shove = 0;
   trick.shoveTarget = 0;
   trick.popBonus = 0;
+  rideGroundWas = NaN;
   trick.popKind = '';
   revEngaged = false;
   brakeWas = false;
@@ -11805,7 +11828,7 @@ function landTrick() {
   trick.flip = 0;
   trick.shove = 0;
   trick.shoveTarget = 0;
-  if (air > 0.25) camDipT = 0.25; // landing dip in updateCamera
+  if (air > 0.25) camDipT = SKATE_FEEL.landDipS; // landing dip in updateCamera
   // Board tricks snap at touchdown only near a completed rotation: a full
   // 360 flip (or a 180 shove step) within ~57 deg counts, a board still
   // mid-flip/mid-shove slipped out and bails.
@@ -11846,7 +11869,7 @@ function landTrick() {
   sound('land', { scale: clamp(fallV / 7, 0.15, 1) });
 }
 
-const hudDirty = { veh: '', speed: '', score: '', time: '', combo: '', comboOp: '', comboLow: null, low: null, spot: '', arrow: '', hintOp: '' };
+const hudDirty = { veh: '', speed: '', score: '', time: '', combo: '', comboOp: '', comboLow: null, low: null, spot: '', arrow: '', hintOp: '', manualOn: null, manualLabel: '', manualNeedle: '', manualBg: '', manualDeg: '' };
 let hudLastDomMs = 0;
 function setHudText(el, key, value) {
   if (!el || hudDirty[key] === value) return;
@@ -11884,12 +11907,17 @@ function updateHud() {
   }
   // Manual/wheelie balance meter: needle at pitch/35 of half-scale, red near the bail.
   if (manual && state.mode === 'play') {
-    manualHud.style.display = 'flex';
-    manualLabelEl.textContent = manual.kind === 'wheelie' ? 'WHEELIE' : 'MANUAL';
-    manualNeedle.style.left = (50 + clamp(manual.pitch, -35, 35) / 35 * 47) + '%';
-    manualNeedle.style.background = Math.abs(manual.pitch) > 25 ? '#ff5a3c' : '#ffbe46';
-    manualDegEl.textContent = Math.round(manual.pitch) + '°';
-  } else {
+    if (hudDirty.manualOn !== 1) { hudDirty.manualOn = 1; manualHud.style.display = 'flex'; }
+    const manLabel = manual.kind === 'wheelie' ? 'WHEELIE' : 'MANUAL';
+    if (hudDirty.manualLabel !== manLabel) { hudDirty.manualLabel = manLabel; manualLabelEl.textContent = manLabel; }
+    const needleLeft = (50 + clamp(manual.pitch, -35, 35) / 35 * 47).toFixed(1) + '%';
+    if (hudDirty.manualNeedle !== needleLeft) { hudDirty.manualNeedle = needleLeft; manualNeedle.style.left = needleLeft; }
+    const needleBg = Math.abs(manual.pitch) > 25 ? '#ff5a3c' : '#ffbe46';
+    if (hudDirty.manualBg !== needleBg) { hudDirty.manualBg = needleBg; manualNeedle.style.background = needleBg; }
+    const manDeg = Math.round(manual.pitch) + '°';
+    if (hudDirty.manualDeg !== manDeg) { hudDirty.manualDeg = manDeg; manualDegEl.textContent = manDeg; }
+  } else if (hudDirty.manualOn !== 0) {
+    hudDirty.manualOn = 0;
     manualHud.style.display = 'none';
   }
 
@@ -14597,6 +14625,10 @@ function update(dt, clockDt) {
   const steerAmt = input.steer === null || input.steer === undefined
     ? Math.abs(steer) : Math.abs(input.steer);
   const grounded = trick.air <= 0.0001;
+  const rideGround = groundHeight(player.x, player.y);
+  const curbDrop = grounded && !grind && leftCurb(rideGroundWas, rideGround);
+  rideGroundWas = rideGround;
+  const feelGrounded = grounded && !curbDrop;
   // Fast, obvious launch: a fresh Go press from a standstill gives a short
   // kick, a flash and a push sound. The board reaches cruise speed in ~1 s.
   const gasEdge = !!input.gas && !gasWas;
@@ -14693,7 +14725,7 @@ function update(dt, clockDt) {
   const held = input.ollie;
   const released = !held && ollieWas;
   const nowJuice = juiceNow();
-  gameJuice.setGrounded(grounded, nowJuice);
+  gameJuice.setGrounded(feelGrounded, nowJuice);
   if (held && !ollieWas) gameJuice.press(player.type === 'walk' ? 'jump' : 'ollie', nowJuice);
   ollieWas = held;
   const canOllie = player.type === 'skate' || player.type === 'bike';
@@ -14702,9 +14734,11 @@ function update(dt, clockDt) {
     trick.charge = Math.min(0.4, trick.charge + dt);
   }
   const bufferedOllie = released || gameJuice.jump.pending(nowJuice);
-  if (bufferedOllie && coyoteGround && !grind && canOllie && trick.charge > 0 && player.v > 0.3
+  const popCharge = ollieChargeForPop(trick.charge, bufferedOllie);
+  if (bufferedOllie && canStartOllie(trick.airTime, coyoteGround) && !grind && canOllie
+      && popCharge > 0 && player.v > 0.3
       && gameJuice.tryJump(nowJuice, coyoteGround)) {
-    trick.airV = 2.6 + 3.6 * (trick.charge / 0.4);
+    trick.airV = ollieAirSpeed(popCharge);
     trick.air = 0.001;
     trick.airTime = 0;
     trick.spin = 0;
@@ -14721,7 +14755,7 @@ function update(dt, clockDt) {
     gameJuice.kick('ollie', Math.sin(player.h), Math.cos(player.h), 0.8);
     juiceBurstLive('push', player.x, player.y, 0.05, Math.sin(player.h), Math.cos(player.h));
   }
-  if (player.type === 'walk' && bufferedOllie && coyoteGround && trick.air <= 0.0001
+  if (player.type === 'walk' && bufferedOllie && canStartOllie(trick.airTime, coyoteGround)
       && gameJuice.tryJump(nowJuice, coyoteGround)) {
     trick.airV = 3.2;
     trick.air = 0.001;
@@ -14897,12 +14931,11 @@ function update(dt, clockDt) {
         state.comboTimer = 3.0;
       }
       grind = null;
-      player.lift = 0;
     } else {
       player.x = spot.x + spot.dx * grind.along;
       player.y = spot.y + spot.dy * grind.along;
       player.h = Math.atan2(spot.dx * grind.alongV, spot.dy * grind.alongV);
-      player.lift = spot.lift;
+      player.lift = easeGrindLift(player.lift, spot.lift, dt, true);
       grind.fxT = (grind.fxT || 0) - dt;
       if (vfx && grind.fxT <= 0) {
         grind.fxT = 0.07;
@@ -14918,7 +14951,7 @@ function update(dt, clockDt) {
       if (grind.timer > 1.2 && grind.timer % 1.2 < dt) state.combo += 1;
     }
   } else {
-    player.lift = Math.max(0, player.lift - dt * 4);
+    player.lift = easeGrindLift(player.lift, 0, dt, false);
   }
 
   // Clean riding pays a steady flow score. A straight 2:00 skate ride earns
@@ -15223,7 +15256,7 @@ function update(dt, clockDt) {
   // Survival hides walkers and skips their social/mixer update entirely.
   if (!state.survival) updatePedestrians(dt);
 
-  player.z = groundHeight(player.x, player.y);
+  player.z = followGroundZ(player.z, groundHeight(player.x, player.y), dt);
 
   const rig = rigs[player.vehType || player.type];
   rig.root.position.set(player.x, player.z + player.lift + trick.air, -player.y);
@@ -15364,6 +15397,10 @@ let camBoxCacheX = NaN;
 let camBoxCacheY = NaN;
 let layoutCamGrid = null;
 let layoutCamGridSrc = null;
+const _layoutNearOut = [];
+const _layoutNearSeen = new Set();
+const _camBoxScratch = [];
+let camOccluderX = NaN, camOccluderY = NaN, camOccluderTick = 0, camOccluderKids = -1;
 let camOccluderCache = null;
 let camOccluderDirty = true;
 
@@ -15374,6 +15411,9 @@ function snapChaseCamera() {
   camLosHold = null;
   lastGoodCam = null;
   camBoxCache = null;
+  camOccluderDirty = true;
+  camOccluderX = NaN;
+  camOccluderY = NaN;
   if (!camera || !player) return;
   const fx = Math.sin(player.h || 0), fy = Math.cos(player.h || 0);
   const z = Number.isFinite(player.z) ? player.z : 0;
@@ -15383,13 +15423,30 @@ function snapChaseCamera() {
   camera.lookAt(x + fx * 4, z + 1.2, -(y + fy * 4));
 }
 
+const _camTreePts = [];
+const _camTreeShells = [];
+let _camTreeN = 0;
 function cameraTreePoly(x, y, radius) {
-  const pts = [];
+  let pts = _camTreePts[_camTreeN];
+  if (!pts) {
+    pts = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+    _camTreePts[_camTreeN] = pts;
+  }
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    pts.push([x + Math.cos(a) * radius, y + Math.sin(a) * radius]);
+    pts[i][0] = x + Math.cos(a) * radius;
+    pts[i][1] = y + Math.sin(a) * radius;
   }
   return pts;
+}
+function takeCameraTreeShell(pts, blocksLos) {
+  let shell = _camTreeShells[_camTreeN];
+  if (!shell) shell = _camTreeShells[_camTreeN] = { pts: null, cameraOnly: true, blocksLos: false };
+  shell.pts = pts;
+  shell.cameraOnly = true;
+  shell.blocksLos = !!blocksLos;
+  _camTreeN += 1;
+  return shell;
 }
 
 function cameraTreeRadius(tree) {
@@ -15402,6 +15459,7 @@ function cameraTreeRadius(tree) {
 
 function cameraTreeShells(px, py, radius = 22) {
   const out = [];
+  _camTreeN = 0;
   const grid = worldDressing && worldDressing.model && worldDressing.model.grids
     && worldDressing.model.grids.tree;
   const trees = grid && typeof grid.query === 'function'
@@ -15411,11 +15469,7 @@ function cameraTreeShells(px, py, radius = 22) {
     const t = trees[i];
     if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue;
     if (Math.hypot(t.x - px, t.y - py) > radius) continue;
-    out.push({
-      pts: cameraTreePoly(t.x, t.y, cameraTreeRadius(t)),
-      cameraOnly: true,
-      blocksLos: true,
-    });
+    out.push(takeCameraTreeShell(cameraTreePoly(t.x, t.y, cameraTreeRadius(t)), true));
   }
   // Overgrowth crowns sit at chase-camera height. A wall shoulder that
   // ignores a sapling parks the lens inside the leaves and hides the rider.
@@ -15443,15 +15497,8 @@ function cameraTreeShells(px, py, radius = 22) {
       crownR = Math.max(0.95, 0.55 * scale + 0.55);
       trunkR = Math.max(0.55, 0.42 * scale + 0.18);
     }
-    out.push({
-      pts: cameraTreePoly(t.x, t.y, crownR),
-      cameraOnly: true,
-    });
-    out.push({
-      pts: cameraTreePoly(t.x, t.y, trunkR),
-      cameraOnly: true,
-      blocksLos: true,
-    });
+    out.push(takeCameraTreeShell(cameraTreePoly(t.x, t.y, crownR), false));
+    out.push(takeCameraTreeShell(cameraTreePoly(t.x, t.y, trunkR), true));
   }
   return out;
 }
@@ -15487,21 +15534,22 @@ function layoutPlacementsNear(px, py, radius) {
     }
     layoutCamGridSrc = placements;
   }
-  const out = [];
-  const seen = new Set();
+  _layoutNearOut.length = 0;
+  _layoutNearSeen.clear();
   layoutCamGrid.forNear(px, py, radius, (p) => {
-    if (!p || seen.has(p)) return;
+    if (!p || _layoutNearSeen.has(p)) return;
     const bb = layoutPlacementBB(p);
     if (bb && bboxDist(bb, px, py) > radius) return;
-    seen.add(p);
-    out.push(p);
+    _layoutNearSeen.add(p);
+    _layoutNearOut.push(p);
   });
-  return out;
+  return _layoutNearOut;
 }
 
 function cameraCollisionBoxes(px, py) {
   if (camBoxCache && camBoxCacheX === px && camBoxCacheY === py) return camBoxCache;
-  const bbs = [];
+  _camBoxScratch.length = 0;
+  const bbs = _camBoxScratch;
   const insideNow = (baseHouse && baseHouse.insideRoom && baseHouse.insideRoom(px, py))
     || buildingEntry.insideBuilding(px, py);
   const houseInside = !!(baseHouse && (
@@ -15926,7 +15974,17 @@ function updateCamera(dt) {
     housePose || buildingEntry.interiorCamera(player)
   ) : null;
   const base = player.z + player.lift + trick.air;
-  camOccluderDirty = true;
+  camOccluderTick += 1;
+  const occluderKids = layoutVisual && layoutVisual.group ? layoutVisual.group.children.length : 0;
+  const occluderMove = Math.hypot(px - camOccluderX, py - camOccluderY);
+  if (!Number.isFinite(occluderMove) || occluderMove > 1.25
+      || occluderKids !== camOccluderKids || camOccluderTick >= 10) {
+    camOccluderDirty = true;
+    camOccluderX = px;
+    camOccluderY = py;
+    camOccluderKids = occluderKids;
+    camOccluderTick = 0;
+  }
   const hadCam = camReady;
   const prevCamX = chaseCam.state.camX;
   const prevCamY = chaseCam.state.camY;
@@ -15953,8 +16011,12 @@ function updateCamera(dt) {
   camH = rescued.h;
   // Under a layout roof the rider is hidden from an exterior lens. Keep the
   // camera with them, below the ceiling, instead of clipping into the roof.
-  const sharedShells = cameraCollisionBoxes(px, py).filter((c) => c && c.shareWhenInside);
-  const inSharedShell = sharedShells.some((c) => pointInCollider(px, py, c, 0));
+  const camBoxes = cameraCollisionBoxes(px, py);
+  let inSharedShell = false;
+  for (let i = 0; i < camBoxes.length; i++) {
+    const c = camBoxes[i];
+    if (c && c.shareWhenInside && pointInCollider(px, py, c, 0)) { inSharedShell = true; break; }
+  }
   if (!roofCam && (inSharedShell || cameraUnderRoof(px, (player.z || 0) + 1.15, py, true))) {
     const kept = keepCameraInsideSharedShell(camX, camY, camH, px, py, player.h, pose.lookH);
     camX = kept.x;
@@ -16039,19 +16101,23 @@ function updateCamera(dt) {
   }
   camera.position.copy(camPos);
   // Landing dip: a post-step offset on the copied position (camPos/camTarget
-  // and the drag-orbit math above are untouched), recovering over 0.25 s.
+  // and the drag-orbit math above are untouched). The sine envelope starts
+  // and ends at 0 so a trick landing never snaps the lens down.
   if (camDipT > 0) {
     camDipT = Math.max(0, camDipT - dt);
-    camera.position.y -= 0.12 * (camDipT / 0.25);
+    camera.position.y -= landingDipOffset(camDipT);
   }
   camera.lookAt(camTarget);
   if ([camera.position.x, camera.position.y, camera.position.z,
        camera.quaternion.x, camera.quaternion.y, camera.quaternion.z, camera.quaternion.w]
       .every(Number.isFinite)) {
-    lastGoodCam = {
-      x: camX, y: camY, h: camH,
-      lookX: pose.lookX, lookY: pose.lookY, lookH: pose.lookH,
-    };
+    if (!lastGoodCam) lastGoodCam = { x: 0, y: 0, h: 0, lookX: 0, lookY: 0, lookH: 0 };
+    lastGoodCam.x = camX;
+    lastGoodCam.y = camY;
+    lastGoodCam.h = camH;
+    lastGoodCam.lookX = pose.lookX;
+    lastGoodCam.lookY = pose.lookY;
+    lastGoodCam.lookH = pose.lookH;
   } else if (lastGoodCam) {
     camera.position.set(lastGoodCam.x, lastGoodCam.h, -lastGoodCam.y);
     camera.lookAt(lastGoodCam.lookX, lastGoodCam.lookH, -lastGoodCam.lookY);
@@ -17221,8 +17287,9 @@ function frame(t) {
     tickVfx(dt);
     if (vfx && vfx.speedLines && Math.abs(player.v) > 6.2) {
       try {
-        vfx.speedLines(vfxPoint(player.x, player.y, 0.9),
-          { x: Math.sin(player.h), z: -Math.cos(player.h) },
+        _speedDir.x = Math.sin(player.h);
+        _speedDir.z = -Math.cos(player.h);
+        vfx.speedLines(vfxPoint(player.x, player.y, 0.9), _speedDir,
           { intensity: Math.min(1, Math.abs(player.v) / 12) });
       } catch (e) { /* optional */ }
     }
