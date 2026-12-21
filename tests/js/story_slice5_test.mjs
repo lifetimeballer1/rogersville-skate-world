@@ -415,7 +415,7 @@ ok(/#npc-dialogue button \{[^}]*font-size:18px/.test(html), 'choice buttons are 
 ok(/#npc-dialogue \{ width: calc\(100vw - 20px/.test(html), 'choice card fits 390 px wide with no horizontal scroll');
 ok(/#npc-dialogue button \{ min-height: 50px; font-size: 18px; \}/.test(html), 'phone choice buttons are 50 px tall');
 ok(html.includes('#npc-dialogue button:focus-visible'), 'choice buttons keep a visible focus ring');
-ok(html.includes('#npc-dialogue.late-card { max-height: min(48vh, 404px); }'), 'late card height fits full ledger and resolve choices at 390x844');
+ok(html.includes('#npc-dialogue.late-card { max-height: min(52vh, 440px); }'), 'late card height fits checkpoint, ledger and resolve choices at 390x844');
 ok(gameSrc.includes("box.className='open late-card'"), 'late cards use the tall phone card class');
 // Every late card prompt is short and every choice label fits a 390 px card.
 for (const late of ['checkpoints', 'council', 'pike', 'bounty']) {

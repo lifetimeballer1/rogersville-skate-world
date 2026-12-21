@@ -130,9 +130,9 @@ export const TOLL_SEAL_CARD = Object.freeze({
   objective: 'Skate Highway 72 — read the toll seals',
 });
 export const CHECKPOINT_CARD = Object.freeze({
-  title: 'REDROCK FUEL · TOLL CHECKPOINT',
+  title: 'REDROCK TOLL CHECKPOINT',
   line: 'Tollmen hold the US-72 strip.',
-  body: 'Pay the toll in chits, run the roadblock on the skate, ally with the Tollmen, or go criminal and fight them. Wanted heat makes the road harder.',
+  body: 'The Tollmen hold the road. Pick how to pass.',
 });
 export const PIKE_CARD = Object.freeze({
   title: 'VERNON PIKE · ROADSIDE STOP',
@@ -187,7 +187,7 @@ export function brandIntact() { return true; }
 
 export function lateChoicesWantedLabel(wanted) {
   const w = clampInt(wanted, 0, 5);
-  return w >= 4 ? 'Wanted heat high — the road is harder.' : w >= 2 ? 'Wanted heat — patrols watch the road.' : '';
+  return w >= 4 ? 'Wanted heat: the road is harder.' : w >= 2 ? 'Wanted heat: patrols watch.' : '';
 }
 
 export const SAM = Object.freeze({
