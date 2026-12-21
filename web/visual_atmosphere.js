@@ -130,6 +130,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     uSunDir: { value: new THREE.Vector3(-0.45, 0.78, 0.35).normalize() },
     uSunIntensity: { value: 1.0 },
     uHaze: { value: 0.55 },
+    uFarHaze: { value: 0.30 },
     uFogColor: { value: new THREE.Color(0xcfd6d2) },
   };
 
@@ -157,6 +158,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       uniform vec3 uSunDir;
       uniform float uSunIntensity;
       uniform float uHaze;
+      uniform float uFarHaze;
       uniform vec3 uFogColor;
       varying vec3 vDir;
 
@@ -208,6 +210,10 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
         // scene fog colour, so far terrain fogged to that colour melts into
         // the dome. Higher sky keeps the painted palette.
         float rswFogBand = 1.0 - smoothstep(0.0, 0.16, abs(h));
+        // Far haze (atmosphere S1): lifts the fog wash into the low sky with
+        // the variant's farHaze, so a 3 km fog far still melts the far ridge.
+        float rswFarHaze = (1.0 - smoothstep(0.0, 0.34, abs(h))) * clamp(uFarHaze, 0.0, 1.0);
+        rswFogBand = max(rswFogBand, rswFarHaze * 0.62);
         col = mix(col, uFogColor, rswFogBand);
 
         // A tiny dither hides 8-bit banding in the long gradient.
@@ -382,6 +388,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   const moonDir = new THREE.Vector3(0.18, 0.14, -0.97).normalize();
   let quality = 2;
   let currentPreset = 'Noon';
+  let currentVariant = 'noon';
   let updated = false;
   let disposed = false;
   let visibleClouds = cloudSprites.length;
@@ -397,10 +404,11 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     starGeo.setDrawRange(0, starCount);
     stars.visible = quality >= 1 && starMat.opacity > 0.01 && starCount > 0;
 
-    const nightish = currentPreset === 'Night' || currentPreset === 'Dusk';
-    moon.visible = quality >= 1 && nightish && moonMat.opacity > 0.01;
+    // Night/moon visibility follows the opacity the variant look wrote, so a
+    // forced Moonlit Night shows the moon even when the clock preset is Noon.
+    moon.visible = quality >= 1 && moonMat.opacity > 0.01;
     moonGlow.visible = moon.visible && moonGlowMat.opacity > 0.01;
-    sunGlow.visible = quality >= 1 && currentPreset !== 'Night'
+    sunGlow.visible = quality >= 1
       && uniforms.uSunDir.value.y > -0.05 && sunGlowMat.opacity > 0.01;
     dome.visible = true;
   }
@@ -480,6 +488,50 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     applyVisibility();
   }
 
+  // Variant-driven sky (atmosphere S1): one call writes sky, sun/moon and
+  // cloud tint from the flat look game.js got from variantLook(). No new
+  // mesh, no new pass, no new texture. `look` = the composeGrade output:
+  // { sun, sunI, sunPos, skyLook: { top, mid, horizon, ground, haze, farHaze,
+  //   cloud, cloudOpacity, sunGlow, star, moon, moonDir } }.
+  function setVariant(id, look) {
+    if (disposed || !look) return;
+    currentVariant = id || currentVariant;
+    const sk = look.skyLook || null;
+    const u = uniforms;
+    const sp = look.sunPos;
+    if (Array.isArray(sp)) _v.set(sp[0], sp[1], sp[2]);
+    else if (sp && sp.isVector3) _v.copy(sp);
+    else _v.set(-70, 118, 55);
+    if (_v.lengthSq() < 1e-8) _v.set(-70, 118, 55);
+    _v.normalize();
+    u.uSunDir.value.copy(_v);
+    if (look.sun != null) u.uSunColor.value.set(look.sun);
+    const sunI = Number.isFinite(look.sunI) ? look.sunI : 3.1;
+    const nightSky = !!(sk && sk.moon > 0.4);
+    u.uSunIntensity.value = clamp((sunI - 1.0) / 2.1, 0.0, 1.25) * (nightSky ? 0.35 : 1);
+    if (sk) {
+      u.uTopColor.value.set(sk.top);
+      u.uMidColor.value.set(sk.mid);
+      u.uHorizonColor.value.set(sk.horizon);
+      u.uGroundColor.value.set(sk.ground);
+      u.uHaze.value = sk.haze;
+      u.uFarHaze.value = sk.farHaze;
+      starMat.opacity = sk.star;
+      moonMat.opacity = sk.moon;
+      moonGlowMat.opacity = sk.moon * 0.32;
+      cloudMat.color.set(sk.cloud);
+      cloudMat.opacity = sk.cloudOpacity;
+      sunGlowMat.opacity = sk.sunGlow;
+      if (sk.moonDir) moonDir.set(sk.moonDir[0], sk.moonDir[1], sk.moonDir[2]).normalize();
+      else moonDir.copy(_v);
+      moon.position.copy(moonDir).multiplyScalar(MOON_RADIUS);
+      moonGlow.position.copy(moon.position);
+    }
+    sunGlowMat.color.copy(u.uSunColor.value);
+    sunGlow.position.copy(_v).multiplyScalar(SUN_GLOW_RADIUS);
+    applyVisibility();
+  }
+
   function setQuality(level) {
     if (disposed) return quality;
     const n = Math.round(Number(level));
@@ -512,6 +564,8 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   function debug() {
     return {
       preset: currentPreset,
+      variant: currentVariant,
+      farHaze: +uniforms.uFarHaze.value.toFixed(3),
       quality,
       clouds: visibleClouds,
       stars: stars.visible ? starGeo.drawRange.count : 0,
@@ -559,5 +613,5 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   if (camera && camera.position) group.position.copy(camera.position);
   if (scene.fog && scene.fog.color) setFogColor(scene.fog.color);
 
-  return { group, update, setPreset, setFogColor, setQuality, dispose, debug };
+  return { group, update, setPreset, setVariant, setFogColor, setQuality, dispose, debug };
 }

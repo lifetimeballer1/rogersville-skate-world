@@ -12,70 +12,53 @@
 // paper highlights and cool wash shadows. Day presets lean a little more
 // toward that Alabama watercolor (muted chroma, paper warmth) while dusk
 // and night keep the readability floors the earlier passes locked in.
+//
+// Atmosphere slice S1 (2026-12-21): the clock numbers now come from
+// atmosphere_variants.js (sheet variants 01 Clear Dawn, 05 Golden Dusk,
+// 06 Moonlit Night; Noon and Dusk keep their shipped values). composeGrade
+// also takes `weather` and blends toward the Misty Morning / Gathering Rain
+// Clouds / Storm rows through variantLook(), so fog, sun, hemisphere,
+// exposure and post have one continuous source and never jump.
+
+import {
+  CLOCK_ROWS, variantLook, blendHex as blendHexBase,
+  FOG_FAR_FLOOR_M, EXPOSURE_FLOOR, EXPOSURE_CEIL,
+} from './atmosphere_variants.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 const clamp01 = v => clamp(v, 0, 1);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function blendHex(a, b, t) {
-  const f = clamp01(t);
-  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-  return (Math.round(lerp(ar, br, f)) << 16)
-    | (Math.round(lerp(ag, bg, f)) << 8)
-    | Math.round(lerp(ab, bb, f));
+  return blendHexBase(a, b, t);
 }
 
 // Progress: 0 dawn, .25 noon, .5 golden, .75 dusk, 1 night (daynight.js).
 // Sun stays warm (it is the last safe thing); everything it touches cools.
-export const GRADE_PRESETS = Object.freeze([
-  Object.freeze({
-    name: 'Dawn', icon: '\u{1F305}', p: 0,
-    sun: 0xffa870, sunI: 2.70, sunPos: [118, 64, 52],
-    hemiSky: 0x9fb0b8, hemiGround: 0x756a58, hemiI: 0.92,
-    fog: 0xb8b6aa, fogNear: 85, fogFar: 620, sky: 0xdbb892, exposure: 0.95,
-    post: Object.freeze({ saturation: 0.66, temperature: 0.08, contrast: 1.04, vignette: 0.20, bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004, lift: 0.014 }),
-  }),
-  Object.freeze({
-    name: 'Noon', icon: '\u2600\uFE0F', p: 0.25,
-    sun: 0xffd2a0, sunI: 3.25, sunPos: [-105, 82, 44],
-    hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48,
-    fog: 0xc9bea6, fogNear: 105, fogFar: 700, sky: 0xddc9a6, exposure: 0.94,
-    post: Object.freeze({ saturation: 0.68, temperature: 0.06, contrast: 1.04, vignette: 0.15, bloomThreshold: 1.40, bloomStrength: 0.15, grain: 0.003, lift: 0.005 }),
-  }),
-  Object.freeze({
-    name: 'Golden', icon: '\u{1F307}', p: 0.5,
-    sun: 0xf59a52, sunI: 3.0, sunPos: [-135, 42, 58],
-    hemiSky: 0xb7a58e, hemiGround: 0x6b5942, hemiI: 0.46,
-    fog: 0xc2a386, fogNear: 85, fogFar: 560, sky: 0xdeaa7a, exposure: 0.95,
-    post: Object.freeze({ saturation: 0.70, temperature: 0.12, contrast: 1.06, vignette: 0.23, bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004, lift: 0.009 }),
-  }),
-  Object.freeze({
-    name: 'Dusk', icon: '\u{1F306}', p: 0.75,
-    // Readability pass (2026-12-17 re-inspection): the old dusk crushed the
-    // ground to a black void and the saturated low sun turned the road into
-    // a red slab. Sun desaturates and eases, hemisphere (the ground's main
-    // light at this angle) lifts into visible dark green-brown, and the
-    // post shadow-lift guarantees no pure-black ground. Sky gradient kept.
-    sun: 0xd98a5f, sunI: 1.90, sunPos: [135, 26, 34],
-    hemiSky: 0x8593a2, hemiGround: 0x706e58, hemiI: 1.22,
-    fog: 0x7f8894, fogNear: 65, fogFar: 480, sky: 0xc47848, exposure: 0.99,
-    post: Object.freeze({ saturation: 0.60, temperature: 0.05, contrast: 1.03, vignette: 0.25, bloomThreshold: 1.15, bloomStrength: 0.22, grain: 0.006, lift: 0.024 }),
-  }),
-  Object.freeze({
-    name: 'Night', icon: '\u{1F319}', p: 1,
-    // Readability pass, then Tension's 2026-12-18 verdict: closer, but
-    // night itself must be darker. Blue-grey moonlight + ambient fill
-    // still carry the ground, road edges, grass and house silhouettes,
-    // just at a lower level; sky/fog deepen with them and warmth still
-    // comes only from live lamps/fire. Light colours are desaturated so
-    // asphalt reads grey, not a blue slab.
-    sun: 0xb4c6da, sunI: 1.74, sunPos: [78, 60, -42],
-    hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26,
-    fog: 0x1c2c3e, fogNear: 70, fogFar: 470, sky: 0x0c1826, exposure: 0.97,
-    post: Object.freeze({ saturation: 0.44, temperature: -0.04, contrast: 1.05, vignette: 0.33, bloomThreshold: 1.00, bloomStrength: 0.26, grain: 0.008, lift: 0.023 }),
-  }),
-]);
+// Dusk readability note: the old dusk crushed the ground to a black void and
+// the saturated low sun turned the road into a red slab. Sun desaturates and
+// eases, hemisphere lifts into visible dark green-brown, and the post
+// shadow-lift guarantees no pure-black ground.
+// Night readability note (Tension 2026-12-18): night must be darker.
+// Blue-grey moonlight + ambient fill still carry the ground and road edges;
+// warmth comes only from live lamps/fire. Colours are desaturated so asphalt
+// reads grey, not a blue slab.
+const PRESET_META = [
+  { name: 'Dawn', icon: '\u{1F305}', p: 0, row: CLOCK_ROWS.dawn },
+  { name: 'Noon', icon: '\u2600\uFE0F', p: 0.25, row: CLOCK_ROWS.noon },
+  { name: 'Golden', icon: '\u{1F307}', p: 0.5, row: CLOCK_ROWS.golden },
+  { name: 'Dusk', icon: '\u{1F306}', p: 0.75, row: CLOCK_ROWS.dusk },
+  { name: 'Night', icon: '\u{1F319}', p: 1, row: CLOCK_ROWS.night },
+];
+
+export const GRADE_PRESETS = Object.freeze(PRESET_META.map(({ name, icon, p, row }) => Object.freeze({
+  name, icon, p,
+  sun: row.sun, sunI: row.sunI, sunPos: Object.freeze([...row.sunPos]),
+  hemiSky: row.hemiSky, hemiGround: row.hemiGround, hemiI: row.hemiI,
+  fog: row.fog, fogNear: row.fogNear, fogFar: row.fogFar, sky: row.sky, exposure: row.exposure,
+  variant: row.id,
+  post: Object.freeze({ ...row.post }),
+})));
 
 export const GRADE_BY_NAME = Object.freeze(
   Object.fromEntries(GRADE_PRESETS.map(g => [g.name, g])));
@@ -129,8 +112,12 @@ export function progressForPhase(name) {
 // -> dread outputs -> lightning flash. `wet` is weather_teeth wetGrade(),
 // `dread` is dread.js dreadOutputs(); both optional/null-safe.
 // Returns absolute fog/exposure/hemi + a visual_post setGrade patch.
-export function composeGrade({ progress = 0.25, zone = null, wet = null, dread = null, flash = 0, canopy = 0 } = {}, out = {}) {
-  const base = gradeAtProgress(progress, out._base || (out._base = {}));
+export function composeGrade({ progress = 0.25, zone = null, wet = null, dread = null, flash = 0, canopy = 0, weather = null } = {}, out = {}) {
+  // Clock base + weather lean in one continuous look (atmosphere_variants.js).
+  // With no weather it equals gradeAtProgress(progress) exactly.
+  const look = variantLook(progress, weather, out._look || (out._look = {}));
+  const clock = gradeAtProgress(progress, out._base || (out._base = {}));
+  const base = look;
   const zt = ZONE_TINTS[zone] || null;
   const f = clamp01(flash);
 
@@ -154,13 +141,13 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
   out.fog = fog;
   out.fogNear = Math.max(35, base.fogNear * fogNearMul);
   // Visibility floor: dread/weather lean, never soup (owner decision).
-  out.fogFar = Math.max(320, base.fogFar * fogFarMul * (1 - canopyDay * 0.07));
-  out.sky = base.sky;
+  out.fogFar = Math.max(FOG_FAR_FLOOR_M, base.fogFar * fogFarMul * (1 - canopyDay * 0.07));
+  out.sky = base.skyColor;
   out.hemiI = base.hemiI * (1 - canopyDay * 0.10) * (1 + f * 1.6);
   out.exposure = clamp(base.exposure * (1 - canopyDay * 0.06)
     * (wet ? clamp(wet.exposureMul, 0.8, 1.4) : 1)
     * (dread && dread.grade ? clamp(dread.grade.exposureMul, 0.85, 1) : 1)
-    * (1 + f * 0.22), 0.55, 1.25);
+    * (1 + f * 0.22), EXPOSURE_FLOOR, EXPOSURE_CEIL);
 
   const post = out.post || (out.post = {});
   let saturation = base.post.saturation + (zt ? zt.saturationAdd : 0);
@@ -200,6 +187,22 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
     : GRADE_TINTS.shadowTint;
   post.highlightTint = GRADE_TINTS.highlightTint;
   out.zone = zone || null;
-  out.phase = base.name;
+  out.phase = clock.name;
+  // Everything the scene writers need from the variant look.
+  out.variant = base.id;
+  out.variantName = base.name;
+  out.progress = base.progress;
+  out.sun = base.sun;
+  out.sunI = base.sunI;
+  out.sunPos = base.sunPos;
+  out.hemiSky = base.hemiSky;
+  out.hemiGround = base.hemiGround;
+  out.fogAmount = base.fogAmount;
+  out.visibilityM = base.visibilityM;
+  out.layers = base.layers;
+  out.cloudCover = base.cloudCover;
+  out.cloudNature = base.cloudNature;
+  out.skyLook = base.skyLook;
+  out.weights = base.weights;
   return out;
 }
