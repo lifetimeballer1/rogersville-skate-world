@@ -24,9 +24,9 @@ side az 49..150 open for clearDawn and gathering. `ROAD_VIEW_AZ = 24`.
 | File | What it shows |
 |---|---|
 | `clearDawn_390x844.png` | 01 Clear Dawn, Q2, az 24: 5 quads (4 cumulus humilis + 1 cirrus), 5 birds, cover 0.25 |
-| `mistyMorning_390x844.png` | 02 Misty Morning, Q2, az 24: 14 quads (stratocumulus blanket + alto + washes), cover 0.45 |
-| `gathering_390x844.png` | 03 Gathering Rain Clouds, Q2, az 24: 2 clouds (1 hero congestus tower + 1 lower altostratus band at az 36) + virga card under the tower (3 quads), cover 0.75 |
-| `storm_390x844.png` | 04 Storm, Q2, az 24: 14 quads, 5 nimbus in one closed bank, cover 0.972 |
+| `mistyMorning_390x844.png` | 02 Misty Morning, Q2, az 24: 14 quads — a stepped ceiling in three overlapping distance tiers (540-560 / 650-660 / 740-750 m) plus alto sheets, ragged lower edges fading into the horizon haze, cover 0.45 |
+| `gathering_390x844.png` | 03 Gathering Rain Clouds, Q2, az 24: 2 clouds (1 hero congestus tower with broad crown + straight sides + hazed base, 1 lower altostratus band at az 36) + virga card under the tower (3 quads), cover 0.75 |
+| `storm_390x844.png` | 04 Storm, Q2, az 24: 14 quads, 5 nimbus in one closed bank with a hazed base + 5 low wide strato bands stepping the ceiling down to the fog, cover 0.972 |
 | `goldenDusk_390x844.png` | 05 Golden Dusk, Q2, heading 235 / az 40: 5 quads (cirrus + alto), 5 birds, cover 0.30 |
 | `moonlitNight_390x844.png` | 06 Moonlit Night, Q2, heading 235 / az 40: 6 quads (stratocumulus patches + alto + wash), cover 0.35 |
 | `gathering_heading15_390x844.png` | 03 from heading 15 / az 47: the side altostratus band from the other side (the hero tower at az 21 sits left of this frame; the tree gap at heading 15 is az 28..37) |
@@ -138,9 +138,9 @@ are not phone fill-rate numbers.
 | # | What the sheet shows | What the S2 P2 capture shows | What still differs (one line) |
 |---|---|---|---|
 | 01 Clear Dawn | Low dawn sun off-frame left, thin scattered warm altocumulus and a few small puffy humilis over the road | 4 pale humilis heaps (cream tops, slate bases, crown scallops) + 1 gold cirrus streak, 5 bird flecks; sun ahead | Heaps read as soft loaves at 390 px; no warm sun rim; the bank sits left and centre, not right as in the sheet panel. |
-| 02 Misty Morning | Flat grey stratus blanket merging into valley fog, no puffy shapes | Layered grey stratocumulus heaps + altostratus band + washes across the top of the frame | Still separate flat sheets, not a full overcast ceiling down to the fog. |
-| 03 Gathering Rain Clouds | One tall bright congestus tower bank west with virga hanging to the horizon and blue gaps to the right | One tall congestus tower with a narrow waist and a lit cream crown, its base tapered into the haze; one lower altostratus band to its right (az 36); the virga hem and grey curtain hang under the tower; blue-grey gap right of the band | Crown bumps still look knobbly at 390 px; the tower is grey-white, not bright cream; the heading-15 frame shows the side band, not the tower. |
-| 04 Storm | Full dark nimbus wall over the whole sky with a heavy rain shaft and lightning | One closed dark nimbus wall across the whole sky band with a ragged torn top edge and pale wet top strip, near-black flat base, light only in a thin strip at the horizon | No painted rain shaft or lightning (rain is S1 lines; lightning out of scope for S2 clouds). |
+| 02 Misty Morning | Flat grey stratus blanket merging into valley fog, no puffy shapes | Stepped grey ceiling: near, mid and far strato tiers overlapping 15 deg down to 3 deg, alto sheets woven in, ragged lower edges fading into the horizon haze | Reads as a receding overcast ceiling; the low mist under it is S3 (cards), not clouds. |
+| 03 Gathering Rain Clouds | One tall bright congestus tower bank west with virga hanging to the horizon and blue gaps to the right | One tall congestus tower with straight sides through a gentle waist, a broad 3-lobe crown cap and its base tapered into the haze; one lower altostratus band to its right (az 36); the virga hem and grey curtain hang under the tower; blue-grey gap right of the band | The tower is grey-white, not bright cream; the heading-15 frame shows the side band, not the tower. |
+| 04 Storm | Full dark nimbus wall over the whole sky with a heavy rain shaft and lightning | One closed dark nimbus wall with a ragged torn top and pale wet strip; its rain base dissolves into the haze and five low wide strato bands step the ceiling down across the lane to the horizon fog | No painted rain shaft or lightning (rain is S1 lines; lightning out of scope for S2 clouds). |
 | 05 Golden Dusk | Warm orange sky, full sun disc on the horizon centre-right, lit rust-gold cirrus streaks across the upper sky | Warm sky, one lit gold-cream cirrus patch top-left, a soft altostratus slab; the tree hides most of the sky at this heading | Cirrus is gold but only one patch is in frame and no full sun disc is in frame from this heading. |
 | 06 Moonlit Night | Pale lit stratocumulus patches around a high moon in a slate-navy sky | A lit stratocumulus row of low heaps with visible crown scallops, plus stars; the moon is not in frame (az 225, el 38, above the chase frame) | Patches sit toward the moon, not around a visible moon. |
 
@@ -177,3 +177,27 @@ congestus crown bumps look knobbly.
 
 `__rsw.visualError` null, console errors 0, page errors 0 for both Q2 and Q0
 captures and all draw-call probes.
+
+## S3 fix pass (head `ca4902e1`)
+
+- **Sky ceiling is no longer a plank.** The stratocumulus and altostratus cells
+  now erase their lower edge with a ragged column wipe (`destination-out`, 34
+  columns of uneven depth) instead of a flat base; the nimbus rain base gets a
+  ragged 16 % wipe. Misty Morning is rebuilt as a stepped ceiling in three
+  overlapping distance tiers (near 540-560 m, mid 650-660 m, far 740-750 m)
+  with three alto sheets woven between; every tier's bottom dissolves before
+  the next tier's solid body starts, down to the horizon haze. Storm adds five
+  low wide strato bands (dist 735-745 m, y 112-122 m) under the nimbus base,
+  across the lane and to both sides; at cover 0.5 the first 7 slots are still
+  the 5 nimbus + 2 lead low bands. No variant shows a straight horizontal cut
+  across open sky.
+- **Gathering tower is no longer a curtain.** The congestus sides are a
+  single smooth width curve (linear base-to-shoulder taper with one gentle
+  waist pinch, no S-wave); the crown is 3 broad low lobes (height ~0.5 rx,
+  smooth power 0.82) instead of 4 narrow fingers; the base keeps its 17 %
+  taper into the haze. Matched against sheet panel 03: "One tall bright
+  congestus tower bank west with virga hanging to the horizon and blue gaps
+  to the right" — one tower, virga under it, open right side; the "bright"
+  part is still only grey-white (the variant's cloud tint).
+- Re-took `gathering_390x844.png`, `gathering_heading15_390x844.png` and
+  `cloud_atlas_1024.png` at the same road spot (390x844, Q2 forced).

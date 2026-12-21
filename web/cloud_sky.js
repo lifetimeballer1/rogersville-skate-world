@@ -161,17 +161,25 @@ function heapOutline(rng, o) {
       const dy = baseY - shoulderY;
       return bez([cx + sgn * halfW, baseY], [cx + sgn * (halfW + 7), baseY - dy * 0.40], [cx + sgn * (halfW - 2), baseY - dy * 0.78], [cx + sgn * shoulderW, shoulderY], 16);
     }
-    // tower: flare from base, narrow waist, bulge to the shoulder
-    const yW = baseY - (baseY - shoulderY) * 0.52;
-    const lower = bez([cx + sgn * halfW, baseY], [cx + sgn * (halfW - 8), baseY - (baseY - yW) * 0.45], [cx + sgn * (waistW + 12), yW + (baseY - yW) * 0.45], [cx + sgn * waistW, yW], 10);
-    const upper = bez([cx + sgn * waistW, yW], [cx + sgn * (waistW + 4), yW - (yW - shoulderY) * 0.30], [cx + sgn * (shoulderW + 11), shoulderY + (yW - shoulderY) * 0.46], [cx + sgn * shoulderW, shoulderY], 10);
-    return [...lower, ...upper.slice(1)];
+    // tower (S3 fix): straight sides through a gentle waist, no S-wave. The
+    // half-width runs linearly from base to shoulder with one smooth inward
+    // pinch, so the tower reads as one solid column, not a curtain.
+    const pinch = Math.max(0, (halfW + shoulderW) / 2 - waistW + Math.max(0, halfW - shoulderW) * 0.35);
+    const dy = baseY - shoulderY;
+    const sidePts = [];
+    const M = 22;
+    for (let i = 0; i <= M; i++) {
+      const t = i / M;
+      const w = halfW + (shoulderW - halfW) * t - pinch * Math.sin(Math.PI * t);
+      sidePts.push([cx + sgn * w, baseY - dy * t]);
+    }
+    return sidePts;
   };
   const right = side(1);
   pts.push(...right.slice(1));
-  // crown: bumps across [cx + shoulderW .. cx - shoulderW], right to left.
-  // Each bump is a shallow semicircle (height ~ rx) so the top edge reads as
-  // small cauliflower lobes, not fingers.
+  // crown: lobes across [cx + shoulderW .. cx - shoulderW], right to left.
+  // S3 fix: each lobe is a low, broad dome (height ~ 0.5 rx, smooth power) so
+  // two or three lobes read as one soft crown cap, not long fingers.
   const span = 2 * shoulderW;
   const wts = [];
   let wtot = 0;
@@ -183,13 +191,13 @@ function heapOutline(rng, o) {
     const xr = cx + shoulderW - span * t0;
     const xl = cx + shoulderW - span * t1;
     const xc = (xr + xl) / 2, rx = Math.abs(xr - xl) / 2;
-    const valley = crownTop + rx * (0.95 + 0.5 * rng());
-    const peak = crownTop + (rng() - 0.5) * 5;
-    const h = Math.max(5, valley - peak);
-    const M = 8;
+    const valley = crownTop + rx * (0.46 + 0.22 * rng());
+    const peak = crownTop + (rng() - 0.5) * 3;
+    const h = Math.max(4, valley - peak);
+    const M = 10;
     for (let i = 1; i <= M; i++) {
       const a = Math.PI * i / M;
-      pts.push([xc + rx * Math.cos(a), valley - h * Math.pow(Math.sin(a), 0.68)]);
+      pts.push([xc + rx * Math.cos(a), valley - h * Math.pow(Math.sin(a), 0.82)]);
     }
   }
   const left = side(-1).slice().reverse();
@@ -340,6 +348,40 @@ function hatch(g, rng, pts, x0, x1, y0, y1, count, col = INK) {
   }
 }
 
+// Erase the lower part of a painted cell so the ceiling's underside does not
+// end in a straight cut across open sky. Smooth = one soft gradient wipe;
+// ragged = vertical columns with unequal erase depth (ragged fringe that
+// trails off into the haze).
+function eraseBottom(g, x0, x1, baseY, fh, rng) {
+  if (!(fh > 0)) return;
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  if (!rng) {
+    const fg = g.createLinearGradient(x0, baseY - fh, x0, baseY);
+    fg.addColorStop(0, 'rgba(0,0,0,0)');
+    fg.addColorStop(0.55, 'rgba(0,0,0,0.6)');
+    fg.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = fg;
+    g.fillRect(x0, baseY - fh, x1 - x0, fh + 8);
+  } else {
+    const cols = 34;
+    const cw = (x1 - x0) / cols;
+    for (let j = 0; j < cols; j++) {
+      // uneven depth + a smooth envelope so the fringe dips and lifts
+      const env = 0.55 + 0.45 * Math.sin(Math.PI * (j + 0.5) / cols);
+      const d = fh * env * (0.50 + 0.50 * rng());
+      const cx0 = x0 + j * cw;
+      const fg = g.createLinearGradient(cx0, baseY - d, cx0, baseY);
+      fg.addColorStop(0, 'rgba(0,0,0,0)');
+      fg.addColorStop(0.5, 'rgba(0,0,0,0.55)');
+      fg.addColorStop(1, 'rgba(0,0,0,1)');
+      g.fillStyle = fg;
+      g.fillRect(cx0, baseY - d, cw + 1, d + 8);
+    }
+  }
+  g.restore();
+}
+
 // Paint one watercolor heap cell: silhouette, bands, strokes, wet rim, hatch.
 function paintHeap(g, cell, rng, o) {
   const { x0, y0, x1, y1 } = cell.art;
@@ -377,18 +419,10 @@ function paintHeap(g, cell, rng, o) {
   hatch(g, rng, pts, x0 + 6, x1 - 6, underTop, o.baseY - 3, o.hatch || 50, o.hatchCol || INK);
   // optional: taper the base into the haze (S3 gathering seat: the congestus
   // base dissolves instead of ending in a hard flat cut in open sky).
-  if (o.fadeBase) {
-    const fh = span * o.fadeBase;
-    g.save();
-    g.globalCompositeOperation = 'destination-out';
-    const fg = g.createLinearGradient(o.cx, o.baseY - fh, o.cx, o.baseY);
-    fg.addColorStop(0, 'rgba(0,0,0,0)');
-    fg.addColorStop(0.55, 'rgba(0,0,0,0.6)');
-    fg.addColorStop(1, 'rgba(0,0,0,1)');
-    g.fillStyle = fg;
-    g.fillRect(o.cx - o.halfW - 10, o.baseY - fh, o.halfW * 2 + 20, fh + 8);
-    g.restore();
-  }
+  if (o.fadeBase) eraseBottom(g, o.cx - o.halfW, o.cx + o.halfW, o.baseY, span * o.fadeBase, null);
+  // optional: ragged lower fringe (ceiling bands: no straight horizontal cut;
+  // the underside trails off into the horizon haze).
+  if (o.raggedBase) eraseBottom(g, o.cx - o.halfW, o.cx + o.halfW, o.baseY, span * o.raggedBase, o.rng || rng);
   return shape;
 }
 
@@ -412,8 +446,9 @@ const PAINTERS = {
     const T = c.band.y0, B = c.band.y1;
     // Low flat heap, soft cream top, slate base.
     paintHeap(g, c, rng, {
-      cx: x0 + 120, baseY: B - 4, halfW: 114, waistW: 112, shoulderW: 88, shoulderY: T + 22, crownTop: T + 4, bumps: 6,
+      cx: x0 + 120, baseY: B - 4, halfW: 114, waistW: 112, shoulderW: 88, shoulderY: T + 22, crownTop: T + 4, bumps: 4,
       bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 560, len: [10, 30], width: [2, 6], alpha: [0.06, 0.16], hatch: 60,
+      raggedBase: 0.34, rng,
     });
   },
   cumulusHumilis(g, c, rng) {
@@ -431,7 +466,7 @@ const PAINTERS = {
     // One tall tower: wide base, narrow waist, bulging shoulder, lit crown on
     // top. No stacked side lobes: one crisp silhouette.
     paintHeap(g, c, rng, {
-      cx: x0 + 120, baseY: B - 6, halfW: 78, waistW: 50, shoulderW: 66, shoulderY: T + 30, crownTop: T + 8, bumps: 4,
+      cx: x0 + 120, baseY: B - 6, halfW: 78, waistW: 58, shoulderW: 66, shoulderY: T + 30, crownTop: T + 8, bumps: 3,
       bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 620, len: [12, 32], width: [2.5, 6.5], alpha: [0.06, 0.17], hatch: 70,
       fadeBase: 0.17,
     });
@@ -474,6 +509,9 @@ const PAINTERS = {
     wetRim(g, rim, topY + depth + 12, baseY, INK, 0.9);
     // near-black flat rain base: a low soft strip along the bottom edge
     strokeLine(g, [[xl + 8, baseY - 4], [cx, baseY - 2], [xr - 8, baseY - 4]], rgba('24,30,38', 0.58), 8, 'round');
+    // S3 fix: the rain base dissolves downward into the haze; lower grey
+    // bands in the storm layout overlap it, so no straight cut shows.
+    eraseBottom(g, xl - 4, xr + 4, baseY, (baseY - topY) * 0.16, rng);
     // 5: hatching in the underbelly.
     hatch(g, rng, pts, xl + 4, xr - 4, baseY - (baseY - topY) * 0.34, baseY - 3, 70, '24,30,38');
   },
@@ -513,6 +551,8 @@ const PAINTERS = {
     grad.addColorStop(1, rgba(SLATE, 0.36));
     strokeLine(g, under, grad, 2.8, 'round');
     hatch(g, rng, pts, xl + 20, xr - 20, botY - 24, botY - 3, 34, SLATE);
+    // ragged lower fringe: the sheet trails off into the haze
+    eraseBottom(g, xl, xr, botY, (botY - topY) * 0.30, rng);
   },
   cirrus(g, c, rng) {
     const { x0 } = c.art;
@@ -685,23 +725,29 @@ const LAYOUT_CLEAR_DAWN = Object.freeze([
   S('stratocumulus', 11, 235, 660, 220, 103, 0.50, 0.90, 0.08),
 ]);
 
-// 02 Misty Morning: a flat stratocumulus blanket all round, low and wide, with
-// soft alto sheets and two washes. No tall shapes.
+// 02 Misty Morning: a stepped overcast ceiling that recedes to the horizon in
+// three overlapping tiers, so the eye reads depth instead of one grey plank:
+//   near tier (dist 540..560, y 220..232): top of the frame, bottom ~15 deg;
+//   mid tier (dist 650..660, y 176..182): ~10..20 deg, under the near tier;
+//   far tier (dist 740..750, y 116..122): low wide bands that fade into the
+//   horizon haze; three soft alto sheets weave between the tiers; two strato
+//   wrap the blanket round the back. Every cell's lower edge is a ragged
+//   fade (raggedBase) so no straight horizontal cut crosses open sky.
 const LAYOUT_MISTY_MORNING = Object.freeze([
-  S('stratocumulus', 10, 220, 560, 300, 140, 0.50, 0.00, 0.12),
-  S('stratocumulus', 24, 210, 540, 320, 149, 0.52, 0.02, 0.12),
-  S('stratocumulus', 33, 219, 570, 300, 140, 0.50, 0.05, 0.12),
-  S('stratocumulus', 19, 243, 580, 290, 135, 0.46, 0.08, 0.12),
-  S('altostratus', 14, 260, 620, 340, 128, 0.40, 0.10, 0.12),
-  S('stratocumulus', 359, 225, 560, 300, 140, 0.46, 0.12, 0.12),
-  S('stratocumulus', 260, 215, 560, 300, 140, 0.40, 0.15, 0.12),
-  S('stratocumulus', 180, 218, 570, 300, 140, 0.40, 0.17, 0.12),
-  S('stratocumulus', 280, 219, 565, 300, 140, 0.40, 0.20, 0.12),
-  S('altostratus', 28, 266, 640, 340, 128, 0.38, 0.22, 0.12),
-  S('altostratus', 4, 255, 630, 330, 124, 0.36, 0.25, 0.12),
-  S('stratocumulus', 220, 222, 560, 300, 140, 0.40, 0.28, 0.12),
-  S('wash', 16, 245, 700, 360, 200, 0.24, 0.31, 0.12),
-  S('wash', 140, 235, 700, 360, 200, 0.24, 0.34, 0.12),
+  S('stratocumulus', 12, 232, 540, 320, 149, 0.44, -0.5, 0.5),
+  S('stratocumulus', 27, 226, 550, 300, 140, 0.44, -0.5, 0.5),
+  S('stratocumulus', 40, 220, 560, 296, 138, 0.42, -0.5, 0.5),
+  S('stratocumulus', 6, 180, 650, 280, 131, 0.40, 0.02, 0.12),
+  S('stratocumulus', 21, 176, 660, 274, 128, 0.40, 0.04, 0.12),
+  S('stratocumulus', 35, 182, 650, 274, 128, 0.40, 0.06, 0.12),
+  S('stratocumulus', 10, 122, 750, 320, 149, 0.46, 0.08, 0.12),
+  S('stratocumulus', 24, 116, 740, 330, 154, 0.48, 0.10, 0.12),
+  S('stratocumulus', 38, 121, 750, 310, 145, 0.46, 0.12, 0.12),
+  S('altostratus', 16, 205, 690, 300, 112, 0.38, 0.15, 0.12),
+  S('altostratus', 30, 200, 700, 290, 109, 0.38, 0.17, 0.12),
+  S('altostratus', 44, 208, 690, 290, 109, 0.36, 0.19, 0.12),
+  S('stratocumulus', 180, 120, 740, 320, 149, 0.42, 0.21, 0.12),
+  S('stratocumulus', 265, 124, 750, 320, 149, 0.42, 0.23, 0.12),
 ]);
 
 // 03 Gathering Rain Clouds: one tall congestus tower (hero, az 21) with one
@@ -727,23 +773,26 @@ const LAYOUT_GATHERING = Object.freeze([
 ]);
 
 // 04 Storm: full cover all the way round. The 5 nimbus slots overlap edge to
-// edge across the road view (az 355..44) so they read as one closed dark bank,
-// low enough to leave daylight only near the horizon. Then alto, strato, wash.
+// edge across the road view (az 355..44) as one dark wall; their rain base
+// dissolves into the haze. S3 fix: low wide strato bands sit under the nimbus
+// base (dist 735..745, y 112..122) across the lane and to both sides, so the
+// ceiling steps down into the fog instead of cutting off in open sky; the
+// first 7 slots at cover 0.5 are the 5 nimbus + the two lead low bands.
 const LAYOUT_STORM = Object.freeze([
   S('cumulusNimbus', 355, 200, 550, 300, 188, 0.78, 0.020, 0.12),
   S('cumulusNimbus', 8, 196, 545, 310, 194, 0.80, 0.088, 0.12),
   S('cumulusNimbus', 20, 193, 540, 310, 194, 0.80, 0.156, 0.12),
-  S('altostratus', 32, 266, 660, 300, 112, 0.50, 0.224, 0.12),
+  S('stratocumulus', 8, 118, 740, 322, 150, 0.62, 0.224, 0.12),
   S('cumulusNimbus', 32, 195, 545, 310, 194, 0.80, 0.292, 0.12),
-  S('altostratus', 4, 268, 660, 300, 112, 0.50, 0.360, 0.12),
+  S('stratocumulus', 30, 112, 735, 330, 154, 0.62, 0.360, 0.12),
   S('cumulusNimbus', 44, 199, 548, 300, 188, 0.78, 0.428, 0.12),
-  S('altostratus', 160, 271, 690, 300, 112, 0.42, 0.496, 0.12),
-  S('stratocumulus', 280, 220, 590, 270, 126, 0.54, 0.564, 0.11),
-  S('altostratus', 220, 265, 680, 300, 112, 0.42, 0.624, 0.11),
-  S('stratocumulus', 100, 225, 580, 280, 131, 0.60, 0.684, 0.10),
-  S('stratocumulus', 190, 218, 590, 270, 126, 0.54, 0.736, 0.10),
-  S('wash', 24, 255, 700, 360, 200, 0.26, 0.788, 0.08),
-  S('stratocumulus', 130, 215, 585, 260, 121, 0.54, 0.832, 0.08),
+  S('stratocumulus', 19, 122, 745, 310, 145, 0.60, 0.496, 0.12),
+  S('stratocumulus', 43, 116, 740, 322, 150, 0.58, 0.520, 0.12),
+  S('altostratus', 160, 240, 720, 300, 112, 0.46, 0.580, 0.12),
+  S('stratocumulus', 280, 150, 740, 310, 145, 0.55, 0.630, 0.12),
+  S('stratocumulus', 100, 135, 735, 300, 140, 0.58, 0.690, 0.12),
+  S('altostratus', 220, 210, 730, 300, 112, 0.44, 0.740, 0.12),
+  S('wash', 24, 255, 700, 360, 200, 0.26, 0.780, 0.08),
 ]);
 
 // 05 Golden Dusk: warm high cirrus streaks and alto sheets over the low west

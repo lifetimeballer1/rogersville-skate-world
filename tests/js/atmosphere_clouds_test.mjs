@@ -249,6 +249,15 @@ ok(sigs.size === 6, 'six distinct layouts');
   ok(p.birds.visible === false, 'mistyMorning: no birds');
   const azs = CLOUD_LAYOUTS.mistyMorning.map(s => s.az);
   ok(Math.max(...azs) - Math.min(...azs) >= 200, 'mistyMorning: blanket goes all round');
+  // S3 fix: a stepped ceiling, not one plank — three distance tiers that overlap
+  // in the road view, plus a ragged lower edge (no straight cut).
+  const mistyView = CLOUD_LAYOUTS.mistyMorning.filter(s => s.az >= ROAD_VIEW_AZ - 18 && s.az <= ROAD_VIEW_AZ + 18 && s.cell === 'stratocumulus');
+  const tiers = new Set(mistyView.map(s => Math.round(s.dist / 40)));
+  ok(tiers.size >= 3, `mistyMorning: ceiling has ${tiers.size} distance tiers in the road view (want >= 3)`);
+  ok(mistyView.filter(s => s.dist >= 720).length >= 2 && mistyView.some(s => s.dist <= 570), 'mistyMorning: far low bands under a near tier');
+  const src = readFileSync(new URL('../../web/cloud_sky.js', import.meta.url), 'utf8');
+  ok(src.includes('raggedBase') && src.includes('eraseBottom') && src.includes("destination-out"), 'ceiling cells erase their lower edge (ragged fringe, no straight cut)');
+  ok((src.match(/raggedBase: 0\.34/g) || []).length === 1 && (src.match(/eraseBottom\(g, xl/g) || []).length >= 2, 'strato, alto and nimbus lower edges dissolve');
 }
 
 // gathering: one hero congestus tower, one lower alto band to its side, virga
@@ -299,6 +308,12 @@ ok(sigs.size === 6, 'six distinct layouts');
   ok(q0.slots.every(s => s.opacity <= Q0_ALPHA_CAP + 1e-9), 'storm Q0: alpha cap 0.55');
   const q1 = cloudPlan('storm', 1.0, 1);
   ok(q1.count === 8 && q1.nimbus === 5, 'storm Q1: 8 clouds (5 nimbus)');
+  // S3 fix: low wide bands under the nimbus base so the ceiling steps down to
+  // the fog instead of cutting off across open sky; two of them lead at 0.5.
+  const low = lay.filter(s => s.cell === 'stratocumulus' && s.dist >= 720 && s.y <= 130);
+  ok(low.length >= 4, `storm: ${low.length} low strato bands under the nimbus base (want >= 4)`);
+  ok(low.filter(s => s.az >= ROAD_VIEW_AZ - 20 && s.az <= ROAD_VIEW_AZ + 20).length >= 3, 'storm: low bands cross the road view');
+  ok(lay.slice(0, 7).filter(s => low.includes(s)).length === 2, 'storm @0.5: 5 nimbus + 2 lead low bands = 7');
 }
 
 // goldenDusk: warm cirrus + alto streaks, no nimbus.
