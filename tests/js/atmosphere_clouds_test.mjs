@@ -251,26 +251,30 @@ ok(sigs.size === 6, 'six distinct layouts');
   ok(Math.max(...azs) - Math.min(...azs) >= 200, 'mistyMorning: blanket goes all round');
 }
 
-// gathering: congestus bank west with virga under it, right side open.
+// gathering: one hero congestus tower, one lower alto band to its side, virga
+// under the tower; right side open.
 {
   const lay = CLOUD_LAYOUTS.gathering;
   ok(lay.every(s => !(s.az > OPEN_RIGHT_AZ[0] && s.az < OPEN_RIGHT_AZ[1])), 'gathering: right side open');
   ok(lay.filter(s => s.az >= ROAD_BANK_AZ[0] && s.az <= ROAD_BANK_AZ[1]).length === 14, 'gathering: all slots in the road-view bank');
   const p = cloudPlan('gathering', VARIANT_COVER.gathering, 2);
   const vis = p.slots.filter(s => s.visible);
-  ok(p.count === 6, `gathering @cover 0.75: 6 clouds (got ${p.count})`);
-  ok(vis.filter(s => s.cell === 'cumulusCongestus').length === 3, 'gathering: 3 congestus in the bank');
-  ok(vis[0].cell === 'cumulusCongestus', 'gathering: the bank leads the list');
+  ok(p.count === 2, `gathering @cover 0.75: 2 clouds, one tower + one band (got ${p.count})`);
+  ok(vis.filter(s => s.cell === 'cumulusCongestus').length === 1, 'gathering: exactly one congestus tower');
+  ok(vis[0].cell === 'cumulusCongestus', 'gathering: the tower leads the list');
+  ok(vis[1].cell === 'altostratus' && vis[1].az > vis[0].az, 'gathering: one alto band to the side of the tower');
+  ok(vis[1].y < lay[2].y, 'gathering: the side alto band sits lower than the filler alto slots');
   ok(p.nimbus === 0, 'gathering @0.75: nimbus not yet');
-  ok(p.virga.visible === true && p.virga.opacity > 0.3, 'gathering: virga card on under the bank');
-  ok(p.virga.cell === 'virga' && p.virga.az === lay[0].az, 'gathering: virga under the lead congestus');
+  ok(p.virga.visible === true && p.virga.opacity > 0.3, 'gathering: virga card on under the tower');
+  ok(p.virga.cell === 'virga' && p.virga.az === lay[0].az, 'gathering: virga under the hero congestus');
+  ok(p.virga.y + p.virga.h <= lay[0].y, 'gathering: virga hem hangs below the tower centre');
   ok(p.birds.visible === false, 'gathering: no birds');
   const q0 = cloudPlan('gathering', VARIANT_COVER.gathering, 0);
-  ok(q0.count === 3 && q0.slots.filter(s => s.visible).every(s => s.cell === 'cumulusCongestus'), 'gathering Q0: 3 congestus');
+  ok(q0.count === 2 && q0.slots.filter(s => s.visible).map(s => s.cell).join() === 'cumulusCongestus,altostratus', 'gathering Q0: tower + side band');
   ok(q0.virga.visible === false, 'gathering Q0: virga off (phone keeps 3 clouds)');
   const q1 = cloudPlan('gathering', VARIANT_COVER.gathering, 1);
   ok(q1.virga.visible === true, 'gathering Q1: virga on');
-  ok(q1.count === 6, 'gathering Q1: 6 clouds');
+  ok(q1.count === 2, 'gathering Q1: 2 clouds');
   ok(cloudPlan('gathering', 0.2, 2).virga.visible === false, 'gathering: no virga before the bank gathers');
   ok(p.slots.some(s => s.cell === 'cumulusNimbus' && !s.visible), 'gathering: nimbus exists only for full cover');
 }

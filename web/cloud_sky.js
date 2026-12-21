@@ -375,6 +375,20 @@ function paintHeap(g, cell, rng, o) {
   // 5: sparse hatching in the underbelly.
   const underTop = o.baseY - span * 0.32;
   hatch(g, rng, pts, x0 + 6, x1 - 6, underTop, o.baseY - 3, o.hatch || 50, o.hatchCol || INK);
+  // optional: taper the base into the haze (S3 gathering seat: the congestus
+  // base dissolves instead of ending in a hard flat cut in open sky).
+  if (o.fadeBase) {
+    const fh = span * o.fadeBase;
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    const fg = g.createLinearGradient(o.cx, o.baseY - fh, o.cx, o.baseY);
+    fg.addColorStop(0, 'rgba(0,0,0,0)');
+    fg.addColorStop(0.55, 'rgba(0,0,0,0.6)');
+    fg.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = fg;
+    g.fillRect(o.cx - o.halfW - 10, o.baseY - fh, o.halfW * 2 + 20, fh + 8);
+    g.restore();
+  }
   return shape;
 }
 
@@ -419,6 +433,7 @@ const PAINTERS = {
     paintHeap(g, c, rng, {
       cx: x0 + 120, baseY: B - 6, halfW: 78, waistW: 50, shoulderW: 66, shoulderY: T + 30, crownTop: T + 8, bumps: 4,
       bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 620, len: [12, 32], width: [2.5, 6.5], alpha: [0.06, 0.17], hatch: 70,
+      fadeBase: 0.17,
     });
   },
   cumulusNimbus(g, c, rng) {
@@ -689,24 +704,26 @@ const LAYOUT_MISTY_MORNING = Object.freeze([
   S('wash', 140, 235, 700, 360, 200, 0.24, 0.34, 0.12),
 ]);
 
-// 03 Gathering Rain Clouds: a tall cumulus congestus bank in the road view (az 3..45)
-// with the right side open; alto sheets fill in as cover rises, nimbus only
-// near full cover.
+// 03 Gathering Rain Clouds: one tall congestus tower (hero, az 21) with one
+// altostratus band lower and to its side (az 36) and the virga card under the
+// tower. The right side stays open; further alto, humilis and the first nimbus
+// arrive only as cover runs past 0.78, so at the variant cover (0.75) the sky
+// is one tower + one side band.
 const LAYOUT_GATHERING = Object.freeze([
-  S('cumulusCongestus', 21, 198, 590, 120, 200, 0.80, -0.5, 0.5),
-  S('cumulusCongestus', 31, 195, 580, 112, 187, 0.76, 0.35, 0.18),
-  S('cumulusCongestus', 41, 197, 585, 115, 192, 0.76, 0.45, 0.18),
-  S('altostratus', 13, 253, 680, 250, 94, 0.40, 0.55, 0.16),
-  S('altostratus', 37, 258, 680, 250, 94, 0.40, 0.62, 0.16),
-  S('altostratus', 9, 240, 670, 230, 86, 0.36, 0.70, 0.14),
-  S('altostratus', 43, 243, 660, 230, 86, 0.36, 0.76, 0.14),
-  S('cumulusHumilis', 25, 205, 580, 110, 69, 0.60, 0.80, 0.14),
-  S('cumulusHumilis', 17, 200, 560, 100, 62, 0.60, 0.84, 0.14),
-  S('altostratus', 5, 235, 650, 220, 82, 0.36, 0.88, 0.12),
-  S('cumulusNimbus', 23, 226, 610, 300, 188, 0.64, 0.90, 0.10),
-  S('cumulusNimbus', 37, 224, 620, 290, 181, 0.64, 0.93, 0.07),
-  S('stratocumulus', 11, 225, 600, 220, 103, 0.46, 0.90, 0.10),
-  S('wash', 29, 265, 700, 340, 190, 0.24, 0.95, 0.05),
+  S('cumulusCongestus', 21, 190, 590, 120, 200, 0.80, -0.5, 0.5),
+  S('altostratus', 36, 228, 690, 250, 94, 0.44, -0.5, 0.5),
+  S('altostratus', 9, 236, 670, 230, 86, 0.36, 0.78, 0.12),
+  S('altostratus', 43, 243, 660, 230, 86, 0.36, 0.80, 0.12),
+  S('cumulusHumilis', 25, 205, 580, 110, 69, 0.60, 0.82, 0.12),
+  S('cumulusHumilis', 17, 200, 560, 100, 62, 0.60, 0.84, 0.12),
+  S('altostratus', 5, 235, 650, 220, 82, 0.36, 0.86, 0.10),
+  S('cumulusNimbus', 23, 226, 610, 300, 188, 0.64, 0.88, 0.08),
+  S('cumulusNimbus', 37, 224, 620, 290, 181, 0.64, 0.90, 0.08),
+  S('stratocumulus', 11, 225, 600, 220, 103, 0.46, 0.90, 0.08),
+  S('wash', 29, 265, 700, 340, 190, 0.24, 0.93, 0.07),
+  S('stratocumulus', 13, 232, 620, 220, 103, 0.44, 0.95, 0.05),
+  S('altostratus', 30, 250, 680, 230, 86, 0.34, 0.96, 0.04),
+  S('wash', 22, 255, 700, 330, 180, 0.22, 0.97, 0.03),
 ]);
 
 // 04 Storm: full cover all the way round. The 5 nimbus slots overlap edge to
@@ -788,7 +805,7 @@ export const CLOUD_TIER_CAP = Object.freeze({ 0: 3, 1: 8, 2: 14 });
 export const Q0_ALPHA_CAP = 0.55;
 export const PRESENCE_MIN = 0.02;
 
-// Virga card: under the gathering congestus bank, gathering only, cover >= 0.35,
+// Virga card: under the hero gathering congestus tower (az 21), gathering only, cover >= 0.35,
 // Q1/Q2 only (the Q0 phone keeps its 3-cloud cap).
 export const VIRGA = Object.freeze({
   cell: 'virga', az: 21, y: 66, dist: 595, w: 62, h: 114,

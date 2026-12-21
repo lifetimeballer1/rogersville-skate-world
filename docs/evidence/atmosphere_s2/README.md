@@ -25,11 +25,11 @@ side az 49..150 open for clearDawn and gathering. `ROAD_VIEW_AZ = 24`.
 |---|---|
 | `clearDawn_390x844.png` | 01 Clear Dawn, Q2, az 24: 5 quads (4 cumulus humilis + 1 cirrus), 5 birds, cover 0.25 |
 | `mistyMorning_390x844.png` | 02 Misty Morning, Q2, az 24: 14 quads (stratocumulus blanket + alto + washes), cover 0.45 |
-| `gathering_390x844.png` | 03 Gathering Rain Clouds, Q2, az 24: 6 clouds (3 congestus towers + alto) + virga card (7 quads), cover 0.75 |
+| `gathering_390x844.png` | 03 Gathering Rain Clouds, Q2, az 24: 2 clouds (1 hero congestus tower + 1 lower altostratus band at az 36) + virga card under the tower (3 quads), cover 0.75 |
 | `storm_390x844.png` | 04 Storm, Q2, az 24: 14 quads, 5 nimbus in one closed bank, cover 0.972 |
 | `goldenDusk_390x844.png` | 05 Golden Dusk, Q2, heading 235 / az 40: 5 quads (cirrus + alto), 5 birds, cover 0.30 |
 | `moonlitNight_390x844.png` | 06 Moonlit Night, Q2, heading 235 / az 40: 6 quads (stratocumulus patches + alto + wash), cover 0.35 |
-| `gathering_heading15_390x844.png` | 03 from heading 15 / az 47: the congestus towers from the other side |
+| `gathering_heading15_390x844.png` | 03 from heading 15 / az 47: the side altostratus band from the other side (the hero tower at az 21 sits left of this frame; the tree gap at heading 15 is az 28..37) |
 | `storm_heading15_390x844.png` | 04 from heading 15 / az 47: the nimbus wall from the other side |
 | `q0_phone_clearDawn_3clouds_390x844.png` | Q0 phone tier: 3 humilis quads, 0 birds, cover 0.25 |
 | `q0_phone_storm_3clouds_390x844.png` | Q0 phone tier: 3 nimbus quads (closed wall), 0 birds, cover 0.972 |
@@ -75,7 +75,7 @@ deterministic PRNG.
 |---|---|---|---|
 | stratocumulus | 112 | 2.14 | Low flat heap, 6 irregular crown bumps, cream top, slate base |
 | cumulusHumilis | 150 | 1.60 | Low puffy heap, 5 crown bumps, flat base |
-| cumulusCongestus | 400 | 0.60 | One tall tower: base 156 wide, waist 100, shoulder 132, 4-lobe lit crown; sides curve inward from base through waist to shoulder (no side lobes) |
+| cumulusCongestus | 400 | 0.60 | One tall tower: base 156 wide, waist 100, shoulder 132, 4-lobe lit crown; sides curve inward from base through waist to shoulder (no side lobes); base tapered into haze (bottom 17% of the band wiped to transparent so the base dissolves instead of a hard flat cut) |
 | cumulusNimbus | 150 | 1.60 | Dark wall full width (228 of 240), 7 uneven torn teeth (depth 38, deep tears and shallow nicks), pale wet strip along the torn top, near-black flat rain base |
 | altostratus | 90 | 2.67 | Wide grey ceiling band, lobe-free, soft tapered ends, darker soft underside |
 | cirrus | 90 | 2.67 | 5 thin pulled streaks, each a gold/cream/steel sliver plus a cool under-sliver, 8 fine strokes along it |
@@ -96,9 +96,9 @@ flecks, clearDawn + goldenDusk, Q1/Q2 only). Cloud quads keep `depthWrite: false
 
 | Tier | Cap | clearDawn | mistyMorning | gathering | storm | goldenDusk | moonlitNight |
 |---|---|---|---|---|---|---|---|
-| Q2 | 14 | 5 (+5 birds) | 14 | 6 (+virga) | 14 (5 nimbus) | 5 (+5 birds) | 6 |
-| Q1 | 8 | 5 (+5 birds) | 8 | 6 (+virga) | 8 (5 nimbus) | 5 (+5 birds) | 6 |
-| Q0 | 3 | 3 | 3 | 3 | 3 (3 nimbus) | 3 | 3 |
+| Q2 | 14 | 5 (+5 birds) | 14 | 2 (+virga) | 14 (5 nimbus) | 5 (+5 birds) | 6 |
+| Q1 | 8 | 5 (+5 birds) | 8 | 2 (+virga) | 8 (5 nimbus) | 5 (+5 birds) | 6 |
+| Q0 | 3 | 3 | 3 | 2 | 3 (3 nimbus) | 3 | 3 |
 
 At cover 1.0 every variant caps out at its tier: Q2 14, Q1 8, Q0 3. Storm
 count / nimbus by cover (Q2): 0 -> 0/0, 0.25 -> 4/3, 0.5 -> 7/5, 0.75 -> 12/5,
@@ -139,7 +139,7 @@ are not phone fill-rate numbers.
 |---|---|---|---|
 | 01 Clear Dawn | Low dawn sun off-frame left, thin scattered warm altocumulus and a few small puffy humilis over the road | 4 pale humilis heaps (cream tops, slate bases, crown scallops) + 1 gold cirrus streak, 5 bird flecks; sun ahead | Heaps read as soft loaves at 390 px; no warm sun rim; the bank sits left and centre, not right as in the sheet panel. |
 | 02 Misty Morning | Flat grey stratus blanket merging into valley fog, no puffy shapes | Layered grey stratocumulus heaps + altostratus band + washes across the top of the frame | Still separate flat sheets, not a full overcast ceiling down to the fog. |
-| 03 Gathering Rain Clouds | One tall bright congestus tower bank west with virga hanging to the horizon and blue gaps to the right | Three tall congestus towers with narrow waists and lit cream crowns, a wide altostratus band, and a virga hem with a strong grey curtain; blue-grey gap right of the bank | Crown bumps still look knobbly at 390 px; towers are grey-white, not bright cream. |
+| 03 Gathering Rain Clouds | One tall bright congestus tower bank west with virga hanging to the horizon and blue gaps to the right | One tall congestus tower with a narrow waist and a lit cream crown, its base tapered into the haze; one lower altostratus band to its right (az 36); the virga hem and grey curtain hang under the tower; blue-grey gap right of the band | Crown bumps still look knobbly at 390 px; the tower is grey-white, not bright cream; the heading-15 frame shows the side band, not the tower. |
 | 04 Storm | Full dark nimbus wall over the whole sky with a heavy rain shaft and lightning | One closed dark nimbus wall across the whole sky band with a ragged torn top edge and pale wet top strip, near-black flat base, light only in a thin strip at the horizon | No painted rain shaft or lightning (rain is S1 lines; lightning out of scope for S2 clouds). |
 | 05 Golden Dusk | Warm orange sky, full sun disc on the horizon centre-right, lit rust-gold cirrus streaks across the upper sky | Warm sky, one lit gold-cream cirrus patch top-left, a soft altostratus slab; the tree hides most of the sky at this heading | Cirrus is gold but only one patch is in frame and no full sun disc is in frame from this heading. |
 | 06 Moonlit Night | Pale lit stratocumulus patches around a high moon in a slate-navy sky | A lit stratocumulus row of low heaps with visible crown scallops, plus stars; the moon is not in frame (az 225, el 38, above the chase frame) | Patches sit toward the moon, not around a visible moon. |
@@ -158,6 +158,20 @@ are not phone fill-rate numbers.
 No cell reads as circles. Weakest points for a later pass: the heap crown
 bumps are small at 390 px (humilis/strato look like loaves), and the
 congestus crown bumps look knobbly.
+
+## P2b gathering layout fix (after P2 acceptance)
+
+- `LAYOUT_GATHERING` now shows one hero congestus tower (az 21, y 190) at the
+  variant cover 0.75, one altostratus band lower and to its side (az 36,
+  y 228, w 250), and the virga card under the tower (az 21). The other alto,
+  humilis, nimbus and wash slots moved to cover 0.78..0.97, so cover 0.75
+  renders 2 clouds (+virga) instead of 3 towers + 3 fillers.
+- Base seat: the tower base is **tapered into the haze** (`fadeBase: 0.17`
+  in the congestus cell: the bottom 17% of the band is wiped to transparent
+  with a destination-out gradient), so the base dissolves with no hard flat
+  cut in open sky. It is not dropped behind the tree line: the road gap stays
+  open to the horizon, so a drop behind trees would hide most of the tower.
+- Storm, misty, dawn, golden and night layouts are unchanged.
 
 ## Errors
 
