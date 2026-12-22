@@ -23,6 +23,7 @@ import { START_1295, HOME_1205_SITE_ID, blueprintGate, dawnYield } from './start
 import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupMarkers } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
+import { parseBuildStamp, summarizeFrameTimes, resolveTWorld, QA_TIME, qaTimeProgress } from './phone_harness.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
 import { VARIANT_IDS, variantSample, rainLookFor } from './atmosphere_variants.js';
 import { createAmbientAir } from './ambient_air.js';
@@ -219,6 +220,27 @@ const WILD_CLAIMS = (() => {
   catch (e) { return false; }
 })();
 
+// Build stamp: Pages writes the short SHA + UTC deploy time into the
+// <meta name="rsw-build"> tag at deploy (scripts/write_build_stamp.py). Local
+// runs have no stamp and report sha 'local'; ?build=<sha> is a local marker.
+const __buildStamp = { sha: 'local', built_at: null, source: 'local' };
+function buildStamp() { return { ...__buildStamp }; }
+(function loadBuildStamp() {
+  try {
+    const meta = document.querySelector('meta[name="rsw-build"]');
+    const q = new URLSearchParams(window.location.search).get('build');
+    Object.assign(__buildStamp, parseBuildStamp(meta ? meta.content : '', q));
+  } catch (e) {}
+})();
+const QA_MODE = (() => {
+  try { return new URLSearchParams(window.location.search).get('qa') === '1'; }
+  catch (e) { return false; }
+})();
+const PERF_STRIP = (() => {
+  try { return new URLSearchParams(window.location.search).get('perf') === '1'; }
+  catch (e) { return false; }
+})();
+
 // Boot timestamps for the phone baseline (B0-baseline needs real device stages:
 // the shim-owned array is the primary store; performance.mark is the enhancement).
 // dump() derives the endpoints on demand so a healthy boot pays for nothing.
@@ -234,7 +256,8 @@ const __bootTimes = (() => {
     dump: () => ({
       schema: 1, wall0,
       marks: marks.map(m => [m[0], Math.round(m[1])]),
-      T_title: at('rsw:title'), T_peds: at('rsw:peds-done'), T_world: at('rsw:glb-instanced'),
+      T_title: at('rsw:title'), T_peds: at('rsw:peds-done'),
+      T_world: resolveTWorld(marks, !!(window.__rsw && window.__rsw.blenderMapSkippedPhone)),
     }),
   };
   window.__rswBoot = bt;
@@ -628,7 +651,7 @@ scene.background = scene.fog.color;
 const CAMERA_FAR = 950;
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
-window.__rsw = { renderer, scene, camera, phoneSustained: PHONE_SUSTAINED };
+window.__rsw = { renderer, scene, camera, phoneSustained: PHONE_SUSTAINED, buildStamp };
 const chunkRadii = radiiForDevice(COARSE_POINTER);
 if (PHONE_SUSTAINED) {
   // Start where the old governor eventually landed, so riding into town
@@ -3302,14 +3325,51 @@ window.addEventListener('unhandledrejection', e => {
   if (__diagErrors.length < 5) __diagErrors.push(('promise: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '')).slice(0, 160));
 });
 
+// Windowed frame-time truth for diagnostics and the optional ?perf=1 strip.
+// Ring buffer of the last 120 presented frames (not paused), so p50/p95 cost
+// one array write per frame and are only sorted when read.
+const PERF_WINDOW = 120;
+const perfFrames = new Float32Array(PERF_WINDOW);
+let perfCount = 0, perfIdx = 0;
+function recordPerfFrame(ms) {
+  if (!(ms > 0) || !Number.isFinite(ms)) return;
+  perfFrames[perfIdx] = Math.min(ms, 60000);
+  perfIdx = (perfIdx + 1) % PERF_WINDOW;
+  if (perfCount < PERF_WINDOW) perfCount++;
+}
+function perfStats() {
+  return summarizeFrameTimes(perfFrames.subarray(0, perfCount));
+}
+let perfStripEl = null, perfStripLast = 0;
+function ensurePerfStrip() {
+  if (!PERF_STRIP || perfStripEl) return;
+  perfStripEl = document.createElement('div');
+  perfStripEl.id = 'rsw-perf';
+  perfStripEl.setAttribute('aria-hidden', 'true');
+  perfStripEl.style.cssText = 'position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:28;pointer-events:none;padding:2px 8px;border-radius:6px;background:rgba(8,10,12,.72);color:#e8f0e6;font:700 10px/1.35 ui-monospace,Menlo,monospace;white-space:nowrap;max-width:calc(100vw - 12px);overflow:hidden;text-overflow:ellipsis;';
+  document.body.appendChild(perfStripEl);
+}
+function updatePerfStrip(now) {
+  if (!PERF_STRIP) return;
+  ensurePerfStrip();
+  if (!perfStripEl || now - perfStripLast < 250) return;
+  perfStripLast = now;
+  const s = perfStats();
+  const gov = (atmosphereShed ? 'A' : '-') + (postShed ? 'P' : '-') + (govLocked30 ? 'L' : '-');
+  perfStripEl.textContent = (s.window_fps != null ? s.window_fps.toFixed(1) : '--') + ' fps · p50 '
+    + (s.p50_ms != null ? s.p50_ms : '--') + ' p95 ' + (s.p95_ms != null ? s.p95_ms : '--')
+    + ' ms · dpr ' + renderer.getPixelRatio() + ' · ' + gov + ' · err ' + __diagErrors.length;
+}
+
 function diagnosticsText() {
   const bt = (window.__rswBoot && window.__rswBoot.dump) ? window.__rswBoot.dump() : null;
   const meta = (window.__rsw.guardCensus && window.__rsw.guardCensus.meta) || {};
   const inst = window.__rsw.instancing || {};
   const info = (renderer.info && renderer.info.render) || {};
+  const perf = perfStats();
   const out = {
     schema: 1,
-    build: 'unknown', // export-time stamp (diagnostics M-slice) not shipped yet
+    build: buildStamp(),
     took_at: new Date().toISOString(),
     device: {
       ua: navigator.userAgent,
@@ -3322,16 +3382,25 @@ function diagnosticsText() {
       touch: (navigator.maxTouchPoints || 0) > 0,
     },
     fps_ema: Math.round(fpsEma * 10) / 10, // smoothed (optimistic), not a benchmark
-    governor: { step: govStep, shadowOff: govShadowOff, lampOff: govLampOff, pixelRatio: renderer.getPixelRatio(), atmosphereShed: atmosphereShed, postShed: postShed },
+    fps_window: perf.window_fps,
+    frame_ms: { p50: perf.p50_ms, p95: perf.p95_ms, max: perf.max_ms, samples: perf.samples },
+    pixelRatio: renderer.getPixelRatio(),
+    governor: {
+      step: govStep, shadowOff: govShadowOff, lampOff: govLampOff,
+      pixelRatio: renderer.getPixelRatio(), atmosphereShed: atmosphereShed,
+      postShed: postShed, locked30: govLocked30,
+    },
     renderer: { calls: info.calls ?? null, tris: info.triangles ?? null, programs: (renderer.info.programs || []).length },
     world: {
       mode: state.mode, survival: !!state.survival, day: window.__rsw.survivalDay ?? null,
       rectsLoaded: meta.rectsLoaded ?? null, rectsN: meta.rectsN ?? null, rectsSource: meta.rectsSource ?? null,
       osmN: meta.osmN ?? null, bGridN: meta.bGridN ?? null,
       instanced: !!inst.enabled, instancing: { before: inst.before ?? null, after: inst.after ?? null, fallback: !!inst.fallback },
-      blenderMap: !!window.__rsw.blenderMap, collisionDropped: window.__rsw.collisionDropped ?? null,
+      blenderMap: !!window.__rsw.blenderMap, phoneMap: !!window.__rsw.blenderMapSkippedPhone,
+      collisionDropped: window.__rsw.collisionDropped ?? null,
     },
     boot: bt,
+    diagErrors: { count: __diagErrors.length, items: __diagErrors.slice(0, 5) },
     errors: __diagErrors.slice(0, 5),
   };
   return JSON.stringify(out, null, 1);
@@ -3340,15 +3409,17 @@ function diagnosticsText() {
 function buildDiagnosticsMenu() {
   const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
   if (!panel || panel.querySelector('[data-diag]')) return;
-  const head = document.createElement('h2');
-  head.className = 'free-skate-only';
-  head.textContent = 'Diagnostics';
+  const row = document.createElement('div');
+  row.className = 'row diag-row';
+  row.dataset.diagRow = '1';
   const btn = document.createElement('button');
+  btn.type = 'button';
   btn.dataset.diag = 'copy';
-  btn.className = 'big free-skate-only';
   btn.textContent = 'Copy diagnostics';
+  btn.setAttribute('aria-label', 'Copy diagnostics');
+  row.appendChild(btn);
   const ta = document.createElement('textarea');
-  ta.className = 'free-skate-only';
+  ta.className = 'diag-text';
   ta.readOnly = true;
   ta.hidden = true;
   ta.setAttribute('aria-label', 'Game diagnostics (select and copy)');
@@ -3369,12 +3440,131 @@ function buildDiagnosticsMenu() {
       }
     }
   });
-  panel.appendChild(head);
-  panel.appendChild(btn);
+  const quit = panel.querySelector('#quit-btn');
+  if (quit && quit.parentNode === panel) quit.insertAdjacentElement('afterend', row);
+  else panel.appendChild(row);
   panel.appendChild(ta);
 }
 buildDiagnosticsMenu();
 window.__rsw.diagnostics = diagnosticsText;
+window.__rsw.diagErrors = () => __diagErrors.slice(0, 5);
+
+// Playtest hook (?qa=1): a compact pause row for the owner's in-motion soak.
+// Teleports to the downtown strip, forces a night raid at the base, and sets
+// day/time without the 1 km drive. Off unless ?qa=1; helpers stay on __rsw.qa.
+function qaSetDay(day) {
+  const d = window.__rsw.setSurvivalDay ? window.__rsw.setSurvivalDay(day) : Math.max(1, Math.round(Number(day)) || 1);
+  try { syncVehButtons(); } catch (e) {}
+  return d;
+}
+function qaSetTime(name) {
+  const key = Object.keys(QA_TIME).find(k => k.toLowerCase() === String(name || '').toLowerCase());
+  const progress = qaTimeProgress(name);
+  if (!key || progress === null) return null;
+  if (state.survival && survival) {
+    const len = dayLengthFor(raidDayNow());
+    survival.cycle = progress * len;
+    survival.night.setProgress(progress);
+    syncSurvivalVisualTod(true);
+  } else {
+    applyTimeOfDay(key, true);
+  }
+  return key;
+}
+function qaDowntown() {
+  const t = (town && town.spawn) ? town.spawn : { x: 2279, y: -3050, h: 0 };
+  if (window.__rsw.setPlayerPos) window.__rsw.setPlayerPos(t.x, t.y, t.h);
+  else {
+    player.x = t.x; player.y = t.y; player.h = t.h || 0;
+    player.z = groundHeight(player.x, player.y);
+    snapChaseCamera();
+  }
+  try { if (window.__rsw.closeStoryCards) window.__rsw.closeStoryCards(); } catch (e) {}
+  return { x: Math.round(player.x), y: Math.round(player.y) };
+}
+function qaBasePoint() {
+  try {
+    if (base && base.isLoaded && base.isLoaded() && base.getSite) {
+      const site = base.getSite();
+      const poly = site && Array.isArray(site.polygon_m) ? site.polygon_m : [];
+      if (poly.length) {
+        let sx = 0, sy = 0;
+        for (const p of poly) { sx += p[0]; sy += p[1]; }
+        return { x: sx / poly.length, y: sy / poly.length, h: 0 };
+      }
+    }
+  } catch (e) {}
+  return { x: 154, y: -683, h: 0 };
+}
+function qaNightRaid() {
+  if (!state.survival || !survival) return { ok: false, reason: 'not-survival' };
+  window.__rsw.forceRaidNight = true;
+  qaSetDay(Math.max(4, raidDayNow()));
+  const len = dayLengthFor(raidDayNow());
+  survival.cycle = QA_TIME.Night * len;
+  survival.night.setProgress(QA_TIME.Night);
+  syncSurvivalVisualTod(true);
+  if (survival.nightRaid) survival.nightRaid.clear();
+  raidAutoResolved = false;
+  raidEndedAtDawn = false;
+  raidGoldenWarned = true;
+  raidDuskWarned = true;
+  const b = qaBasePoint();
+  if (window.__rsw.setPlayerPos) window.__rsw.setPlayerPos(b.x, b.y, b.h);
+  try { if (window.__rsw.closeStoryCards) window.__rsw.closeStoryCards(); } catch (e) {}
+  let started = false;
+  try {
+    if (survival.nightRaid && !(survival.nightRaid.isActive && survival.nightRaid.isActive())) {
+      started = !!survival.nightRaid.start(survivalDay, { wave: rampRaidCount() });
+      if (started) { raidAutoResolved = true; setRaidWarningUi(true); }
+    }
+  } catch (e) {}
+  return { ok: true, started, day: survivalDay, progress: QA_TIME.Night };
+}
+window.__rsw.qa = { downtown: qaDowntown, nightRaid: qaNightRaid, setTime: qaSetTime, setDay: qaSetDay, enabled: QA_MODE };
+function buildPlaytestMenu() {
+  if (!QA_MODE) return;
+  const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
+  if (!panel || panel.querySelector('[data-qa]')) return;
+  const mk = (label, fn, msg) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      const r = fn();
+      if (msg) toast(typeof msg === 'function' ? msg(r) : msg, 1.8);
+    });
+    return b;
+  };
+  const head = document.createElement('h2');
+  head.dataset.qa = 'head';
+  head.textContent = 'Playtest';
+  const row1 = document.createElement('div');
+  row1.className = 'row';
+  row1.dataset.qa = 'row1';
+  row1.append(
+    mk('Downtown', qaDowntown, 'Playtest: downtown strip'),
+    mk('Night raid', qaNightRaid, r => (r && r.ok ? 'Playtest: night raid at base' : 'Playtest: start Survival first')),
+  );
+  const row2 = document.createElement('div');
+  row2.className = 'row';
+  row2.dataset.qa = 'row2';
+  row2.append(
+    mk('Day 4', () => qaSetDay(4), 'Playtest: day 4'),
+    mk('Day 1', () => qaSetDay(1), 'Playtest: day 1'),
+    mk('Noon', () => qaSetTime('Noon'), 'Playtest: noon'),
+    mk('Night', () => qaSetTime('Night'), 'Playtest: night'),
+  );
+  const ref = panel.querySelector('[data-diag-row]') || panel.querySelector('#quit-btn');
+  if (ref && ref.parentNode === panel) {
+    ref.insertAdjacentElement('afterend', row2);
+    ref.insertAdjacentElement('afterend', row1);
+    ref.insertAdjacentElement('afterend', head);
+  } else {
+    panel.append(head, row1, row2);
+  }
+}
+buildPlaytestMenu();
 
 // Session challenges (JS-built pause section after the Rider row, like the
 // Rider menu above). Per-run progress resets in startRun(); the best value
@@ -17934,7 +18124,11 @@ function frame(t) {
   const clockDt = clockCredit(rawDt);
   // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
   // the display at exactly 20 fps on anything slower (QA audit).
-  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); const k = PHONE_SUSTAINED ? 0.8 : 0.95; fpsTimeEma = fpsTimeEma ? fpsTimeEma * k + m * (1 - k) : m; fpsEma = 1 / fpsTimeEma; }
+  if (rawDt > 0) {
+    const m = Math.min(rawDt, 0.5); const k = PHONE_SUSTAINED ? 0.8 : 0.95;
+    fpsTimeEma = fpsTimeEma ? fpsTimeEma * k + m * (1 - k) : m; fpsEma = 1 / fpsTimeEma;
+    if (state.mode !== 'paused' || !perfCount) recordPerfFrame(m * 1000);
+  }
   last = t;
   try {
     // game-feel hit stop: freeze the simulation for a few frames on a landed
@@ -18065,6 +18259,7 @@ function frame(t) {
     hudVeh.textContent = 'Game error: ' + err.message;
     if (window.__rsw) window.__rsw.lastFrameError = String(err && err.message || err);
   }
+  if (PERF_STRIP) updatePerfStrip(t);
   requestAnimationFrame(frame);
 }
 
@@ -18579,6 +18774,9 @@ fetch('town.json')
       };
       loadScreen.complete('world');
       loadScreen.ready();
+      if (window.__rsw && window.__rsw.blenderMapSkippedPhone && window.__rswMark) {
+        window.__rswMark('rsw:phone-ready');
+      }
       startBootTrickle();
       if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
     })();
