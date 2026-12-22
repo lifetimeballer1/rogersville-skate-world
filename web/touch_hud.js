@@ -445,6 +445,7 @@ export function createTouchHud({ input, status } = {}) {
     const gas = vertical < -GAS_AT;
     stickBrake = braking;
     stickGas = gas;
+    input.brake = braking;
     if (braking && cruiseOn) setCruise(false);
     syncGas();
 
@@ -458,6 +459,7 @@ export function createTouchHud({ input, status } = {}) {
     input.steer = null;
     input.left = false;
     input.right = false;
+    input.brake = false;
     stickBrake = false;
     stickGas = false;
     syncGas();
@@ -697,8 +699,15 @@ export function createTouchHud({ input, status } = {}) {
       swingBtn.textContent = gun ? 'Fire' : 'Swing';
       swingBtn.setAttribute('aria-label', gun ? 'Fire firearm' : 'Swing');
     }
-    // Pause/title owns the screen: never leave the throttle latched behind it.
-    if (cruiseOn && document.querySelector('.overlay.open')) setCruise(false);
+    // Pause/title, build, photo and dialogue own the screen: never leave the
+    // throttle latched behind them (build mode clears input without an overlay).
+    const modal = !!document.querySelector('.overlay.open')
+      || document.body.classList.contains('build-mode')
+      || document.body.classList.contains('photo-mode')
+      || document.body.classList.contains('npc-talking')
+      || !!(rsw && typeof rsw.buildMode === 'function' && rsw.buildMode())
+      || !!(rsw && rsw.state && rsw.state.mode !== 'play');
+    if (cruiseOn && modal) setCruise(false);
   }
 
   const tickId = setInterval(tick, 125);

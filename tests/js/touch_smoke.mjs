@@ -311,9 +311,38 @@ async function main() {
     await tap(cruise[0], cruise[1]);
     const cruiseOff = await ev(cdp, sid, `({ gas: !!window.__rsw.input.gas, on: document.getElementById('rsw-cruise').classList.contains('rsw-on') })`);
     check('free skate: Cruise toggles off', !cruiseOff.gas && !cruiseOff.on, JSON.stringify(cruiseOff));
+    // Brake: dragging the stick down must drive input.brake (decel/reverse/manual).
+    await touchStart(stick[0], stick[1], 4);
+    await sleep(80);
+    await touchMove(stick[0], stick[1] + 42, 4);
+    await sleep(350);
+    const brakeOn = await ev(cdp, sid, `({ brake: !!window.__rsw.input.brake, gas: !!window.__rsw.input.gas })`);
+    await touchEnd();
+    await sleep(200);
+    const brakeOff = await ev(cdp, sid, `({ brake: !!window.__rsw.input.brake, gas: !!window.__rsw.input.gas })`);
+    check('free skate: stick down brakes', brakeOn.brake && !brakeOn.gas, JSON.stringify(brakeOn));
+    check('free skate: brake releases', !brakeOff.brake && !brakeOff.gas, JSON.stringify(brakeOff));
+    // Cruise must not survive build mode (build clears input without an overlay).
+    await tap(cruise[0], cruise[1]);
+    const cruiseBeforeBuild = await ev(cdp, sid, `({ gas: !!window.__rsw.input.gas, on: document.getElementById('rsw-cruise').classList.contains('rsw-on') })`);
+    await ev(cdp, sid, `window.__rsw.toggleBuild()`);
+    await sleep(500);
+    const inBuild = await ev(cdp, sid, `({ build: document.body.classList.contains('build-mode'), on: document.getElementById('rsw-cruise').classList.contains('rsw-on'), gas: !!window.__rsw.input.gas })`);
+    await ev(cdp, sid, `window.__rsw.toggleBuild()`);
+    await sleep(500);
+    await touchStart(stick[0], stick[1], 5);
+    await sleep(80);
+    await touchMove(stick[0] + 30, stick[1], 5);
+    await sleep(350);
+    const afterBuild = await ev(cdp, sid, `({ gas: !!window.__rsw.input.gas, on: document.getElementById('rsw-cruise').classList.contains('rsw-on'), build: document.body.classList.contains('build-mode') })`);
+    await touchEnd();
+    await sleep(200);
+    check('free skate: Cruise cancels in build mode', cruiseBeforeBuild.gas && inBuild.build && !inBuild.on && !inBuild.gas, JSON.stringify({ cruiseBeforeBuild, inBuild }));
+    check('free skate: Cruise stays off after build', !afterBuild.gas && !afterBuild.on && !afterBuild.build, JSON.stringify(afterBuild));
     // Car family: Ollie hidden, Go still works.
     await ev(cdp, sid, `window.__rsw.setVeh('car')`);
-    await sleep(500);
+    await waitFor(cdp, sid, `document.getElementById('rsw-touch').classList.contains('rsw-car')`, 6000, 'car stage');
+    await sleep(150);
     const carM = await ev(cdp, sid, MEASURE);
     report.carSkate = carM;
     check('car family: Ollie hidden', carM.controls['rsw-ollie'] && !carM.controls['rsw-ollie'].visible, JSON.stringify(carM.controls['rsw-ollie']));
@@ -365,7 +394,8 @@ async function main() {
     check('survival: every visible control is hit-testable', badHits.length === 0, JSON.stringify(badHits));
     // Gun reveals Cycle + Reload.
     await ev(cdp, sid, `(() => { const w = window.__rsw.weapons; if (!w) return false; const r = w.addItem('pistol', { ammo: 8 }); return !!(r && r.ok); })()`);
-    await sleep(500);
+    await waitFor(cdp, sid, `document.getElementById('rsw-touch').classList.contains('rsw-gun')`, 6000, 'gun stage');
+    await sleep(150);
     const gunM = await ev(cdp, sid, MEASURE);
     report.survivalGun = gunM;
     await shot('after_survival_gun_390x844.png');

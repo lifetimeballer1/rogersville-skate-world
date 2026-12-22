@@ -248,7 +248,8 @@ ok(touch.includes('id="rsw-cruise"') && touch.includes('rsw-cruise'), 'Cruise or
 ok(touch.includes('function syncGas()') && touch.includes('input.gas = !stickBrake && (stickGas || goHeld || cruiseOn)'), 'gas merges stick, Go and Cruise');
 ok(touch.includes("cruiseBtn.addEventListener('pointerdown'") && touch.includes('setCruise(!cruiseOn)'), 'Cruise toggles on tap');
 ok(touch.includes('if (braking && cruiseOn) setCruise(false)'), 'braking cancels Cruise');
-ok(touch.includes("if (cruiseOn && document.querySelector('.overlay.open')) setCruise(false)"), 'pause/title cancels Cruise');
+ok(touch.includes('input.brake = braking') && touch.includes('input.brake = false'), 'stick brake drives input.brake');
+ok(touch.includes("document.querySelector('.overlay.open')") && touch.includes("document.body.classList.contains('build-mode')") && touch.includes("rsw.state.mode !== 'play'"), 'Cruise cancels when build mode or another modal takes control');
 
 // 5. Arrival card: tap-to-dismiss + does not cover the Go orb.
 ok(surv.includes("arrival.addEventListener('click', (e) => {") && surv.includes('if (e.target !== arrival) return;'), 'arrival backdrop tap dismisses');

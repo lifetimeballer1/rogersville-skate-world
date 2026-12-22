@@ -27,7 +27,7 @@ need the owner's device run (`docs/coverage/SWARM3_20261214_b0phone.md`).
 | `after_survival_360x780.png` | After: 360×780 layout, no overlaps (needs box clears Radio) (DPR 3) |
 | `before_survival_430x932.png` | Before: 430×932 survival layout (DPR 3) |
 | `after_survival_430x932.png` | After: 430×932 layout, no overlaps (DPR 3) |
-| `smoke.json` | Headless touch smoke report: 38/38 checks, 0 page/console errors |
+| `smoke.json` | Headless touch smoke report: 42/42 checks, 0 page/console errors |
 | `after.json` | Probe report: rects, overlaps, fonts, hit-tests at 390/360/430 |
 
 ## Re-run

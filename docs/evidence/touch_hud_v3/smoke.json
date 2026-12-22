@@ -21,7 +21,7 @@
     {
       "name": "free skate: Go drives",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":6.549796382543107,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":6.672874272543192,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
     },
     {
       "name": "free skate: Go releases",
@@ -31,7 +31,7 @@
     {
       "name": "free skate: stick steers + pushes",
       "pass": true,
-      "detail": "{\"steer\":0.46022727272727276,\"gas\":true,\"right\":true,\"v\":6.358108278652118}"
+      "detail": "{\"steer\":0.46022727272727276,\"gas\":true,\"right\":true,\"v\":6.697398410049661}"
     },
     {
       "name": "free skate: stick releases",
@@ -41,7 +41,7 @@
     {
       "name": "free skate: Ollie presses",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":false,\"ollie\":true,\"v\":6.159458944525214,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":false,\"ollie\":true,\"v\":6.440587402177684,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
     },
     {
       "name": "free skate: Ollie pops",
@@ -64,6 +64,26 @@
       "detail": "{\"gas\":false,\"on\":false}"
     },
     {
+      "name": "free skate: stick down brakes",
+      "pass": true,
+      "detail": "{\"brake\":true,\"gas\":false}"
+    },
+    {
+      "name": "free skate: brake releases",
+      "pass": true,
+      "detail": "{\"brake\":false,\"gas\":false}"
+    },
+    {
+      "name": "free skate: Cruise cancels in build mode",
+      "pass": true,
+      "detail": "{\"cruiseBeforeBuild\":{\"gas\":true,\"on\":true},\"inBuild\":{\"build\":true,\"on\":false,\"gas\":false}}"
+    },
+    {
+      "name": "free skate: Cruise stays off after build",
+      "pass": true,
+      "detail": "{\"gas\":false,\"on\":false,\"build\":false}"
+    },
+    {
       "name": "car family: Ollie hidden",
       "pass": true,
       "detail": "{\"visible\":false,\"rect\":[0,0,0,0]}"
@@ -76,7 +96,7 @@
     {
       "name": "car family: Go drives",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":7.951009656560721,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":0.5623975663839996,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
     },
     {
       "name": "skate: Ollie returns",
@@ -101,7 +121,7 @@
     {
       "name": "survival: Go drives after card",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":1.7286540099402046,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":1.77348385474673,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
     },
     {
       "name": "survival: primary orbs visible",
@@ -198,7 +218,7 @@
   "httpErrors": [
     {
       "status": 404,
-      "url": "http://127.0.0.1:64652/icon-192.png"
+      "url": "http://127.0.0.1:61261/icon-192.png"
     }
   ],
   "consoleErrors": [],
