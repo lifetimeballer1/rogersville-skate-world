@@ -135,7 +135,7 @@ import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE, rainWindDrift, rainCapForQuality } from './rain_particles.js';
 import { createRainShaft } from './rain_shaft.js';
 import { createTouchHud } from './touch_hud.js';
-import { createPadTracker, padToInput, createMenuNav, createNavRepeater, padLoadGate } from './gamepad.js';
+import { createPadTracker, padToInput, createMenuNav, createNavRepeater, padLoadGate, createHeldGate } from './gamepad.js';
 import {
   normalizeStarterCar, serializeStarterCar, starterCarFootprint,
   canEnterStarterCar, canExitStarterCar, enterStarterCar, exitStarterCar,
@@ -8958,6 +8958,7 @@ document.querySelectorAll('[data-extra]').forEach(b => {
 // without clobbering keyboard/touch, edges fire actions, and menus plus
 // NPC dialogue get D-pad/stick focus navigation with A confirm / B back.
 const padTracker = createPadTracker();
+const padHeldGate = createHeldGate();
 let padPrevInput = null;
 let padMenuKey = '';
 const padNavRepeater = createNavRepeater();
@@ -8972,6 +8973,8 @@ function padMenuContainer() {
     if (el && el.classList.contains('open')) return { key: id, el };
   }
   if (buildMode) {
+    const bb = document.getElementById('bb-panel');
+    if (bb && bb.classList.contains('bb-on')) return { key: 'build', el: bb };
     const pal = document.getElementById('build-palette');
     if (pal && pal.style.display !== 'none') return { key: 'build', el: pal };
   }
@@ -8996,6 +8999,7 @@ window.addEventListener('gamepadconnected', e => {
 });
 window.addEventListener('gamepaddisconnected', () => {
   padPrevInput = null;
+  padHeldGate.reset();
   if (state.mode === 'play') pauseGame();
   toast('Controller disconnected', 2.4);
 });
@@ -9016,6 +9020,7 @@ function pollGamepad(dt) {
   // the rest, so no pad press activates Begin invisibly behind it. The
   // press edge is consumed here, so holding A through dismissal cannot
   // fall through to the menu on the next frame either.
+  if (Object.values(snap.pressed).some(Boolean)) { try { initAudio(); } catch (e) {} }
   const loadGate = padLoadGate(loadScreen.state, snap.pressed);
   if (loadGate) {
     if (loadGate === 'dismiss') loadScreen.dismiss();
@@ -9023,19 +9028,25 @@ function pollGamepad(dt) {
   }
   const driving = starterDriving || player.type === 'car'
     || player.type === 'pickup' || player.type === 'suv' || player.type === 'atv';
-  const now = padToInput(snap, { driving });
   const menu = padMenuContainer();
   const mapOpen = !!(riskUi && riskUi.isOpen && riskUi.isOpen());
   const inMenu = !!menu || mapOpen;
+  // Held gate: anything held while a modal is up (dialogue/pause/map/
+  // build/title/over) is suppressed until released, so X confirming a
+  // dialogue choice cannot re-fire Use behind the closing overlay, A
+  // confirming Resume/Begin cannot charge an ollie, and gas/steer held
+  // on the way into a dialogue/map does not stay latched behind it.
+  const padBlocked = inMenu || buildMode || state.mode !== 'play';
+  const now = padHeldGate.update(padToInput(snap, { driving }), padBlocked);
 
   // Held merge: pad sets its fields; releasing only clears fields the pad
   // itself had set, so a held keyboard/touch input is never stomped.
   for (const k of ['left', 'right', 'gas', 'brake', 'ollie', 'use']) {
-    if (now[k] && !inMenu && state.mode === 'play' && !buildMode) {
+    if (now[k] && !padBlocked) {
       input[k] = true; cancelEmote();
     } else if (padPrevInput && padPrevInput[k] && !now[k]) input[k] = false;
   }
-  if (now.steer !== null && !inMenu && state.mode === 'play' && !buildMode) input.steer = now.steer;
+  if (now.steer !== null && !padBlocked) input.steer = now.steer;
   else if (padPrevInput && padPrevInput.steer !== null && now.steer === null) input.steer = null;
   padPrevInput = now;
 
@@ -9070,6 +9081,7 @@ function pollGamepad(dt) {
       else if (menu.key === 'build') exitBuildMode();
     }
     if (p.menu && menu.key === 'pause') resumeGame();
+    if (p.lb && menu.key === 'build') exitBuildMode();
     return;
   }
   padMenuKey = '';
@@ -9094,7 +9106,11 @@ function pollGamepad(dt) {
   if (p.x) pressUse();
   if (p.b) toggleOnFoot();
   if (p.y || p.rb) { playerCycleWeapon(1); }
-  if (p.lb) toggleBuildMode();
+  if (p.lb) {
+    const bbAction = document.getElementById('bb-action');
+    if (bbAction && bbAction.classList.contains('bb-on') && !photoMode) bbAction.click();
+    else toggleBuildMode();
+  }
   if (p.rt && !driving && state.survival && weapons) {
     const doorHit = nearestBuildingDoorHere();
     const d = doorHit && doorHit.index != null ? doorBook.get(doorHit.index) : null;
@@ -14926,6 +14942,15 @@ function clearTransientOverlays() {
   if (pauseBuildHint) pauseBuildHint.textContent = '';
   if (photoMode) setPhotoMode(false);
   if (buildMode) exitBuildMode();
+  // Dialogue/map do not pause the world, so death/pause/quit can land
+  // with one open; left up, it outranks the death/pause/title screen in
+  // padMenuContainer and pad A/X would answer the NPC instead.
+  if (npcDialogueOpen) {
+    npcDialogueOpen = false;
+    const dlg = document.getElementById('npc-dialogue');
+    if (dlg) dlg.className = '';
+  }
+  if (riskUi && riskUi.isOpen && riskUi.isOpen()) riskUi.hide();
   zeroInput();
 }
 
