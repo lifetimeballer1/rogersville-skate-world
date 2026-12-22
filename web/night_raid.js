@@ -674,6 +674,14 @@ export function createNightRaid(opts = {}) {
 
   function hitBarrier(a, piece) {
     if (!piece || piece.hp <= 0) return;
+    // F7: ONE light check, before any damage, on the one hit path — base piece
+    // or house opening: the Shepherd sees firelight and rides off untouched.
+    if (currentMode === 'shepherd' && currentPlan && currentPlan.leaveIfLit
+      && typeof opts.isYardLit === 'function' && opts.isYardLit()) {
+      banner('The Shepherd sees the firelight at 1205 and rides off.', 4);
+      if (a.state !== 'leaving') beginLeaving(a);
+      return;
+    }
     if (typeof opts.applyDamage !== 'function') return;
     let hit = null;
     try { hit = opts.applyDamage(piece.index, a.damage); } catch (e) { hit = null; }
@@ -706,11 +714,6 @@ export function createNightRaid(opts = {}) {
         : 'They have had enough and pull back from the ' + labelOf(piece) + '.', 3.8);
       if (a.state !== 'leaving') { a.state = 'leaving'; beginLeaving(a); }
       return;
-    }
-    if (currentMode === 'shepherd' && currentPlan && currentPlan.leaveIfLit
-      && typeof opts.isYardLit === 'function' && opts.isYardLit()) {
-      banner('The Shepherd sees the firelight at 1205 and rides off.', 4);
-      if (a.state !== 'leaving') { a.state = 'leaving'; beginLeaving(a); }
     }
   }
 

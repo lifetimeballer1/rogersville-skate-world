@@ -818,6 +818,14 @@ function checkF7DeadlineShepherd(files) {
   if (!files.game.includes("if (kind === 'shepherd') return modelPack.peek(MODEL_IDS.storyNpcs.shepherd)")) return { ok: false, detail: 'Shepherd does not use the Shepherd model' };
   if (!files.game.includes('isYardLit: () => homeLit(),')) return { ok: false, detail: 'raid does not know if the yard is lit' };
   if (!files.nightRaid.includes("if (currentMode === 'shepherd' && currentPlan && currentPlan.leaveIfLit")) return { ok: false, detail: 'Shepherd does not leave when the yard is lit' };
+  const hb0 = files.nightRaid.indexOf('function hitBarrier(');
+  const hb1 = files.nightRaid.indexOf('function beginLeaving(');
+  const hb = hb0 > 0 && hb1 > hb0 ? files.nightRaid.slice(hb0, hb1) : '';
+  const litAt = hb.indexOf('currentPlan.leaveIfLit');
+  const dmgAt = hb.indexOf('opts.applyDamage(');
+  if (!(litAt > 0 && dmgAt > 0 && litAt < dmgAt)) return { ok: false, detail: 'the Shepherd light check must run before any damage, in hitBarrier (one hit path, one light check)' };
+  if (hb.slice(dmgAt).includes('currentPlan.leaveIfLit')) return { ok: false, detail: 'a second light check still sits after the damage' };
+  if (!files.game.includes("title: 'NIGHT 3 · 1205', lines: [NIGHT3_EVENT_LINE]") ) return { ok: false, detail: 'night-3 line has no live HUD card' };
   return { ok: true, detail: 'deadline night = Shepherd kind (wave = raid count), lit yard makes it ride off, visible card at week-expired, no game over' };
 }
 

@@ -14174,7 +14174,11 @@ function tickNight3(dt) {
     showNight3Figure();
     actionFlash('rgba(180,200,220,.8)', 500); radioStaticBurst(2); // night-3 radio spits static, briefly
     storyState={...storyState,hallowWatched:true};persistStory();raidSay(EARLY_LINES.watching+' '+NIGHT3_EVENT_LINE, 6);
-    if (survival.hud) survival.hud.toast(NIGHT3_EVENT_LINE, 6);
+    // F7: the night-3 line also lands as a HUD card so it is readable on the live HUD.
+    if (survival.hud) {
+      survival.hud.toast(NIGHT3_EVENT_LINE, 6);
+      if (survival.hud.intro) survival.hud.intro({ title: 'NIGHT 3 · 1205', lines: [NIGHT3_EVENT_LINE], seconds: 6 });
+    }
   }
 }
 // Sleep skips the night safely (settled): no raid, no Hollow test, whatever

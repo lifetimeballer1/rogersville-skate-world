@@ -225,11 +225,11 @@ function harness({ pieces, lit = false, playerAt = { x: 60, y: 60 } }) {
   const plan = nightSpawnPlan(6, { deadlineNight: 6, ramp: { raidCount: 1 } });
   ok(h.raid.start(6, plan), 'Shepherd scene starts on the deadline night');
   for (let i = 0; i < 1200 && h.raid.isActive(); i++) h.raid.update(0.1);
-  ok(h.state.pieces[0].hp === 54, 'lit yard: Shepherd bumps the fence once (6 hp) then leaves: hp ' + h.state.pieces[0].hp);
+  ok(h.state.pieces[0].hp === 60, 'lit yard: Shepherd leaves before any hit: hp ' + h.state.pieces[0].hp);
   ok(!h.raid.isActive(), 'Shepherd rides off before dawn');
-  ok(h.state.banners.some((b) => /firelight/.test(b)), 'banner says the Shepherd saw the firelight');
+  ok(h.state.banners.some((b) => /rides off/.test(b)), 'banner says the Shepherd rides off');
   const rep = h.raid.getReport();
-  ok(rep && rep.reason === 'held' && rep.lines[0].toLowerCase().includes('shepherds left at dawn'), 'Shepherd report held: ' + (rep && rep.lines[0]));
+  ok(rep && rep.reason === 'held' && rep.lines[0].toLowerCase().includes('left at dawn'), 'Shepherd report held: ' + (rep && rep.lines[0]));
 }
 {
   // Shepherd in an unlit yard keeps testing the fence until dawn.
@@ -258,5 +258,29 @@ function harness({ pieces, lit = false, playerAt = { x: 60, y: 60 } }) {
   ok(rep.lines.length === 3 && rep.lines[0] === 'Held: you drove the raiders off — 2 down.', 'kill report line: ' + rep.lines[0]);
   ok(h.raid.state().kills === 2, 'state exposes kills');
 }
+
+// F7 P1 fix: Shepherd rides off BEFORE any hit when the yard is lit — same rule
+// for a base piece and for a house opening (one hit path, one light check).
+{
+  const h = harness({ pieces: [{ index: 0, type: 'barricade', hp: 30, maxHp: 30, label: 'Barricade', houseOpening: true }], lit: true });
+  ok(h.raid.start(10, { kind: 'shepherd', wave: 1, hitDamage: 6, interval: 0.4, leaveIfLit: true }), 'lit Shepherd raid starts');
+  for (let i = 0; i < 700 && h.raid.isActive(); i++) {
+    h.raid.update(0.1);
+    if (h.raid.state().actors.every((a) => a.state === 'leaving')) break;
+  }
+  ok(h.state.pieces[0].hp === 30, 'lit yard: the Shepherd leaves before any hit (door untouched, hp ' + h.state.pieces[0].hp + ')');
+  ok(h.raid.state().actors.every((a) => a.state === 'leaving' || a.state === 'gone'), 'lit yard: every Shepherd is leaving');
+  ok(h.state.banners.some((b) => /rides off/.test(b)), 'lit yard: banner says the Shepherd rides off');
+}
+{
+  const h = harness({ pieces: [{ index: 0, type: 'barricade', hp: 30, maxHp: 30, label: 'Barricade' }], lit: false });
+  ok(h.raid.start(10, { kind: 'shepherd', wave: 1, hitDamage: 6, interval: 0.4, leaveIfLit: true }), 'unlit Shepherd raid starts');
+  for (let i = 0; i < 700 && h.raid.isActive(); i++) {
+    h.raid.update(0.1);
+    if (h.state.pieces[0].hp < 30) break;
+  }
+  ok(h.state.pieces[0].hp < 30, 'unlit yard: the Shepherd still hits the door (hp ' + h.state.pieces[0].hp + ')');
+}
+ok(gameSrc.includes("title: 'NIGHT 3 · 1205', lines: [NIGHT3_EVENT_LINE]"), 'night-3 silhouette line lands as a live HUD card');
 
 console.log('f7 PASS (' + passed + ' checks)');
