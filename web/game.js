@@ -36,6 +36,11 @@ import { groundTintAt } from './vfx_ground_tint.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { createGuidedStart } from './guided_start.js';
+import {
+  normalizeMissions, missionHud, missionForStage, findMission, completeMission,
+  addLedger, choiceLedgerText, journalModel,
+} from './missions.js';
+import { createJournalUi } from './journal_ui.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
@@ -9156,7 +9161,9 @@ function renderStoryPanel() {
       b.textContent = c.label; b.dataset.storyChoice = c.id;
       b.addEventListener('click', () => {
         const r = applyNathanChoice(storyState, c.id);
-        storyState = r.state; persistStory(); renderStoryPanel();
+        storyState = r.state; persistStory();
+        if (r.choice) noteLedger('choice:nathan-radio:' + c.id, choiceLedgerText('nathan-radio', r.choice));
+        renderStoryPanel();
         if (r.choice && survival && survival.hud) survival.hud.toast(r.choice.reply, 6);
       });
       panel.appendChild(b);
@@ -13080,6 +13087,7 @@ function tryHunterMelee(){
  if(typeof actionFlash==='function') actionFlash('rgba(255,190,90,.45)',280);
  if(r.broke){
   if(npcDialogueOpen) closeNpcDialogue();
+  noteLedger('choice:hunter-beat:beat', 'I beat the hunter until he talked.');
   applyEarlyEvent(r);
  }else{
   storyState=r.state; persistStory();
@@ -13211,9 +13219,17 @@ function showSabotageNoteCard(){
 }
 function applyEarlyEvent(r){
  if(!r.event)return false;
+ const prevStage=storyState.early;
+ const prevHud=(missionSet.length&&storyState.early!=='early-done')?missionHudNow():null;
  if(r.event==='help1'||r.event==='help2')radioStaticBurst(2.2); // broken "help" through static
  if(r.event==='trap')radioStaticBurst(1.4); // bait radio on a loop
  storyState=r.state;persistStory();raidSay(r.line,6);
+ // F2: fail-forward notes land in the choice ledger, and a stage change that
+ // leaves the active mission completes it (reward grant + completion card).
+ if(r.event==='fallback-lead')noteLedger('fallback-lead', storyState.hunterOutcome==='escaped'
+  ?'The hunter broke free and ran. I read the torn Shepherd slate and tracks at the trap.'
+  :'The hunter died. I read the torn Shepherd slate and tracks at the trap.');
+ if(r.event==='fallback-note')noteLedger('fallback-note','A Shepherd note at 1205 in the morning: more are coming, one week.');
  // Card events show one card instead of a stacked toast.
  const cardEvents=['help1','help2','hallow-watcher','power-out','sabotage-note'];
  if(cardEvents.includes(r.event)&&r.event!=='help1'&&r.event!=='help2'){/* card instead of toast */}
@@ -13234,6 +13250,10 @@ function applyEarlyEvent(r){
  if(r.event==='defend')spawnHallowFight();
  if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
  if(r.event==='power'){if(earlyTownLights)earlyTownLights.visible=true;if(typeof actionFlash==='function')actionFlash('rgba(255,233,168,.5)',500);}
+ // F2: after this event's own card is up, a stage change that leaves the
+ // active mission completes it. The completion card queues behind the radio
+ // card (F1 flow: radio card first, then the completion card).
+ missionOnTransition(prevStage, prevHud);
  renderStoryPanel(); syncUseButton(); return true;
 }
 
@@ -13281,9 +13301,14 @@ function openNpcDialogue(npcId){
  d.choices.forEach((c,i)=>{
    const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.npcChoice=c.id;
    bindDialogueTap(b,()=>{
+     const prevStage=storyState.early;
+     const prevHud=(missionSet.length&&storyState.early!=='early-done')?missionHudNow():null;
      const r=applyNpcDialogue(storyState,npcId,c.id,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
      closeNpcDialogue();
      if(r.event){ storyState=r.state; persistStory();
+       const choiceText=choiceLedgerText(npcId,r.choice||c);
+       if(choiceText)noteLedger('choice:'+npcId+':'+c.id, choiceText);
+       missionOnTransition(prevStage, prevHud);
        raidSay(r.reply,7); if(survival.hud)survival.hud.toast(r.reply,7);
        // Reuse event side-effects (hunter recoil, defend spawn, flashes)
       if(r.event==='defend')spawnHallowFight();
@@ -14116,9 +14141,126 @@ function earlyDistanceText(){const t=earlyTarget(storyState, raidDayNow());if(!t
 // F1: one objective authority. While a story stage is active the story beat
 // (with its own distance) owns the plate; the guide is a hint chip only.
 const EARLY_PLATE_STAGES=['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home'];
+// ---- F2 mission framework -------------------------------------------------
+// data/game/missions.json is the beat data. missionHud() is the single plate
+// writer: ask + exactly one next step + true distance. The guide stays a hint
+// chip while a mission stage is active (F1 rule). A stage change that leaves
+// the active mission completes it: one reward grant (chits, items, recipes,
+// trust), the story save records it, and the completion card opens when no
+// other card or panel is in the way.
+let missionSet = [];
+const missionsReady = fetch(new URL('../data/game/missions.json', import.meta.url).href)
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(() => null)
+  .then(v => { missionSet = normalizeMissions(v); return missionSet; });
+const MISSION_CONTACTS = ['npc-nathan','npc-della','npc-may-doss','npc-curtis-hale','npc-leon-ward','npc-sam','npc-vernon-pike','npc-hunter'];
+let pendingMissionCard = null;
+let missionCardShowing = null;
+let journalUi = null;
+function missionCtx(){
+ const mid=midLateArcs.getState();
+ const contactsGone={};
+ for(const id of MISSION_CONTACTS){ try{ contactsGone[id]=npcGone(id); }catch(e){ contactsGone[id]=false; } }
+ return {
+  early:storyState.early, mid:mid.mid, late:mid.late, mainDone:!!mid.mainDone,
+  day:raidDayNow(), player:{x:player.x,y:player.y},
+  flags:{ arrivalSeen:!!storyState.arrivalSeen, letterRead:!!storyState.letterRead,
+   claimed:claimedBaseId()===HOME_1205_SITE_ID, barricaded:homeBarricaded() },
+  contactsGone,
+ };
+}
+function missionHudNow(){ if(!missionSet.length)return null; try{ return missionHud(missionSet, missionCtx()); }catch(e){ return null; } }
+function noteLedger(id, text){
+ if(!text)return false;
+ try{
+  const next=addLedger(storyState,{id,beat:storyState.early,text,day:raidDayNow()});
+  if(next.ledger.length!==storyState.ledger.length){ storyState=next; persistStory(); return true; }
+ }catch(e){}
+ return false;
+}
+function missionOutcomeToken(mission){
+ if(mission.id==='E4'){ if(storyState.hunterOutcome==='dead')return 'hunter-dead'; if(storyState.hunterOutcome==='escaped')return 'hunter-escaped'; return null; }
+ if(mission.id==='E6')return (storyState.nathanReaction==='transmitter'&&!storyState.letterHanded)?'transmitter':null;
+ if(mission.id==='E7')return storyState.councilPledge==='notice'?'council-notice':null;
+ return null;
+}
+function missionComplete(mission, outcome, ledgerText){
+ try{
+  const res=completeMission({profile:survivalProfile,story:storyState,midLate:midLateArcs.getState()}, missionSet, mission.id, {outcome, day:raidDayNow(), ledger:ledgerText});
+  if(!res||res.already)return res;
+  survivalProfile.wallet=res.profile.wallet;
+  survivalProfile.economy=res.profile.economy;
+  try{ loadInventory(); }catch(e){}
+  storyState=res.story;
+  persistStory();
+  pendingMissionCard={mission:res.mission, row:res.row, outcome:outcome||null};
+  try{ updateSurvivalHud(); }catch(e){}
+  return res;
+ }catch(e){ return null; }
+}
+function missionOnTransition(prevStage, prevHud, opts={}){
+ if(!missionSet.length||!prevStage)return null;
+ if(storyState.early===prevStage)return null;
+ let mission=null;
+ try{ mission=missionForStage(missionSet,'early',prevStage); }catch(e){ mission=null; }
+ if(!mission)return null;
+ if(Array.isArray(mission.stages)&&mission.stages.includes(storyState.early))return null;
+ const ff=prevHud&&prevHud.failForward?prevHud.failForwardEntry:null;
+ let ledger=opts.ledger||(ff&&ff.ledger?ff.ledger:null);
+ // Fail-forward ledger: when the beat finished with a dead, hostile or missing
+ // contact on its route, the player's own words record the thing they read.
+ if(!ledger){
+  try{
+   const gone=(mission.failForward||[]).filter(f=>f.ledger&&f.contact&&npcGone(f.contact));
+   if(gone.length)ledger=gone[gone.length-1].ledger;
+  }catch(e){}
+ }
+ return missionComplete(mission, missionOutcomeToken(mission), ledger);
+}
+function missionCardBlocked(){
+ if(state.mode!=='play')return true;
+ if(!survival||!survival.hud)return true;
+ if(storyCardOpen())return true;
+ try{ if(survival.hud.isRadioCardOpen&&survival.hud.isRadioCardOpen())return true; }catch(e){}
+ if(npcDialogueOpen)return true;
+ if(document.body&&document.body.classList.contains('bb-panel-open'))return true;
+ try{ if(document.querySelector('.overlay.open'))return true; }catch(e){}
+ return false;
+}
+function tickMissionCard(){
+ if(!pendingMissionCard||missionCardShowing)return;
+ if(missionCardBlocked())return;
+ const job=pendingMissionCard; pendingMissionCard=null;
+ const mission=job.mission; const row=job.row;
+ const nextM=mission.next?findMission(missionSet,mission.next):null;
+ missionCardShowing=mission.id;
+ try{
+  survival.hud.missionCard({
+   kicker:(mission.id||'MISSION')+' · COMPLETE',
+   title:row.story.title||mission.title, line:row.story.line, reward:row,
+   nextAsk:nextM&&nextM.ask?nextM.ask:null, nextLabel:nextM?('NEXT · '+nextM.id):'NEXT',
+   continueLabel:'Continue', laterLabel:'Later',
+   onContinue:()=>{ missionCardShowing=null; syncUseButton(); },
+   onLater:()=>{ missionCardShowing=null; syncUseButton(); },
+  });
+ }catch(e){ missionCardShowing=null; pendingMissionCard=job; }
+}
+function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState }); }catch(e){ return {active:null,recent:[],ledger:[],day:raidDayNow()}; } }
+function openJournal(){
+ if(!journalUi)return false;
+ try{ if(state.mode==='play')pauseGame(); }catch(e){}
+ try{ if(riskUi&&riskUi.isOpen&&riskUi.isOpen())riskUi.hide(); }catch(e){}
+ journalUi.open(journalModelNow());
+ return true;
+}
 function storyPlateLine(){
  try{
-  if(EARLY_PLATE_STAGES.includes(storyState.early))return storyObjective(storyState, starterCar.unlocked, raidDayNow())+earlyDistanceText();
+  const mh=missionHudNow();
+  if(EARLY_PLATE_STAGES.includes(storyState.early)){
+   if(mh&&mh.plate)return mh.line;
+   return storyObjective(storyState, starterCar.unlocked, raidDayNow())+earlyDistanceText();
+  }
+  if(mh&&mh.plate)return mh.line;
   return midLateObjective(midLateArcs.getState(), midLateWorldCtx())||'';
  }catch(e){ return ''; }
 }
@@ -14369,6 +14511,7 @@ function updateSurvivalHud() {
   const now = performance.now();
   if (now - lastSurvivalHudAt < 200) return;
   lastSurvivalHudAt = now;
+  tickMissionCard();
   const hud = survival.hud;
   const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
   hud.setDay(survivalDay);
@@ -14399,12 +14542,13 @@ function updateSurvivalHud() {
   const guideOwns = !!(guide && guide.ownsObjective());
   const raidLine = survival.nightRaid && typeof survival.nightRaid.hudLine === 'function'
     ? survival.nightRaid.hudLine() : '';
-  let objText;
+  let objText, objSub = '';
+  const mh = missionHudNow();
   if (helpObjectiveHold && performance.now() > helpObjectiveHoldUntil) helpObjectiveHold = '';
   if (raidLine) objText = raidLine;
   else if (helpObjectiveHold) objText = helpObjectiveHold;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
-  else if (!night && storyPlateLine()) objText = storyPlateLine();
+  else if (!night && mh && mh.plate && storyPlateLine()) { objText = mh.ask; objSub = mh.stepText; }
   else if (guideOn && !guide.hintOnly()) objText = guide.currentText();
   else if (!night && ['early-done'].includes(storyState.early) && storyObjective(storyState, starterCar.unlocked, raidDayNow())) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
   else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
@@ -14414,7 +14558,7 @@ function updateSurvivalHud() {
   else objText = step ? step.text
     : (night ? nightObjectiveText(swarm)
              : 'Survive the swarm — build and hold');
-  hud.setObjective(objText);
+  hud.setObjective(objText, objSub);
 }
 
 function nightObjectiveText(swarm) {
@@ -17678,6 +17822,23 @@ function initSurvival(poisData, siteData) {
     siegeDirectorReady = true;
   } catch (e) { siegeDirector = null; siegeDirectorReady = false; }
   try { initFieldKit(); } catch (e) { /* Field Kit is best effort */ }
+  // F2: the journal page. Opened from Pause (index.html #journal-btn) or from
+  // the risk map header. The game pauses while the sheet is open.
+  try {
+    journalUi = createJournalUi({ doc: document });
+    const jb = document.getElementById('journal-btn');
+    if (jb) jb.addEventListener('click', () => openJournal());
+    const rmHead = document.querySelector('#rm-overlay .rm-head');
+    const rmClose = rmHead ? rmHead.lastElementChild : null;
+    if (rmHead && rmClose) {
+      const mb = document.createElement('button');
+      mb.id = 'rm-journal-btn'; mb.type = 'button'; mb.className = 'rm-close';
+      mb.textContent = 'Journal'; mb.setAttribute('aria-label', 'Open journal');
+      mb.style.cssText = 'width:auto;padding:0 12px;font:700 13px system-ui,sans-serif;';
+      mb.addEventListener('click', () => openJournal());
+      rmHead.insertBefore(mb, rmClose);
+    }
+  } catch (e) { journalUi = null; }
 
   // BUILD-FEEL: passive goal strip, short hints and synth cues. Existing
   // objective strip and guided start stay untouched.
@@ -17900,6 +18061,14 @@ function initSurvival(poisData, siteData) {
   window.__rsw.riskMap = () => riskMap;
   window.__rsw.fieldKit = () => fieldKit;
   window.__rsw.openFieldKit = (tab) => { try { if (fieldKit) fieldKit.show(tab); } catch (e) {} };
+  // F2 mission framework probes: plate model, mission data, journal sheet.
+  window.__rsw.missionHud = () => missionHudNow();
+  window.__rsw.missions = () => missionSet;
+  window.__rsw.journalModel = () => journalModelNow();
+  window.__rsw.openJournal = () => openJournal();
+  window.__rsw.journalOpen = () => !!(journalUi && journalUi.isOpen());
+  window.__rsw.closeJournal = () => { if (journalUi) journalUi.close(); };
+  window.__rsw.pendingMissionCard = () => (pendingMissionCard ? pendingMissionCard.mission.id : null);
   // Probe handles for survival verification: read the live needs, place the
   // rider, set speed, and set needs without playing the whole day.
   window.__rsw.survivalState = () => ({

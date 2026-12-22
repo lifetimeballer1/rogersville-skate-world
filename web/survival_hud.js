@@ -50,8 +50,12 @@ const ICONS={
  health:'<svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="#c24a32" stroke="#2e2419" stroke-width="1.4"/></svg>',
  stamina:'<svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-2 9 9-12h-6z" fill="#d99a3c" stroke="#2e2419" stroke-width="1.4"/></svg>',
  hunger:'<svg viewBox="0 0 24 24"><path d="M4 14h16a8 6 0 0 1-16 0z" fill="#cf7a35" stroke="#2e2419" stroke-width="1.4"/><path d="M8 10c2-3 6-3 8 0" fill="none" stroke="#7d8b62" stroke-width="2.4"/></svg>',
- thirst:'<svg viewBox="0 0 24 24"><path d="M12 3c4 6 7 9 7 13a7 7 0 1 1-14 0c0-4 3-7 7-13z" fill="#5d8fa8" stroke="#2e2419" stroke-width="1.4"/></svg>'};
+   thirst:'<svg viewBox="0 0 24 24"><path d="M12 3c4 6 7 9 7 13a7 7 0 1 1-14 0c0-4 3-7 7-13z" fill="#5d8fa8" stroke="#2e2419" stroke-width="1.4"/></svg>',
+  chits:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#EDE3CC" stroke="#2E2B26" stroke-width="1.8"/><path d="M9 9.5h6M9 12h6M12 9.5v6" stroke="#B35C3E" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
+  junk:'<svg viewBox="0 0 24 24"><path d="M5 9l7-4 7 4-7 4zM5 9v6l7 4 7-4V9" fill="#c9b891" stroke="#2E2B26" stroke-width="1.6"/></svg>',
+  recipe:'<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" fill="#EDE3CC" stroke="#2E2B26" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#B35C3E" stroke-width="1.8" stroke-linecap="round"/></svg>'};
 
+const SHORT_LABEL = { wood:'wood', metal:'metal', cloth:'cloth', parts:'parts', food:'food', water:'water', fuel:'fuel', junk:'junk', chits:'chits' };
 const CSS = `
 #rsw-survival-hud {
   position: fixed; inset: 0; z-index: 7; display: none;
@@ -140,6 +144,11 @@ const CSS = `
   display: none;
 }
 #rsw-survival-hud .sh-objective.sh-on { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* F2: the mission plate shows the ask on line 1 and the one next step (with
+   its true distance) on line 2. */
+#rsw-survival-hud .sh-objective { flex-direction: column; align-items: center; }
+#rsw-survival-hud .sh-objective .sh-ask, #rsw-survival-hud .sh-objective .sh-step { display: block; width: 100%; }
+#rsw-survival-hud .sh-objective .sh-step { margin-top: 2px; font-weight: 700; font-size: 11.5px; opacity: .9; }
 #rsw-survival-hud .sh-goal {
   position: absolute; left: calc(50% - 28px); top: calc(104px + env(safe-area-inset-top, 0px));
   transform: translateX(-50%); width: min(58vw, 420px); padding: 4px 10px;
@@ -327,6 +336,68 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 #rsw-survival-hud .sh-radio-actions { display: flex; gap: 8px; position: sticky; bottom: -10px; z-index: 1;
   padding: 6px 0 10px; margin-bottom: -10px; background: #efe2c2; border-radius: 0 0 8px 8px; }
 #rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 44px; padding: 8px 10px; font-size: 18px; border-radius: 10px; }
+/* F2 completion card: modal like the letter card. The panel never grows past
+   the viewport; the body scrolls; the reward row, capability, the next ask and
+   the two buttons stay readable at 390x844. Muted palette: cream, rust, sage,
+   ink. Buttons are >= 52 px tall and pinned at the bottom of the panel. */
+#rsw-survival-hud .sh-mission {
+  position: absolute; inset: 0; display: none;
+  align-items: center; justify-content: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+  background: rgba(30, 26, 20, .64);
+  pointer-events: auto; text-shadow: none; z-index: 7;
+}
+#rsw-survival-hud .sh-mission.sh-on { display: flex; }
+#rsw-survival-hud .sh-mission-panel {
+  width: min(100%, 400px); max-height: 100%; min-height: 0; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 18px 16px 16px; text-align: left; overflow: hidden;
+  background: linear-gradient(170deg, #EDE3CC, #E0D2B4);
+  color: #2E2B26; border: 2px solid #2E2B26;
+  border-radius: 6px 18px 6px 16px;
+  box-shadow: 0 18px 50px rgba(30, 24, 16, .55);
+}
+#rsw-survival-hud .sh-mission-kicker, #rsw-survival-hud .sh-mission-title { flex: 0 0 auto; }
+#rsw-survival-hud .sh-mission-kicker {
+  font: 800 11px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: .16em; color: #B35C3E;
+}
+#rsw-survival-hud .sh-mission-title {
+  margin: 0; font-family: Georgia, "Times New Roman", serif;
+  font-weight: 800; font-size: 23px; line-height: 1.16; color: #2E2B26;
+}
+#rsw-survival-hud .sh-mission-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 10px; padding-right: 2px;
+}
+#rsw-survival-hud .sh-mission-line { font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.4; color: #2E2B26; }
+#rsw-survival-hud .sh-mission-rewards { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+#rsw-survival-hud .sh-mission-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px;
+  padding: 4px 10px 4px 6px; border: 2px solid #2E2B26; border-radius: 6px 10px 6px 9px;
+  background: #F2E9D4; font: 800 16px/1 Georgia, "Times New Roman", serif; color: #2E2B26;
+}
+#rsw-survival-hud .sh-mission-chip .sh-ic { flex: 0 0 22px; width: 22px; height: 22px; display: flex; }
+#rsw-survival-hud .sh-mission-chip .sh-ic svg { width: 100%; height: 100%; }
+#rsw-survival-hud .sh-mission-cap {
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px;
+  border: 2px dashed rgba(46, 43, 38, .55); border-radius: 6px 10px 6px 9px;
+  background: rgba(122, 139, 107, .18);
+  font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.32; color: #2E2B26;
+}
+#rsw-survival-hud .sh-mission-cap .sh-ic { flex: 0 0 22px; width: 22px; height: 22px; display: flex; margin-top: 1px; }
+#rsw-survival-hud .sh-mission-cap .sh-ic svg { width: 100%; height: 100%; }
+#rsw-survival-hud .sh-mission-cap-k { font: 800 11px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .12em; color: #4F5E45; display: block; margin-bottom: 2px; }
+#rsw-survival-hud .sh-mission-next { font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.32; color: #2E2B26; }
+#rsw-survival-hud .sh-mission-next b { color: #B35C3E; letter-spacing: .08em; font-family: -apple-system, system-ui, sans-serif; font-size: 11px; margin-right: 6px; }
+#rsw-survival-hud .sh-mission-actions { flex: 0 0 auto; display: flex; gap: 8px; margin-top: 2px; }
+#rsw-survival-hud .sh-mission-actions button {
+  flex: 1 1 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 800;
+  min-height: 52px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
+  border: 2px solid #2E2B26; background: #EDE3CC; color: #2E2B26; touch-action: manipulation;
+}
+#rsw-survival-hud .sh-mission-actions button.sh-primary { background: #B35C3E; color: #F2E9D4; }
+#rsw-survival-hud .sh-mission-actions button:focus-visible { outline: 3px solid #7A8B6B; outline-offset: 2px; }
 /* Slice 2: one-week deadline counter. Non-modal, non-interactive, never a
    fail state. Sits under the objective plate on the left, clear of the
    stick, Go/Ollie/Use rail, minimap and right-side buttons at 390x844. */
@@ -482,6 +553,7 @@ export function createSurvivalHud() {
     toast() {}, intro() {}, destroy() {},
     arrival() {}, closeArrival() {}, letter() {}, closeLetter() {},
     radioCall() {}, closeRadioCall() {}, closeCards() {}, isCardOpen() { return false; },
+    missionCard() {}, closeMissionCard() {}, isMissionCardOpen() { return false; }, isRadioCardOpen() { return false; },
   };
 
   if (typeof document === 'undefined') {
@@ -498,6 +570,7 @@ export function createSurvivalHud() {
   let arrivalCbs = {};
   let letterCbs = {};
   let radioCbs = {};
+  let missionCbs = {};
   let radioTimer = null;
 
   function later(fn, ms) {
@@ -689,6 +762,42 @@ export function createSurvivalHud() {
     radioActions.append(radioReplayBtn, radioDismissBtn);
     radioCard.append(radioLabel, radioLine, radioBody, radioObjective, radioActions);
 
+    // F2 completion card (modal, same overlay pattern as the arrival/letter
+    // cards): kicker, title, one line, reward row (icons + counts), capability,
+    // next ask, and two pinned buttons (Later, Continue).
+    const mission = make('div', 'sh-mission');
+    mission.id = 'sh-mission';
+    mission.setAttribute('role', 'dialog');
+    mission.setAttribute('aria-modal', 'true');
+    mission.setAttribute('aria-label', 'Mission complete');
+    const missionPanel = make('div', 'sh-mission-panel');
+    const missionKicker = make('div', 'sh-mission-kicker', 'MISSION COMPLETE');
+    missionKicker.id = 'sh-mission-kicker';
+    const missionTitle = make('h2', 'sh-mission-title');
+    missionTitle.id = 'sh-mission-title';
+    missionTitle.style.margin = '0';
+    const missionBody = make('div', 'sh-mission-body');
+    missionBody.id = 'sh-mission-body';
+    const missionLine = make('div', 'sh-mission-line');
+    missionLine.id = 'sh-mission-line';
+    const missionRewards = make('div', 'sh-mission-rewards');
+    missionRewards.id = 'sh-mission-rewards';
+    const missionCap = make('div', 'sh-mission-cap');
+    missionCap.id = 'sh-mission-cap';
+    const missionNext = make('div', 'sh-mission-next');
+    missionNext.id = 'sh-mission-next';
+    missionBody.append(missionLine, missionRewards, missionCap, missionNext);
+    const missionActions = make('div', 'sh-mission-actions');
+    const missionLaterBtn = make('button', '', 'Later');
+    missionLaterBtn.type = 'button';
+    missionLaterBtn.id = 'sh-mission-later';
+    const missionContinueBtn = make('button', 'sh-primary', 'Continue');
+    missionContinueBtn.type = 'button';
+    missionContinueBtn.id = 'sh-mission-continue';
+    missionActions.append(missionLaterBtn, missionContinueBtn);
+    missionPanel.append(missionKicker, missionTitle, missionBody, missionActions);
+    mission.appendChild(missionPanel);
+
     // A visible failure line, so a broken HUD is never silent on a phone.
     errorEl = make('div', 'sh-error');
     errorEl.style.display = 'none';
@@ -706,7 +815,7 @@ export function createSurvivalHud() {
     weekEl.setAttribute('role', 'status');
     weekEl.setAttribute('aria-live', 'polite');
     weekEl.setAttribute('aria-label', 'One-week deadline');
-    root.append(clock, haul, objective, goalEl, raidEl, weekEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, errorEl);
+    root.append(clock, haul, objective, goalEl, raidEl, weekEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, mission, errorEl);
     document.body.appendChild(root);
     mounted = true;
 
@@ -828,12 +937,21 @@ export function createSurvivalHud() {
       storageEl.setAttribute('aria-label', [s, c].filter(Boolean).join('. '));
     };
 
-    api.setObjective = function setObjective(text) {
+    // F2: a mission plate passes the ask and the one next step (with its
+    // distance) as a second line; plain callers keep the single string.
+    api.setObjective = function setObjective(text, sub) {
       if (!mounted) return;
       const s = text === undefined || text === null ? '' : String(text).trim();
-      objective.textContent = s;
-      objective.classList.toggle('sh-on', s.length > 0);
-      if (s) wake();
+      const subS = sub === undefined || sub === null ? '' : String(sub).trim();
+      if (subS) {
+        objective.textContent = '';
+        objective.appendChild(make('span', 'sh-ask', s));
+        objective.appendChild(make('span', 'sh-step', subS));
+      } else {
+        objective.textContent = s;
+      }
+      objective.classList.toggle('sh-on', (s + subS).length > 0);
+      if (s || subS) wake();
     };
 
     api.setGoal = function setGoal(goal) {
@@ -929,7 +1047,7 @@ export function createSurvivalHud() {
 
     // ---------------------------------------------------- Slice 1 story cards --
     function syncCardClass() {
-      const open = arrival.classList.contains('sh-on') || letter.classList.contains('sh-on');
+      const open = arrival.classList.contains('sh-on') || letter.classList.contains('sh-on') || mission.classList.contains('sh-on');
       root.classList.toggle('sh-card-on', open);
     }
     function fillLines(container, lines, cls) {
@@ -1037,10 +1155,77 @@ export function createSurvivalHud() {
       radioCbs = {};
     };
 
+    // F2 completion card. reward: {items:[{key,label,count}], recipes, trust,
+    // capability, story}. nextAsk is the next beat's ask (or null).
+    api.missionCard = function missionCard({ kicker, title, line, reward, nextLabel, nextAsk, continueLabel, laterLabel, onContinue, onLater } = {}) {
+      if (!mounted) return;
+      missionKicker.textContent = kicker ? String(kicker) : 'MISSION COMPLETE';
+      missionTitle.textContent = title ? String(title) : '';
+      missionLine.textContent = line ? String(line) : '';
+      missionLine.style.display = line ? '' : 'none';
+      missionRewards.textContent = '';
+      const row = reward && typeof reward === 'object' ? reward : {};
+      for (const it of Array.isArray(row.items) ? row.items : []) {
+        const chip = make('span', 'sh-mission-chip');
+        const ic = make('span', 'sh-ic');
+        ic.innerHTML = ICONS[it.key] || ICONS.junk;
+        chip.append(ic, make('span', 'sh-mission-chip-t', (Number(it.count) || 0) + ' ' + (SHORT_LABEL[it.key] || it.key)));
+        chip.dataset.reward = it.key;
+        missionRewards.appendChild(chip);
+      }
+      missionRewards.style.display = missionRewards.children.length ? '' : 'none';
+      if (row.capability) {
+        missionCap.textContent = '';
+        missionCap.style.display = '';
+        const ic = make('span', 'sh-ic');
+        ic.innerHTML = ICONS.recipe;
+        const tx = make('span');
+        tx.appendChild(make('span', 'sh-mission-cap-k', 'UNLOCKED'));
+        tx.appendChild(make('span', '', String(row.capability)));
+        missionCap.append(ic, tx);
+      } else {
+        missionCap.textContent = '';
+        missionCap.style.display = 'none';
+      }
+      if (nextAsk) {
+        missionNext.textContent = '';
+        missionNext.style.display = '';
+        missionNext.appendChild(make('b', '', nextLabel ? String(nextLabel) : 'NEXT'));
+        missionNext.appendChild(make('span', '', String(nextAsk)));
+      } else {
+        missionNext.textContent = '';
+        missionNext.style.display = 'none';
+      }
+      missionLaterBtn.textContent = laterLabel ? String(laterLabel) : 'Later';
+      missionContinueBtn.textContent = continueLabel ? String(continueLabel) : 'Continue';
+      missionCbs = { onContinue, onLater };
+      missionBody.scrollTop = 0;
+      mission.classList.add('sh-on');
+      syncCardClass();
+      wake();
+      focusEl(missionContinueBtn);
+    };
+
+    api.closeMissionCard = function closeMissionCard() {
+      if (!mounted) return;
+      missionCbs = {};
+      mission.classList.remove('sh-on');
+      syncCardClass();
+    };
+
+    api.isMissionCardOpen = function isMissionCardOpen() {
+      return !!(mounted && mission.classList.contains('sh-on'));
+    };
+
+    api.isRadioCardOpen = function isRadioCardOpen() {
+      return !!(mounted && radioCard.classList.contains('sh-on'));
+    };
+
     api.closeCards = function closeCards() {
       if (!mounted) return;
       api.closeArrival();
       api.closeLetter();
+      api.closeMissionCard();
       api.closeRadioCall();
     };
 
@@ -1074,6 +1259,16 @@ export function createSurvivalHud() {
     radioDismissBtn.addEventListener('click', () => {
       const cb = radioCbs.onDismiss;
       api.closeRadioCall();
+      if (cb) safeCall(cb);
+    });
+    missionContinueBtn.addEventListener('click', () => {
+      const cb = missionCbs.onContinue;
+      api.closeMissionCard();
+      if (cb) safeCall(cb);
+    });
+    missionLaterBtn.addEventListener('click', () => {
+      const cb = missionCbs.onLater;
+      api.closeMissionCard();
       if (cb) safeCall(cb);
     });
 

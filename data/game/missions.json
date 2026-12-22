@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "note": "F2 mission framework. One Mission shape for early (E), mid (M) and late (L) beats: {id, beat, arc, stages, plate, title, ask, signal, steps[], failForward[], reward{material, capability, story}, next}. Data only: no logic lives here. Targets are world metres (x east, y north) from the same frame as web/story_state.js sites. Rewards grant; no beat costs money. Chits keep the code word 'chits' (Bible D11).",
+  "missions": [
+    {
+      "id": "E1",
+      "beat": "arrival",
+      "arc": "early",
+      "stages": ["none"],
+      "plate": false,
+      "title": "Arrival",
+      "ask": "Read Ruth’s letter",
+      "signal": "Arrival card at 1295 Turner Lindsey, then the white house at 1205",
+      "steps": [
+        {"id": "read-letter", "when": "not-arrival-seen", "ask": "Open the letter from Ruth", "target": null},
+        {"id": "ride-1205", "when": "not-claimed", "ask": "Skate to the white house at 1205", "target": {"x": 154, "y": -683}, "radius": 14},
+        {"id": "barricade", "when": "not-barricaded", "ask": "Barricade the front door", "target": {"x": 154, "y": -683}, "radius": 10},
+        {"id": "hear-radio", "ask": "Listen to the bag radio", "target": null}
+      ],
+      "failForward": [
+        {"when": "the player skips building before dusk", "contact": null, "signal": "Dusk over 1205 · the bag radio crackles", "ask": "Listen to the bag radio", "ledger": "I let dusk come to 1205 without barricading. The bag radio crackled."}
+      ],
+      "reward": {
+        "material": {"chits": 2, "items": {"wood": 4}},
+        "capability": {"id": "home-1205", "label": "1205 lot and stash"},
+        "story": {"title": "1205 is yours", "line": "It has no power and no door."}
+      },
+      "next": "E2"
+    },
+    {
+      "id": "E2",
+      "beat": "help1",
+      "arc": "early",
+      "stages": ["help1"],
+      "plate": true,
+      "title": "The broken “help”",
+      "ask": "Find the voice on the radio",
+      "signal": "Bag radio · static …help… · wooded outskirts west of town",
+      "steps": [
+        {"id": "ride-out", "ask": "Ride to the wooded outskirts west of town", "target": {"x": 420, "y": -980}, "radius": 18}
+      ],
+      "failForward": [
+        {"when": "the player ignores the call and waits", "contact": null, "signal": "Bag radio · static …help… again two days later", "ask": "Answer the second call or ride to the clearing", "next": "E3", "ledger": "I waited two days. The same broken voice came back on the bag radio."}
+      ],
+      "reward": {
+        "material": {"chits": 1, "items": {"cloth": 2, "junk": 1}},
+        "capability": {"id": "radio-replay", "label": "Bag radio replay and the clearing cache", "recipe": "field_repair"},
+        "story": {"title": "Someone is out here", "line": "The voice does not sound like a person."}
+      },
+      "next": "E3"
+    },
+    {
+      "id": "E3",
+      "beat": "help2-investigate",
+      "arc": "early",
+      "stages": ["help2", "investigate"],
+      "plate": true,
+      "title": "The voice again",
+      "ask": "Go and find the voice",
+      "signal": "The clearing at the wooded outskirts · the bait radio on its loop",
+      "steps": [
+        {"id": "reach-clearing", "ask": "Ride to the clearing at the wooded outskirts", "target": {"x": 420, "y": -980}, "radius": 18}
+      ],
+      "failForward": [
+        {"when": "the player is loud and the watcher turns", "contact": null, "signal": "Bait radio on a loop · a Shepherd note by it", "ask": "Read the Shepherd note by the bait radio", "ledger": "The watcher turned. I left and read the Shepherd note by the bait radio."}
+      ],
+      "reward": {
+        "material": {"chits": 2, "items": {"food": 1, "water": 1}},
+        "capability": {"id": "clearing-known", "label": "The clearing is a known place on the map"},
+        "story": {"title": "The voice is bait", "line": "A note by the bait radio: they come back for it."}
+      },
+      "next": "E4"
+    },
+    {
+      "id": "E4",
+      "beat": "trap",
+      "arc": "early",
+      "stages": ["trap", "hunter-coming", "caught", "hunter-dead", "hunter-escaped"],
+      "plate": true,
+      "title": "The trap",
+      "ask": "Set your own trap at the bait radio",
+      "signal": "Bait radio in the clearing · a clock ticks the hunter in",
+      "steps": [
+        {"id": "set-trap", "stages": ["trap"], "ask": "Use the bait radio to set your snare", "target": {"x": 420, "y": -980}, "radius": 8},
+        {"id": "wait-hunter", "stages": ["hunter-coming"], "ask": "Hide nearby and wait for the hunter", "target": {"x": 420, "y": -980}, "radius": 8},
+        {"id": "escort", "stages": ["caught"], "ask": "Walk the hunter to town", "target": {"x": 2317.7, "y": -2553.1}, "radius": 22},
+        {"id": "read-slate", "stages": ["hunter-dead", "hunter-escaped"], "ask": "Read the torn slate and tracks at the trap", "target": {"x": 420, "y": -980}, "radius": 8}
+      ],
+      "failForward": [
+        {"when": "the hunter is killed at the trap", "contact": null, "signal": "A torn Shepherd slate and tracks at the trap", "ask": "Read the torn slate and tracks at the trap", "ledger": "The hunter died at the trap. I read the torn Shepherd slate and tracks."},
+        {"when": "the hunter breaks free at the trap", "contact": null, "signal": "Tracks away from the trap · a Shepherd note at 1205 in the morning", "ask": "Read the Shepherd note at 1205", "ledger": "The hunter broke free and ran. I read the Shepherd note at 1205 the next morning."}
+      ],
+      "reward": {
+        "material": {"chits": 3, "items": {"metal": 2, "cloth": 1}},
+        "capability": {"id": "trap-kit", "label": "Snare kit and a place to hide", "recipe": "harden"},
+        "story": {
+          "title": "The trap is sprung",
+          "line": "The town has a prisoner, or a slate that says the same thing: more are coming.",
+          "outcomes": {
+            "hunter-dead": {"title": "The trap took a life", "line": "A torn Shepherd slate says it anyway: more are coming, one week."},
+            "hunter-escaped": {"title": "The trap broke", "line": "A Shepherd note at 1205 says it anyway: more are coming, one week."}
+          }
+        }
+      },
+      "next": "E5"
+    },
+    {
+      "id": "E5",
+      "beat": "interrogate",
+      "arc": "early",
+      "stages": ["town", "silent"],
+      "plate": true,
+      "title": "One week",
+      "ask": "Make the hunter talk",
+      "signal": "The tied hunter in the town square · the council waits behind Eli",
+      "steps": [
+        {"id": "question", "stages": ["town"], "ask": "Question the hunter in town", "target": {"x": 2317.7, "y": -2553.1}, "radius": 8},
+        {"id": "beat", "stages": ["silent"], "ask": "Beat him up — make him talk", "target": {"x": 2317.7, "y": -2553.1}, "radius": 8}
+      ],
+      "failForward": [
+        {"when": "the hunter stays silent", "contact": null, "signal": "The tied hunter in the square", "ask": "Beat him up — make him talk", "ledger": "He stayed silent. I beat him until he talked."},
+        {"when": "the hunter is dead or gone", "contact": null, "signal": "A Shepherd note at 1205 · one week", "ask": "Read the Shepherd note at 1205", "next": "E6", "ledger": "The hunter was gone. The Shepherd note gave me the week."}
+      ],
+      "reward": {
+        "material": {"chits": 2, "items": {"food": 2}},
+        "capability": {"id": "week-warning", "label": "One week’s warning — the week counter", "trust": {"hunter": -1}},
+        "story": {"title": "One week", "line": "More hunters are coming. Rogersville has seven days to prepare."}
+      },
+      "next": "E6"
+    },
+    {
+      "id": "E6",
+      "beat": "nathan",
+      "arc": "early",
+      "stages": ["week", "nathan"],
+      "plate": true,
+      "title": "The transmitter",
+      "ask": "Give Ruth’s letter to Nathan",
+      "signal": "The transmitter tower at the edge of town · the cabinet beside it",
+      "steps": [
+        {"id": "reach-tower", "stages": ["week"], "ask": "Ride to the transmitter tower at the edge of town", "target": {"x": 2359.7, "y": -2547.1}, "radius": 6, "contact": "npc-nathan"},
+        {"id": "meet-della", "stages": ["nathan"], "ask": "Meet Della at the Last Stop", "target": {"x": 2289.7, "y": -2567.1}, "radius": 6, "contact": "npc-della"}
+      ],
+      "failForward": [
+        {"when": "Nathan is dead, hostile or missing", "contact": "npc-nathan", "signal": "Transmitter cabinet · repair notes", "ask": "Read the transmitter repair notes in the cabinet", "outcomes": "transmitter", "ledger": "Nathan was gone. I read the transmitter repair notes in the cabinet."},
+        {"when": "Della is dead, hostile or missing", "contact": "npc-della", "signal": "Chalkboard at the Last Stop", "ask": "Read the chalkboard job at the Last Stop", "ledger": "Della was gone. I read the chalkboard job at the Last Stop."}
+      ],
+      "reward": {
+        "material": {"chits": 3, "items": {"cloth": 2, "parts": 1}},
+        "capability": {"id": "transmitter-lead", "label": "The transmitter tower and the cabinet notes", "recipe": "bandage", "trust": {"nathan": 1}},
+        "story": {
+          "title": "Nathan has the letter",
+          "line": "He still does not know Ruth is gone.",
+          "outcomes": {
+            "transmitter": {"title": "The tower still stands", "line": "The cabinet notes name the next job: panel first, mast next."}
+          }
+        }
+      },
+      "next": "E7"
+    },
+    {
+      "id": "E7",
+      "beat": "street-fight-power",
+      "arc": "early",
+      "stages": ["della", "defend", "council", "power-out", "power"],
+      "plate": true,
+      "title": "The street and the lights",
+      "ask": "Defend Rogersville",
+      "signal": "The town square · the generator at the pump house",
+      "steps": [
+        {"id": "swing", "stages": ["della", "defend"], "ask": "Swing at the Hallows in the square", "target": {"x": 2317.7, "y": -2553.1}, "radius": 22},
+        {"id": "council", "stages": ["council"], "ask": "Talk to the council", "target": {"x": 2317.7, "y": -2553.1}, "radius": 8, "contact": "npc-may-doss"},
+        {"id": "generator", "stages": ["power-out"], "ask": "Repair the generator at the pump house", "target": {"x": 2329.7, "y": -2583.1}, "radius": 8},
+        {"id": "go-home", "stages": ["power"], "ask": "Head home to 1205", "target": {"x": 154, "y": -683}, "radius": 14}
+      ],
+      "failForward": [
+        {"when": "the council is dead, hostile or missing", "contact": "npc-may-doss", "signal": "Council notice on the Town Hall board", "ask": "Read the council notice on the Town Hall board", "outcomes": "council-notice", "ledger": "The council was gone. I read the council notice on the Town Hall board."},
+        {"when": "the generator is cut and nobody is in town to ask", "contact": null, "signal": "Cut wires at the generator · a Shepherd note", "ask": "Inspect the cut wires at the generator", "ledger": "I skipped the council and walked to the cut wires at the generator."}
+      ],
+      "reward": {
+        "material": {"chits": 4, "items": {"wood": 6, "metal": 2}},
+        "capability": {"id": "town-power", "label": "Town lights on — the generator holds", "recipe": "brace_repair", "trust": {"council": 1, "della": 1}},
+        "story": {
+          "title": "The street held",
+          "line": "The lights come on and stay on. Eli lives outside town, on his own grid.",
+          "outcomes": {
+            "council-notice": {"title": "The notice stays up", "line": "The council is gone, the street is clear, and the lights come back on."}
+          }
+        }
+      },
+      "next": "E8"
+    },
+    {
+      "id": "E8",
+      "beat": "home",
+      "arc": "early",
+      "stages": ["home"],
+      "plate": true,
+      "title": "Home, own grid",
+      "ask": "Make 1205 your home",
+      "signal": "1205 Turner Lindsey · the only home lot",
+      "steps": [
+        {"id": "make-home", "ask": "Make 1205 Turner Lindsey home — own grid", "target": {"x": 154, "y": -683}, "radius": 14}
+      ],
+      "failForward": [
+        {"when": "no council or contact is alive", "contact": null, "signal": "1205 Turner Lindsey · the front door", "ask": "Make 1205 home — no permission needed", "ledger": "Nobody had to give me 1205. I made it home on my own."}
+      ],
+      "reward": {
+        "material": {"chits": 5, "items": {"wood": 8, "metal": 3}},
+        "capability": {"id": "own-grid", "label": "1205 on its own grid — home base", "recipe": "temper_barrier", "trust": {"council": 1}},
+        "story": {"title": "1205 is home", "line": "Outside town, own grid. One week until more hunters."}
+      },
+      "next": "M1"
+    },
+
+    {
+      "id": "M1",
+      "beat": "glimpse",
+      "arc": "mid",
+      "stages": ["none", "glimpse"],
+      "plate": true,
+      "title": "The boy on the ridge",
+      "ask": "Find the boy who looks like Eli",
+      "signal": "A boy on the west ridge, same stance as Eli · ridge west of town",
+      "steps": [
+        {"id": "watch-ridge", "stages": ["none"], "ask": "Watch the ridge — someone small is keeping Eli’s pace", "target": {"x": 420, "y": -980}, "radius": 22, "contact": "npc-nathan"},
+        {"id": "reach-ridge", "stages": ["glimpse"], "ask": "Ride to the west ridge where the boy stood", "target": {"x": 420, "y": -980}, "radius": 22, "contact": "npc-nathan"}
+      ],
+      "failForward": [
+        {"when": "Nathan is dead, hostile or missing", "contact": "npc-nathan", "signal": "A torn Shepherd slate: “the courier’s double, west ridge.”", "ask": "Read the torn Shepherd slate on the ridge", "ledger": "Nathan was gone. I read the torn Shepherd slate on the ridge."}
+      ],
+      "reward": {
+        "material": {"chits": 2, "items": {"cloth": 2}},
+        "capability": {"id": "ridge-lead", "label": "The west ridge is a known place"},
+        "story": {"title": "A boy who looks like Eli", "line": "Same stance. Then he is gone."}
+      },
+      "next": "M2"
+    },
+    {
+      "id": "M2",
+      "beat": "sneak",
+      "arc": "mid",
+      "stages": ["sneak"],
+      "plate": true,
+      "title": "The small tracks",
+      "ask": "Follow the small tracks toward 1205",
+      "signal": "Small footprints and a chalk moon-and-tree on a fence post",
+      "steps": [
+        {"id": "follow-tracks", "ask": "Follow the small tracks toward 1205", "target": {"x": 157.5, "y": -678}, "radius": 18, "contact": "npc-curtis-hale"}
+      ],
+      "failForward": [
+        {"when": "Curtis is dead, hostile or missing", "contact": "npc-curtis-hale", "signal": "Patrol chalk on a mailbox: small tracks, 1205", "ask": "Read the patrol chalk on the mailbox", "ledger": "Curtis was gone. I read the patrol chalk on the mailbox: small tracks, 1205."}
+      ],
+      "reward": {
+        "material": {"chits": 2, "items": {"food": 1}},
+        "capability": {"id": "tracks-known", "label": "The trail from the ridge to 1205"},
+        "story": {"title": "Somebody small slept in the ditch", "line": "The tracks keep moving toward the house."}
+      },
+      "next": "M3"
+    },
+    {
+      "id": "M3",
+      "beat": "hide",
+      "arc": "mid",
+      "stages": ["hide"],
+      "plate": true,
+      "title": "Sam at the door",
+      "ask": "Decide how Sam hides at 1205",
+      "signal": "Sam at the 1205 door · “They will come. Hide me or send me.”",
+      "steps": [
+        {"id": "decide", "ask": "Decide how Sam hides at 1205", "target": {"x": 157.5, "y": -678}, "radius": 18, "contact": "npc-sam"}
+      ],
+      "failForward": [
+        {"when": "Sam is dead, hostile or missing", "contact": "npc-sam", "signal": "A note under the 1205 door: “I am inside. Do not call them.”", "ask": "Read the note under the 1205 door", "ledger": "Sam was gone. I read the note under the 1205 door."}
+      ],
+      "reward": {
+        "material": {"chits": 3, "items": {"wood": 4, "cloth": 2}},
+        "capability": {"id": "sam-at-home", "label": "Sam is at 1205", "trust": {"sam": 1}},
+        "story": {"title": "Sam stays, or he does not", "line": "Whatever Eli chose, the yard is not empty any more."}
+      },
+      "next": "M4"
+    },
+    {
+      "id": "M4",
+      "beat": "defend",
+      "arc": "mid",
+      "stages": ["defend"],
+      "plate": true,
+      "title": "Fences and torches",
+      "ask": "Hold 1205 a few days — fences, torches, or neither",
+      "signal": "Scratch-map of the yard: fence posts and torch spots",
+      "steps": [
+        {"id": "build-yard", "ask": "Hold 1205 a few days — fences, torches, or neither", "target": {"x": 157.5, "y": -678}, "radius": 16, "contact": "npc-sam"}
+      ],
+      "failForward": [
+        {"when": "Sam is dead, hostile or missing", "contact": "npc-sam", "signal": "Scratch-map of the yard: fence posts and torch spots", "ask": "Read the scratch-map and build the yard", "ledger": "Sam was gone. I read his scratch-map and built the yard alone."}
+      ],
+      "reward": {
+        "material": {"chits": 3, "items": {"wood": 6, "metal": 2}},
+        "capability": {"id": "yard-hold", "label": "The 1205 yard holds"},
+        "story": {"title": "The yard is ready", "line": "A few days of work, then they will come and look."}
+      },
+      "next": "M5"
+    },
+    {
+      "id": "M5",
+      "beat": "search",
+      "arc": "mid",
+      "stages": ["search"],
+      "plate": true,
+      "title": "Shepherds at the fence",
+      "ask": "Settle the Shepherd search for the boy",
+      "signal": "Shepherds at the 1205 gate · “best since baby”",
+      "steps": [
+        {"id": "settle", "ask": "Settle the Shepherd search for the boy", "target": {"x": 157.5, "y": -678}, "radius": 16, "contact": "npc-curtis-hale"}
+      ],
+      "failForward": [
+        {"when": "Curtis is dead, hostile or missing", "contact": "npc-curtis-hale", "signal": "Shepherd mark burned into the 1205 gate post", "ask": "Read the Shepherd mark on the 1205 gate post", "ledger": "Curtis was gone. I read the Shepherd mark on the 1205 gate post."}
+      ],
+      "reward": {
+        "material": {"chits": 4, "items": {"metal": 2, "cloth": 2}},
+        "capability": {"id": "search-settled", "label": "The Shepherd search is settled"},
+        "story": {"title": "The gate holds", "line": "The Shepherds leave without the boy, or the boy is already gone."}
+      },
+      "next": "M6"
+    },
+    {
+      "id": "M6",
+      "beat": "brothers",
+      "arc": "mid",
+      "stages": ["kinship", "brothers", "secret"],
+      "plate": true,
+      "title": "Brothers, working",
+      "ask": "Work the yard. Sam stays his own person",
+      "signal": "The 1205 yard · two sets of tool marks on the same post",
+      "steps": [
+        {"id": "kinship", "stages": ["kinship"], "ask": "Learn who Sam is — talk, note, or radio", "target": {"x": 157.5, "y": -678}, "radius": 16, "contact": "npc-sam"},
+        {"id": "brothers", "stages": ["brothers"], "ask": "Work the yard. Sam stays his own person", "target": {"x": 157.5, "y": -678}, "radius": 16},
+        {"id": "secret", "stages": ["secret"], "ask": "The brand. Sam can keep the prison secret", "target": {"x": 157.5, "y": -678}, "radius": 16}
+      ],
+      "failForward": [
+        {"when": "Sam is dead, hostile or missing", "contact": "npc-sam", "signal": "Two sets of tool marks on the same post · the coat tag says SAMUEL THADBERRY", "ask": "Read the coat tag and work the yard", "ledger": "Sam was gone. The coat tag said SAMUEL THADBERRY. I worked the yard alone."}
+      ],
+      "reward": {
+        "material": {"chits": 4, "items": {"wood": 4, "food": 2}},
+        "capability": {"id": "sam-brother", "label": "Sam is family, not a follower", "trust": {"sam": 1}},
+        "story": {"title": "Sam stays his own", "line": "The Shepherd search is settled. Highway 72 is about to get expensive."}
+      },
+      "next": "L1"
+    },
+
+    {
+      "id": "L1",
+      "beat": "seals",
+      "arc": "late",
+      "stages": ["none", "seals"],
+      "plate": true,
+      "title": "Toll seals",
+      "ask": "Skate Highway 72 and read the toll seals",
+      "signal": "The same toll seal painted at every Highway 72 approach",
+      "steps": [
+        {"id": "read-seals", "ask": "Skate Highway 72 — read the toll seals", "target": {"x": 2232, "y": -2482}, "radius": 30, "contact": "npc-leon-ward"}
+      ],
+      "failForward": [
+        {"when": "Leon is dead, hostile or missing", "contact": "npc-leon-ward", "signal": "A torn waybill stamped with the toll seal", "ask": "Read the torn waybill at the Highway 72 approach", "ledger": "Leon was gone. I read the torn waybill stamped with the toll seal."}
+      ],
+      "reward": {
+        "material": {"chits": 4, "items": {"fuel": 1, "parts": 1}},
+        "capability": {"id": "toll-seen", "label": "The Tollmen seal is known"},
+        "story": {"title": "The Tollmen hold the highway", "line": "Same seal at every Highway 72 approach."}
+      },
+      "next": "L2"
+    },
+    {
+      "id": "L2",
+      "beat": "checkpoints",
+      "arc": "late",
+      "stages": ["checkpoints", "council"],
+      "plate": true,
+      "title": "Checkpoint and notice",
+      "ask": "Face the toll checkpoint at Redrock",
+      "signal": "A Tollmen table and a painted seal on the US-72 asphalt",
+      "steps": [
+        {"id": "checkpoint", "stages": ["checkpoints"], "ask": "Toll checkpoint at Redrock — pay, run, or choose a side", "target": {"x": 2255, "y": -2680}, "radius": 20, "contact": "npc-della"},
+        {"id": "notice", "stages": ["council"], "ask": "Read the council notice about the seals", "target": {"x": 2312, "y": -2568}, "radius": 10, "contact": "npc-may-doss"}
+      ],
+      "failForward": [
+        {"when": "Della is dead, hostile or missing", "contact": "npc-della", "signal": "Chalkboard at the Last Stop: TOLL AT REDROCK", "ask": "Read the chalkboard at the Last Stop", "ledger": "Della was gone. The chalkboard at the Last Stop said TOLL AT REDROCK."},
+        {"when": "the council is dead, hostile or missing", "contact": "npc-may-doss", "signal": "The notice is nailed to the hall door", "ask": "Read the notice nailed to the Town Hall door", "ledger": "The council was gone. I read the notice nailed to the Town Hall door."}
+      ],
+      "reward": {
+        "material": {"chits": 4, "items": {"food": 2, "water": 1}},
+        "capability": {"id": "toll-known", "label": "The checkpoint and the council notice"},
+        "story": {"title": "Pay, run, or pick a side", "line": "The checkpoints are on the strip and the council is asking about the seals."}
+      },
+      "next": "L3"
+    },
+    {
+      "id": "L3",
+      "beat": "pike",
+      "arc": "late",
+      "stages": ["pike"],
+      "plate": true,
+      "title": "Vernon Pike",
+      "ask": "Face Vernon Pike at the Strip",
+      "signal": "Vernon Pike at the roadside stop · the signs already tell the story",
+      "steps": [
+        {"id": "pike", "ask": "Vernon Pike at the Strip — contradict, play along, or leave", "target": {"x": 2180, "y": -2650}, "radius": 14, "contact": "npc-vernon-pike"}
+      ],
+      "failForward": [
+        {"when": "Vernon Pike is dead, hostile or missing", "contact": "npc-vernon-pike", "signal": "A Waterloo bounty poster with the bull-horn brand", "ask": "Read the Waterloo bounty poster at the Strip", "ledger": "Pike was gone. I read the Waterloo bounty poster at the Strip."}
+      ],
+      "reward": {
+        "material": {"chits": 5, "items": {"parts": 1, "metal": 2}},
+        "capability": {"id": "pike-met", "label": "Pike’s claim is on the record"},
+        "story": {"title": "Pike claims he let Eli go", "line": "The signs already told the story."}
+      },
+      "next": "L4"
+    },
+    {
+      "id": "L4",
+      "beat": "bounty",
+      "arc": "late",
+      "stages": ["bounty"],
+      "plate": true,
+      "title": "Waterloo bounty",
+      "ask": "Read the Waterloo bounty posters",
+      "signal": "Waterloo prison bounty posters · the bull-horn brand is the mark they hunt",
+      "steps": [
+        {"id": "posters", "ask": "Read the Waterloo bounty posters — the brand is the mark", "target": {"x": 2312, "y": -2568}, "radius": 10}
+      ],
+      "failForward": [
+        {"when": "the board is empty or gone", "contact": null, "signal": "A torn poster corner with the bull-horn brand", "ask": "Read the torn poster corner at the Town Hall board", "ledger": "The board was stripped. I read a torn poster corner with the bull-horn brand."}
+      ],
+      "reward": {
+        "material": {"chits": 4, "items": {"cloth": 2, "food": 1}},
+        "capability": {"id": "bounty-known", "label": "The bounty is known"},
+        "story": {"title": "The brand is the mark", "line": "Waterloo hunts the bull-horn brand."}
+      },
+      "next": "L5"
+    },
+    {
+      "id": "L5",
+      "beat": "resolve",
+      "arc": "late",
+      "stages": ["resolve"],
+      "plate": true,
+      "title": "The ledger",
+      "ask": "Finish the Tollmen beat your way",
+      "signal": "Pike, the ledger, or the road · the occupation is known",
+      "steps": [
+        {"id": "resolve", "ask": "Finish the Tollmen beat: confront, tell the families, take a cut, or leave", "target": {"x": 2180, "y": -2650}, "radius": 14}
+      ],
+      "failForward": [
+        {"when": "the ledger site is unreachable", "contact": null, "signal": "The ledger at Cypress Vault · the families’ names", "ask": "Read the ledger at Cypress Vault", "ledger": "I could not reach Pike. I read the ledger at Cypress Vault."}
+      ],
+      "reward": {
+        "material": {"chits": 6, "items": {"parts": 1, "fuel": 1}},
+        "capability": {"id": "tollmen-resolved", "label": "The Tollmen beat is resolved"},
+        "story": {"title": "The occupation is known", "line": "Eli finishes the ride either way."}
+      },
+      "next": "L6"
+    },
+    {
+      "id": "L6",
+      "beat": "late-done",
+      "arc": "late",
+      "stages": ["late-done"],
+      "plate": true,
+      "title": "The ride goes on",
+      "ask": "Free roam — the main story stays open",
+      "signal": "The road is Eli’s again",
+      "steps": [
+        {"id": "free-roam", "ask": "The Tollmen hold the highway or they do not. Eli still finishes the ride", "target": null}
+      ],
+      "failForward": [],
+      "reward": {
+        "material": {"chits": 6, "items": {"food": 2, "water": 2}},
+        "capability": {"id": "main-open", "label": "The main story stays open to the end"},
+        "story": {"title": "The ride goes on", "line": "Main story stays open to the end."}
+      },
+      "next": null
+    }
+  ]
+}
