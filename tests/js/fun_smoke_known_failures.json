@@ -1,0 +1,15 @@
+{
+  "note": "Known-live regressions from docs/design/GAME_FUN_PLAN.md §2.2. The smoke suite (tests/js/fun_smoke_test.mjs) fails on these today. Fix one in code, then remove its id here in the same PR; pytest fails on a stale entry so the list can only shrink. Never add an id to hide a new failure.",
+  "recorded": "2026-12-22",
+  "audited_build": "802f59b7",
+  "known_failing": [
+    "guide-home-target",
+    "objective-hidden-by-guide",
+    "side-buttons-over-cards",
+    "pill-over-needs",
+    "late-use-no-choice"
+  ],
+  "cannot_see": {
+    "toast-clipped": "box math leaves a 1.4 px margin on an approximate font metric; the clip in phone_step2_cache_390x844.png needs a rendered-browser text measurement"
+  }
+}

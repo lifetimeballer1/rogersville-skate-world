@@ -1,0 +1,435 @@
+// F0 truth baseline — smoke checks for the regressions found in GAME_FUN_PLAN §2.2.
+//
+// Run: node tests/js/fun_smoke_test.mjs            (real build; fails while a regression is live)
+//      node tests/js/fun_smoke_test.mjs --selftest (same checks on fixed fixtures; must all pass)
+//
+// Every check names the finding it guards. A check that cannot read the shipped
+// source throws Lack and is reported as ERROR, never as a pass.
+// Boxes are computed from the CSS the page ships at 390x844 (declared values),
+// not measured in a rendered browser. The README says which checks are
+// behavioural (real module) and which are source/CSS guards.
+
+import assert from 'node:assert';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createGuidedStart } from '../../web/guided_start.js';
+import { HOME_SITE } from '../../web/story_state.js';
+import {
+  defaultMidLateState, advanceMidLateStory,
+} from '../../web/mid_late_arcs.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const VIEW = Object.freeze({ w: 390, h: 844 });
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+
+class Lack extends Error {}
+
+function loadFiles() {
+  return {
+    html: read('index.html'),
+    survivalHud: read('web/survival_hud.js'),
+    guidedStart: read('web/guided_start.js'),
+    game: read('web/game.js'),
+    baseBuild: read('web/base_build.js'),
+    touchHud: read('web/touch_hud.js'),
+    baseSites: JSON.parse(read('data/game/base_sites.json')),
+    livePagesPath: 'docs/evidence/fun_audit/live_pages.json',
+    livePages: existsSync(join(ROOT, 'docs/evidence/fun_audit/live_pages.json'))
+      ? JSON.parse(read('docs/evidence/fun_audit/live_pages.json')) : null,
+  };
+}
+
+// ---- tiny geometry helpers ------------------------------------------------
+function num(text, re, what) {
+  const m = String(text).match(re);
+  if (!m) throw new Lack(`cannot read ${what} from the shipped source (${re})`);
+  return Number(m[1]);
+}
+function box(x0, y0, x1, y1, label) { return { x0, y0, x1, y1, label }; }
+function intersects(a, b) {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+function cssPx(value, axis) {
+  const v = String(value).trim();
+  const m = v.match(/calc\(\s*(-?\d+(?:\.\d+)?)px/);
+  if (m) return Number(m[1]);
+  const n = v.match(/^(-?\d+(?:\.\d+)?)px$/);
+  if (n) return Number(n[1]);
+  throw new Lack(`cannot parse length "${value}"`);
+}
+function vwMax(rule, axis) {
+  const m = String(rule).match(axis === 'w'
+    ? /max-width:\s*min\(\s*(\d+)vw\s*,\s*(\d+)px/
+    : /max-height:\s*min\(\s*(\d+)vw\s*,\s*(\d+)px/);
+  if (!m) return null;
+  const size = axis === 'w' ? VIEW.w : VIEW.h;
+  return Math.min((Number(m[1]) / 100) * size, Number(m[2]));
+}
+
+// ---- 1. guide home target (behavioural: real guided_start.js) -------------
+function guideHomeTarget(files, getHouseSiteId) {
+  const makeEl = () => ({
+    id: '', type: '', textContent: '', innerHTML: '', title: '',
+    style: {}, dataset: {}, children: [], _q: {},
+    classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(...c) { c.forEach((x) => this._s.delete(x)); }, toggle(c, on) { if (on) this._s.add(c); else this._s.delete(c); return !!on; }, contains(c) { return this._s.has(c); } },
+    setAttribute() {}, appendChild(c) { this.children.push(c); return c; },
+    addEventListener() {}, querySelector(sel) { if (!this._q[sel]) this._q[sel] = makeEl(); return this._q[sel]; },
+    get offsetWidth() { return 0; },
+  });
+  const body = makeEl();
+  const head = makeEl();
+  const panel = makeEl();
+  panel.id = 'guide-hud';
+  globalThis.document = {
+    body, head,
+    getElementById(id) { return id === 'guide-hud' ? panel : null; },
+    createElement() { return makeEl(); },
+    head,
+  };
+  const vec = () => ({ x: 0, y: 0, z: 1, set(x, y, z) { this.x = x; this.y = y; this.z = z; } });
+  const node = () => ({ position: vec(), rotation: { x: 0, set() {} }, visible: true, renderOrder: 0, isMesh: false, add() {}, traverse() {}, clone() { return node(); } });
+  const geo = function Geo() {};
+  class V3 { constructor() { this.x = 0; this.y = 0; this.z = 1; } set(x, y, z) { this.x = x; this.y = y; this.z = z; } }
+  globalThis.THREE = {
+    Group: function Group() { const n = node(); n.add = function (c) { this.children = this.children || []; this.children.push(c); }; return n; },
+    Mesh: function Mesh() { return node(); },
+    MeshBasicMaterial: function M() { return {}; },
+    MeshLambertMaterial: function M() { return {}; },
+    CylinderGeometry: geo, RingGeometry: geo, OctahedronGeometry: geo, BoxGeometry: geo,
+    DoubleSide: 2, Vector3: V3,
+  };
+  const sites = files.baseSites.sites || [];
+  const store = new Map();
+  const guide = createGuidedStart({
+    THREE: globalThis.THREE,
+    scene: { add() {} },
+    camera: { getWorldDirection(v) { v.x = 0; v.y = 0; v.z = -1; } },
+    storage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
+    getSites: () => sites,
+    getHouse: () => (getHouseSiteId ? { siteId: getHouseSiteId } : null),
+    getClaimedSiteId: () => null,
+    getPlayer: () => ({ x: 26, y: -630, h: 0 }),
+    getDay: () => 1,
+    getMode: () => 'play',
+    isSurvival: () => true,
+    getOnFoot: () => true,
+    isIntroActive: () => false,
+    getLoot: () => ({ nodes: () => [] }),
+    groundHeight: () => 0,
+    getBoardTemplate: () => null,
+    roadRoute: null,
+    sound: () => {},
+  });
+  guide.onRunStart();
+  guide.debugForceStep(2);
+  return { target: guide.targetInfo(), meta: panel._q['#guide-meta'].textContent };
+}
+
+function checkGuideHomeTarget(files, opts = {}) {
+  const profileSite = opts.profileSiteId || 'lee-st-house'; // survival_save.js defaultProfile base.siteId
+  let r;
+  try { r = guideHomeTarget(files, profileSite); } catch (e) {
+    throw new Lack(`could not run createGuidedStart() headless: ${e.message}`);
+  }
+  const t = r.target;
+  if (!t) return { ok: false, detail: 'guide step "home" has no target' };
+  const d = Math.hypot(t.x - HOME_SITE.x, t.y - HOME_SITE.y);
+  const dist = Math.round(Math.hypot(t.x - 26, t.y + 630));
+  if (d > 1 || t.siteId !== 'turner-1205-white-house') {
+    return {
+      ok: false,
+      detail: `guide step "home" targets ${t.siteId} at ${t.x},${t.y} (${dist} m straight line from spawn, plate reads "${r.meta}"); `
+        + `expected turner-1205-white-house at ${HOME_SITE.x},${HOME_SITE.y} (${Math.round(Math.hypot(HOME_SITE.x - 26, HOME_SITE.y + 630))} m). `
+        + `Trigger: the guide resolves the lot from the profile default site "${profileSite}" (guided_start.js resolveSite, survival_save.js defaultProfile).`,
+    };
+  }
+  return { ok: true, detail: `guide step "home" targets ${t.siteId} at ${t.x},${t.y}` };
+}
+
+// ---- 2. story objective hidden while the guide is active (CSS) ------------
+function checkObjectiveHiddenByGuide(files) {
+  const hideRe = /body\.guide-active[^{}]*\.sh-objective[^{}]*\{[^}]*display\s*:\s*none/;
+  const sources = [['web/guided_start.js', files.guidedStart], ['index.html', files.html], ['web/survival_hud.js', files.survivalHud]];
+  if (!/\.sh-objective/.test(files.survivalHud + files.html)) throw new Lack('no .sh-objective rule found in the shipped CSS');
+  for (const [name, src] of sources) {
+    const m = src.match(hideRe);
+    if (m) {
+      return {
+        ok: false,
+        detail: `${name} ships "${m[0].replace(/\s+/g, ' ')}": while body.guide-active is set, the story objective plate is display:none, `
+          + 'so every story stage (help, hunter, watcher, Nathan, street fight, Sam, Shepherd search) is shown with the guide plate instead of the beat.',
+      };
+    }
+  }
+  return { ok: true, detail: 'no CSS rule hides .sh-objective while body.guide-active is set' };
+}
+
+// ---- 3. side buttons over story cards at 390x844 (CSS boxes) --------------
+function sideRail(files) {
+  const g = files.game;
+  const right = num(files.html, /body\.survival-mode #rsw-map-btn,body\.survival-mode #rsw-kit-btn,body\.survival-mode #build-btn\{right:calc\((\d+)px/, 'side-rail right');
+  const size = num(files.html, /body\.survival-mode #rsw-map-btn,body\.survival-mode #rsw-kit-btn,body\.survival-mode #build-btn\{[^}]*?width:(\d+)px/, 'side-rail width');
+  const top = (id) => num(files.html, new RegExp(`body\\.survival-mode #${id}\\{top:calc\\((\\d+)px`), `${id} top`);
+  const zInline = (idRe) => {
+    const m = g.match(new RegExp(idRe + '[\\s\\S]{0,900}?z-index:(\\d+)'));
+    if (!m) throw new Lack(`cannot read inline z-index for ${idRe} from web/game.js`);
+    return Number(m[1]);
+  };
+  const zBuild = num(g.match(/function cornerButton[\s\S]{0,900}?\n}/)?.[0] || '', /z-index:(\d+)/, 'cornerButton z-index');
+  const x0 = VIEW.w - right - size;
+  const rail = [
+    { ...box(x0, top('build-btn'), x0 + size, top('build-btn') + size, 'Build'), z: zBuild },
+    { ...box(x0, top('rsw-map-btn'), x0 + size, top('rsw-map-btn') + size, 'Map'), z: zInline("riskBtn\\.id = 'rsw-map-btn'") },
+    { ...box(x0, top('rsw-kit-btn'), x0 + size, top('rsw-kit-btn') + size, 'Kit'), z: zInline("kitBtn\\.id = 'rsw-kit-btn'") },
+  ];
+  const hudZ = num(files.survivalHud.match(/#rsw-survival-hud \{[\s\S]{0,500}?\n\}/)?.[0] || '', /z-index:\s*(\d+)/, '#rsw-survival-hud z-index');
+  return { rail, x0, size, hudZ };
+}
+
+function storyCards(files, railInfo) {
+  const hud = files.survivalHud;
+  const html = files.html;
+  const arrivalZ = num(hud, /#rsw-survival-hud \.sh-arrival \{ z-index:\s*(\d+)/, 'sh-arrival z-index');
+  const letterZ = num(hud, /#rsw-survival-hud \.sh-letter \{ z-index:\s*(\d+)/, 'sh-letter z-index');
+  const dialogRule = html.match(/#npc-dialogue \{[^}]*\}/)?.[0] || '';
+  const dialogZ = num(dialogRule, /z-index:\s*(\d+)/, '#npc-dialogue z-index');
+  const dW = num(dialogRule, /width:\s*min\((\d+)px\s*,\s*92vw\)/, '#npc-dialogue width');
+  const survRule = html.match(/body\.survival-mode #npc-dialogue \{[^}]*\}/)?.[0] || '';
+  const dTop = num(survRule, /top:\s*calc\((\d+)px/, 'survival #npc-dialogue top');
+  const mh = survRule.match(/max-height:\s*min\((\d+)vh\s*,\s*(\d+)px\)/);
+  if (!mh) throw new Lack('cannot read survival #npc-dialogue max-height');
+  const dH = Math.min((Number(mh[1]) / 100) * VIEW.h, Number(mh[2]));
+  const dWpx = Math.min(dW, 0.92 * VIEW.w);
+  const dx0 = (VIEW.w - dWpx) / 2;
+  const cards = [
+    { ...box(0, 0, VIEW.w, VIEW.h, 'arrival card (full-screen overlay)'), z: railInfo.hudZ, zNote: `z ${arrivalZ} inside HUD z ${railInfo.hudZ}` },
+    { ...box(0, 0, VIEW.w, VIEW.h, 'letter card (full-screen overlay)'), z: railInfo.hudZ, zNote: `z ${letterZ} inside HUD z ${railInfo.hudZ}` },
+    { ...box(dx0, dTop, dx0 + dWpx, dTop + dH, 'dialogue card (#npc-dialogue)'), z: dialogZ, zNote: `z ${dialogZ}` },
+  ];
+  return cards;
+}
+
+function checkSideButtonsOverCards(files) {
+  const railInfo = sideRail(files);
+  const cards = storyCards(files, railInfo);
+  const bad = [];
+  for (const c of cards) {
+    for (const b of railInfo.rail) {
+      if (!intersects(c, b)) continue;
+      if (c.z <= b.z) {
+        const tie = c.z === b.z ? ' (z tie; the button is appended to body later and paints on top: phone_letter_390x844.png)' : '';
+        bad.push(`${c.label} [${Math.round(c.x0)}..${Math.round(c.x1)} x ${Math.round(c.y0)}..${Math.round(c.y1)}, ${c.zNote}] `
+          + `under ${b.label} button [${b.x0}..${b.x1} x ${b.y0}..${b.y1}, z ${b.z}]${tie}`);
+      }
+    }
+  }
+  if (bad.length) {
+    return { ok: false, detail: `at ${VIEW.w}x${VIEW.h} the side rail is drawn over story cards: ${bad.join('; ')}` };
+  }
+  return { ok: true, detail: 'no side-rail button stacks over an in-HUD story card at 390x844' };
+}
+
+// ---- 4. clipped toast (CSS box + Georgia-bold estimate) -------------------
+const GEORGIA_BOLD = { // advance widths in em, bold serif, approximate
+  ' ': 0.25, '·': 0.30, ',': 0.25, '.': 0.25, '-': 0.33, '—': 1.0,
+  F: 0.58, C: 0.70, o: 0.56, u: 0.58, n: 0.58, d: 0.58, c: 0.50, l: 0.28, t: 0.36, h: 0.58, m: 0.88,
+  a: 0.50, k: 0.55, s: 0.48, r: 0.40, e: 0.50, f: 0.35, g: 0.52, p: 0.58, w: 0.76, y: 0.52, b: 0.58, i: 0.27,
+  S: 0.62, U: 0.74, R: 0.70, L: 0.64, P: 0.64, B: 0.66, T: 0.62, W: 0.94, M: 0.88, A: 0.72, E: 0.60, I: 0.34,
+  N: 0.76, O: 0.78, G: 0.76, D: 0.74, H: 0.76, K: 0.70, V: 0.70,
+};
+function textWidthEm(s) {
+  let em = 0;
+  for (const ch of s) {
+    if (/[0-9]/.test(ch)) em += 0.50;
+    else if (GEORGIA_BOLD[ch] != null) em += GEORGIA_BOLD[ch];
+    else em += 0.52; // unknown lowercase / symbol
+  }
+  return em;
+}
+function checkToastFits(files, opts = {}) {
+  const rule = files.html.match(/body\.survival-mode #toast\{[^}]*max-width:min\((\d+)vw,\s*(\d+)px\)[^}]*\}/)?.[0];
+  if (!rule) throw new Lack('cannot read the phone #toast max-width rule from index.html');
+  const maxW = Math.min((Number(rule.match(/max-width:min\((\d+)vw/)[1]) / 100) * VIEW.w, Number(rule.match(/max-width:min\(\d+vw,\s*(\d+)px/)[1]));
+  const pad = files.html.match(/#toast \{\s*padding:\s*(\d+)px\s+(\d+)px/);
+  if (!pad) throw new Lack('cannot read #toast padding from index.html');
+  const padX = Number(pad[2]);
+  const fs = num(files.html.match(/#toast \{[^}]*\}/)?.[0] || '', /font-size:\s*(\d+)px/, '#toast font-size');
+  const line = opts.line || 'Found 2 cloth · Common';
+  const textW = textWidthEm(line) * fs;
+  const fit = maxW - 2 * padX;
+  if (textW > fit) {
+    return { ok: false, unseen: true, detail: `toast line "${line}" estimates ${Math.round(textW)} px at ${fs} px Georgia bold; the one-line content box is ${Math.round(fit)} px (max-width ${maxW} px minus ${padX} px padding each side) at ${VIEW.w}x${VIEW.h}` };
+  }
+  return {
+    ok: true, unseen: true,
+    detail: `CANNOT SEE the clipped toast: "${line}" estimates ${Math.round(textW)} px against a ${fit.toFixed(1)} px content box `
+      + `(max-width ${maxW.toFixed(1)} px minus ${padX} px padding each side, ${fs} px Georgia bold): `
+      + `${(fit - textW).toFixed(1)} px margin. The estimate's own error is larger than that margin, so the clip in phone_step2_cache_390x844.png `
+      + 'is not confirmed or ruled out here; it needs a rendered-browser text measurement.',
+  };
+}
+
+// ---- 5. base pill over the health bars at 390x844 (CSS boxes) ------------
+function checkPillOverNeeds(files) {
+  const bb = files.baseBuild;
+  const pillRule = bb.match(/#bb-action\{[^}]*\}/)?.[0];
+  if (!pillRule) throw new Lack('cannot read #bb-action from web/base_build.js');
+  const bottom = num(pillRule, /bottom:calc\((\d+)px/, '#bb-action bottom');
+  const h = num(pillRule, /min-height:(\d+)px/, '#bb-action min-height');
+  const padX = Number(pillRule.match(/padding:\s*\d+px\s+(\d+)px/)?.[1] || NaN);
+  const fs = Number(pillRule.match(/font:\s*800\s+(\d+)px/)?.[1] || NaN);
+  if (!Number.isFinite(padX) || !Number.isFinite(fs)) throw new Lack('cannot read #bb-action padding/font from web/base_build.js');
+  const label = 'Move base here';
+  const pillW = textWidthEm(label) * fs + 2 * padX + 2;
+  const pill = box((VIEW.w - pillW) / 2, VIEW.h - bottom - h, (VIEW.w + pillW) / 2, VIEW.h - bottom, 'Move base here pill (#bb-action)');
+
+  const needsRule = files.html.match(/body\.survival-mode #rsw-survival-hud \.sh-needs\{[^}]*\}/)?.[0];
+  if (!needsRule) throw new Lack('cannot read the phone .sh-needs rule from index.html');
+  const left = num(needsRule, /left:calc\((\d+)px/, '.sh-needs left');
+  const needW = Math.min((Number(needsRule.match(/width:min\((\d+)vw/) [1]) / 100) * VIEW.w, Number(needsRule.match(/width:min\(\d+vw,(\d+)px/) [1]));
+  const gap = num(needsRule, /gap:(\d+)px/, '.sh-needs gap');
+  const fineRule = files.html.match(/body\.survival-mode:not\(\.rsw-touch\) #rsw-survival-hud \.sh-needs\{bottom:calc\((\d+)px[^}]*\}/);
+  if (!fineRule) throw new Lack('cannot read the pointer-fine .sh-needs bottom rule from index.html');
+  const bottomFine = Number(fineRule[1]);
+  const keys = files.survivalHud.match(/const NEED_KEYS = \[([^\]]+)\]/);
+  if (!keys) throw new Lack('cannot read NEED_KEYS from web/survival_hud.js');
+  const rows = keys[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
+  // phone rule: .sh-need height 24px (index.html)
+  const needH = num(files.html, /body\.survival-mode #rsw-survival-hud \.sh-need\{[^}]*?height:(\d+)px/, '.sh-need height');
+  const totalH = rows.length * needH + (rows.length - 1) * gap;
+  const needs = box(left, VIEW.h - bottomFine - totalH, left + needW, VIEW.h - bottomFine, 'needs bars (.sh-needs)');
+  if (!intersects(pill, needs)) {
+    return { ok: true, detail: `pill ${Math.round(pill.y0)}..${Math.round(pill.y1)} and needs ${Math.round(needs.y0)}..${Math.round(needs.y1)} do not overlap at 390x844` };
+  }
+  const covered = rows.filter((_, i) => {
+    const y0 = needs.y0 + i * (needH + gap);
+    return intersects(pill, box(needs.x0, y0, needs.x1, y0 + needH, rows[i]));
+  });
+  if (!covered.length) return { ok: true, detail: 'pill intersects the needs panel but no bar row' };
+  return {
+    ok: false,
+    detail: `"Move base here" pill (x ${Math.round(pill.x0)}..${Math.round(pill.x1)}, y ${Math.round(pill.y0)}..${Math.round(pill.y1)}) covers the `
+      + `${covered.join(' + ')} bar${covered.length > 1 ? 's' : ''} of .sh-needs (x ${needs.x0}..${needs.x1}, y ${Math.round(needs.y0)}..${Math.round(needs.y1)}) at 390x844; `
+      + `#bb-action bottom ${bottom}px vs pointer-fine .sh-needs bottom ${bottomFine}px.`,
+  };
+}
+
+// ---- 6. late stage consumes a Use with no choice card --------------------
+function functionBody(src, name) {
+  const m = src.match(new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*\\{`));
+  if (!m) throw new Lack(`cannot find function ${name}() in web/game.js`);
+  let i = m.index + m[0].length, depth = 1;
+  for (; i < src.length && depth > 0; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}') depth--;
+  }
+  return src.slice(m.index, i);
+}
+
+function checkLateUseHasChoice(files) {
+  const body = functionBody(files.game, 'applyMidLateUse');
+  const lineOf = (idx) => files.game.slice(0, files.game.indexOf(body) + idx).split('\n').length;
+  const hard = /action\s*=\s*'(pay-toll|run-roadblock|pike-play-along|tell-families|pike-contradict|pike-leave|confront-pike|take-cut|leave-pike|read-notice|read-bounty)/g;
+  const hits = [...body.matchAll(hard)];
+  const anywhere = /midLateWorldCtx\(\{\s*anywhere:\s*true\s*\}\)/.test(body);
+  const opensLateCard = /openLateChoiceCard\s*\(|openLateChoice\s*\(/.test(body);
+
+  // behavioural half: the state module accepts an anywhere action at a late choice stage
+  let moduleNote = '';
+  try {
+    const st0 = { ...defaultMidLateState(), mid: 'mid-done', late: 'pike', pikeStance: 'unset' };
+    const rAny = advanceMidLateStory(st0, { anywhere: true, action: 'pike-play-along', day: 9, x: 0, y: 0 });
+    const rNear = advanceMidLateStory(st0, { action: 'pike-play-along', day: 9, x: 0, y: 0 });
+    const anyText = `advanceMidLateStory({anywhere:true, action:'pike-play-along'}) -> late ${rAny.state.late}, pikeStance ${rAny.state.pikeStance}; far-away without anywhere -> event ${rNear.event}`;
+    if (rAny.state.late !== 'bounty' || rAny.event == null) moduleNote = ` (module no longer advances: ${anyText})`;
+    else moduleNote = ` ${anyText}.`;
+  } catch (e) { moduleNote = ` (module probe skipped: ${e.message})`; }
+
+  if (hits.length || (anywhere && !opensLateCard)) {
+    const where = hits.map((m) => `${m[0].replace(/\s+/g, ' ')} (game.js:~${lineOf(m.index)})`).join(', ');
+    return {
+      ok: false,
+      detail: `applyMidLateUse() picks the late action itself: ${where || 'no literal action'}; `
+        + `passes ${anywhere ? 'midLateWorldCtx({ anywhere: true })' : 'no anywhere ctx'}; `
+        + `choice card opener for late: ${opensLateCard ? 'yes' : 'none'}. `
+        + `A late Use press resolves the beat with no choice card.${moduleNote}`,
+    };
+  }
+  return { ok: true, detail: `applyMidLateUse() opens a late choice card before advancing${moduleNote}` };
+}
+
+// ---- registry -------------------------------------------------------------
+const CHECKS = [
+  { id: 'guide-home-target', finding: 1, kind: 'behaviour', run: (f, o) => checkGuideHomeTarget(f, o) },
+  { id: 'objective-hidden-by-guide', finding: 2, kind: 'css', run: (f) => checkObjectiveHiddenByGuide(f) },
+  { id: 'side-buttons-over-cards', finding: 6, kind: 'css-box', run: (f) => checkSideButtonsOverCards(f) },
+  { id: 'toast-clipped', finding: 10, kind: 'css-box-estimate', run: (f, o) => checkToastFits(f, o) },
+  { id: 'pill-over-needs', finding: 9, kind: 'css-box', run: (f) => checkPillOverNeeds(f) },
+  { id: 'late-use-no-choice', finding: 3, kind: 'source+module', run: (f) => checkLateUseHasChoice(f) },
+];
+
+// ---- fixed fixtures for --selftest (provably pass when the code is fixed) --
+function fixedFixtures(files) {
+  const out = {};
+  out['objective-hidden-by-guide'] = {
+    ...files,
+    guidedStart: files.guidedStart.replace(/body\.guide-active #rsw-survival-hud \.sh-objective\{display:none !important;\}/, ''),
+  };
+  out['side-buttons-over-cards'] = {
+    ...files,
+    survivalHud: files.survivalHud.replace(/(#rsw-survival-hud \{\s*position: fixed; inset: 0; z-index: )7/, '$130'),
+  };
+  out['pill-over-needs'] = {
+    ...files,
+    baseBuild: files.baseBuild.replace(/(#bb-action\{[^}]*?bottom:calc\()204(px)/, '$1340$2'),
+  };
+  out['late-use-no-choice'] = {
+    ...files,
+    game: files.game.replace(/else if \(st\.late === 'checkpoints'\) action =[^\n]*\n/, '')
+      .replace(/else if \(st\.late === 'council'\) action =[^\n]*\n/, '')
+      .replace(/else if \(st\.late === 'pike'\) action =[^\n]*\n/, '')
+      .replace(/else if \(st\.late === 'bounty'\) action =[^\n]*\n/, '')
+      .replace(/else if \(st\.late === 'resolve'\) action =[^\n]*\n/, '')
+      .replace(/(function applyMidLateUse\(\) \{\n)/, "$1  if (['checkpoints','pike','resolve'].includes(midLateArcs.getState().late)) return openLateChoiceCard();\n"),
+  };
+  return out;
+}
+
+function main() {
+  const selftest = process.argv.includes('--selftest');
+  const files = loadFiles();
+  const fixtures = selftest ? fixedFixtures(files) : {};
+  const live = files.livePages;
+  const liveLine = live
+    ? `live Pages: ${live.url} @ ${live.sha} (checked ${live.checked}, run: ${live.run})`
+    : 'live Pages: no record (docs/evidence/fun_audit/live_pages.json missing)';
+  console.log(`F0 fun smoke${selftest ? ' [SELFTEST: fixed fixtures]' : ''} @ ${VIEW.w}x${VIEW.h}`);
+  console.log(`local tree: web/ at 802f59b7 + docs;  ${liveLine}`);
+
+  let failed = 0, passed = 0, unseen = 0;
+  for (const c of CHECKS) {
+    let r;
+    try {
+      const f = fixtures[c.id] || files;
+      const opts = c.id === 'guide-home-target' && selftest ? { profileSiteId: 'turner-1205-white-house' } : {};
+      r = c.run(f, opts);
+    } catch (e) {
+      if (e instanceof Lack) r = { ok: false, error: true, detail: 'ERROR (cannot see): ' + e.message };
+      else r = { ok: false, error: true, detail: 'ERROR: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e)) };
+    }
+    const tag = r.ok ? (r.unseen ? 'PASS*' : 'PASS ') : (r.error ? 'ERROR' : 'FAIL ');
+    if (!r.ok) failed++;
+    else { passed++; if (r.unseen) unseen++; }
+    console.log(`[${tag}] ${c.id} (finding ${c.finding}, ${c.kind}): ${r.detail}`);
+  }
+  console.log(`${CHECKS.length} checks: ${failed} failed, ${passed} passed${unseen ? ` (${unseen} passes marked * cannot see the bug)` : ''}`);
+  if (selftest) {
+    assert.strictEqual(failed, 0, 'selftest: every check must pass on fixed fixtures');
+    console.log('selftest OK: all checks pass when the regressions are fixed');
+    return 0;
+  }
+  return failed ? 1 : 0;
+}
+
+process.exitCode = main();
