@@ -17,7 +17,10 @@ import { createGuidedStart } from '../../web/guided_start.js';
 import { HOME_SITE, defaultStoryState } from '../../web/story_state.js';
 import {
   defaultMidLateState, advanceMidLateStory, lateChoiceCard, PIKE_SITE, TOLL_CHECKPOINT, BOUNTY_SITE, LEDGER_SITE,
+  MID_STAGES, normalizeMidLateState, midChoiceCard, samPresence, samOutcome, samJournal, midLateObjective,
+  hideRoll, kinshipGate, SAM_TRUST_KINSHIP,
 } from '../../web/mid_late_arcs.js';
+import { storyClipFor } from '../../web/story_actors.js';
 import {
   STORY_SITES, hazardsFromPois, sitesInsideHazards, nearestHazard,
 } from '../../web/f8_tollmen.js';
@@ -55,6 +58,7 @@ function loadFiles() {
     baseF6: existsSync(join(ROOT, 'web/base_f6.js')) ? read('web/base_f6.js') : '',
     nightRaid: read('web/night_raid.js'),
     midLateArcs: read('web/mid_late_arcs.js'),
+    storyActors: read('web/story_actors.js'),
     story: read('web/story_state.js'),
     haulF5: existsSync(join(ROOT, 'web/haul_f5.js')) ? read('web/haul_f5.js') : '',
     fieldKit: read('web/field_kit.js'),
@@ -1048,6 +1052,10 @@ const CHECKS = [
   { id: 'f8-pike-off-hazard', finding: 'F8', kind: 'module+data', run: (f) => checkF8PikeOffHazard(f) },
   { id: 'f8-no-site-in-hazard', finding: 'F8', kind: 'module+data', run: (f) => checkF8NoSiteInHazard(f) },
   { id: 'f8-late-cards-fit', finding: 'F8', kind: 'css+module', run: (f) => checkF8LateCardsFit(f) },
+  { id: 'f9-mid-order', finding: 'F9', kind: 'module', run: (f) => checkF9MidOrder(f) },
+  { id: 'f9-sam-actor-per-stage', finding: 'F9', kind: 'module+source', run: (f) => checkF9SamActor(f) },
+  { id: 'f9-trust-not-in-hud', finding: 'F9', kind: 'module+source', run: (f) => checkF9TrustNotInHud(f) },
+  { id: 'f9-mid-cards-fit', finding: 'F9', kind: 'css+module', run: (f) => checkF9MidCardsFit(f) },
 ];
 
 // F8: no anywhere auto-pick — every late Use is a real choice at the site.
@@ -1129,6 +1137,99 @@ function checkF8LateCardsFit(files) {
   }
   if (worst > CARD_MAX) return { ok: false, detail: `tallest late card ${worst} px (${worstName}) is over the ${CARD_MAX} px cap` };
   return { ok: true, detail: `late cards fit 390x844: tallest ${worst} px (${worstName}) under the ${CARD_MAX} px cap; buttons 50 px, radio dismiss buttons ${radioBtn[1]} px, Walk away in the same card` };
+}
+
+// F9: the mid chain is the Bible order and old saves migrate.
+function checkF9MidOrder(files) {
+  const want = ['none', 'glimpse', 'sneak', 'hide', 'defend', 'search', 'brothers', 'secret', 'kinship', 'mid-done'];
+  if (JSON.stringify(MID_STAGES) !== JSON.stringify(want)) return { ok: false, detail: 'MID_STAGES is ' + MID_STAGES.join('>') };
+  const m1 = normalizeMidLateState({ v: 1, mid: 'kinship' });
+  const m2 = normalizeMidLateState({ v: 1, mid: 'brothers' });
+  if (m1.mid !== 'brothers') return { ok: false, detail: 'old save at kinship went to ' + m1.mid };
+  if (m2.mid !== 'secret') return { ok: false, detail: 'old save at brothers went to ' + m2.mid };
+  if (normalizeMidLateState({ v: 2, mid: 'kinship' }).mid !== 'kinship') return { ok: false, detail: 'new save at kinship was migrated' };
+  const midBlock = files.midLateArcs.slice(files.midLateArcs.indexOf('// --- mid ---'), files.midLateArcs.indexOf('// --- late (starts after mid-done'));
+  if (!midBlock || midBlock.includes('ctx.anywhere')) return { ok: false, detail: 'a mid guard still accepts ctx.anywhere' };
+  return { ok: true, detail: 'mid order ' + want.slice(1).join('>') + '; old kinship→brothers, brothers→secret; mid guards site-bound' };
+}
+
+// F9: Sam is on screen in every mid stage he is present for, at fixed anchors.
+function checkF9SamActor(files) {
+  const hidden = { hideChoice: 'hide' };
+  const want = { glimpse: 'ridge', sneak: 'ridge', hide: 'door', defend: 'fence', search: 'barn', brothers: 'fence', secret: 'yard', kinship: 'door', 'mid-done': 'barn' };
+  for (const [mid, where] of Object.entries(want)) {
+    const p = samPresence({ ...defaultMidLateState(), ...hidden, mid });
+    if (!p.visible || p.where !== where) return { ok: false, detail: mid + ': Sam presence ' + JSON.stringify(p) + ', want visible at ' + where };
+  }
+  for (const [mid, m] of [['glimpse', false], ['sneak', false], ['hide', false], ['defend', false], ['search', false], ['brothers', false], ['mid-done', false], ['brothers', true]]) {
+    const clip = storyClipFor('sam', { stage: mid, moving: m });
+    if (!clip) return { ok: false, detail: 'no clip for sam at ' + mid };
+  }
+  if (storyClipFor('sam', { stage: 'search' }) !== 'ListenNod') return { ok: false, detail: 'search clip is not ListenNod' };
+  if (storyClipFor('sam', { stage: 'brothers', moving: false }) !== 'RepairTech') return { ok: false, detail: 'brothers clip is not RepairTech' };
+  if (storyClipFor('sam', { stage: 'glimpse' }) !== 'Walk') return { ok: false, detail: 'glimpse clip is not Walk' };
+  if (samOutcome({ ...defaultMidLateState(), hideChoice: 'hide', samTaken: true }) !== 'taken') return { ok: false, detail: 'taken outcome missing' };
+  const samSrc = files.game.split('\n').filter((l) => /earlySam/.test(l));
+  if (samSrc.some((l) => /input\./.test(l))) return { ok: false, detail: 'player input is wired to Sam' };
+  if (samSrc.some((l) => /placeEarly\(earlySam[^\n]*player\./.test(l))) return { ok: false, detail: 'Sam is placed or faced from the player position (follow risk)' };
+  for (const anchor of ['SAM_DOOR_SITE.x', 'SAM_BARN_SITE.x', 'SAM_YARD_SITE.x']) {
+    if (!files.game.includes('placeEarly(earlySam,' + anchor)) return { ok: false, detail: 'no fixed anchor ' + anchor };
+  }
+  return { ok: true, detail: 'Sam visible at ridge/door/fence/barn/yard per stage with stage clips; fixed anchors only, no input, no follow' };
+}
+
+// F9: trust and outcome are in the journal only (words), never a number in the HUD.
+function checkF9TrustNotInHud(files) {
+  for (const mid of ['glimpse', 'sneak', 'hide', 'defend', 'search', 'brothers', 'secret', 'kinship']) {
+    for (const trust of [-4, 0, 3, 8]) {
+      const obj = midLateObjective({ ...defaultMidLateState(), mid, hideChoice: 'hide', samTrust: trust }, { earlyDone: true });
+      if (/trust|\btrust\b/i.test(obj) || /\b\d+\s*trust\b/i.test(obj)) return { ok: false, detail: mid + ' objective carries a trust word or number: ' + obj };
+    }
+  }
+  for (const m of (files.missions || []).filter((x) => x.arc === 'mid')) {
+    if (/trust/i.test(m.ask + ' ' + m.signal + ' ' + (m.steps || []).map((s) => s.ask).join(' '))) return { ok: false, detail: m.id + ' HUD ask/signal mentions trust' };
+  }
+  const j = samJournal({ ...defaultMidLateState(), mid: 'kinship', hideChoice: 'hide', samTrust: 8, samNameEarned: true, kinshipKnown: true });
+  if (!j.active || !j.lastLine || !j.coatTag || !j.room) return { ok: false, detail: 'samJournal missing lines: ' + JSON.stringify(j) };
+  if (/\d/.test(j.trustLine)) return { ok: false, detail: 'journal trust band carries a number: ' + j.trustLine };
+  if (!files.journalUi.includes("section('SAM')") || !files.journalUi.includes('m.sam.trustLine')) return { ok: false, detail: 'journal sheet does not render the SAM section' };
+  if (!files.midLateArcs.includes('export function samJournal') || !files.game.includes('sam:samJournal(midLateArcs.getState())')) return { ok: false, detail: 'journalModel is not fed the Sam journal' };
+  return { ok: true, detail: 'HUD asks carry no trust number; journal shows trust band words, Sam\'s last line, the coat tag and his room' };
+}
+
+// F9: every mid card fits 390x844 without scrolling with 50 px buttons.
+function checkF9MidCardsFit(files) {
+  if (!files.html.includes('#npc-dialogue button { min-height: 50px; font-size: 18px; }')) return { ok: false, detail: 'mid card buttons are under 50 px on phones' };
+  const CARD_MAX = Math.min(Math.round(VIEW.h * 0.48), 400);
+  const INNER = (VIEW.w - 20) - 24;
+  const glyph = (ch) => (ch === ' ' ? 0.28 : /[ilI1.,:;'\u2019!|]/.test(ch) ? 0.30 : /[mwMW]/.test(ch) ? 0.80 : /[A-Z]/.test(ch) ? 0.66 : /[\u2014\u2013\u201c\u201d]/.test(ch) ? 0.9 : 0.52);
+  const linesOf = (s, width, px) => { let lines = 1, cur = 0; for (const w of String(s).split(/\s+/)) { const ww = [...w].reduce((n, ch) => n + glyph(ch), 0) * px + glyph(' ') * px; if (cur + ww > width && cur > 0) { lines++; cur = ww; } else cur += ww; } return lines; };
+  const hOf = (card) => {
+    const h2 = linesOf(card.name, INNER, 18) * 18 * 1.2 + 6;
+    const p = linesOf(card.prompt, INNER, 18) * 18 * 1.42 + 10;
+    let b = 0;
+    card.choices.forEach((c, i) => { const l = linesOf((i + 1) + '. ' + c.label, INNER - 24, 18); b += Math.max(50, 24 + l * 18 * 1.2) + 8; });
+    b += Math.max(50, 24 + 18 * 1.2) + 8;
+    return Math.round(24 + h2 + p + b);
+  };
+  const states = [];
+  for (const mid of ['hide', 'defend', 'search', 'brothers', 'secret', 'kinship']) {
+    for (const extra of [{ hideChoice: 'hide', samTrust: 8, yardPieces: 10, defenseChoice: 'both' }, { hideChoice: 'send-away' }, { samAlive: false }, { hideChoice: 'hide', samTrust: 0, samTaken: true }]) {
+      states.push({ ...defaultMidLateState(), mid, ...extra });
+    }
+  }
+  let worst = 0, worstName = '';
+  for (const s of states) {
+    const card = midChoiceCard(s);
+    if (!card) return { ok: false, detail: 'no mid card for ' + s.mid + ' ' + JSON.stringify({ h: s.hideChoice, t: s.samTrust }) };
+    if (!card.choices.length) return { ok: false, detail: card.id + ' has no choices' };
+    const h = hOf(card);
+    if (h > worst) { worst = h; worstName = card.id + ' (' + card.choices.length + ' choices)'; }
+    if (h > CARD_MAX) return { ok: false, detail: `mid card ${card.id} ${h} px is over the ${CARD_MAX} px phone cap (${card.prompt.slice(0, 60)})` };
+  }
+  if (hideRoll({ ...defaultMidLateState(), yardPieces: 6 }).success !== true || hideRoll({ ...defaultMidLateState(), yardPieces: 0 }).success !== false) return { ok: false, detail: 'hide roll is not tied to fence count' };
+  if (kinshipGate({ ...defaultMidLateState(), hideChoice: 'hide', samTrust: SAM_TRUST_KINSHIP - 1 }).earned !== false || kinshipGate({ ...defaultMidLateState(), hideChoice: 'hide', samTrust: SAM_TRUST_KINSHIP }).earned !== true) return { ok: false, detail: 'kinship gate is not tested by trust' };
+  return { ok: true, detail: `mid cards fit 390x844: tallest ${worst} px (${worstName}) under the ${CARD_MAX} px cap; hide roll tied to yard pieces; kinship gated at trust ${SAM_TRUST_KINSHIP}` };
 }
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --

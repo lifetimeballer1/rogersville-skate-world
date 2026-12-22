@@ -132,14 +132,16 @@ const st = (extra) => ({ ...defaultMidLateState(), ...extra });
 eq(samPresence(st({ mid: 'glimpse' })).where, 'ridge', 'glimpse: Sam on the ridge');
 eq(samPresence(st({ mid: 'glimpse' })).visible, true, 'glimpse: Sam visible');
 eq(samPresence(st({ mid: 'glimpse' })).clip, 'Walk', 'glimpse: Sam walks on his own');
-eq(samPresence(st({ mid: 'sneak' })).where, 'tracks', 'sneak: tracks carry the beat');
+eq(samPresence(st({ mid: 'sneak' })).where, 'ridge', 'sneak: Sam leaves the ridge on the move');
+ok(samPresence(st({ mid: 'sneak' })).visible, 'sneak: Sam visible on the ridge');
 eq(samPresence(st({ mid: 'hide' })).where, 'door', 'hide: Sam at the 1205 door');
 ok(samPresence(st({ mid: 'hide' })).visible, 'hide: Sam visible at the door');
-for (const m of ['defend', 'kinship', 'brothers', 'secret']) {
+const whereWant = { defend: 'fence', search: 'barn', brothers: 'fence', secret: 'yard', kinship: 'door' };
+for (const [m, w] of Object.entries(whereWant)) {
   const pres = samPresence(st({ mid: m, hideChoice: 'hide' }));
-  ok(pres.visible && pres.where === 'yard', m + ': hidden Sam visible in the yard');
+  ok(pres.visible && pres.where === w, m + ': hidden Sam visible at ' + w);
 }
-ok(samPresence(st({ mid: 'mid-done', hideChoice: 'hide' })).visible, 'hidden Sam stays at 1205 after the arc');
+ok(samPresence(st({ mid: 'mid-done', hideChoice: 'hide' })).where === 'barn', 'hidden Sam has a place in the barn after the arc');
 eq(samPresence(st({ mid: 'mid-done', hideChoice: 'turn-in' })).visible, false, 'handed-in Sam is gone');
 eq(samPresence(st({ mid: 'mid-done', hideChoice: 'send-away' })).visible, false, 'sent-away Sam is gone');
 eq(samPresence(st({ mid: 'kinship', samAlive: false })).where, 'boot-prints', 'dead Sam: boot prints');
@@ -204,7 +206,7 @@ eq(hideCard.choices.map((c) => c.label), ['Hide Sam inside 1205', 'Hand Sam to t
   'hide card labels: no icon-only or colour-only meaning');
 const defendCard = midChoiceCard(st({ mid: 'defend', hideChoice: 'hide' }));
 eq(defendCard.choices.map((c) => c.id), ['fences', 'torches', 'skip-defense'], 'defend card choices');
-eq(midChoiceCard(st({ mid: 'defend', hideChoice: 'send-away' })), null, 'sent-away Sam has no defense card');
+eq(midChoiceCard(st({ mid: 'defend', hideChoice: 'send-away' })).choices.map((c) => c.id), ['skip-defense'], 'sent-away Sam: only the nights remain');
 const searchCards = {
   hidden: midChoiceCard(st({ mid: 'search', hideChoice: 'hide' })),
   handed: midChoiceCard(st({ mid: 'search', hideChoice: 'turn-in' })),
@@ -220,15 +222,15 @@ ok(searchCards.dead.prompt.includes('SAMUEL THADBERRY') && searchCards.dead.prom
 const kinCard = midChoiceCard(st({ mid: 'kinship', hideChoice: 'hide' }));
 eq(kinCard.choices.map((c) => c.id), ['talk-sam', 'read-note'], 'kinship card choices');
 const broCard = midChoiceCard(st({ mid: 'brothers', hideChoice: 'hide' }));
-eq(broCard.choices.map((c) => c.id), ['work-together'], 'brothers card choice');
+eq(broCard.choices.map((c) => c.id), ['job-fence', 'job-wood', 'job-water'], 'brothers card: three small yard jobs');
 const secretCard = midChoiceCard(st({ mid: 'secret', hideChoice: 'hide' }));
-eq(secretCard.choices.map((c) => c.id), ['sam-keeps-secret'], 'secret card choice');
-eq(midChoiceCard(st({ mid: 'secret', samAlive: false })).id, 'secret', 'dead Sam still reaches the drawing beat');
-eq(midChoiceCard(st({ mid: 'defend' })), null, 'defend with no hidden Sam has no card');
+eq(secretCard.choices.map((c) => c.id), ['show-brand', 'hide-brand'], 'secret card: show the brand or keep the jacket on');
+eq(midChoiceCard(st({ mid: 'secret', samAlive: false })).choices.map((c) => c.id), ['keep-drawing'], 'dead Sam still reaches the drawing beat');
+eq(midChoiceCard(st({ mid: 'defend' })).choices.map((c) => c.id), ['skip-defense'], 'defend with no hidden Sam: wait out the nights');
 // Each choice advances to a real next event or progress.
 const stageBase = {
   hide: st({ mid: 'hide', hideDay: 12 }), defend: st({ mid: 'defend', hideChoice: 'hide', hideDay: 12 }),
-  search: st({ mid: 'search', hideChoice: 'hide', searchDay: 12 }), kinship: st({ mid: 'kinship', hideChoice: 'hide', hideDay: 12 }),
+  search: st({ mid: 'search', hideChoice: 'hide', searchDay: 12, yardPieces: 10, defenseChoice: 'both' }), kinship: st({ mid: 'kinship', hideChoice: 'hide', hideDay: 12, samTrust: 8 }),
   brothers: st({ mid: 'brothers', hideChoice: 'hide', hideDay: 12 }), secret: st({ mid: 'secret', hideChoice: 'hide', hideDay: 12 }),
 };
 for (const [stage, state] of Object.entries(stageBase)) {
@@ -240,7 +242,7 @@ for (const [stage, state] of Object.entries(stageBase)) {
 }
 for (const c of midChoiceCard(st({ mid: 'search', samAlive: false })).choices) {
   const r = applyMidLateChoice(st({ mid: 'search', samAlive: false, searchDay: 12 }), c.id, { ...nearHome, day: 12 });
-  eq(r.state.mid, 'kinship', 'dead Sam search choice resolves to kinship');
+  eq(r.state.mid, 'brothers', 'dead Sam search choice resolves to brothers');
 }
 
 // Four outcomes finish mid and open the late arc.
@@ -268,11 +270,11 @@ eq(samOutcome(died.state), 'dead', 'outcome dead');
 ok(failForwardLead(died.state, deadCtx).text.length > 10, 'dead Sam still gives a lead');
 eq(failForwardLead(died.state, deadCtx).milestone, 'search', 'dead Sam lead is the search');
 const kd = advanceMidLateStory(died.state, { earlyDone: true, day: 12, x: HOME_SITE.x, y: HOME_SITE.y, action: 'see-evidence' });
-eq(kd.state.mid, 'kinship', 'boot prints + coat tag resolve the search for dead Sam');
+eq(kd.state.mid, 'brothers', 'boot prints + coat tag resolve the search for dead Sam');
 const kdLead = failForwardLead(kd.state, deadCtx);
 ok(kdLead.text.includes('boot prints') && kdLead.text.includes('SAMUEL THADBERRY'), 'dead-Sam kinship lead: boot prints + coat tag');
 // Hidden Sam stays hidden for good after the search.
-const hid = applyMidLateChoice(st({ mid: 'search', hideChoice: 'hide', hideDay: 12, searchDay: 12 }), 'defend-sam', { ...nearHome, day: 12 });
+const hid = applyMidLateChoice(st({ mid: 'search', hideChoice: 'hide', hideDay: 12, searchDay: 12, yardPieces: 10, defenseChoice: 'both' }), 'defend-sam', { ...nearHome, day: 12 });
 eq(hid.state.hideChoice, 'hide', 'defending the gate keeps Sam hidden for good');
 // Send away at the search: consequence stands.
 const sent = applyMidLateChoice(st({ mid: 'search', hideChoice: 'hide', hideDay: 12, searchDay: 12 }), 'send-sam-away', { ...nearHome, day: 12 });
@@ -292,11 +294,15 @@ again = advanceMidLateStory(again, { earlyDone: true, day: 12, x: HOME_SITE.x, y
 again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'shepherds-arrive', forceSearch: true }).state;
 eq(again.mid, 'search', 'waiting brings the search even with no defenses');
 again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'defend-sam' }).state;
-eq(again.mid, 'kinship', 'the search resolves');
+eq(again.mid, 'brothers', 'the search resolves');
+eq(again.samTaken, true, 'no fences: the Shepherds take Sam');
+again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'job-fence' }).state;
+again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'job-wood' }).state;
+again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'job-water' }).state;
+eq(again.mid, 'secret', 'three yard jobs done');
+again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'keep-drawing' }).state;
 again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'read-note' }).state;
-again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'see-evidence' }).state;
-again = advanceMidLateStory(again, { earlyDone: true, day: 14, x: HOME_SITE.x, y: HOME_SITE.y, action: 'sam-keeps-secret' }).state;
-eq(again.mid, 'mid-done', 'hidden Sam reaches mid-done');
+eq(again.mid, 'mid-done', 'taken Sam still reaches mid-done');
 again = advanceMidLateStory(again, { earlyDone: true, day: 15 }).state;
 eq(again.late, 'seals', 'late arc opens after mid-done');
 again = advanceMidLateStory(again, { earlyDone: true, day: 15, x: HIGHWAY_72_EAST.x, y: HIGHWAY_72_EAST.y, action: 'see-seal' }).state;

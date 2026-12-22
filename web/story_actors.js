@@ -47,10 +47,16 @@ export function storyClipFor(role, ctx = {}) {
     if (moving) return 'Walk';
     return ctx.lookout === false ? 'GuardIdle' : 'PatrolLookout';
   }
+  // F9: Sam's posture and clip follow the beat. Ridge = on the move; hiding
+  // at the search = crouched in the barn; fence line = working; kinship =
+  // standing his own ground. He never mirrors the player's moves.
   if (role === 'sam') {
     if (talking) return 'TalkGesture';
-    if (moving) return 'Walk';
-    return stage === 'hide' ? 'ListenNod' : 'Idle';
+    if (stage === 'glimpse' || stage === 'sneak') return 'Walk';
+    if (stage === 'search' || stage === 'hide') return 'ListenNod';
+    if (stage === 'defend' || stage === 'brothers') return moving ? 'Walk' : 'RepairTech';
+    if (stage === 'secret' || stage === 'kinship' || stage === 'mid-done') return 'Idle';
+    return moving ? 'Walk' : 'Idle';
   }
   if (role === 'raider') {
     if (ctx.surrender) return 'SurrenderHandsUp';

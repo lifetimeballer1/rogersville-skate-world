@@ -55,40 +55,55 @@ function play(path) {
   eq(s.mid, 'hide');
   ok(midLateTarget(s) === HOME_SITE, path + ' hide targets 1205');
 
+  const threeJobs = () => {
+    step(at(HOME_SITE, { action: 'job-fence', day: 14 }));
+    step(at(HOME_SITE, { action: 'job-wood', day: 14 }));
+    step(at(HOME_SITE, { action: 'job-water', day: 14 }));
+  };
   if (path === 'heroic') {
     step(at(HOME_SITE, { action: 'hide-sam' }));
     eq(s.hideChoice, 'hide');
     ok(s.samTrust >= 2, 'hiding Sam raises trust');
-    step(at(HOME_SITE, { action: 'build-fence' }));
-    step(at(HOME_SITE, { action: 'light-torch' }));
+    step(at(HOME_SITE, { action: 'build-fence', placed: 6 }));
+    step(at(HOME_SITE, { action: 'light-torch', placed: 4 }));
     eq(s.defenseChoice, 'both');
     step(at(HOME_SITE, { action: 'shepherds-arrive', day: 14, forceSearch: true }));
     eq(s.mid, 'search');
     ok(s.shepherdEscalation >= 3, 'Shepherds escalate');
     step(at(HOME_SITE, { action: 'defend-sam', day: 14 }));
+    eq(s.mid, 'brothers');
+    threeJobs();
+    eq(s.mid, 'secret');
+    step(at(HOME_SITE, { action: 'show-brand', day: 14 }));
+    eq(s.mid, 'kinship');
     step(at(HOME_SITE, { action: 'talk-sam', day: 14 }));
     eq(s.kinshipKnown, true);
-    step(at(HOME_SITE, { action: 'work-together', day: 14 }));
-    step(at(HOME_SITE, { action: 'sam-keeps-secret', day: 14 }));
+    eq(s.samNameEarned, true, 'earned trust brings the name');
   } else if (path === 'neutral') {
     step(at(HOME_SITE, { action: 'send-sam-away' }));
     eq(s.hideChoice, 'send-away');
     step(at(HOME_SITE, { action: 'skip-defense' }));
     step(at(HOME_SITE, { action: 'shepherds-arrive', day: 14, forceSearch: true }));
     step(at(HOME_SITE, { action: 'face-shepherds', day: 14 }));
-    step(at(HOME_SITE, { action: 'learn-kinship', day: 14 }));
-    step(at(HOME_SITE, { action: 'work-together', day: 14 }));
+    eq(s.mid, 'brothers');
+    threeJobs();
     step(at(HOME_SITE, { action: 'show-brand', day: 14 }));
+    step(at(HOME_SITE, { action: 'read-note', day: 14 }));
+    eq(s.kinshipKnown, true);
+    eq(s.samNameEarned, false, 'no trust, no name');
   } else {
     step(at(HOME_SITE, { action: 'turn-in-sam' }));
     eq(s.hideChoice, 'turn-in');
-    eq(s.mid, 'search');
+    eq(s.mid, 'defend');
     ok(s.samTrust <= -4, 'turning Sam in drops trust');
+    step(at(HOME_SITE, { action: 'shepherds-arrive', day: 14, forceSearch: true }));
+    eq(s.mid, 'search');
     step(at(HOME_SITE, { action: 'hand-sam-over', day: 14 }));
+    eq(s.mid, 'brothers');
+    threeJobs();
+    step(at(HOME_SITE, { action: 'keep-drawing', day: 14 }));
     step(at(HOME_SITE, { action: 'read-note', day: 14 }));
     eq(s.kinshipKnown, true);
-    step(at(HOME_SITE, { action: 'see-evidence', day: 14 }));
-    step(at(HOME_SITE, { action: 'hear-radio', day: 14 }));
   }
 
   eq(s.mid, 'mid-done', path + ' finishes mid');

@@ -377,11 +377,13 @@ ok(gameSrc.includes("tickAction = 'sam-dies'") && gameSrc.includes("if (tickActi
 ok(gameSrc.includes("survival.hud.toast('Sam is gone.'"), 'Sam death shows in the HUD');
 // Logic: dead Sam still lets every later beat finish.
 const deadSam = advanceMidLateStory(st({ mid: 'search', samAlive: false }), at(HOME_SITE, { action: 'see-evidence' }));
-eq(deadSam.state.mid, 'kinship', 'dead Sam search resolves to kinship');
+eq(deadSam.state.mid, 'brothers', 'dead Sam search resolves to brothers');
 let ds = deadSam.state;
+ds = advanceMidLateStory(ds, at(HOME_SITE, { action: 'job-fence' })).state;
+ds = advanceMidLateStory(ds, at(HOME_SITE, { action: 'job-wood' })).state;
+ds = advanceMidLateStory(ds, at(HOME_SITE, { action: 'job-water' })).state;
+ds = advanceMidLateStory(ds, at(HOME_SITE, { action: 'keep-drawing' })).state;
 ds = advanceMidLateStory(ds, at(HOME_SITE, { action: 'read-note' })).state;
-ds = advanceMidLateStory(ds, at(HOME_SITE, { action: 'see-evidence' })).state;
-ds = advanceMidLateStory(ds, at(HOME_SITE, { action: 'sam-keeps-secret' })).state;
 eq(ds.mid, 'mid-done', 'dead Sam still finishes the mid arc');
 ds = advanceMidLateStory(ds, { earlyDone: true, day: 15 }).state;
 eq(ds.late, 'seals', 'dead Sam still opens the late arc');

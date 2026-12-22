@@ -66,7 +66,8 @@ import {
   midLateObjective, midLateTarget, failForwardLead, HOME_SITE as MID_HOME_SITE,
   GLIMPSE_SITE, SAM_GATE, SAM_DOOR_SITE, SAM_YARD_SITE, SAM_TRACKS, SAM_DEFENSE_PLAN, SAM_CLUES,
   SHEPHERD_COUNT, SHEPHERD_APPROACH, SHEPHERD_SEARCH_CARD, SHEPHERD_SEARCH_LINE,
-  samOutcome, samPresence, shepherdSearch, midChoiceCard,
+  samOutcome, samPresence, shepherdSearch, midChoiceCard, samJournal,
+  SAM_BARN_SITE, SAM_TRUST_KINSHIP, SAM_YARD_JOBS,
   BOUNTY_MARKER, LEDGER_MARKER, TOLL_SEALS, TOLL_CHECKPOINT, PIKE_SITE, BOUNTY_SITE,
   LEDGER_SITE, HIGHWAY_72_WEST, HIGHWAY_72_EAST, RUN_SPEED_MIN, TOLL_COST,
   tollCostFor, lateChoiceCard, canTellNathan, RUTH_DEATH, LEDGER_ENTRIES,
@@ -13935,18 +13936,26 @@ function openMidChoiceCard(){
  card.choices.forEach((c,i)=>{
   const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.midChoice=c.id;
   bindDialogueTap(b,()=>{
-   closeNpcDialogue();
-   const ctxMid=midLateWorldCtx();
-   const r=midLateChoose(c.id,ctxMid);
+   let ctxMid=midLateWorldCtx();
    if(c.id==='fences'||c.id==='torches'){
     const pieceType=c.id==='fences'?SAM_DEFENSE_PLAN.fencePiece:SAM_DEFENSE_PLAN.torchPiece;
     const slots=c.id==='fences'?SAM_DEFENSE_PLAN.fences:SAM_DEFENSE_PLAN.torches;
     const dres=placeSamDefense(pieceType,slots);
     samWorld.lastDefense={ choice:c.id, pieceType, placed:dres.placed.length, failed:dres.failed.length, reason:dres.reason, failedCells:dres.failed };
+    // F9 M2: the yard counter counts the pieces that really landed in the ditch.
+    ctxMid={ ...ctxMid, placed: dres.placed.length };
     const noun=c.id==='fences'?'fence':'torch';
     if(dres.placed.length){ const msg='Placed '+dres.placed.length+' '+noun+' piece'+(dres.placed.length>1?'s':'')+' at 1205.'; raidSay(msg,4); if(survival&&survival.hud) survival.hud.toast(msg,3.2); }
     if(dres.failed.length||dres.reason){ const msg='Could not place '+dres.failed.length+' '+noun+' piece'+(dres.failed.length===1?'':'s')+(dres.reason?': '+dres.reason:' here'); raidSay(msg,4); if(survival&&survival.hud) survival.hud.toast(msg,3.6); }
    }
+   const r=midLateChoose(c.id,ctxMid);
+   if(!r.event){
+    const msg=r.message||r.line||'Not now.';
+    if(survival&&survival.hud) survival.hud.toast(msg,3.2); else raidSay(msg,3.2);
+    syncUseButton();
+    return; // keep the card open so Eli can pick another way
+   }
+   closeNpcDialogue();
    applyMidLateEvent(r);
    syncUseButton();
   });
@@ -13974,8 +13983,12 @@ function tickSamWorld(dt){
  if(samWorld.postMarks) samWorld.postMarks.visible=['brothers','secret','mid-done'].includes(mid);
  if(samWorld.horn) samWorld.horn.visible=['secret','mid-done'].includes(mid);
  if(earlySam){
+  // F9: Sam is anchored per beat (ridge, door, barn, fence line, yard). He
+  // never follows the player and no input is wired to him: every position is
+  // a fixed anchor or a fixed loop, and he faces a fixed point.
   const pres=samPresence(st);
   earlySam.visible=!!pres.visible;
+  samWorld.where=pres.visible?pres.where:null;
   if(pres.visible){
    if(pres.where==='ridge'){
     samWorld.ridgeT+=dt;
@@ -13986,22 +13999,22 @@ function tickSamWorld(dt){
     placeEarly(earlySam,sx,sy,sx+(b.x-a.x)*0.05*dir,sy+(b.y-a.y)*0.05*dir,Math.abs(Math.sin(samWorld.ridgeT*6))*.05);
     tickStoryFigure(earlySam,dt,true,storyClipFor('sam',{moving:true,stage:mid}));
    } else if(pres.where==='door'){
-    placeEarly(earlySam,SAM_DOOR_SITE.x,SAM_DOOR_SITE.y,player.x,player.y,0,dt);
-    tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:'hide', talking: npcDialogueOpen}));
-   } else {
+    placeEarly(earlySam,SAM_DOOR_SITE.x,SAM_DOOR_SITE.y,SAM_GATE.x,SAM_GATE.y,0,dt);
+    tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:mid, talking: npcDialogueOpen}));
+   } else if(pres.where==='barn'){
+    placeEarly(earlySam,SAM_BARN_SITE.x,SAM_BARN_SITE.y,SAM_GATE.x,SAM_GATE.y,0,dt);
+    tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:mid, talking: npcDialogueOpen}));
+   } else if(pres.where==='fence'){
     samWorld.yardT+=dt;
     const loop=[{x:SAM_YARD_SITE.x,y:SAM_YARD_SITE.y},{x:SAM_YARD_SITE.x+1.8,y:SAM_YARD_SITE.y-1.2},{x:SAM_YARD_SITE.x+0.4,y:SAM_YARD_SITE.y-2.2},{x:SAM_YARD_SITE.x-1.2,y:SAM_YARD_SITE.y-1.0}];
-    const work=mid==='brothers'||mid==='mid-done'||mid==='defend';
-    if(work){
-     const seg=Math.floor(samWorld.yardT*0.35)%loop.length, nxt=(seg+1)%loop.length;
-     const t=(samWorld.yardT*0.35)%1;
-     const sx=loop[seg].x+(loop[nxt].x-loop[seg].x)*t, sy=loop[seg].y+(loop[nxt].y-loop[seg].y)*t;
-     placeEarly(earlySam,sx,sy,loop[nxt].x,loop[nxt].y,Math.abs(Math.sin(samWorld.yardT*5))*.04);
-     tickStoryFigure(earlySam,dt,true,storyClipFor('sam',{moving:true,stage:mid}));
-    } else {
-     placeEarly(earlySam,SAM_YARD_SITE.x,SAM_YARD_SITE.y,player.x,player.y,0,dt);
-     tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:mid, talking: npcDialogueOpen}));
-    }
+    const seg=Math.floor(samWorld.yardT*0.35)%loop.length, nxt=(seg+1)%loop.length;
+    const t=(samWorld.yardT*0.35)%1;
+    const sx=loop[seg].x+(loop[nxt].x-loop[seg].x)*t, sy=loop[seg].y+(loop[nxt].y-loop[seg].y)*t;
+    placeEarly(earlySam,sx,sy,loop[nxt].x,loop[nxt].y,Math.abs(Math.sin(samWorld.yardT*5))*.04);
+    tickStoryFigure(earlySam,dt,true,storyClipFor('sam',{moving:true,stage:mid}));
+   } else {
+    placeEarly(earlySam,SAM_YARD_SITE.x,SAM_YARD_SITE.y,SAM_GATE.x,SAM_GATE.y,0,dt);
+    tickStoryFigure(earlySam,dt,false,storyClipFor('sam',{stage:mid, talking: npcDialogueOpen}));
    }
   }
  }
@@ -14203,6 +14216,11 @@ function tickMidLateStory(dt) {
     lastMidLateDay = day;
     reputationWanted.tick({ day, layLow: !!(input.crouch) });
     persistStory();
+    // F9 M2: a new night at 1205 is one more probe by Sam while the yard holds.
+    if (midLateArcs.getState().mid === 'defend' && !npcDialogueOpen && !buildMode && !storyCardOpen()) {
+      const rp = midLateAdvance({ ...midLateWorldCtx(), action: 'night-probe' });
+      applyMidLateEvent(rp);
+    }
   }
   // L2: riding through the Redrock gap on the skate at speed is the real
   // roadblock run (not a dice roll). Story cards never fire while a card or
@@ -14255,7 +14273,7 @@ function midLateUseAction() {
     const card = midChoiceCard(st);
     if (card) {
       const labels = { hide: 'Sam at the 1205 door — decide', 'hide-dead': 'Boot prints at 1205 — read', defend: 'Sam — place fences or torches',
-        search: 'Shepherds at the gate — settle Sam', kinship: 'Sam in the yard — talk or coat tag', brothers: 'Work the yard with Sam', secret: 'The brand — Sam keeps the secret' };
+        search: 'Shepherds at the gate — settle Sam', brothers: 'Work the yard — three small jobs', secret: 'The brand — Sam keeps the secret', kinship: 'Kinship — ask Sam or read the coat tag' };
       return { kind: 'story-midlate', label: labels[card.id] || 'Talk to Sam' };
     }
     const lead = failForwardLead(st, midLateWorldCtx());
@@ -14803,6 +14821,8 @@ function missionComplete(mission, outcome, ledgerText){
   survivalProfile.economy=res.profile.economy;
   try{ loadInventory(); }catch(e){}
   storyState=res.story;
+  // F9: reward trust for Sam lands in the mid/late arc state (grantMissionReward).
+  if(res.midLate){ try{ midLateArcs.load(res.midLate); }catch(e){} }
   persistStory();
   pendingMissionCard={mission:res.mission, row:res.row, outcome:outcome||null};
   try{ updateSurvivalHud(); }catch(e){}
@@ -14856,7 +14876,7 @@ function tickMissionCard(){
   });
  }catch(e){ missionCardShowing=null; pendingMissionCard=job; }
 }
-function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState }); }catch(e){ return {active:null,recent:[],ledger:[],day:raidDayNow()}; } }
+function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState, sam:samJournal(midLateArcs.getState()) }); }catch(e){ return {active:null,recent:[],ledger:[],sam:null,day:raidDayNow()}; } }
 function openJournal(){
  if(!journalUi)return false;
  try{ if(state.mode==='play')pauseGame(); }catch(e){}
@@ -18945,6 +18965,36 @@ function initSurvival(poisData, siteData) {
       try { if (typeof syncUseButton === 'function') syncUseButton(); } catch (e) {}
       return midLateArcs.getState();
     };
+    // F9 probe: stage the Sam arc for the phone rig (sets save state only;
+    // every beat is then played through the real Use + card path at 1205).
+    window.__rsw.stageMid = (mid = 'glimpse', extra = {}, flags = {}) => {
+      storyState = { ...storyState, early: 'early-done', ...flags };
+      midLateArcs.load({ ...midLateArcs.getState(), late: 'none', mainDone: false, ...extra, mid });
+      persistStory();
+      try { if (typeof syncUseButton === 'function') syncUseButton(); } catch (e) {}
+      return midLateArcs.getState();
+    };
+    window.__rsw.samState = () => {
+      const st = midLateArcs.getState();
+      const pres = samPresence(st);
+      const p = earlySam ? earlySam.position : null;
+      return {
+        mid: st.mid, trust: st.samTrust, outcome: samOutcome(st), presence: pres,
+        where: samWorld.where || null, visible: !!(earlySam && earlySam.visible),
+        pos: p ? { x: Math.round(p.x * 100) / 100, y: Math.round(-p.z * 100) / 100 } : null,
+        anchor: pres.where === 'ridge' ? { x: GLIMPSE_SITE.x, y: GLIMPSE_SITE.y }
+          : pres.where === 'door' ? { x: SAM_DOOR_SITE.x, y: SAM_DOOR_SITE.y }
+          : pres.where === 'barn' ? { x: SAM_BARN_SITE.x, y: SAM_BARN_SITE.y }
+          : pres.where === 'fence' || pres.where === 'yard' ? { x: SAM_YARD_SITE.x, y: SAM_YARD_SITE.y } : null,
+        clip: earlySam && earlySam.userData ? (earlySam.userData.currentAnim || '') : '',
+        probes: st.samProbes, yardPieces: st.yardPieces, yardJobs: st.yardJobs.slice(),
+        hideChoice: st.hideChoice, samTaken: !!st.samTaken, nameEarned: !!st.samNameEarned,
+        kinshipKnown: !!st.kinshipKnown, prisonSecret: !!st.prisonSecret,
+        journal: samJournal(st),
+      };
+    };
+    window.__rsw.samJournal = () => samJournal(midLateArcs.getState());
+    window.__rsw.midTrust = () => midLateArcs.getState().samTrust;
     window.__rsw.townSchedules = () => townSchedules.all(scheduleCtxNow());
     window.__rsw.commitCrime = (crime, ctx) => {
       const r = reputationWanted.crime(crime, ctx || { day: raidDayNow() });

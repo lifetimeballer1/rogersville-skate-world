@@ -677,7 +677,9 @@
       "arc": "mid",
       "stages": [
         "none",
-        "glimpse"
+        "glimpse",
+        "sneak",
+        "hide"
       ],
       "plate": true,
       "title": "The boy on the ridge",
@@ -687,7 +689,8 @@
         {
           "id": "watch-ridge",
           "stages": [
-            "none"
+            "none",
+            "glimpse"
           ],
           "ask": "Watch the ridge — someone small is keeping Eli’s pace",
           "target": {
@@ -698,17 +701,30 @@
           "contact": "npc-nathan"
         },
         {
-          "id": "reach-ridge",
+          "id": "follow-tracks",
           "stages": [
-            "glimpse"
+            "sneak"
           ],
-          "ask": "Ride to the west ridge where the boy stood",
+          "ask": "Follow the small tracks toward 1205",
           "target": {
-            "x": 420,
-            "y": -980
+            "x": 157.5,
+            "y": -678
           },
-          "radius": 22,
-          "contact": "npc-nathan"
+          "radius": 18,
+          "contact": "npc-curtis-hale"
+        },
+        {
+          "id": "decide-sam",
+          "stages": [
+            "hide"
+          ],
+          "ask": "Decide how Sam hides at 1205",
+          "target": {
+            "x": 157.5,
+            "y": -678
+          },
+          "radius": 18,
+          "contact": "npc-sam"
         }
       ],
       "failForward": [
@@ -718,6 +734,20 @@
           "signal": "A torn Shepherd slate: “the courier’s double, west ridge.”",
           "ask": "Read the torn Shepherd slate on the ridge",
           "ledger": "Nathan was gone. I read the torn Shepherd slate on the ridge."
+        },
+        {
+          "when": "Curtis is dead, hostile or missing",
+          "contact": "npc-curtis-hale",
+          "signal": "Patrol chalk on a mailbox: small tracks, 1205",
+          "ask": "Read the patrol chalk on the mailbox",
+          "ledger": "Curtis was gone. I read the patrol chalk on the mailbox: small tracks, 1205."
+        },
+        {
+          "when": "Sam is dead, hostile or missing",
+          "contact": "npc-sam",
+          "signal": "A note under the 1205 door: “I am inside. Do not call them.”",
+          "ask": "Read the note under the 1205 door",
+          "ledger": "Sam was gone. I read the note under the 1205 door."
         }
       ],
       "reward": {
@@ -733,117 +763,13 @@
         },
         "story": {
           "title": "A boy who looks like Eli",
-          "line": "Same stance. Then he is gone."
+          "line": "Same stance as Eli. The tracks run to 1205."
         }
       },
       "next": "M2"
     },
     {
       "id": "M2",
-      "beat": "sneak",
-      "arc": "mid",
-      "stages": [
-        "sneak"
-      ],
-      "plate": true,
-      "title": "The small tracks",
-      "ask": "Follow the small tracks toward 1205",
-      "signal": "Small footprints and a chalk moon-and-tree on a fence post",
-      "steps": [
-        {
-          "id": "follow-tracks",
-          "ask": "Follow the small tracks toward 1205",
-          "target": {
-            "x": 157.5,
-            "y": -678
-          },
-          "radius": 18,
-          "contact": "npc-curtis-hale"
-        }
-      ],
-      "failForward": [
-        {
-          "when": "Curtis is dead, hostile or missing",
-          "contact": "npc-curtis-hale",
-          "signal": "Patrol chalk on a mailbox: small tracks, 1205",
-          "ask": "Read the patrol chalk on the mailbox",
-          "ledger": "Curtis was gone. I read the patrol chalk on the mailbox: small tracks, 1205."
-        }
-      ],
-      "reward": {
-        "material": {
-          "chits": 2,
-          "items": {
-            "food": 1
-          }
-        },
-        "capability": {
-          "id": "tracks-known",
-          "label": "The trail from the ridge to 1205"
-        },
-        "story": {
-          "title": "Somebody small slept in the ditch",
-          "line": "The tracks keep moving toward the house."
-        }
-      },
-      "next": "M3"
-    },
-    {
-      "id": "M3",
-      "beat": "hide",
-      "arc": "mid",
-      "stages": [
-        "hide"
-      ],
-      "plate": true,
-      "title": "Sam at the door",
-      "ask": "Decide how Sam hides at 1205",
-      "signal": "Sam at the 1205 door · “They will come. Hide me or send me.”",
-      "steps": [
-        {
-          "id": "decide",
-          "ask": "Decide how Sam hides at 1205",
-          "target": {
-            "x": 157.5,
-            "y": -678
-          },
-          "radius": 18,
-          "contact": "npc-sam"
-        }
-      ],
-      "failForward": [
-        {
-          "when": "Sam is dead, hostile or missing",
-          "contact": "npc-sam",
-          "signal": "A note under the 1205 door: “I am inside. Do not call them.”",
-          "ask": "Read the note under the 1205 door",
-          "ledger": "Sam was gone. I read the note under the 1205 door."
-        }
-      ],
-      "reward": {
-        "material": {
-          "chits": 3,
-          "items": {
-            "wood": 4,
-            "cloth": 2
-          }
-        },
-        "capability": {
-          "id": "sam-at-home",
-          "label": "Sam is at 1205",
-          "trust": {
-            "sam": 1
-          }
-        },
-        "story": {
-          "title": "Sam stays, or he does not",
-          "line": "Whatever Eli chose, the yard is not empty any more."
-        }
-      },
-      "next": "M4"
-    },
-    {
-      "id": "M4",
       "beat": "defend",
       "arc": "mid",
       "stages": [
@@ -851,17 +777,20 @@
       ],
       "plate": true,
       "title": "Fences and torches",
-      "ask": "Hold 1205 a few days — fences, torches, or neither",
-      "signal": "Scratch-map of the yard: fence posts and torch spots",
+      "ask": "Hold 1205 a few nights — fences, torches, or neither",
+      "signal": "Nightly probes at 1205 · fences in the ditch, torches by the yard",
       "steps": [
         {
           "id": "build-yard",
-          "ask": "Hold 1205 a few days — fences, torches, or neither",
+          "stages": [
+            "defend"
+          ],
+          "ask": "Hold 1205 a few nights — fences, torches, or neither",
           "target": {
             "x": 157.5,
             "y": -678
           },
-          "radius": 16,
+          "radius": 18,
           "contact": "npc-sam"
         }
       ],
@@ -888,13 +817,13 @@
         },
         "story": {
           "title": "The yard is ready",
-          "line": "A few days of work, then they will come and look."
+          "line": "A few nights of probes, then they will come and look."
         }
       },
-      "next": "M5"
+      "next": "M3"
     },
     {
-      "id": "M5",
+      "id": "M3",
       "beat": "search",
       "arc": "mid",
       "stages": [
@@ -907,12 +836,15 @@
       "steps": [
         {
           "id": "settle",
+          "stages": [
+            "search"
+          ],
           "ask": "Settle the Shepherd search for the boy",
           "target": {
             "x": 157.5,
             "y": -678
           },
-          "radius": 16,
+          "radius": 18,
           "contact": "npc-curtis-hale"
         }
       ],
@@ -935,56 +867,86 @@
         },
         "capability": {
           "id": "search-settled",
-          "label": "The Shepherd search is settled"
+          "label": "The Shepherd search is settled",
+          "trust": {
+            "sam": 1
+          }
         },
         "story": {
           "title": "The gate holds",
           "line": "The Shepherds leave without the boy, or the boy is already gone."
         }
       },
-      "next": "M6"
+      "next": "M4"
     },
     {
-      "id": "M6",
+      "id": "M4",
       "beat": "brothers",
       "arc": "mid",
       "stages": [
-        "kinship",
-        "brothers",
-        "secret"
+        "brothers"
       ],
       "plate": true,
       "title": "Brothers, working",
-      "ask": "Work the yard. Sam stays his own person",
+      "ask": "Work the yard — three small jobs",
       "signal": "The 1205 yard · two sets of tool marks on the same post",
       "steps": [
         {
-          "id": "kinship",
-          "stages": [
-            "kinship"
-          ],
-          "ask": "Learn who Sam is — talk, note, or radio",
-          "target": {
-            "x": 157.5,
-            "y": -678
-          },
-          "radius": 16,
-          "contact": "npc-sam"
-        },
-        {
-          "id": "brothers",
+          "id": "yard-jobs",
           "stages": [
             "brothers"
           ],
-          "ask": "Work the yard. Sam stays his own person",
+          "ask": "Work the yard — three small jobs",
           "target": {
             "x": 157.5,
             "y": -678
           },
-          "radius": 16
-        },
+          "radius": 18,
+          "contact": "npc-sam"
+        }
+      ],
+      "failForward": [
         {
-          "id": "secret",
+          "when": "Sam is dead, hostile or missing",
+          "contact": "npc-sam",
+          "signal": "Two sets of tool marks on the same post",
+          "ask": "Work the yard alone — three small jobs",
+          "ledger": "Sam was gone. Two sets of tool marks still show on one post. I worked the yard alone."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 3,
+          "items": {
+            "wood": 4,
+            "food": 1
+          }
+        },
+        "capability": {
+          "id": "brothers-working",
+          "label": "The yard work is done"
+        },
+        "story": {
+          "title": "Two sets of tool marks",
+          "line": "Three small jobs done. Sam stays his own person."
+        }
+      },
+      "next": "M5"
+    },
+    {
+      "id": "M5",
+      "beat": "secret",
+      "arc": "mid",
+      "stages": [
+        "secret"
+      ],
+      "plate": true,
+      "title": "The brand",
+      "ask": "The brand. Sam can keep the prison secret",
+      "signal": "The 1205 yard · the bull-horn brand",
+      "steps": [
+        {
+          "id": "brand",
           "stages": [
             "secret"
           ],
@@ -993,16 +955,70 @@
             "x": 157.5,
             "y": -678
           },
-          "radius": 16
+          "radius": 18,
+          "contact": "npc-sam"
         }
       ],
       "failForward": [
         {
           "when": "Sam is dead, hostile or missing",
           "contact": "npc-sam",
-          "signal": "Two sets of tool marks on the same post · the coat tag says SAMUEL THADBERRY",
-          "ask": "Read the coat tag and work the yard",
-          "ledger": "Sam was gone. The coat tag said SAMUEL THADBERRY. I worked the yard alone."
+          "signal": "A bull-horn drawing, points down, folded in a coat",
+          "ask": "Keep the bull-horn drawing",
+          "ledger": "Sam was gone. The bull-horn drawing stayed folded in his coat."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 3,
+          "items": {
+            "cloth": 2
+          }
+        },
+        "capability": {
+          "id": "prison-secret",
+          "label": "Sam keeps the prison secret"
+        },
+        "story": {
+          "title": "The secret stays",
+          "line": "Sam saw the bull horns and did not tell the Shepherds."
+        }
+      },
+      "next": "M6"
+    },
+    {
+      "id": "M6",
+      "beat": "kinship",
+      "arc": "mid",
+      "stages": [
+        "kinship"
+      ],
+      "plate": true,
+      "title": "Kinship",
+      "ask": "Kinship — ask Sam his name, or read the coat tag",
+      "signal": "The 1205 yard · SAMUEL THADBERRY on the coat tag",
+      "steps": [
+        {
+          "id": "kinship",
+          "stages": [
+            "kinship"
+          ],
+          "ask": "Kinship — ask Sam his name, or read the coat tag",
+          "target": {
+            "x": 157.5,
+            "y": -678
+          },
+          "radius": 18,
+          "contact": "npc-sam"
+        }
+      ],
+      "failForward": [
+        {
+          "when": "Sam is dead, hostile or missing",
+          "contact": "npc-sam",
+          "signal": "The coat tag says SAMUEL THADBERRY",
+          "ask": "Read the coat tag",
+          "ledger": "Sam was gone. The coat tag said SAMUEL THADBERRY."
         }
       ],
       "reward": {
@@ -1014,15 +1030,12 @@
           }
         },
         "capability": {
-          "id": "sam-brother",
-          "label": "Sam is family, not a follower",
-          "trust": {
-            "sam": 1
-          }
+          "id": "kinship-known",
+          "label": "Kinship: Samuel Thadberry"
         },
         "story": {
-          "title": "Sam stays his own",
-          "line": "The Shepherd search is settled. Highway 72 is about to get expensive."
+          "title": "Samuel Thadberry",
+          "line": "Kinship is tested by trust, never given. Sam says his own name only when it is earned."
         }
       },
       "next": "L1"

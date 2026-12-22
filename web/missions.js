@@ -308,7 +308,7 @@ export function completeMission(save, missions, missionId, opts = {}) {
   const day = Math.max(1, Math.round(Number(opts.day) || 1));
   let story = normalizeStoryState(save && save.story);
   if (story.missionsDone.some((e) => e.id === mission.id)) {
-    return { already: true, profile: save.profile, story, mission, row: null, granted: null, ledger: null };
+    return { already: true, profile: save.profile, story, midLate: (save && save.midLate) || null, mission, row: null, granted: null, ledger: null };
   }
   const outcome = opts.outcome || null;
   const g = grantMissionReward({ profile: save.profile, story, midLate: save && save.midLate }, mission, { outcome });
@@ -322,7 +322,7 @@ export function completeMission(save, missions, missionId, opts = {}) {
     }].slice(-40),
   });
   const ledger = opts.ledger ? addLedger(story, { id: mission.id, beat: mission.beat, text: opts.ledger, day }) : story;
-  return { already: false, profile: g.profile, story: ledger, mission, row: g.row, granted: g.granted, ledger: opts.ledger || null };
+  return { already: false, profile: g.profile, story: ledger, midLate: g.midLate || (save && save.midLate) || null, mission, row: g.row, granted: g.granted, ledger: opts.ledger || null };
 }
 
 // ---- choice ledger (the player's own words) ------------------------------
@@ -405,5 +405,15 @@ export function journalModel(missions, ctx = {}) {
     };
   });
   const ledger = story.ledger.slice(-12).reverse().map((e) => ({ ...e }));
-  return { active, recent, ledger, day: Math.max(1, Math.round(Number(ctx.day) || 1)) };
+  // F9: Sam's trust and outcome live in the journal only (never the HUD).
+  // Words only: the trust band, Sam's last line, the coat tag, his room.
+  const sj = ctx.sam && typeof ctx.sam === 'object' && ctx.sam.active ? {
+    trustLine: text(ctx.sam.trustLine, 80),
+    lastLine: text(ctx.sam.lastLine, 200),
+    coatTag: text(ctx.sam.coatTag, 120),
+    room: text(ctx.sam.room, 160),
+    outcome: text(ctx.sam.outcome, 24),
+    nameEarned: !!ctx.sam.nameEarned,
+  } : null;
+  return { active, recent, ledger, sam: sj, day: Math.max(1, Math.round(Number(ctx.day) || 1)) };
 }

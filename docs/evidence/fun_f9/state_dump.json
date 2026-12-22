@@ -1,0 +1,487 @@
+{
+  "note": "F9 phone-rig run at 390x844, coarse-pointer probe, real Use + card taps. Probe set save state only (stageMid, setPlayerPos, setSurvivalDay). No anywhere:true.",
+  "path1_hide_trust": {
+    "steps": [
+      {
+        "action": "stageMid('glimpse') at ridge + Use",
+        "mid": "sneak",
+        "trust": 0,
+        "sam": {
+          "where": "ridge",
+          "pos": [
+            418.27,
+            -980.69
+          ],
+          "anchor": [
+            420,
+            -980
+          ],
+          "clip": "Walk",
+          "visible": true
+        }
+      },
+      {
+        "action": "walk to 1205 (sneak->hide)",
+        "mid": "hide",
+        "trust": 0,
+        "sam": {
+          "where": "door",
+          "pos": [
+            154.8,
+            -683
+          ],
+          "clip": "ListenNod",
+          "visible": true
+        }
+      },
+      {
+        "action": "tap hide",
+        "mid": "defend",
+        "trust": 2,
+        "plate": "Hold 1205 a few nights — fences, torches, or neither"
+      },
+      {
+        "action": "tap fences",
+        "mid": "defend",
+        "trust": 3,
+        "yardPieces": 6,
+        "defense": "fences",
+        "sam": {
+          "where": "fence",
+          "clip": "Walk",
+          "visible": true
+        }
+      },
+      {
+        "action": "tap torches",
+        "mid": "defend",
+        "trust": 4,
+        "yardPieces": 10,
+        "defense": "both"
+      },
+      {
+        "action": "day rolled 1->3 (search came by the two-day fallback; probes read 0 because the day rolled onto the same held tick)",
+        "mid": "search",
+        "probes": 0
+      },
+      {
+        "action": "search at 1205",
+        "mid": "search",
+        "sam": {
+          "where": "barn",
+          "pos": [
+            138.2,
+            -685.2
+          ],
+          "clip": "ListenNod",
+          "visible": true
+        },
+        "plate": "Settle the Shepherd search for the boy — 6 m"
+      },
+      {
+        "action": "tap defend-sam (hide roll win)",
+        "mid": "brothers",
+        "trust": 7,
+        "searchOutcome": "fight-win",
+        "outcome": "hidden",
+        "sam": {
+          "where": "fence",
+          "clip": "Walk",
+          "visible": true
+        }
+      },
+      {
+        "action": "tap job-fence",
+        "mid": "brothers",
+        "trust": 8,
+        "yardJobs": [
+          "job-fence"
+        ]
+      },
+      {
+        "action": "tap job-wood",
+        "mid": "brothers",
+        "trust": 9,
+        "yardJobs": [
+          "job-fence",
+          "job-wood"
+        ]
+      },
+      {
+        "action": "tap job-water",
+        "mid": "secret",
+        "trust": 10,
+        "yardJobs": [
+          "job-fence",
+          "job-wood",
+          "job-water"
+        ]
+      },
+      {
+        "action": "tap show-brand",
+        "mid": "kinship",
+        "trust": 10,
+        "note": "trust caps at 10; +2 clamped"
+      },
+      {
+        "action": "tap talk-sam",
+        "mid": "mid-done",
+        "trust": 10,
+        "nameEarned": true,
+        "kinshipKnown": true,
+        "prisonSecret": true,
+        "outcome": "hidden"
+      }
+    ],
+    "cards": {
+      "hide": [
+        [
+          "hide",
+          50
+        ],
+        [
+          "turn-in",
+          50
+        ],
+        [
+          "send-away",
+          50
+        ],
+        [
+          "Walk away",
+          50
+        ]
+      ],
+      "hide_scroll": "387/387",
+      "hide_rect": "370x389 at y160",
+      "defend": [
+        [
+          "fences",
+          68
+        ],
+        [
+          "torches",
+          50
+        ],
+        [
+          "skip-defense",
+          50
+        ],
+        [
+          "Walk away",
+          50
+        ]
+      ],
+      "defend_scroll": "380/380",
+      "defend_rect": "370x382 at y160",
+      "search": [
+        [
+          "defend-sam",
+          50
+        ],
+        [
+          "send-sam-away",
+          68
+        ],
+        [
+          "hand-over",
+          50
+        ],
+        [
+          "Walk away",
+          50
+        ]
+      ],
+      "search_scroll": "354/354",
+      "search_rect": "370x356 at y160",
+      "brothers": [
+        [
+          "job-fence",
+          50
+        ],
+        [
+          "job-wood",
+          50
+        ],
+        [
+          "job-water",
+          50
+        ],
+        [
+          "Walk away",
+          50
+        ]
+      ],
+      "brothers_scroll": "362/362",
+      "brothers_rect": "370x364 at y160",
+      "secret": [
+        [
+          "show-brand",
+          50
+        ],
+        [
+          "hide-brand",
+          50
+        ],
+        [
+          "Walk away",
+          50
+        ]
+      ],
+      "secret_scroll": "304/304",
+      "secret_rect": "370x306 at y160",
+      "kinship": [
+        [
+          "talk-sam",
+          50
+        ],
+        [
+          "read-note",
+          50
+        ],
+        [
+          "Walk away",
+          50
+        ]
+      ],
+      "kinship_scroll": "278/278",
+      "kinship_rect": "370x280 at y160"
+    },
+    "journal": {
+      "trustLine": "Sam trusts Eli.",
+      "lastLine": "Sam: “Samuel Thadberry.” He said his own name.",
+      "coatTag": "Coat tag inside Sam’s coat: SAMUEL THADBERRY.",
+      "room": "Sam’s room is the barn: a bedroll, a tin cup, a coat on a nail. Not Eli’s room."
+    },
+    "last_beats_seen_in_journal": [
+      "Kinship — 4 chits · 4 wood · 2 food · Kinship: Samuel Thadberry",
+      "The brand — 3 chits · 2 cloth · Sam keeps the prison secret",
+      "Brothers, working — 3 chits · 4 wood · 1 food · The yard work is done"
+    ]
+  },
+  "path2_handed_over_clean": {
+    "note": "fresh staging on the same save with stageMid('hide', {hideDay:12, all arc fields reset})",
+    "steps": [
+      {
+        "action": "stageMid('hide') at 1205",
+        "mid": "hide",
+        "trust": 0,
+        "sam": {
+          "where": "door",
+          "pos": [
+            154.8,
+            -683
+          ],
+          "clip": "ListenNod",
+          "visible": true
+        }
+      },
+      {
+        "action": "tap turn-in",
+        "mid": "defend",
+        "trust": -4,
+        "outcome": "handed-in",
+        "sam": {
+          "visible": false
+        }
+      },
+      {
+        "action": "tap skip-defense",
+        "mid": "defend",
+        "trust": -4
+      },
+      {
+        "action": "setSurvivalDay(2)",
+        "mid": "defend",
+        "probes": 1
+      },
+      {
+        "action": "setSurvivalDay(3)",
+        "mid": "search",
+        "probes": 2,
+        "note": "two real nightly probes brought the search"
+      },
+      {
+        "action": "tap hand-over",
+        "mid": "brothers",
+        "trust": -4,
+        "outcome": "handed-in",
+        "jobs": 0,
+        "nameEarned": false,
+        "card": "Shepherds at the 1205 gate: only 'Close the gate on the Shepherds'"
+      },
+      {
+        "action": "tap job-fence",
+        "mid": "brothers",
+        "trust": -4,
+        "jobs": 1,
+        "card": "1205 — the yard work: labels end 'alone'"
+      },
+      {
+        "action": "tap job-wood",
+        "mid": "brothers",
+        "trust": -4,
+        "jobs": 2
+      },
+      {
+        "action": "tap job-water",
+        "mid": "secret",
+        "trust": -4,
+        "jobs": 3
+      },
+      {
+        "action": "tap keep-drawing",
+        "mid": "kinship",
+        "trust": -4,
+        "prisonSecret": true,
+        "nameEarned": false
+      },
+      {
+        "action": "tap read-note",
+        "mid": "mid-done",
+        "trust": -4,
+        "kinshipKnown": true,
+        "prisonSecret": true,
+        "nameEarned": false,
+        "outcome": "handed-in"
+      },
+      {
+        "action": "end state",
+        "note": "journal not re-read at the end of path 2; samJournal for handed-in is covered by the unit test (room: 'Sam's corner of the barn is empty. Sam is with the Shepherds.')"
+      }
+    ],
+    "mission_reward_note": "M1..M5 were already in missionsDone on this reused save, so M3's +1 trust reward paid only on the fresh profile run (path 3: -1 -> 0)."
+  },
+  "path3_sent_away_fresh_profile": {
+    "note": "fresh profile (localStorage.clear + reload)",
+    "steps": [
+      {
+        "action": "stageMid('hide', {hideDay:12}) at 1205",
+        "mid": "hide",
+        "trust": 0,
+        "sam": {
+          "where": "door",
+          "pos": [
+            154.8,
+            -683
+          ],
+          "clip": "ListenNod",
+          "visible": true
+        }
+      },
+      {
+        "action": "tap send-away",
+        "mid": "defend",
+        "trust": -1,
+        "outcome": "sent-away",
+        "sam": {
+          "visible": false
+        }
+      },
+      {
+        "action": "tap skip-defense",
+        "mid": "defend",
+        "trust": -1
+      },
+      {
+        "action": "setSurvivalDay(2) (after closing the M1 mission card)",
+        "probes": 2,
+        "mid": "search",
+        "note": "probes reached 2 on the day roll once the mission card was closed"
+      },
+      {
+        "action": "tap hand-over",
+        "mid": "brothers",
+        "trust": 0,
+        "outcome": "sent-away",
+        "note": "M3 reward +1 trust lands here on a fresh save"
+      },
+      {
+        "action": "three yard jobs (alone)",
+        "mid": "secret",
+        "trust": 0,
+        "jobs": 3
+      },
+      {
+        "action": "tap keep-drawing -> read-note",
+        "mid": "mid-done",
+        "trust": 0,
+        "outcome": "sent-away",
+        "nameEarned": false,
+        "kinshipKnown": true,
+        "prisonSecret": true
+      }
+    ]
+  },
+  "adversarial": {
+    "sam_anchor_while_player_moves": {
+      "mid": "brothers",
+      "where": "fence",
+      "p1": [
+        156.59,
+        -681.56
+      ],
+      "p2_after_player_120_-660": [
+        157.0,
+        -681.84
+      ],
+      "p3_after_player_100_-640": [
+        157.54,
+        -682.19
+      ],
+      "clip": "Walk",
+      "verdict": "Sam stays on the fixed fence loop (SAM_YARD_SITE 156.5,-681.5); he never follows the player"
+    },
+    "low_trust_kinship": {
+      "stage": "kinship",
+      "trust": 2,
+      "card_buttons": [
+        [
+          "talk-sam",
+          68,
+          "1. Ask Sam — he keeps his own counsel"
+        ],
+        [
+          "read-note",
+          50
+        ],
+        [
+          "Walk away",
+          50
+        ]
+      ],
+      "after_talk_sam": {
+        "boxOpen": true,
+        "mid": "kinship",
+        "trust": 2,
+        "nameEarned": false,
+        "toast": "Sam keeps his own counsel. He does not say his name yet. Read the coat tag."
+      },
+      "after_read_note": {
+        "mid": "mid-done",
+        "trust": 2,
+        "nameEarned": false,
+        "kinshipKnown": true,
+        "journal": {
+          "trustLine": "Sam watches from the barn door.",
+          "lastLine": "Sam: “I stay my own.”"
+        }
+      }
+    },
+    "clips_seen": {
+      "glimpse/sneak": "Walk (ridge)",
+      "hide": "ListenNod (door)",
+      "defend": "Walk/RepairTech (fence)",
+      "search": "ListenNod (barn)",
+      "brothers": "Walk (fence)",
+      "secret": "Idle (yard)",
+      "kinship": "Idle (door)"
+    },
+    "trust_number_in_hud": "not seen: plates read 'Hold 1205 a few nights — fences, torches, or neither', 'Settle the Shepherd search for the boy — 6 m', etc.; trust words appear only in the journal SAM section"
+  },
+  "bugs_found_in_browser_and_fixed": [
+    "Probe/hook: stageMid kept the previous late stage; now resets late:'none' and mainDone:false so a path can be re-staged.",
+    "State carryover: samNameEarned and searchOutcome from an earlier playthrough stayed set when a later hide choice was made; hide-sam / turn-in-sam / send-away now reset both.",
+    "Late arc could open while mid was not done (advance with action see-evidence while earlyDone); the late arc now opens only at mid-done."
+  ]
+}

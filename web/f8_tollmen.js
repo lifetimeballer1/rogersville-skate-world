@@ -152,12 +152,15 @@ export function walkLateFailForward(caseId, choice = 'confront') {
   step('sneak', 'see-evidence', GLIMPSE_SITE);
   step('hide-arrive', 'follow-tracks', HOME_SITE);
   step('hide', 'hide-sam', HOME_SITE);
-  step('defend', 'skip-defense', HOME_SITE);
+  step('defend', 'build-fence', HOME_SITE, { placed: 6 });
   step('defend-wait', null, HOME_SITE, { day: 17, forceSearch: true });
   step('search', 'defend-sam', HOME_SITE, { day: 17 });
-  step('kinship', 'talk-sam', HOME_SITE, { day: 17 });
-  step('brothers', 'work-together', HOME_SITE, { day: 17 });
-  step('secret', 'sam-keeps-secret', HOME_SITE, { day: 17 });
+  step('brothers-1', 'job-fence', HOME_SITE, { day: 17 });
+  step('brothers-2', 'job-wood', HOME_SITE, { day: 17 });
+  step('brothers-3', 'job-water', HOME_SITE, { day: 17 });
+  step('secret', 'show-brand', HOME_SITE, { day: 17 });
+  // A dead Sam cannot say his own name: the coat tag closes the kinship beat.
+  step('kinship', c.ctx && c.ctx.samDead ? 'read-note' : 'talk-sam', HOME_SITE, { day: 17 });
   // Late arc L1 -> L6.
   step('seals', null, HIGHWAY_72_EAST);
   step('seal-read', 'see-seal', HIGHWAY_72_EAST);

@@ -25,6 +25,21 @@ export const SAM_RIDGE_SITE = GLIMPSE_SITE;
 export const SAM_GATE = Object.freeze({ x: 157.5, y: -678 });
 export const SAM_DOOR_SITE = Object.freeze({ x: 154.8, y: -683 }); // outside the 1205 steps
 export const SAM_YARD_SITE = Object.freeze({ x: 156.5, y: -681.5 });
+// F9: Sam's place is the barn beside 1205 (metal barn, west of the house).
+export const SAM_BARN_SITE = Object.freeze({ x: 138.2, y: -685.2 });
+// F9: three small yard jobs for M4 (brothers) and the kinship trust gate for M6.
+export const SAM_YARD_JOBS = Object.freeze([
+  Object.freeze({ id: 'job-fence', label: 'Mend the fence line' }),
+  Object.freeze({ id: 'job-wood', label: 'Split wood for the stove' }),
+  Object.freeze({ id: 'job-water', label: 'Haul water to the barn' }),
+]);
+export const SAM_TRUST_KINSHIP = 6; // kinship is tested by trust, never given
+export const SAM_TRUST_BANDS = Object.freeze([
+  Object.freeze({ min: 6, label: 'Sam trusts Eli.' }),
+  Object.freeze({ min: 3, label: 'Sam works beside Eli.' }),
+  Object.freeze({ min: 1, label: 'Sam watches from the barn door.' }),
+  Object.freeze({ min: -10, label: 'Sam keeps his own counsel.' }),
+]);
 export const SAM_HOUSE_FOOTPRINT = Object.freeze({ x0: 147, x1: 154.2, y0: -691, y1: -679 });
 export const SHEPHERD_COUNT = 3;
 // Road shoulder on Turner Lindsey Road, then the walk to the 1205 gate.
@@ -220,10 +235,15 @@ export const TOWN_CONTACTS = Object.freeze([
   'npc-hunter',
 ]);
 
+// F9: Bible order. brothers -> secret -> kinship, then mid-done.
 export const MID_STAGES = Object.freeze([
   'none', 'glimpse', 'sneak', 'hide', 'defend', 'search',
-  'kinship', 'brothers', 'secret', 'mid-done',
+  'brothers', 'secret', 'kinship', 'mid-done',
 ]);
+export const MID_STATE_VERSION = 2;
+// Old saves (v1 chain: ... search -> kinship -> brothers -> secret -> mid-done)
+// move forward to the Bible order without losing progress.
+export const MID_MIGRATE_V2 = Object.freeze({ kinship: 'brothers', brothers: 'secret', secret: 'kinship' });
 
 export const LATE_STAGES = Object.freeze([
   'none', 'seals', 'checkpoints', 'council', 'pike',
@@ -245,11 +265,27 @@ export const MID_LINES = Object.freeze({
   hide: 'Sam is inside 1205. Twelve, Shepherd-raised, Eli\'s brother. He asks to hide.',
   defend: 'Sam wants fences and torches. A few days of crazy defenses, then they will come.',
   search: 'Shepherds at the fence line. They want the boy back — "best since baby."',
-  kinship: 'Sam says the name they gave him. Eli hears Thadberry under it. Kinship is not trust.',
   brothers: 'The brothers work the yard. Sam still keeps his own counsel. Not a companion — a person.',
   secret: 'Sam sees the bull-horn brand and keeps it. First prison secret. He does not tell the Shepherds.',
+  kinship: 'Kinship is tested by trust. Sam says his own name only when it is earned.',
   'mid-done': 'Sam stays his own. The Shepherd search is settled. Highway 72 is about to get expensive.',
 });
+
+export const SAM_OUTCOME_LINES = Object.freeze({
+  hidden: 'Sam stays hidden at 1205.',
+  'fight-win': 'Sam stays hidden. The gate held.',
+  'fight-lose': 'The yard does not hold. The Shepherds take Sam.',
+  taken: 'The Shepherds took Sam from 1205.',
+  'handed-in': 'Sam goes with the Shepherds at the gate.',
+  'sent-away': 'Sam goes down the road alone.',
+  dead: 'Sam is gone.',
+  unset: '',
+});
+export const SAM_KINSHIP_NAME_LINE = 'Sam says his own name: \u201cSamuel Thadberry.\u201d He says it because he trusts Eli.';
+export const SAM_KINSHIP_COAT_LINE = 'Coat tag stitched inside Sam\u2019s coat: SAMUEL THADBERRY. Kinship without a speech.';
+export const SAM_KINSHIP_LOW_LINE = 'Sam keeps his own counsel. He does not say his name yet.';
+export const SAM_KINSHIP_FAILFORWARD_LINE = 'The coat tag says SAMUEL THADBERRY. The barn corner holds his bedroll and a tin cup.';
+export const SAM_YARD_JOBS_DONE_LINE = 'Three small jobs done. Two sets of tool marks on one post.';
 
 export const LATE_LINES = Object.freeze({
   seals: 'Same toll seal painted at every Highway 72 approach. No conversation required.',
@@ -309,7 +345,7 @@ export const FAIL_FORWARD = Object.freeze({
     primary: 'Sam works the fence line beside Eli. He is not a follower.',
     note: 'Two sets of tool marks on the same post. Brothers, working.',
     radio: 'Sam, short: "Yard holds. I stay my own."',
-    roadside: 'The yard is finished. Sam\'s bedroll is in the far room, not Eli\'s.',
+    roadside: 'Shepherd boot prints at the 1205 gate. The coat tag still says SAMUEL THADBERRY. Two sets of tool marks on one post.',
   }),
   secret: Object.freeze({
     contact: 'npc-sam',
@@ -414,7 +450,7 @@ function chitsOf(ctx) {
 
 export function defaultMidLateState() {
   return {
-    v: 1,
+    v: MID_STATE_VERSION,
     mid: 'none',
     late: 'none',
     samTrust: 0,
@@ -426,6 +462,14 @@ export function defaultMidLateState() {
     prisonSecret: false,
     hideDay: 0,
     searchDay: 0,
+    // F9: Sam arc fields. All derived from the player's own choices.
+    samProbes: 0,
+    yardPieces: 0,
+    yardJobs: [],
+    samTaken: false,
+    samNameEarned: false,
+    brandChoice: 'unset',
+    searchOutcome: 'unset',
     tollPath: 'unset',
     pikeStance: 'unset',
     resolveChoice: 'unset',
@@ -448,9 +492,14 @@ export function normalizeMidLateState(raw) {
   const fallbacks = Array.isArray(src.fallbacks)
     ? src.fallbacks.map(String).slice(0, 32)
     : [];
+  const rawV = Number(src.v) || 1;
+  let mid = MID_STAGES.includes(src.mid) ? src.mid : d.mid;
+  // F9 save migration: old saves (v1, no v) move to the Bible chain.
+  // kinship -> brothers, brothers -> secret, secret -> kinship (final gate).
+  if (rawV < MID_STATE_VERSION && MID_MIGRATE_V2[mid]) mid = MID_MIGRATE_V2[mid];
   return {
-    v: 1,
-    mid: MID_STAGES.includes(src.mid) ? src.mid : d.mid,
+    v: MID_STATE_VERSION,
+    mid,
     late: LATE_STAGES.includes(src.late) ? src.late : d.late,
     samTrust: clampInt(src.samTrust, -10, 10),
     samPath: pickEnum(src.samPath, SAM_PATHS, d.samPath),
@@ -461,6 +510,14 @@ export function normalizeMidLateState(raw) {
     prisonSecret: !!src.prisonSecret,
     hideDay: clampInt(src.hideDay, 0, 999),
     searchDay: clampInt(src.searchDay, 0, 999),
+    samProbes: clampInt(src.samProbes, 0, 9),
+    yardPieces: clampInt(src.yardPieces, 0, 24),
+    yardJobs: (Array.isArray(src.yardJobs) ? src.yardJobs.map(String) : [])
+      .filter((id, i, a) => SAM_YARD_JOBS.some((j) => j.id === id) && a.indexOf(id) === i),
+    samTaken: !!src.samTaken,
+    samNameEarned: !!src.samNameEarned,
+    brandChoice: pickEnum(src.brandChoice, new Set(['unset', 'show', 'hide', 'drawing']), d.brandChoice),
+    searchOutcome: pickEnum(src.searchOutcome, new Set(['unset', 'hidden', 'fight-win', 'fight-lose', 'taken', 'handed-in', 'sent-away', 'dead']), d.searchOutcome),
     tollPath: pickEnum(src.tollPath, TOLL_PATHS, d.tollPath),
     pikeStance: pickEnum(src.pikeStance, PIKE_STANCES, d.pikeStance),
     resolveChoice: pickEnum(src.resolveChoice, RESOLVE_CHOICES, d.resolveChoice),
@@ -486,8 +543,77 @@ function bumpTrust(state, delta) {
   return { ...state, samTrust: clampInt(state.samTrust + delta, -10, 10) };
 }
 
+// F9 M3: the hide roll. More fence pieces and a better-kept yard make the
+// Shepherds leave empty-handed. Deterministic: same yard, same result.
+export function hideRoll(state) {
+  const s = normalizeMidLateState(state);
+  const defenseBonus = s.defenseChoice === 'both' ? 2 : (s.defenseChoice === 'fences' || s.defenseChoice === 'torches') ? 1 : 0;
+  const yardPieces = Math.max(0, s.yardPieces);
+  const score = yardPieces + defenseBonus + (s.samTrust >= 3 ? 1 : 0);
+  const need = 3;
+  return { yardPieces, defenseBonus, score, need, success: score >= need };
+}
+
+// F9 M6: kinship is tested by trust, never given.
+export function kinshipGate(state) {
+  const s = normalizeMidLateState(state);
+  const need = SAM_TRUST_KINSHIP;
+  const outcome = samOutcome(s);
+  const present = outcome === 'hidden';
+  const earned = present && s.samTrust >= need;
+  return { trust: s.samTrust, need, present, earned };
+}
+
+export function samTrustBand(trust) {
+  const t = clampInt(trust, -10, 10);
+  const band = SAM_TRUST_BANDS.find((b) => t >= b.min) || SAM_TRUST_BANDS[SAM_TRUST_BANDS.length - 1];
+  return band.label;
+}
+
+// F9: trust and outcome are visible in the JOURNAL only, never as a number in
+// the HUD. Sam's last line, the coat tag and the state of his room.
+export function samJournal(state) {
+  const s = normalizeMidLateState(state);
+  const started = s.mid !== 'none';
+  const outcome = samOutcome(s);
+  const lastLines = {
+    glimpse: 'A boy on the ridge. Same stance as Eli.',
+    sneak: 'Small tracks in the ditch, heading for 1205.',
+    hide: 'Sam: \u201cThey will come. Hide me, hand me over, or send me off.\u201d',
+    defend: s.hideChoice === 'hide' ? 'Sam: \u201cFences in the ditch. Torches by the yard. A few days of crazy defenses, then they look.\u201d' : 'Sam is gone. The yard is quiet.',
+    search: outcome === 'hidden' ? 'Sam, from the barn: \u201cThey are at the gate. I am staying put.\u201d' : 'The Shepherds came to the 1205 gate for the boy.',
+    brothers: outcome === 'hidden' ? 'Sam: \u201cI stay my own. I am not a follower.\u201d' : 'Sam is gone. Two sets of tool marks still show on one post.',
+    secret: outcome === 'hidden' ? 'Sam: \u201cPrison. I saw your back. I will not tell them.\u201d' : 'A bull-horn drawing, points down, stays folded in Sam\u2019s coat.',
+    kinship: s.samNameEarned ? SAM_KINSHIP_NAME_LINE : (s.kinshipKnown ? SAM_KINSHIP_COAT_LINE : SAM_KINSHIP_LOW_LINE),
+    'mid-done': s.samNameEarned ? 'Sam: \u201cSamuel Thadberry.\u201d He said his own name.' : (outcome === 'hidden' ? 'Sam: \u201cI stay my own.\u201d' : 'Sam is gone from 1205.'),
+  };
+  const coatTag = s.kinshipKnown || s.mid === 'kinship' || s.mid === 'mid-done'
+    ? 'Coat tag inside Sam\u2019s coat: SAMUEL THADBERRY.'
+    : 'No coat tag read yet.';
+  const rooms = {
+    hidden: s.mid === 'mid-done'
+      ? 'Sam\u2019s room is the barn: a bedroll, a tin cup, a coat on a nail. Not Eli\u2019s room.'
+      : 'Sam sleeps in the barn, not in Eli\u2019s room.',
+    taken: 'Sam\u2019s corner of the barn is empty. The Shepherds took him.',
+    'handed-in': 'Sam\u2019s corner of the barn is empty. Sam is with the Shepherds.',
+    'sent-away': 'Sam\u2019s corner of the barn is empty. Sam is gone down the road.',
+    dead: 'Sam\u2019s corner of the barn is empty. Boot prints stop at the gate.',
+    unset: 'The barn corner is empty for now.',
+  };
+  return {
+    active: started,
+    trustLine: samTrustBand(s.samTrust),
+    lastLine: lastLines[s.mid] || '',
+    coatTag,
+    room: rooms[outcome] || rooms.unset,
+    outcome,
+    nameEarned: !!s.samNameEarned,
+  };
+}
+
 function goMid(state, mid, extra = {}) {
-  return { state: { ...state, mid, ...extra }, event: mid, line: MID_LINES[mid] || null };
+  const { line, ...rest } = extra;
+  return { state: { ...state, mid, ...rest }, event: mid, line: line !== undefined ? line : (MID_LINES[mid] || null) };
 }
 
 function goLate(state, late, extra = {}) {
@@ -549,11 +675,11 @@ export function midLateObjective(state, ctx = {}) {
       glimpse: 'Find the boy who looks like Eli',
       sneak: 'Follow the small tracks toward 1205',
       hide: 'Decide how Sam hides at 1205',
-      defend: 'Hold 1205 a few days — fences, torches, or neither',
+      defend: 'Hold 1205 a few nights — fences, torches, or neither',
       search: 'Shepherds searching 1205 — settle the boy',
-      kinship: 'Learn who Sam is — talk, note, or radio',
-      brothers: 'Work the yard. Sam stays his own person',
+      brothers: 'Work the yard — three small jobs',
       secret: 'The brand. Sam can keep the prison secret',
+      kinship: 'Kinship — ask Sam his name, or read the coat tag',
     };
     return (table[s.mid] || lead.text) + (lead.fallback ? ' · lead holds' : '');
   }
@@ -575,6 +701,7 @@ export function midLateObjective(state, ctx = {}) {
 export function samOutcome(state) {
   const s = normalizeMidLateState(state);
   if (!s.samAlive) return 'dead';
+  if (s.samTaken) return 'taken';
   if (s.hideChoice === 'turn-in') return 'handed-in';
   if (s.hideChoice === 'send-away') return 'sent-away';
   if (s.hideChoice === 'hide') return 'hidden';
@@ -582,25 +709,28 @@ export function samOutcome(state) {
 }
 
 // Where Sam is in the world for the current state. Sam is visible and
-// independent: ridge at glimpse, door at hide, yard while he stays at 1205.
-// Handed-in, sent-away and dead Sam are gone; clues stay in the yard.
+// independent: ridge at glimpse/sneak, the 1205 door at hide, the fence line
+// while he works, the barn when he hides and after the arc. Handed-in,
+// taken, sent-away and dead Sam are gone; clues stay in the yard.
+// He never follows the player: every 'where' is a fixed anchor or a fixed loop.
 export function samPresence(state) {
   const s = normalizeMidLateState(state);
   if (s.mid === 'none') return { visible: false, where: 'none', clip: 'Idle' };
   if (s.mid === 'glimpse') return { visible: true, where: 'ridge', clip: 'Walk' };
-  if (s.mid === 'sneak') return { visible: false, where: 'tracks', clip: 'Walk' };
+  if (s.mid === 'sneak') return { visible: true, where: 'ridge', clip: 'Walk' };
   const outcome = samOutcome(s);
   if (outcome === 'dead') return { visible: false, where: 'boot-prints', clip: 'Idle' };
+  if (s.mid === 'hide') return { visible: true, where: 'door', clip: 'TalkGesture' };
+  if (outcome === 'taken') return { visible: false, where: 'taken', clip: 'Idle' };
   if (outcome === 'handed-in') return { visible: false, where: 'handed-in', clip: 'Idle' };
   if (outcome === 'sent-away') return { visible: false, where: 'sent-away', clip: 'Idle' };
-  if (s.mid === 'hide') return { visible: true, where: 'door', clip: 'TalkGesture' };
-  if (s.mid === 'search') {
-    return outcome === 'hidden'
-      ? { visible: true, where: 'yard', clip: 'ListenNod' }
-      : { visible: false, where: 'none', clip: 'Idle' };
-  }
-  if (s.mid === 'mid-done') return { visible: outcome === 'hidden', where: 'yard', clip: 'PatrolLookout' };
-  return { visible: true, where: 'yard', clip: s.mid === 'brothers' ? 'Walk' : 'TalkGesture' };
+  if (s.mid === 'defend') return { visible: true, where: 'fence', clip: 'RepairTech' };
+  if (s.mid === 'search') return { visible: true, where: 'barn', clip: 'ListenNod' };
+  if (s.mid === 'brothers') return { visible: true, where: 'fence', clip: 'RepairTech' };
+  if (s.mid === 'secret') return { visible: true, where: 'yard', clip: 'Idle' };
+  if (s.mid === 'kinship') return { visible: true, where: 'door', clip: 'TalkGesture' };
+  if (s.mid === 'mid-done') return { visible: true, where: 'barn', clip: 'Idle' };
+  return { visible: true, where: 'yard', clip: 'Idle' };
 }
 
 // Shepherd search world event: three Shepherd rigs at the 1205 gate.
@@ -642,11 +772,21 @@ export function midChoiceCard(state) {
       ],
     };
   }
-  if (s.mid === 'defend' && outcome === 'hidden') {
+  if (s.mid === 'defend') {
+    const probes = s.samProbes || 0;
+    const yard = s.yardPieces || 0;
+    if (outcome !== 'hidden') {
+      return {
+        id: 'defend',
+        name: '1205 — the yard',
+        prompt: 'Sam is gone. A few nights of probes, then they look. Night ' + probes + ' · yard pieces ' + yard + '.',
+        choices: [{ id: 'skip-defense', label: 'Wait out the nights alone' }],
+      };
+    }
     return {
       id: 'defend',
       name: 'Sam — 1205 yard',
-      prompt: 'Sam: \u201cFences in the ditch. Torches by the yard. A few days of crazy defenses, then they look.\u201d',
+      prompt: 'Sam: \u201cFences in the ditch. Torches by the yard. A few nights of probes, then they look.\u201d Night ' + probes + ' · yard pieces ' + yard + '.',
       choices: [
         { id: 'fences', label: 'Place fence pieces in the 1205 ditch' },
         { id: 'torches', label: 'Place torch pieces by the yard' },
@@ -658,50 +798,84 @@ export function midChoiceCard(state) {
     const choices = [];
     if (outcome === 'dead') {
       choices.push({ id: 'see-evidence', label: 'Show the boot prints and the coat tag' });
+    } else if (outcome === 'hidden') {
+      choices.push({ id: 'defend-sam', label: 'Stand at the gate — fight for Sam' });
+      choices.push({ id: 'send-sam-away', label: 'Send Sam away with them watching' });
+      choices.push({ id: 'hand-over', label: 'Hand Sam over at the gate' });
+    } else if (outcome === 'taken') {
+      choices.push({ id: 'see-evidence', label: 'Show the empty barn corner' });
     } else {
-      if (outcome !== 'handed-in') {
-        choices.push({ id: 'defend-sam', label: 'Stand at the gate — keep Sam hidden' });
-        choices.push({ id: 'send-sam-away', label: 'Send Sam away with them watching' });
-      }
-      choices.push({ id: 'hand-over', label: outcome === 'handed-in' ? 'Close the gate on the Shepherds' : 'Hand Sam over at the gate' });
+      choices.push({ id: 'hand-over', label: outcome === 'handed-in' ? 'Close the gate on the Shepherds' : 'Close the gate — Sam is gone' });
     }
+    const prompt = outcome === 'dead'
+      ? 'Three Shepherds at the gate. Shepherd boot prints stop at the 1205 ditch. A coat tag reads SAMUEL THADBERRY. Sam is gone.'
+      : outcome === 'taken'
+        ? 'Three Shepherds at the gate. Sam is already gone from the barn. They took him.'
+        : 'Three Shepherds at the gate. \u201cWe raised that boy. Best since baby. Give him back.\u201d';
     return {
       id: 'search',
       name: 'Shepherds at the 1205 gate',
-      prompt: outcome === 'dead'
-        ? 'Three Shepherds at the gate. Shepherd boot prints stop at the 1205 ditch. A coat tag reads SAMUEL THADBERRY. Sam is gone.'
-        : 'Three Shepherds at the gate. \u201cWe raised that boy. Best since baby. Give him back.\u201d',
+      prompt,
       choices,
     };
   }
-  if (s.mid === 'kinship' && outcome === 'hidden') {
-    return {
-      id: 'kinship',
-      name: 'Sam — the yard',
-      prompt: 'Sam: \u201cThey said my brother died. You have his face.\u201d Kinship is not trust.',
-      choices: [
-        { id: 'talk-sam', label: 'Ask Sam for the name they gave him' },
-        { id: 'read-note', label: 'Read the coat tag' },
-      ],
-    };
-  }
-  if (s.mid === 'brothers' && outcome === 'hidden') {
+  if (s.mid === 'brothers') {
+    const done = new Set(s.yardJobs);
+    const left = SAM_YARD_JOBS.filter((j) => !done.has(j.id));
+    if (!left.length) {
+      return {
+        id: 'brothers',
+        name: 'Sam — the fence line',
+        prompt: 'Three small jobs done. Two sets of tool marks on one post.',
+        choices: [{ id: 'job-fence', label: 'Finish the yard work' }],
+      };
+    }
     return {
       id: 'brothers',
-      name: 'Sam — the fence line',
-      prompt: 'Sam works the fence line beside Eli. Two sets of tool marks on one post. He stays his own person.',
-      choices: [{ id: 'work-together', label: 'Work the yard with Sam' }],
+      name: outcome === 'hidden' ? 'Sam — the fence line' : '1205 — the yard work',
+      prompt: (outcome === 'hidden'
+        ? 'Sam works the fence line beside Eli. Three small jobs. He stays his own person, not a companion. '
+        : 'Sam is gone. Three small yard jobs still need doing. Two sets of tool marks on one post. ')
+        + 'Jobs done: ' + done.size + ' of 3.',
+      choices: left.map((j) => ({ id: j.id, label: outcome === 'hidden' ? j.label : j.label + ' alone' })),
     };
   }
   if (s.mid === 'secret') {
-    const fallback = outcome === 'dead' || outcome === 'handed-in' || outcome === 'sent-away';
+    const fallback = outcome !== 'hidden';
     return {
       id: 'secret',
       name: fallback ? 'Sam\u2019s coat — the drawing' : 'Sam — the brand',
       prompt: fallback
         ? 'A bull-horn drawing, points down, is still folded in Sam\u2019s coat. The secret stays.'
-        : 'Sam sees the bull-horn brand on Eli\u2019s back. \u201cPrison. I will not tell them.\u201d',
-      choices: [{ id: 'sam-keeps-secret', label: fallback ? 'Keep the drawing' : 'Sam keeps the prison secret' }],
+        : 'Sam sees the bull-horn brand on Eli\u2019s back. Show him, or keep the jacket on. \u201cPrison. I will not tell them.\u201d',
+      choices: fallback
+        ? [{ id: 'keep-drawing', label: 'Keep the drawing' }]
+        : [
+          { id: 'show-brand', label: 'Show Sam the brand' },
+          { id: 'hide-brand', label: 'Keep the jacket on' },
+        ],
+    };
+  }
+  if (s.mid === 'kinship') {
+    if (outcome !== 'hidden') {
+      return {
+        id: 'kinship',
+        name: '1205 — the coat tag',
+        prompt: 'Sam is gone. The coat tag stitched inside his coat says SAMUEL THADBERRY. Kinship without a speech.',
+        choices: [{ id: 'read-note', label: 'Read the coat tag' }],
+      };
+    }
+    const gate = kinshipGate(s);
+    return {
+      id: 'kinship',
+      name: 'Sam — the yard',
+      prompt: gate.earned
+        ? 'Sam: \u201cThey said my brother died. You have his face. What do I call you?\u201d'
+        : 'Sam: \u201cThey said my brother died. You have his face.\u201d ' + SAM_KINSHIP_LOW_LINE,
+      choices: [
+        { id: 'talk-sam', label: gate.earned ? 'Ask Sam for his name' : 'Ask Sam — he keeps his own counsel' },
+        { id: 'read-note', label: 'Read the coat tag' },
+      ],
     };
   }
   return null;
@@ -869,133 +1043,187 @@ export function advanceMidLateStory(state, ctx = {}) {
     return goMid(s, 'hide', { hideDay: day, samAlive: ctx.samAlive !== false && s.samAlive });
   }
 
+  // F9: every Sam beat is at 1205 (house, gate, yard or barn). No auto-picks:
+  // only a real choice action moves the hide / search / brand / kinship beats.
+  const samHome = (c) => near(c, HOME_SITE, 16) || near(c, SAM_GATE, 20) || near(c, SAM_BARN_SITE, 14);
+
   if (s.mid === 'hide') {
-    const atHome = near(ctx, HOME_SITE, 16) || ctx.anywhere;
+    const atHome = samHome(ctx);
     if (action === 'hide-sam' && atHome) {
       s = bumpTrust(s, 2);
       s = observeFallback(s, ctx, 'hide');
-      return goMid(s, 'defend', { hideChoice: 'hide', hideDay: s.hideDay || day, samPath: 'heroic' });
+      return goMid(s, 'defend', { hideChoice: 'hide', hideDay: s.hideDay || day, samPath: 'heroic', searchOutcome: 'unset', samNameEarned: false });
     }
     if (action === 'turn-in-sam' && atHome) {
       s = bumpTrust(s, -4);
-      return goMid(s, 'search', {
+      return goMid(s, 'defend', {
         hideChoice: 'turn-in', hideDay: s.hideDay || day, samPath: 'villainous',
-        shepherdEscalation: Math.max(s.shepherdEscalation, 2),
+        shepherdEscalation: Math.max(s.shepherdEscalation, 2), defenseChoice: 'none',
+        searchOutcome: 'unset', samNameEarned: false,
       });
     }
     if (action === 'send-sam-away' && atHome) {
       s = bumpTrust(s, -1);
       return goMid(s, 'defend', {
         hideChoice: 'send-away', hideDay: s.hideDay || day, samPath: 'neutral',
-        defenseChoice: 'none',
+        defenseChoice: 'none', searchOutcome: 'unset', samNameEarned: false,
       });
     }
-    // Slice 4: dead-Sam path. The search still comes and still resolves.
+    // Dead-Sam path. The search still comes and still resolves.
     if ((action === 'sam-dies' || action === 'sam-killed') && atHome) {
       s = { ...s, samAlive: false };
       return goMid(s, 'search', {
         hideDay: s.hideDay || day, searchDay: day,
-        shepherdEscalation: Math.max(s.shepherdEscalation, 3),
+        shepherdEscalation: Math.max(s.shepherdEscalation, 3), searchOutcome: 'dead',
       });
-    }
-    // Fail-forward: waiting at 1205 still starts the hide beat; default is hide.
-    if ((action === 'read-note' || action === 'hear-radio' || action === 'see-evidence'
-      || action === 'wait-home') && atHome) {
-      s = bumpTrust(s, s.samAlive ? 1 : 0);
-      s = observeFallback(s, ctx, 'hide');
-      const pick = s.samAlive ? (s.hideChoice === 'unset' ? 'hide' : s.hideChoice) : s.hideChoice;
-      return goMid(s, 'defend', { hideChoice: pick, hideDay: s.hideDay || day });
     }
   }
 
+  // F9 M2: nightly probes and the yard counter.
   if (s.mid === 'defend') {
-    const atHome = near(ctx, HOME_SITE, 16) || ctx.anywhere;
-    if (atHome && (action === 'build-fence' || action === 'light-torch' || action === 'skip-defense'
-      || action === 'see-evidence')) {
+    const atHome = samHome(ctx);
+    if (atHome && (action === 'build-fence' || action === 'light-torch' || action === 'skip-defense')) {
       let defense = s.defenseChoice;
       if (action === 'build-fence') defense = defense === 'torches' ? 'both' : 'fences';
       if (action === 'light-torch') defense = defense === 'fences' ? 'both' : 'torches';
-      if (action === 'skip-defense' || action === 'see-evidence') defense = defense === 'unset' ? 'none' : defense;
-      s = { ...s, defenseChoice: defense };
-      if (defense === 'both' || defense === 'fences' || defense === 'torches') s = bumpTrust(s, 1);
+      if (action === 'skip-defense') defense = defense === 'unset' ? 'none' : defense;
+      const placed = Math.max(0, Math.round(Number(ctx.placed) || 0));
+      let next = { ...s, defenseChoice: defense, yardPieces: Math.min(24, s.yardPieces + placed) };
+      if (defense !== s.defenseChoice && (defense === 'both' || defense === 'fences' || defense === 'torches')) next = bumpTrust(next, 1);
+      s = next;
     }
-    // Slice 4: Sam can die while the yard is being prepared.
     if (atHome && (action === 'sam-dies' || action === 'sam-killed')) {
       s = observeFallback(s, ctx, 'defend');
       return goMid({ ...s, samAlive: false }, 'search', {
         searchDay: day,
         shepherdEscalation: Math.max(s.shepherdEscalation, 4),
         defenseChoice: s.defenseChoice === 'unset' ? 'none' : s.defenseChoice,
+        searchOutcome: 'dead',
       });
     }
-    const ready = day >= (s.hideDay || day) + 2 || action === 'shepherds-arrive' || ctx.forceSearch;
+    let probes = s.samProbes;
+    if (atHome && action === 'night-probe') probes = Math.min(9, probes + 1);
+    if (probes !== s.samProbes) s = { ...s, samProbes: probes };
+    const ready = s.samProbes >= 2 || day >= (s.hideDay || day) + 2 || action === 'shepherds-arrive' || ctx.forceSearch;
     if (ready) {
       const esc = s.defenseChoice === 'both' ? 3 : s.defenseChoice === 'none' ? 4 : 3;
       s = observeFallback(s, ctx, 'defend');
+      const outcome = samOutcome(s);
       return goMid(s, 'search', {
         searchDay: day,
         shepherdEscalation: Math.max(s.shepherdEscalation, esc),
         defenseChoice: s.defenseChoice === 'unset' ? 'none' : s.defenseChoice,
+        searchOutcome: s.searchOutcome === 'unset' ? (outcome === 'unset' ? 'unset' : outcome) : s.searchOutcome,
       });
     }
-    if (action === 'build-fence' || action === 'light-torch' || action === 'skip-defense') {
+    if (atHome && (action === 'build-fence' || action === 'light-torch' || action === 'skip-defense')) {
       return { state: s, event: 'defend-progress', line: MID_LINES.defend };
+    }
+    if (atHome && action === 'night-probe') {
+      return { state: s, event: 'defend-progress', line: 'Night ' + s.samProbes + ' at 1205. Yard pieces: ' + s.yardPieces + '.' };
     }
   }
 
+  // F9 M3: the hide roll tied to the yard, fight / win / lose, and the taken path.
   if (s.mid === 'search') {
-    const atHome = near(ctx, HOME_SITE, 18) || near(ctx, SAM_GATE, 18) || ctx.anywhere;
-    if (atHome && (action === 'face-shepherds' || action === 'hear-radio' || action === 'read-note'
-      || action === 'see-evidence' || action === 'defend-sam' || action === 'hand-sam-over'
-      || action === 'send-sam-away')) {
-      let trust = 0;
-      let path = s.samPath;
-      let hideChoice = s.hideChoice;
-      if (action === 'defend-sam' || action === 'face-shepherds') { trust = 2; path = path === 'villainous' ? path : 'heroic'; }
-      // Slice 4: hand over or send away at the search. Consequences stand.
-      if (action === 'hand-sam-over') { trust = -3; path = 'villainous'; hideChoice = 'turn-in'; }
-      if (action === 'send-sam-away') { trust = -1; hideChoice = 'send-away'; if (path !== 'villainous') path = 'neutral'; }
-      s = bumpTrust(s, trust);
+    const atHome = samHome(ctx);
+    const outcome = samOutcome(s);
+    if (atHome && outcome === 'hidden' && (action === 'defend-sam' || action === 'face-shepherds')) {
+      const roll = hideRoll(s);
+      const esc = Math.min(5, s.shepherdEscalation + 1);
+      if (roll.success) {
+        s = observeFallback(bumpTrust(s, 2), ctx, 'search');
+        return goMid(s, 'brothers', {
+          searchOutcome: 'fight-win', samPath: s.samPath === 'villainous' ? s.samPath : 'heroic', shepherdEscalation: esc,
+        });
+      }
+      s = observeFallback(bumpTrust(s, -1), ctx, 'search');
+      return goMid({ ...s, samTaken: true }, 'brothers', {
+        searchOutcome: 'fight-lose', samPath: s.samPath === 'heroic' ? 'neutral' : s.samPath, shepherdEscalation: esc,
+      });
+    }
+    if (atHome && outcome === 'hidden' && action === 'hand-sam-over') {
+      s = observeFallback(bumpTrust(s, -3), ctx, 'search');
+      return goMid({ ...s, hideChoice: 'turn-in' }, 'brothers', {
+        searchOutcome: 'handed-in', samPath: 'villainous', shepherdEscalation: Math.min(5, s.shepherdEscalation + 1),
+      });
+    }
+    if (atHome && outcome === 'hidden' && action === 'send-sam-away') {
+      s = observeFallback(bumpTrust(s, -1), ctx, 'search');
+      return goMid({ ...s, hideChoice: 'send-away' }, 'brothers', {
+        searchOutcome: 'sent-away', samPath: s.samPath === 'villainous' ? s.samPath : 'neutral', shepherdEscalation: Math.min(5, s.shepherdEscalation + 1),
+      });
+    }
+    if (atHome && outcome !== 'hidden' && (action === 'hand-over' || action === 'hand-sam-over' || action === 'defend-sam' || action === 'see-evidence' || action === 'face-shepherds')) {
       s = observeFallback(s, ctx, 'search');
-      return goMid({ ...s, hideChoice }, 'kinship', {
-        samPath: path === 'unset' ? 'neutral' : path,
+      return goMid(s, 'brothers', {
+        searchOutcome: s.searchOutcome === 'unset' ? outcome : s.searchOutcome,
         shepherdEscalation: Math.min(5, s.shepherdEscalation + 1),
       });
     }
   }
 
-  if (s.mid === 'kinship') {
-    const atHome = near(ctx, HOME_SITE, 16) || ctx.anywhere;
-    if (atHome && (action === 'talk-sam' || action === 'read-note' || action === 'hear-radio'
-      || action === 'see-evidence' || action === 'learn-kinship')) {
-      s = bumpTrust(s, contactUsable(ctx, 'npc-sam') && s.samAlive ? 2 : 1);
-      s = observeFallback(s, ctx, 'kinship');
-      return goMid(s, 'brothers', { kinshipKnown: true });
-    }
-  }
-
+  // F9 M4: three small yard jobs. Trust rises only when Sam is there to see it.
   if (s.mid === 'brothers') {
-    const atHome = near(ctx, HOME_SITE, 16) || ctx.anywhere;
-    if (atHome && (action === 'work-together' || action === 'read-note' || action === 'see-evidence'
-      || action === 'hear-radio')) {
-      s = bumpTrust(s, 1);
-      s = observeFallback(s, ctx, 'brothers');
-      return goMid(s, 'secret');
+    const atHome = samHome(ctx);
+    const jobIds = SAM_YARD_JOBS.map((j) => j.id);
+    if (atHome && (jobIds.includes(action) || action === 'work-together')) {
+      let next = s;
+      const id = action === 'work-together' ? (jobIds.find((j) => !s.yardJobs.includes(j)) || 'job-fence') : action;
+      if (!next.yardJobs.includes(id)) {
+        next = { ...next, yardJobs: [...next.yardJobs, id].slice(0, 3) };
+        if (samOutcome(next) === 'hidden') next = bumpTrust(next, 1);
+      }
+      next = observeFallback(next, ctx, 'brothers');
+      if (next.yardJobs.length >= SAM_YARD_JOBS.length) {
+        return goMid(next, 'secret', { line: SAM_YARD_JOBS_DONE_LINE });
+      }
+      return { state: next, event: 'brothers-progress', line: 'Yard job done (' + next.yardJobs.length + ' of 3).' };
     }
   }
 
+  // F9 M5: the brand scene and its choice.
   if (s.mid === 'secret') {
-    const atHome = near(ctx, HOME_SITE, 16) || ctx.anywhere;
-    if (atHome && (action === 'show-brand' || action === 'read-note' || action === 'see-evidence'
-      || action === 'hear-radio' || action === 'sam-keeps-secret')) {
-      s = bumpTrust(s, 2);
-      s = observeFallback(s, ctx, 'secret');
-      return goMid(s, 'mid-done', { prisonSecret: true, brandSeen: true, samPath: pathFromChoices(s) });
+    const atHome = samHome(ctx);
+    if (atHome && (action === 'show-brand' || action === 'hide-brand' || action === 'keep-drawing' || action === 'sam-keeps-secret')) {
+      const outcome = samOutcome(s);
+      let next = s;
+      let brand = 'drawing';
+      if (outcome === 'hidden' && (action === 'show-brand' || action === 'sam-keeps-secret')) {
+        brand = 'show'; next = bumpTrust(next, 2);
+      } else if (outcome === 'hidden' && action === 'hide-brand') {
+        brand = 'hide';
+      }
+      next = observeFallback({ ...next, prisonSecret: true, brandSeen: true, brandChoice: brand }, ctx, 'secret');
+      return goMid(next, 'kinship');
+    }
+  }
+
+  // F9 M6: kinship is tested by trust, never given. The coat tag always closes
+  // the beat, so a low-trust or absent Sam never blocks the story.
+  if (s.mid === 'kinship') {
+    const atHome = samHome(ctx);
+    const outcome = samOutcome(s);
+    if (atHome && action === 'talk-sam') {
+      if (outcome === 'hidden' && s.samTrust >= SAM_TRUST_KINSHIP) {
+        s = observeFallback(bumpTrust({ ...s, kinshipKnown: true, samNameEarned: true }, 1), ctx, 'kinship');
+        return goMid(s, 'mid-done', { line: SAM_KINSHIP_NAME_LINE });
+      }
+      return {
+        state: s, event: null, ok: false, reason: 'trust-low',
+        line: SAM_KINSHIP_LOW_LINE,
+        message: 'Sam keeps his own counsel. He does not say his name yet. Read the coat tag.',
+      };
+    }
+    if (atHome && (action === 'read-note' || action === 'see-evidence' || action === 'learn-kinship' || action === 'keep-drawing')) {
+      s = observeFallback({ ...s, kinshipKnown: true }, ctx, 'kinship');
+      return goMid(s, 'mid-done', { line: outcome === 'hidden' ? SAM_KINSHIP_COAT_LINE : SAM_KINSHIP_FAILFORWARD_LINE });
     }
   }
 
   // --- late (starts after mid-done; seals may be seen early) ---
-  if ((s.mid === 'mid-done' || earlyDone) && s.late === 'none'
+  // F9: the late arc opens only after the Sam arc is done (mid-done).
+  if (s.mid === 'mid-done' && s.late === 'none'
     && (nearAny(ctx, [HIGHWAY_72_EAST, HIGHWAY_72_WEST, TOLL_CHECKPOINT], 28)
       || action === 'see-seal' || action === 'see-evidence')) {
     s = observeFallback(s, ctx, 'seals');
@@ -1217,7 +1445,6 @@ export function walkFailForwardMainStory(ctx = {}) {
     contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
     samAlive: ctx.samAlive !== false,
     samDead: ctx.samAlive === false,
-    anywhere: true,
     ...ctx,
     deadContacts: dead,
     chits: 0,
@@ -1235,13 +1462,17 @@ export function walkFailForwardMainStory(ctx = {}) {
   step(null); // none -> glimpse
   step('see-evidence', { x: GLIMPSE_SITE.x, y: GLIMPSE_SITE.y });
   step('follow-tracks', { x: HOME_SITE.x, y: HOME_SITE.y });
-  step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y });
-  step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y });
+  step('hide-sam', { x: HOME_SITE.x, y: HOME_SITE.y });
+  step('build-fence', { x: HOME_SITE.x, y: HOME_SITE.y, placed: SAM_DEFENSE_PLAN.fences.length });
+  step('light-torch', { x: HOME_SITE.x, y: HOME_SITE.y, placed: SAM_DEFENSE_PLAN.torches.length });
   step('shepherds-arrive', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, forceSearch: true });
-  step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
-  step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
-  step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
-  step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
+  step('defend-sam', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
+  step('job-fence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
+  step('job-wood', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
+  step('job-water', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
+  step('show-brand', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
+  // Sam earns his name only when he is alive and hidden; otherwise the coat tag closes the beat.
+  step(ctx.samAlive === false || ctx.samDead ? 'read-note' : 'talk-sam', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 });
   step(null, { day: 15 }); // mid-done -> seals offered
   step('see-seal', { x: HIGHWAY_72_EAST.x, y: HIGHWAY_72_EAST.y, day: 15 });
   const paid = advanceMidLateStory(s, { ...base, action: 'pay-toll', x: TOLL_CHECKPOINT.x, y: TOLL_CHECKPOINT.y, day: 15 });
@@ -1291,7 +1522,6 @@ export function walkSlice4Case(mode) {
     deadContacts: dead,
     hostileContacts: dead,
     contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
-    anywhere: true,
   };
   const steps = [];
   const step = (action, extra = {}) => {
@@ -1302,7 +1532,7 @@ export function walkSlice4Case(mode) {
   };
   const at = (site, extra = {}) => ({ ...base, x: site.x, y: site.y, ...extra });
   const pick = (choiceId, extra = {}) => {
-    const r = applyMidLateChoice(s, choiceId, { ...base, ...extra, anywhere: true });
+    const r = applyMidLateChoice(s, choiceId, { ...base, ...extra });
     steps.push({ action: choiceId, event: r.event, mid: r.state.mid, late: r.state.late });
     s = r.state;
     return r;
@@ -1310,27 +1540,42 @@ export function walkSlice4Case(mode) {
   step(null); // none -> glimpse
   step('see-evidence', { x: GLIMPSE_SITE.x, y: GLIMPSE_SITE.y }); // glimpse -> sneak
   step('follow-tracks', { x: HOME_SITE.x, y: HOME_SITE.y }); // sneak -> hide
+  const jobs = (extra = {}) => {
+    step('job-fence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, ...extra });
+    step('job-wood', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, ...extra });
+    step('job-water', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, ...extra });
+  };
   if (mode === 'dead') {
     step('sam-dies', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> search, Sam dead
-    step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 12 }); // boot prints + coat tag -> kinship
+    step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 12 }); // boot prints + coat tag -> brothers
+    jobs(); // three yard jobs alone -> secret
+    step('keep-drawing', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // drawing -> kinship
+    step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // coat tag -> mid-done
   } else if (mode === 'handed') {
-    pick('turn-in', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> search, handed over
-    step('hand-sam-over', { x: HOME_SITE.x, y: HOME_SITE.y }); // search -> kinship
+    pick('turn-in', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> defend, handed over
+    step('shepherds-arrive', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, forceSearch: true }); // -> search
+    step('hand-sam-over', { x: HOME_SITE.x, y: HOME_SITE.y }); // search -> brothers
+    jobs(); // three yard jobs alone -> secret
+    step('keep-drawing', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // drawing -> kinship
+    step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // coat tag -> mid-done
   } else if (mode === 'sent-away') {
     pick('send-away', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> defend, Sam gone
     pick('skip-defense', { x: HOME_SITE.x, y: HOME_SITE.y });
     step('shepherds-arrive', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, forceSearch: true }); // -> search
-    step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // -> kinship
+    step('hand-over', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // -> brothers
+    jobs(); // three yard jobs alone -> secret
+    step('keep-drawing', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // drawing -> kinship
+    step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // coat tag -> mid-done
   } else {
     pick('hide', { x: HOME_SITE.x, y: HOME_SITE.y }); // hide -> defend
-    pick('fences', { x: HOME_SITE.x, y: HOME_SITE.y }); // real fence pieces in the ditch
-    pick('torches', { x: HOME_SITE.x, y: HOME_SITE.y }); // real campfire pieces as torches
+    pick('fences', { x: HOME_SITE.x, y: HOME_SITE.y, placed: SAM_DEFENSE_PLAN.fences.length }); // real fence pieces in the ditch
+    pick('torches', { x: HOME_SITE.x, y: HOME_SITE.y, placed: SAM_DEFENSE_PLAN.torches.length }); // real campfire pieces as torches
     step('shepherds-arrive', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14, forceSearch: true }); // -> search
-    step('defend-sam', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // -> kinship
+    step('defend-sam', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // hide roll wins -> brothers
+    jobs(); // three yard jobs with Sam -> secret
+    step('show-brand', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // brand -> kinship
+    step('talk-sam', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // trust earned -> name -> mid-done
   }
-  step('read-note', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // kinship -> brothers (coat tag)
-  step('see-evidence', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // brothers -> secret (tool marks / drawing)
-  step('sam-keeps-secret', { x: HOME_SITE.x, y: HOME_SITE.y, day: 14 }); // secret -> mid-done
   const midDone = s.mid === 'mid-done';
   let lateFrom = s.late;
   let lateTo = s.late;
@@ -1400,7 +1645,6 @@ export function walkSlice5FailForward(opts = {}) {
     wanted: 5, deadContacts: dead, hostileContacts: dead,
     contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
     ledgerBeat: true, runGate: true,
-    anywhere: true,
   };
   const steps = [];
   const mismatches = [];
@@ -1418,10 +1662,12 @@ export function walkSlice5FailForward(opts = {}) {
   step('sneak', 'follow-tracks', { ...at(HOME_SITE), day: 12 });
   step('sam-dies', 'sam-dies', { ...at(HOME_SITE), day: 12 });
   if (s.samAlive !== false) mismatches.push('Sam not dead');
-  step('kinship', 'see-evidence', { ...at(HOME_SITE), day: 12 });
-  step('brothers', 'read-note', { ...at(HOME_SITE), day: 12 });
-  step('secret', 'see-evidence', { ...at(HOME_SITE), day: 12 });
-  step('mid-done', 'sam-keeps-secret', { ...at(HOME_SITE), day: 12 });
+  step('brothers', 'see-evidence', { ...at(HOME_SITE), day: 12 });
+  step('job-fence', 'job-fence', { ...at(HOME_SITE), day: 12 });
+  step('job-wood', 'job-wood', { ...at(HOME_SITE), day: 12 });
+  step('job-water', 'job-water', { ...at(HOME_SITE), day: 12 });
+  step('secret', 'keep-drawing', { ...at(HOME_SITE), day: 12 });
+  step('kinship', 'read-note', { ...at(HOME_SITE), day: 12 });
   if (s.mid !== 'mid-done') mismatches.push('mid not done: ' + s.mid);
   // L1: seal opens the late arc; seeing one seal is enough.
   step('seals-offer', null, { day: 15 });
@@ -1522,7 +1768,7 @@ export function walkFullStoryEverythingGone(opts = {}) {
     chits: 0, money: 0, items: [], uniqueItems: [], keys: [], pack: [], letter: false, letterTaken: false,
     wanted: 5, deadContacts: dead, hostileContacts: dead,
     contacts: Object.fromEntries(dead.map((id) => [id, 'dead'])),
-    ledgerBeat: true, runGate: true, anywhere: true,
+    ledgerBeat: true, runGate: true,
   };
   const stepM = (name, action, extra = {}) => {
     const r = advanceMidLateStory(s, { ...base, ...extra, action: action || null, day: extra.day || base.day });
@@ -1535,10 +1781,13 @@ export function walkFullStoryEverythingGone(opts = {}) {
   stepM('sneak', 'see-evidence', { ...at(GLIMPSE_SITE), day: 12 });
   stepM('hide', 'follow-tracks', { ...at(HOME_SITE), day: 12 });
   stepM('sam-dies', 'sam-dies', { ...at(HOME_SITE), day: 12 });
-  stepM('kinship', 'see-evidence', { ...at(HOME_SITE), day: 12 });
-  stepM('brothers', 'read-note', { ...at(HOME_SITE), day: 12 });
-  stepM('secret', 'see-evidence', { ...at(HOME_SITE), day: 12 });
-  stepM('mid-done', 'sam-keeps-secret', { ...at(HOME_SITE), day: 12 });
+  stepM('brothers', 'see-evidence', { ...at(HOME_SITE), day: 12 });
+  stepM('job-fence', 'job-fence', { ...at(HOME_SITE), day: 12 });
+  stepM('job-wood', 'job-wood', { ...at(HOME_SITE), day: 12 });
+  stepM('job-water', 'job-water', { ...at(HOME_SITE), day: 12 });
+  stepM('secret', 'keep-drawing', { ...at(HOME_SITE), day: 12 });
+  stepM('kinship', 'read-note', { ...at(HOME_SITE), day: 12 });
+  stepM('mid-done-check', null, { ...at(HOME_SITE), day: 12 });
   stepM('seals', null, { day: 15 });
   stepM('seal', 'see-seal', { ...at(HIGHWAY_72_EAST), day: 15 });
   const pay = advanceMidLateStory(s, { ...base, ...at(TOLL_CHECKPOINT), action: 'pay-toll', day: 15 });

@@ -184,6 +184,12 @@ export function createJournalUi(opts = {}) {
       if (r.rewardLine) card.appendChild(el(doc, 'div', 'jr-beat-reward', r.rewardLine));
       beats.appendChild(card);
     }
+    // 2b. Sam: trust and outcome in words only (never a number in the HUD).
+    if (m.sam) {
+      const sam = section('SAM');
+      const lines = [m.sam.trustLine, m.sam.lastLine, m.sam.coatTag, m.sam.room].filter(Boolean);
+      for (const ln of lines) sam.appendChild(el(doc, 'div', 'jr-beat-line jr-sam-line', ln));
+    }
     // 3. Choice ledger, in the player's own words.
     const choices = section('WHAT I CHOSE');
     const ledger = Array.isArray(m.ledger) ? m.ledger.slice(0, 12) : [];
