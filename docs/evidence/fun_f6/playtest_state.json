@@ -1,0 +1,989 @@
+{
+ "p1": {
+  "coarse": true,
+  "walletStart": {
+   "wood": 10,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "claim": {
+   "ok": true,
+   "reason": "ok",
+   "message": "OK",
+   "siteId": "turner-1205-white-house",
+   "site": {
+    "id": "turner-1205-white-house",
+    "name": "1205 Turner Lindsey white house",
+    "baseHouse": true,
+    "modelId": "base-house",
+    "conf": "estimated",
+    "note": "Day-1 home: ride ~140m from 1295 spawn and claim. Lot shifted east/north to clear neighbouring barn osm/way/648214474; base-house model swapped in at 1205.",
+    "centre_m": [
+     154,
+     -683
+    ],
+    "origin_m": [
+     146,
+     -691
+    ],
+    "size_m": [
+     16,
+     16
+    ],
+    "house_centre_m": [
+     150,
+     -683
+    ],
+    "house_door_m": [
+     153,
+     -683
+    ],
+    "heading_deg": 90,
+    "polygon_m": [
+     [
+      146,
+      -691
+     ],
+     [
+      162,
+      -691
+     ],
+     [
+      162,
+      -675
+     ],
+     [
+      146,
+      -675
+     ]
+    ],
+    "metrics": {
+     "route_from_spawn_m": 140,
+     "suitability": "Starter home earned on Day 1, not spawned inside."
+    }
+   }
+  },
+  "site": "turner-1205-white-house",
+  "fence": {
+   "ok": false,
+   "msgs": [
+    "blueprint-locked"
+   ]
+  },
+  "walletAfterFence": {
+   "wood": 10,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "campfire": {
+   "ok": true,
+   "x": 160,
+   "y": -684
+  },
+  "walletAfterCampfire": {
+   "wood": 5,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "pieces": [
+   {
+    "type": "campfire",
+    "hp": 60,
+    "cell": [
+     6.5,
+     3
+    ]
+   }
+  ],
+  "types": [
+   {
+    "type": "floor",
+    "label": "Floor"
+   },
+   {
+    "type": "wall",
+    "label": "Wall"
+   },
+   {
+    "type": "door",
+    "label": "Door"
+   },
+   {
+    "type": "roof",
+    "label": "Roof"
+   },
+   {
+    "type": "campfire",
+    "label": "Campfire"
+   },
+   {
+    "type": "bedroll",
+    "label": "Bedroll"
+   },
+   {
+    "type": "stash",
+    "label": "Stash"
+   },
+   {
+    "type": "fence",
+    "label": "Fence"
+   },
+   {
+    "type": "gate",
+    "label": "Gate"
+   },
+   {
+    "type": "workbench",
+    "label": "Workbench"
+   },
+   {
+    "type": "board_rack",
+    "label": "Board Rack"
+   },
+   {
+    "type": "water_collector",
+    "label": "Water Collector"
+   },
+   {
+    "type": "garden_plot",
+    "label": "Garden Plot"
+   },
+   {
+    "type": "beacon",
+    "label": "Beacon"
+   },
+   {
+    "type": "barricade",
+    "label": "Barricade"
+   }
+  ]
+ },
+ "build": {
+  "bpAct": {
+   "kind": "blueprint",
+   "label": "Take Fence + gate blueprint",
+   "blueprintId": "fence_gate"
+  },
+  "bpActAfter": {
+   "kind": "blueprint",
+   "label": "Take Fence + gate blueprint",
+   "blueprintId": "fence_gate"
+  },
+  "bpToast": "Exited base building",
+  "site": "turner-1205-white-house",
+  "grant": true,
+  "fencetries": [
+   {
+    "ok": false,
+    "x": 160,
+    "y": -688,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 160,
+    "y": -686,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 160,
+    "y": -682,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 160,
+    "y": -680,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 160,
+    "y": -678,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 158,
+    "y": -677,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 156,
+    "y": -677,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 158,
+    "y": -689,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 161,
+    "y": -678,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 161,
+    "y": -680,
+    "reason": "blueprint-locked"
+   }
+  ],
+  "fenceCount": 0,
+  "gatetries": [
+   {
+    "ok": false,
+    "x": 161,
+    "y": -683,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 161,
+    "y": -682,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 159,
+    "y": -678,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 157,
+    "y": -676,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 160,
+    "y": -690,
+    "reason": "blueprint-locked"
+   },
+   {
+    "ok": false,
+    "x": 158,
+    "y": -684,
+    "reason": "blueprint-locked"
+   }
+  ],
+  "barrtries": [
+   {
+    "ok": true,
+    "x": 161,
+    "y": -685
+   }
+  ],
+  "pieces": [
+   {
+    "type": "campfire",
+    "hp": 60,
+    "cell": [
+     6.5,
+     3
+    ]
+   },
+   {
+    "type": "barricade",
+    "hp": 45,
+    "cell": [
+     7,
+     2.5
+    ]
+   }
+  ],
+  "wallet": {
+   "wood": 23,
+   "metal": 8,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "house": {
+   "keys": [
+    "active",
+    "siteId",
+    "openings",
+    "anchors"
+   ],
+   "openings": [
+    {
+     "id": "front_door",
+     "label": "Front door",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    },
+    {
+     "id": "front_window_1",
+     "label": "Front window 1",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    },
+    {
+     "id": "front_window_2",
+     "label": "Front window 2",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    }
+   ]
+  }
+ },
+ "palette": {
+  "open": {
+   "actionBefore": {
+    "on": true,
+    "txt": "Claim this lot 1205 Turner Lindsey white house — build your base here"
+   },
+   "open": true,
+   "buildMode": true,
+   "panel": {
+    "x": 6,
+    "y": 436,
+    "w": 378,
+    "h": 400,
+    "bottom": 836,
+    "right": 384,
+    "txt": "Build — 1205 Turner Lindsey white house Undo Done Wood 23 · Cloth 6 · "
+   },
+   "done": {
+    "x": 299,
+    "y": 447,
+    "w": 64,
+    "h": 46,
+    "bottom": 493,
+    "right": 363,
+    "txt": "Done"
+   },
+   "undo": {
+    "x": 227,
+    "y": 448,
+    "w": 64,
+    "h": 44,
+    "bottom": 492,
+    "right": 291,
+    "txt": "Undo"
+   },
+   "tab": {
+    "x": 17,
+    "y": 517,
+    "w": 170,
+    "h": 46,
+    "bottom": 563,
+    "right": 187,
+    "txt": "House"
+   },
+   "tabTxts": [
+    "House",
+    "Camp"
+   ],
+   "tilesHouse": [
+    "Floor 2 wood Floor — house base",
+    "Wall 2 wood Wall — slows them",
+    "Door 3 wood + 1 metal Slows them",
+    "Roof 2 wood Roof — closes the house"
+   ]
+  },
+  "sel": {
+   "tilesCamp": [
+    "Campfire 5 wood Light — they fear it",
+    "Bedroll 4 cloth Sleep to dawn",
+    "Stash 6 wood Keeps your haul safe",
+    "Fence 4 wood Stops them",
+    "Gate 6 wood + 2 metal You pass, they do not",
+    "Workbench Locked · blueprint Craft and pack upgrades",
+    "Board Rack Locked · blueprint Holds rounds and boards",
+    "Water Collector Locked · blueprint Water each dawn",
+    "Garden Plot Locked · blueprint Food each dawn",
+    "Beacon Locked · blueprint Beacon — draws them",
+    "Barricade 2 wood Stops the front door"
+   ],
+   "tileVisible": true,
+   "tileRect": {
+    "w": 86,
+    "h": 131
+   },
+   "role": "Stops them",
+   "status": "Fence ready — tap Place (4 wood)",
+   "place": {
+    "x": 278,
+    "y": 779,
+    "w": 95,
+    "h": 46,
+    "bottom": 825,
+    "right": 373
+   },
+   "rotate": {
+    "x": 221,
+    "y": 779,
+    "w": 52,
+    "h": 46,
+    "bottom": 825,
+    "right": 273
+   },
+   "left": {
+    "x": 17,
+    "y": 779,
+    "w": 46,
+    "h": 46,
+    "bottom": 825,
+    "right": 63
+   },
+   "up": {
+    "x": 68,
+    "y": 779,
+    "w": 46,
+    "h": 46,
+    "bottom": 825,
+    "right": 114
+   },
+   "placeRow": {
+    "x": 17,
+    "y": 779,
+    "w": 356,
+    "h": 46,
+    "bottom": 825,
+    "right": 373
+   },
+   "panel": {
+    "x": 6,
+    "y": 436,
+    "w": 378,
+    "h": 400,
+    "bottom": 836,
+    "right": 384
+   },
+   "done": {
+    "x": 299,
+    "y": 447,
+    "w": 64,
+    "h": 46,
+    "bottom": 493,
+    "right": 363
+   },
+   "fences": [
+    {
+     "ok": true,
+     "x": 160,
+     "y": -688
+    },
+    {
+     "ok": true,
+     "x": 160,
+     "y": -686
+    },
+    {
+     "ok": true,
+     "x": 160,
+     "y": -682
+    },
+    {
+     "ok": true,
+     "x": 160,
+     "y": -680
+    },
+    {
+     "ok": true,
+     "x": 160,
+     "y": -678
+    },
+    {
+     "ok": false,
+     "x": 158,
+     "y": -677
+    },
+    {
+     "ok": false,
+     "x": 156,
+     "y": -677
+    },
+    {
+     "ok": false,
+     "x": 158,
+     "y": -689
+    },
+    {
+     "ok": false,
+     "x": 161,
+     "y": -678
+    },
+    {
+     "ok": false,
+     "x": 161,
+     "y": -680
+    }
+   ],
+   "fenceCount": 5,
+   "roleAfter": "Stops them",
+   "statusAfter": "Fence: Need 4 wood"
+  }
+ },
+ "more": {
+  "grant": true,
+  "fencetries": [
+   {
+    "ok": true,
+    "x": 161,
+    "y": -688
+   }
+  ],
+  "fenceCount": 6,
+  "gateRole": "You pass, they do not",
+  "gatetries": [
+   {
+    "ok": false,
+    "x": 161,
+    "y": -684,
+    "reason": "overlap"
+   },
+   {
+    "ok": true,
+    "x": 161,
+    "y": -683
+   }
+  ],
+  "pieces": [
+   {
+    "type": "campfire",
+    "hp": 60,
+    "cell": [
+     6.5,
+     3
+    ]
+   },
+   {
+    "type": "barricade",
+    "hp": 45,
+    "cell": [
+     7,
+     2.5
+    ]
+   },
+   {
+    "type": "fence",
+    "hp": 80,
+    "cell": [
+     6.5,
+     1
+    ]
+   },
+   {
+    "type": "fence",
+    "hp": 80,
+    "cell": [
+     6.5,
+     2
+    ]
+   },
+   {
+    "type": "fence",
+    "hp": 80,
+    "cell": [
+     6.5,
+     4
+    ]
+   },
+   {
+    "type": "fence",
+    "hp": 80,
+    "cell": [
+     6.5,
+     5
+    ]
+   },
+   {
+    "type": "fence",
+    "hp": 80,
+    "cell": [
+     6.5,
+     6
+    ]
+   },
+   {
+    "type": "fence",
+    "hp": 80,
+    "cell": [
+     7,
+     1.25
+    ]
+   },
+   {
+    "type": "gate",
+    "hp": 120,
+    "cell": [
+     7,
+     3.5
+    ]
+   }
+  ],
+  "wallet": {
+   "wood": 17,
+   "metal": 14,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  }
+ },
+ "done": {
+  "open": false,
+  "buildMode": false,
+  "yardRaw": "",
+  "haul": "HAUL 0 · AT RISK 0"
+ },
+ "yardToggle": {
+  "yardFar": "",
+  "yardBack": ""
+ },
+ "breach": {
+  "idx": 4,
+  "dmg": {
+   "ok": true,
+   "index": 4,
+   "type": "fence",
+   "hp": 0,
+   "maxHp": 80,
+   "destroyed": true,
+   "amount": 80
+  },
+  "fenceAfter": {
+   "hp": 0,
+   "type": "fence"
+  },
+  "pill": {
+   "on": true,
+   "txt": "Repair Fence · rubble 2 wood + 1 metal"
+  },
+  "info": {
+   "count": 1,
+   "cost": {
+    "wood": 2,
+    "metal": 1
+   },
+   "pieces": [
+    4
+   ],
+   "label": "Fence",
+   "rubble": true
+  },
+  "wallet": {
+   "wood": 17,
+   "metal": 14,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  }
+ },
+ "repair": {
+  "walletBefore": {
+   "wood": 17,
+   "metal": 14,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "infoAfter": {
+   "count": 0,
+   "cost": {},
+   "pieces": [],
+   "label": "",
+   "rubble": false
+  },
+  "pieces": [
+   {
+    "type": "campfire",
+    "hp": 60
+   },
+   {
+    "type": "barricade",
+    "hp": 45
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "gate",
+    "hp": 120
+   }
+  ],
+  "walletAfter": {
+   "wood": 15,
+   "metal": 13,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "pillAfter": {
+   "on": false,
+   "txt": "Repair Fence · rubble2 wood + 1 metal"
+  }
+ },
+ "raidFence": {
+  "pre": {
+   "fenceIndex": 2,
+   "barricade": 45
+  },
+  "dmg": {
+   "ok": true,
+   "index": 2,
+   "type": "fence",
+   "hp": 18,
+   "maxHp": 80,
+   "destroyed": false,
+   "amount": 62
+  },
+  "afterDmg": 18,
+  "started": true,
+  "elapsed": 38221,
+  "state": {
+   "active": true,
+   "phase": "walking",
+   "day": 4,
+   "wave": 4,
+   "targetType": "fence",
+   "targetIndex": 2,
+   "targetHp": 18,
+   "targetMaxHp": 80,
+   "breached": false,
+   "actors": [
+    {
+     "state": "walking",
+     "x": 167.95,
+     "y": -691.13,
+     "dist": 16.15
+    },
+    {
+     "state": "walking",
+     "x": 146.5,
+     "y": -702.52,
+     "dist": 20.91
+    },
+    {
+     "state": "walking",
+     "x": 139.03,
+     "y": -676.51,
+     "dist": 16.31
+    },
+    {
+     "state": "walking",
+     "x": 163.6,
+     "y": -669.63,
+     "dist": 16.46
+    }
+   ]
+  },
+  "fenceFoot": {
+   "cx": 160,
+   "cy": -688,
+   "hw": 1,
+   "hd": 0.15
+  },
+  "fenceHpNow": 18,
+  "hud": ""
+ },
+ "raidFence2": {
+  "hasStep": "function",
+  "steps": 12,
+  "state": {
+   "active": true,
+   "phase": "attacking",
+   "day": 4,
+   "wave": 4,
+   "targetType": "fence",
+   "targetIndex": 2,
+   "targetHp": 15,
+   "targetMaxHp": 80,
+   "breached": false,
+   "actors": [
+    {
+     "state": "attacking",
+     "x": 160.94,
+     "y": -688.65,
+     "dist": 8.95
+    },
+    {
+     "state": "walking",
+     "x": 146.5,
+     "y": -702.52,
+     "dist": 20.91
+    },
+    {
+     "state": "walking",
+     "x": 146.45,
+     "y": -680.37,
+     "dist": 7.99
+    },
+    {
+     "state": "hunting",
+     "x": 158.56,
+     "y": -676.92,
+     "dist": 7.6
+    }
+   ]
+  },
+  "fenceHp": 15,
+  "hud": "",
+  "hud2": ""
+ },
+ "raidFenceEnd": {
+  "mid": {
+   "phase": "attacking",
+   "targetType": "fence",
+   "targetHp": 12,
+   "fenceHp": 12,
+   "actors": [
+    {
+     "state": "attacking",
+     "x": 160.94,
+     "y": -688.65
+    },
+    {
+     "state": "walking",
+     "x": 146.5,
+     "y": -702.52
+    },
+    {
+     "state": "walking",
+     "x": 146.45,
+     "y": -683.25
+    },
+    {
+     "state": "telegraph",
+     "x": 157.13,
+     "y": -678.64
+    }
+   ]
+  },
+  "report": {
+   "reason": "held",
+   "day": 4,
+   "damaged": [
+    {
+     "index": 2,
+     "type": "fence",
+     "label": "Fence",
+     "amount": 6,
+     "hp": 12,
+     "maxHp": 80,
+     "tier": 1,
+     "destroyed": false
+    }
+   ],
+   "lines": [
+    "Damaged: Fence 12/80",
+    "Raiders hit Fence (Tier 1) for 6 hp. (now 12/80).",
+    "They left at dawn. You held the base."
+   ]
+  },
+  "stateAfter": {
+   "active": true,
+   "phase": "leaving",
+   "breached": false
+  }
+ },
+ "raidBarricade": {
+  "activeBefore": false,
+  "started": true,
+  "barricadeBefore": 45,
+  "wallet": {
+   "wood": 13,
+   "metal": 12,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "steps": 188,
+  "state": {
+   "active": false,
+   "phase": "idle",
+   "day": 4,
+   "wave": 0,
+   "targetType": null,
+   "targetIndex": -1,
+   "targetHp": null,
+   "targetMaxHp": null,
+   "breached": false,
+   "actors": []
+  },
+  "barricadeNow": {
+   "hp": 45,
+   "index": 1
+  },
+  "barrFoot": {
+   "cx": 161,
+   "cy": -685,
+   "hw": 1,
+   "hd": 0.2
+  }
+ }
+}

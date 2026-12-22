@@ -16,6 +16,7 @@
 
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, upgradeCost, repairCostFor } from './base_tiers.js';
 import { recipesForTier } from './base_storage.js';
+import { pieceRole, repairPillText, moveBaseOption } from './base_f6.js';
 
 import { HOUSE_TYPES, houseOverlapAllowed, validateHousePlacement, roofSideCount } from './base_house.js';
 export { HOUSE_TYPES, houseOverlapAllowed, validateHousePlacement, roofSideCount, createHouseKit } from './base_house.js';
@@ -154,13 +155,13 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 #bb-title{font-weight:800;font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bb-stock{font-size:11.5px;font-weight:700;color:#ffd88a;margin:0 2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bb-done{min-height:44px;min-width:64px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#e9e4d5;color:#1c211e;font:800 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#bb-undo{min-height:44px;min-width:64px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#2b332e;color:#f1efe7;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#bb-done{min-height:46px;min-width:64px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#e9e4d5;color:#1c211e;font:800 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#bb-undo{min-height:46px;min-width:64px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#2b332e;color:#f1efe7;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 #bb-undo.bb-dim{opacity:.45}
 #bb-house{display:none;margin:4px 0 6px;padding:6px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:#1c221f}
 #bb-house.bb-on{display:block}
 #bb-house-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.bb-opening{min-height:56px;min-width:44px;padding:4px 3px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#242b27;color:#ece9df;font-family:system-ui,sans-serif;cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.bb-opening{min-height:56px;min-width:46px;padding:4px 3px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#242b27;color:#ece9df;font-family:system-ui,sans-serif;cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
 .bb-opening[aria-pressed="true"]{border-color:#ffbe46;background:#3a2d17;box-shadow:0 0 0 1px #ffbe46 inset}
 .bb-opening .bb-oname{font-size:11px;font-weight:800;line-height:1.1}
 .bb-opening .bb-ometa{font-size:9.5px;font-weight:700;line-height:1.1;color:#c9d3c3}
@@ -168,16 +169,19 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-house-actions .bb-ctl{flex:1 1 0;min-width:0;min-height:46px;padding:0 4px;font-size:12px}
 #bb-house-actions .bb-ctl[hidden]{display:none}
 #bb-tabs{display:flex;gap:6px;margin-bottom:6px}
-.bb-tab{flex:1;min-height:44px;min-width:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#232a26;color:#d8d5ca;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.bb-tab{flex:1;min-height:46px;min-width:46px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#232a26;color:#d8d5ca;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 .bb-tab[aria-selected="true"]{background:#3a2d17;border-color:#ffbe46;color:#ffe9b0}
 #bb-tiles{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
 #bb-tiles::-webkit-scrollbar{height:5px}
 #bb-tiles::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:3px}
-.bb-tile{flex:0 0 82px;min-height:94px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:#242b27;color:#ece9df;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 3px;box-sizing:border-box;font-family:system-ui,sans-serif;cursor:pointer;touch-action:manipulation;position:relative}
+.bb-tile{flex:0 0 86px;min-height:108px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:#242b27;color:#ece9df;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 3px;box-sizing:border-box;font-family:system-ui,sans-serif;cursor:pointer;touch-action:manipulation;position:relative}
 #bb-tiles .bb-tile[hidden]{display:none}
 .bb-tile svg{width:54px;height:38px;display:block}
 .bb-tile .bb-name{font-size:12px;font-weight:800;line-height:1.1;text-align:center}
 .bb-tile .bb-cost{font-size:10.5px;font-weight:700;line-height:1.1;color:#c9d3c3;text-align:center}
+.bb-tile .bb-role{font-size:9.5px;font-weight:700;line-height:1.15;color:#c9a46a;text-align:center}
+#bb-role{min-height:15px;font-size:12px;font-weight:800;line-height:1.3;margin:0 2px 2px;color:#e7c68a}
+#bb-role.bb-on-empty{min-height:0;margin:0}
 .bb-tile[aria-pressed="true"]{border-color:#ffbe46;background:#3a2d17;box-shadow:0 0 0 1px #ffbe46 inset}
 .bb-tile.bb-poor{opacity:.45}
 .bb-tile.bb-poor .bb-cost{color:#ff9c8c}
@@ -193,7 +197,7 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-panel:has(#bb-detail.bb-on) .bb-hint{display:none}
 #bb-craft-row .bb-recipe{flex:1 1 0;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 3px;font-size:11px;font-weight:800;line-height:1.15;white-space:normal;text-align:center}
 #bb-craft-row .bb-rcost{font-size:10px;font-weight:700;color:#cbd5c9;line-height:1.1}
-#bb-place-row{display:grid;grid-template-columns:repeat(4,44px) 52px minmax(64px,1fr);gap:5px}
+#bb-place-row{display:grid;grid-template-columns:repeat(4,46px) 52px minmax(60px,1fr);gap:5px}
 #bb-select-row{display:flex;gap:5px}
 #bb-place-row.bb-hidden,#bb-select-row.bb-hidden{display:none}
 #bb-select-row .bb-ctl{flex:1 1 0;min-width:0;padding:0 2px;font-size:12px}
@@ -356,6 +360,7 @@ export function createBaseBuildController(opts = {}) {
   const tilesEl = makeEl('div', { id: 'bb-tiles', role: 'group', 'aria-label': 'Pieces' });
   const statusEl = makeEl('div', { id: 'bb-status' }, 'Tap a piece tile to start.');
   const detailEl = makeEl('div', { id: 'bb-detail' }, '');
+  const roleEl = makeEl('div', { id: 'bb-role' }, '');
   const hpWrap = makeEl('div', { id: 'bb-hp', 'aria-hidden': 'true' });
   const hpFill = makeEl('div', { id: 'bb-hp-fill' });
   hpWrap.appendChild(hpFill);
@@ -389,7 +394,7 @@ export function createBaseBuildController(opts = {}) {
   houseBox.append(houseRow, houseActions);
   controls.append(placeRow, selectRow);
   const scrollBody = makeEl('div', { id: 'bb-scroll' });
-  scrollBody.append(head, stockEl, tabsEl, tilesEl, houseBox, statusEl, detailEl, hpWrap, craftRow, hintEl);
+  scrollBody.append(head, stockEl, tabsEl, tilesEl, roleEl, statusEl, houseBox, detailEl, hpWrap, craftRow, hintEl);
   panel.append(scrollBody, controls);
   document.body.appendChild(panel);
 
@@ -516,6 +521,7 @@ export function createBaseBuildController(opts = {}) {
       b.appendChild(makeEl('span', { class: 'bb-name' }, rec.label || type));
       const cost = makeEl('span', { class: 'bb-cost' }, costText(rec.cost));
       b.appendChild(cost);
+      b.appendChild(makeEl('span', { class: 'bb-role' }, pieceRole(type)));
       b.addEventListener('click', () => {
         if (ghostType === type) {
           // Tap the armed tile again: put the ghost away to edit placed pieces.
@@ -694,6 +700,11 @@ export function createBaseBuildController(opts = {}) {
     detailEl.classList.remove('bb-on');
     hpWrap.classList.remove('bb-on');
     craftRow.classList.add('bb-hidden');
+    {
+      const roleNow = ghostType ? pieceRole(ghostType) : (selectedPiece() ? pieceRole(selectedPiece().type) : '');
+      roleEl.textContent = roleNow;
+      roleEl.classList.toggle('bb-on-empty', !roleNow);
+    }
 
     if (ghostType) {
       const label = (tiles.get(ghostType) && tiles.get(ghostType).rec.label) || ghostType;
@@ -1135,13 +1146,14 @@ export function createBaseBuildController(opts = {}) {
     if (!info || !info.count) { hideRepairAll(); lastRepairKey = ''; return; }
     const costStr = costText(info.cost);
     const missing = opts.canAfford(info.cost) ? '' : ' — need ' + opts.missingCost(info.cost);
-    const key = info.count + '|' + costStr + '|' + missing;
+    const pill = repairPillText(info);
+    const key = pill.main + '|' + costStr + '|' + missing;
     if (!force && key === lastRepairKey) {
       if (!repairAllBtn.classList.contains('bb-on')) repairAllBtn.classList.add('bb-on');
       return;
     }
     lastRepairKey = key;
-    repairAllMain.textContent = 'Repair all (' + info.count + ')';
+    repairAllMain.textContent = pill.main;
     repairAllSub.textContent = costStr + missing;
     repairAllBtn.setAttribute('aria-label', repairAllMain.textContent + ' — ' + costStr + missing);
     repairAllBtn.classList.add('bb-on');
@@ -1158,8 +1170,9 @@ export function createBaseBuildController(opts = {}) {
     const lot = playerLot();
     currentLot = lot;
     const own = !!(lot && claimedSiteId === lot.id);
+    // F6: the "Move base here" pill left the health bar; it lives in the pause panel now.
     const elsewhere = !!(lot && claimedSiteId && claimedSiteId !== lot.id);
-    const key = lot ? lot.id + '|' + (own ? 'own' : elsewhere ? 'move' : 'claim') : '';
+    const key = lot ? lot.id + '|' + (own ? 'own' : elsewhere ? 'none' : 'claim') : '';
     if (!force && key === lastPromptKey) return;
     lastPromptKey = key;
     if (!lot) {
@@ -1171,9 +1184,8 @@ export function createBaseBuildController(opts = {}) {
       actionSub.textContent = 'Build, open, repair or remove pieces';
       actionBtn.dataset.mode = 'own';
     } else if (elsewhere) {
-      actionMain.textContent = 'Move base here';
-      actionSub.textContent = 'Archives your current lot';
-      actionBtn.dataset.mode = 'move';
+      actionBtn.classList.remove('bb-on');
+      return;
     } else {
       actionMain.textContent = 'Claim this lot';
       actionSub.textContent = (lot.name ? lot.name + ' — ' : '') + 'build your base here';
@@ -1388,6 +1400,19 @@ export function createBaseBuildController(opts = {}) {
       return playerInSite(site);
     },
     playerLot,
+    // F6: pause-panel move (only when the player stands on another lot).
+    getMoveOption: () => {
+      const lot = playerLot();
+      return moveBaseOption({ onLotId: lot ? lot.id : null, claimedSiteId });
+    },
+    moveBaseHere: () => {
+      const lot = playerLot();
+      const opt = moveBaseOption({ onLotId: lot ? lot.id : null, claimedSiteId });
+      if (!opt.show || !lot) return false;
+      if (!claimLot(lot)) return false;
+      if (typeof opts.onEnterBuild === 'function') opts.onEnterBuild();
+      return true;
+    },
     getClaimedSiteId: () => claimedSiteId,
     getLot: () => currentLot,
     isOpen: () => buildOpen,

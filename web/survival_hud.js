@@ -145,6 +145,18 @@ const CSS = `
   transition: opacity .25s ease;
 }
 #rsw-survival-hud .sh-haul-bank.sh-on { opacity: 1; }
+/* F6: yard status line while the player stands on the claimed lot. */
+#rsw-survival-hud .sh-yard {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: #e7c68a;
+  text-shadow: 0 1px 2px rgba(24, 22, 18, 0.85);
+}
+#rsw-survival-hud .sh-yard:empty { display: none; }
 #rsw-survival-hud .sh-k {
   display: block; font-size: 9px; font-weight: 800;
   letter-spacing: .09em; color: #cfd8ce;
@@ -703,7 +715,9 @@ export function createSurvivalHud() {
     haulRiskEl.textContent = 'HAUL 0 · AT RISK 0';
     const haulBankEl = make('div', 'sh-haul-bank');
     haulBankEl.id = 'sh-haul-bank';
-    haul.append(haulRiskEl, haulBankEl);
+    const yardEl = make('div', 'sh-yard');
+    yardEl.id = 'sh-yard';
+    haul.append(haulRiskEl, haulBankEl, yardEl);
 
     // Top-centre: objective, plus optional goal and raid lines below it.
     const objective = make('div', 'sh-objective');
@@ -1136,6 +1150,12 @@ export function createSurvivalHud() {
       haulRiskEl.classList.toggle('sh-risk-on', atRisk > 0);
     };
     // F5: short "banked" flash when the player stashes the haul.
+    // F6: yard status line (fence count, lights, door condition) while on the lot.
+    api.setYard = function setYard(text) {
+      if (!mounted) return;
+      const t = text ? String(text) : '';
+      if (yardEl.textContent !== t) yardEl.textContent = t;
+    };
     api.bankedFlash = function bankedFlash(info) {
       if (!mounted) return;
       const text = info && info.text ? String(info.text) : '';

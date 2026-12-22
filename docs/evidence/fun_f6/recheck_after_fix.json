@@ -1,0 +1,119 @@
+{
+ "out": {
+  "coarse": true,
+  "piecesBefore": 9,
+  "yard": "YARD · 6 fences · 1 light · door open",
+  "yardDisplay": "block",
+  "onLot": true,
+  "pieces": [
+   {
+    "type": "campfire",
+    "hp": 60
+   },
+   {
+    "type": "barricade",
+    "hp": 45
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "fence",
+    "hp": 80
+   },
+   {
+    "type": "gate",
+    "hp": 120
+   }
+  ],
+  "open": true,
+  "panel": {
+   "y": 436,
+   "w": 378,
+   "h": 400,
+   "bottom": 836
+  },
+  "done": {
+   "x": 299,
+   "y": 447,
+   "w": 64,
+   "h": 46
+  },
+  "undo": {
+   "x": 227,
+   "y": 447,
+   "w": 64,
+   "h": 46
+  },
+  "tab": {
+   "x": 17,
+   "y": 517,
+   "w": 170,
+   "h": 46
+  },
+  "tile": {
+   "x": 19,
+   "y": 571,
+   "w": 86,
+   "h": 108
+  },
+  "left": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "rotate": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "place": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "roleText": "",
+  "roleRect": {
+   "x": 17,
+   "y": 693,
+   "w": 346,
+   "h": 0
+  },
+  "statusRect": {
+   "x": 19,
+   "y": 695,
+   "w": 342,
+   "h": 17
+  },
+  "tileRoles": [
+   "Floor — house base",
+   "Wall — slows them",
+   "Slows them",
+   "Roof — closes the house"
+  ]
+ },
+ "after": {
+  "yardFar": "",
+  "onLotFar": false
+ }
+}

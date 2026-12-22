@@ -21,6 +21,10 @@ import {
 import { normalizeMissions, missionHud, completeMission } from '../../web/missions.js';
 import { createDrillFight, PHONE_FEEL } from '../../web/combat_f4.js';
 import { createCombatState, tryDodge, incomingDamage } from '../../web/combat_feel.js';
+import {
+  pieceRole, baseGroundAt, yardStatus, damageSummaryLine, repairPillText, buildHintStep, moveBaseOption,
+} from '../../web/base_f6.js';
+import { tollChoiceLabel, TOLL_COST } from '../../web/mid_late_arcs.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VIEW = Object.freeze({ w: 390, h: 844 });
@@ -38,6 +42,9 @@ function loadFiles() {
     touchHud: read('web/touch_hud.js'),
     missions: normalizeMissions(JSON.parse(read('data/game/missions.json'))),
     combatF4: existsSync(join(ROOT, 'web/combat_f4.js')) ? read('web/combat_f4.js') : '',
+    baseF6: existsSync(join(ROOT, 'web/base_f6.js')) ? read('web/base_f6.js') : '',
+    nightRaid: read('web/night_raid.js'),
+    midLateArcs: read('web/mid_late_arcs.js'),
     haulF5: existsSync(join(ROOT, 'web/haul_f5.js')) ? read('web/haul_f5.js') : '',
     fieldKit: read('web/field_kit.js'),
     weaponsJs: read('web/weapons.js'),
@@ -773,6 +780,90 @@ function checkF5ReloadFromReserve(files) {
   return { ok: true, detail: 'pickups and bought ammo go to the reserve; the magazine stays the magazine; reload draws from the reserve and refuses when it is empty' };
 }
 
+// F6 P1: coarse-pointer boot (no baked ground grid) places pieces on the 1205 lot.
+function checkF6PhonePlace(files) {
+  const lot = { x: 158, y: -681 };
+  const phone = baseGroundAt({ grid: () => NaN, fallback: () => 9.5 }, lot.x, lot.y);
+  if (phone !== 9.5) return { ok: false, detail: 'no grid (phone boot) does not fall back to the drawn ground: ' + phone };
+  const desktop = baseGroundAt({ grid: () => 3.25, fallback: () => 9.5 }, lot.x, lot.y);
+  if (desktop !== 3.25) return { ok: false, detail: 'grid is not used when it is loaded' };
+  if (!Number.isFinite(phone)) return { ok: false, detail: 'phone ground is not finite' };
+  if (!files.game.includes('sampleGround: (x, y) => baseGroundSample(x, y)')) return { ok: false, detail: 'base system is not wired to baseGroundSample' };
+  if (files.game.includes('sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only')) return { ok: false, detail: 'old grid-only sampleGround is still wired' };
+  if (!/function baseGroundSample\(x, y\) \{[\s\S]{0,420}loadGroundGrid\(\);/.test(files.game)) return { ok: false, detail: 'phone path does not kick the grid load' };
+  return { ok: true, detail: 'coarse-pointer boot (grid NaN) places on the drawn ground (9.5), grid still wins when loaded (3.25), and the grid load is kicked once' };
+}
+
+// F6: piece roles in the palette (one short line each).
+function checkF6Roles(files) {
+  const want = { door: 'Slows them', fence: 'Stops them', campfire: 'Light — they fear it', beacon: 'Beacon — draws them', stash: 'Keeps your haul safe' };
+  for (const [t, role] of Object.entries(want)) {
+    if (pieceRole(t) !== role) return { ok: false, detail: `role for ${t} is "${pieceRole(t)}", expected "${role}"` };
+  }
+  if (!files.baseBuild.includes("makeEl('span', { class: 'bb-role' }, pieceRole(type))") ) return { ok: false, detail: 'palette tiles do not show the role' };
+  if (!files.baseBuild.includes("const roleEl = makeEl('div', { id: 'bb-role' }, '');")) return { ok: false, detail: 'no selected-piece description line' };
+  if (!files.baseBuild.includes('.bb-tile .bb-role{')) return { ok: false, detail: 'role line CSS missing' };
+  return { ok: true, detail: 'roles: Door slows them · Fence stops them · Light they fear it · Beacon draws them · Stash keeps your haul safe, on every tile and the description line' };
+}
+
+// F6: yard status line while on the lot.
+function checkF6YardStatus(files) {
+  const s = yardStatus({ pieces: [{ type: 'fence', hp: 60, tier: 1 }, { type: 'fence', hp: 60, tier: 1 }, { type: 'campfire', hp: 60, tier: 1 }], openings: [{ id: 'front_door', tier: 1, hp: 80, maxHp: 100 }] });
+  if (s.text !== 'YARD · 2 fences · 1 light · door 80%') return { ok: false, detail: 'yard line wrong: ' + s.text };
+  if (yardStatus({ pieces: [], openings: [] }).fences !== 0) return { ok: false, detail: 'empty yard wrong' };
+  if (!files.survivalHud.includes("yardEl.id = 'sh-yard'") || !files.survivalHud.includes('api.setYard = function setYard')) return { ok: false, detail: 'HUD has no yard line' };
+  if (!files.game.includes('yardText = yardStatus({ pieces: base.listPieces(), openings: hi && hi.openings }).text;') || !files.game.includes('hud.setYard(yardText);')) return { ok: false, detail: 'game never feeds the yard line' };
+  if (!files.game.includes('baseBuildUi && baseBuildUi.playerAtClaimedLot && baseBuildUi.playerAtClaimedLot()')) return { ok: false, detail: 'yard line asks the base system for playerAtClaimedLot (it lives on baseBuildUi) — the line stays empty on the lot' };
+  return { ok: true, detail: 'yard line shows fence count, lights and door condition while on the claimed lot: ' + s.text };
+}
+
+// F6: move-base pill lives in the pause panel, never on the health bar or the home lot.
+function checkF6MoveBasePause(files) {
+  if (moveBaseOption({ onLotId: 'turner-1205-white-house', claimedSiteId: 'turner-1205-white-house' }).show) return { ok: false, detail: 'move option shows on the home lot' };
+  const other = moveBaseOption({ onLotId: 'lee-st-house', claimedSiteId: 'turner-1205-white-house' });
+  if (!other.show || other.text !== 'Move base here — archives your current lot') return { ok: false, detail: 'move option missing on another lot' };
+  if (files.baseBuild.includes("actionMain.textContent = 'Move base here'")) return { ok: false, detail: 'move pill is still on the on-screen action button' };
+  if (!files.html.includes('<button id="move-base-btn" hidden>Move base here — archives your current lot</button>')) return { ok: false, detail: 'pause panel has no move-base button' };
+  const p = files.html.indexOf('id="pause"'); const b = files.html.indexOf('id="move-base-btn"');
+  if (!(p > 0 && b > p && b < files.html.indexOf('id="npc-dialogue"'))) return { ok: false, detail: 'move-base button is not inside the pause overlay' };
+  if (!files.game.includes('function syncPauseBaseBtn()') || !files.game.includes("onClick('move-base-btn'")) return { ok: false, detail: 'pause button is not wired' };
+  return { ok: true, detail: 'Move base here sits in the pause panel only, hidden on the home lot and off the health bar' };
+}
+
+// F6: repair loop — one-tap Repair for a rubble piece with cost; dawn report lists damaged pieces.
+function checkF6RepairLoop(files) {
+  if (repairPillText({ count: 1, label: 'Door', rubble: true }).main !== 'Repair Door · rubble') return { ok: false, detail: 'rubble repair pill is not a named one-tap Repair' };
+  if (repairPillText({ count: 2 }).main !== 'Repair all (2)') return { ok: false, detail: 'multi-piece repair pill wrong' };
+  const line = damageSummaryLine([{ label: 'Fence', hp: 20, maxHp: 60 }, { label: 'Barricade', hp: 0, maxHp: 90, destroyed: true }]);
+  if (line !== 'Damaged: Fence 20/60 · Barricade rubble (0/90)') return { ok: false, detail: 'dawn damaged line wrong: ' + line };
+  if (!files.nightRaid.includes('const summary = damageSummaryLine(damaged);') || !files.nightRaid.includes('if (summary) lines.push(summary);')) return { ok: false, detail: 'dawn report does not use the damage summary' };
+  if (!files.baseBuild.includes('repairAllMain.textContent = pill.main;')) return { ok: false, detail: 'repair pill does not use repairPillText' };
+  if (!files.game.includes("label: list.length === 1 ? lastName : '', rubble: list.length === 1 && lastRubble")) return { ok: false, detail: 'repair info carries no rubble piece name' };
+  return { ok: true, detail: 'a piece at 0 hp shows Repair <Piece> · rubble with its cost; the dawn report line lists every damaged piece: ' + line };
+}
+
+// F6: toll price in the toll choice label.
+function checkF6TollLabel(files) {
+  if (TOLL_COST !== 4) return { ok: false, detail: 'toll cost moved from 4' };
+  if (tollChoiceLabel(8) !== 'Pay the toll — 4 chits') return { ok: false, detail: 'pay label: ' + tollChoiceLabel(8) };
+  if (tollChoiceLabel(1) !== 'Run the roadblock — toll 4 chits') return { ok: false, detail: 'run label: ' + tollChoiceLabel(1) };
+  if (!files.midLateArcs.includes("'Toll checkpoint at Redrock — pay ' + TOLL_COST + ' chits, run, or choose a side'")) return { ok: false, detail: 'objective text does not show the toll price' };
+  if (!files.game.includes('label: tollChoiceLabel(inventory.chits || 0)')) return { ok: false, detail: 'game Use label does not show the toll price' };
+  return { ok: true, detail: 'toll choice label says "Pay the toll — 4 chits" (or "Run the roadblock — toll 4 chits") and the objective says pay 4 chits' };
+}
+
+// F6: phone build mode targets and palette fit.
+function checkF6PaletteTargets(files) {
+  const b = files.baseBuild;
+  const need = ['#bb-done{min-height:46px', '#bb-undo{min-height:46px', '.bb-tab{flex:1;min-height:46px;min-width:46px;', '.bb-opening{min-height:56px;min-width:46px;', '#bb-place-row{display:grid;grid-template-columns:repeat(4,46px) 52px minmax(60px,1fr);gap:5px}', '.bb-tile .bb-role{', '#bb-role{'];
+  for (const s of need) if (!b.includes(s)) return { ok: false, detail: 'palette CSS missing: ' + s };
+  if (!b.includes('scrollBody.append(head, stockEl, tabsEl, tilesEl, roleEl, statusEl, houseBox') ) return { ok: false, detail: 'role and status lines are below the house box (below the fold at 390x844)' };
+  if (!/#bb-panel\{[^}]*max-height:min\(60vh,400px\)/.test(b)) return { ok: false, detail: 'palette can grow past 400 px on an 844 px screen' };
+  if (!/const scrollBody = makeEl\('div', \{ id: 'bb-scroll' \}\);[\s\S]{0,400}panel\.append\(scrollBody, controls\);/.test(b)) return { ok: false, detail: 'Done is not pinned outside the scroll body' };
+  if (!files.baseBuild.includes("const roleEl = makeEl('div', { id: 'bb-role' }, '');") || !/scrollBody\.append\(head, stockEl, tabsEl, tilesEl, roleEl, statusEl, houseBox/.test(b)) return { ok: false, detail: 'role/status lines are not above the house box in the palette' };
+  return { ok: true, detail: 'phone palette: tiles with icon, cost and role; 46 px targets; rotate + place in the thumb row; Done pinned and reachable; role line above the status' };
+}
+
 function checkF5NoGunInLoot(files) {
   const t = files.lootTables || {};
   for (const [rarity, list] of Object.entries(t.bundles || {})) {
@@ -815,6 +906,13 @@ const CHECKS = [
   { id: 'f5-price-where-spent', finding: 'F5', kind: 'source', run: (f) => checkF5PriceWhereSpent(f) },
   { id: 'f5-reload-from-reserve', finding: 'F5', kind: 'source', run: (f) => checkF5ReloadFromReserve(f) },
   { id: 'f5-no-gun-in-loot', finding: 'F5', kind: 'data+source', run: (f) => checkF5NoGunInLoot(f) },
+  { id: 'f6-phone-place', finding: 'F6', kind: 'behaviour+source', run: (f) => checkF6PhonePlace(f) },
+  { id: 'f6-roles-in-palette', finding: 'F6', kind: 'module+source', run: (f) => checkF6Roles(f) },
+  { id: 'f6-yard-status', finding: 'F6', kind: 'module+source', run: (f) => checkF6YardStatus(f) },
+  { id: 'f6-move-base-pause', finding: 'F6', kind: 'module+source', run: (f) => checkF6MoveBasePause(f) },
+  { id: 'f6-repair-loop', finding: 'F6', kind: 'module+source', run: (f) => checkF6RepairLoop(f) },
+  { id: 'f6-toll-label', finding: 'F6', kind: 'module+source', run: (f) => checkF6TollLabel(f) },
+  { id: 'f6-palette-targets', finding: 'F6', kind: 'css+source', run: (f) => checkF6PaletteTargets(f) },
 ];
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --
