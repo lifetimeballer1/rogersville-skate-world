@@ -31,7 +31,7 @@ const step = (s, ctx) => advanceEarlyStory(s, ctx);
 eq(HELP_SITE.x, 420, 'HELP_SITE x is 420');
 eq(HELP_SITE.y, -980, 'HELP_SITE y is -980');
 let s = defaultStoryState();
-let r = step(s, { day: 1, progress: 0.5 });
+let r = step(s, { day: 1, progress: 0.5, barricaded: true });
 eq(r.event, 'help1'); eq(r.state.early, 'help1'); eq(r.state.helpDay, 1);
 s = r.state;
 eq(step(s, { day: 1, progress: 0.8 }).event, null, 'no help2 on Day 1');
@@ -258,7 +258,7 @@ hud.destroy();
 for (const kind of ['dead', 'escaped']) {
   const action = kind === 'dead' ? 'hunter-killed' : 'hunter-escaped';
   const lostStage = kind === 'dead' ? 'hunter-dead' : 'hunter-escaped';
-  let t = step(step(step(step(defaultStoryState(), { day: 1, progress: 0.5 }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP, action: 'set-trap' }).state;
+  let t = step(step(step(step(defaultStoryState(), { day: 1, progress: 0.5, barricaded: true }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP, action: 'set-trap' }).state;
   eq(t.early, 'hunter-coming');
   let rr = step(t, { day: 1, ...HELP, action });
   eq(rr.event, lostStage, kind + ': hunter loss opens its beat');
@@ -305,7 +305,7 @@ for (const kind of ['dead', 'escaped']) {
 }
 function stdlibBeat(st) { return storySaveBeat(st); }
 // Hunter can also die or escape during the escort (caught stage).
-let caughtState = step(step(step(step(step(defaultStoryState(), { day: 1, progress: 0.5 }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP, action: 'set-trap' }).state, { day: 1, action: 'hunter-caught' }).state;
+let caughtState = step(step(step(step(step(defaultStoryState(), { day: 1, progress: 0.5, barricaded: true }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP }).state, { day: 1, ...HELP, action: 'set-trap' }).state, { day: 1, action: 'hunter-caught' }).state;
 eq(caughtState.early, 'caught');
 eq(step(caughtState, { day: 1, action: 'hunter-killed' }).state.early, 'hunter-dead', 'hunter can die during the escort');
 eq(step(caughtState, { day: 1, action: 'hunter-escaped' }).state.early, 'hunter-escaped', 'hunter can escape during the escort');
@@ -328,7 +328,7 @@ eq(SAVE_KEY, 'rsw.survival.v2', 'save stays on the existing rsw.survival.v2 key'
 const beats = {};
 {
   let b = defaultStoryState();
-  b = step(b, { day: 1, progress: 0.5 }).state;
+  b = step(b, { day: 1, progress: 0.5, barricaded: true }).state;
   b = step(b, { day: 3, progress: 0.35 }).state; beats.help2 = b;
   b = step(b, { day: 4, progress: 0.05 }).state; beats.investigate = b;
   b = step(b, { day: 4, ...HELP }).state;

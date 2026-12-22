@@ -184,7 +184,12 @@ function sideRail(files) {
     { ...box(x0, top('rsw-kit-btn'), x0 + size, top('rsw-kit-btn') + size, 'Kit'), z: zInline("kitBtn\\.id = 'rsw-kit-btn'") },
   ];
   const hudZ = num(files.survivalHud.match(/#rsw-survival-hud \{[\s\S]{0,500}?\n\}/)?.[0] || '', /z-index:\s*(\d+)/, '#rsw-survival-hud z-index');
-  return { rail, x0, size, hudZ };
+  // F1: while a modal story card is open the HUD raises itself above the rail.
+  const cardOnZ = (() => {
+    const m = files.survivalHud.match(/#rsw-survival-hud\.sh-card-on\s*\{[^}]*z-index:\s*(\d+)/);
+    return m ? Number(m[1]) : null;
+  })();
+  return { rail, x0, size, hudZ, cardOnZ };
 }
 
 function storyCards(files, railInfo) {
@@ -202,9 +207,13 @@ function storyCards(files, railInfo) {
   const dH = Math.min((Number(mh[1]) / 100) * VIEW.h, Number(mh[2]));
   const dWpx = Math.min(dW, 0.92 * VIEW.w);
   const dx0 = (VIEW.w - dWpx) / 2;
+  // Effective z of the in-HUD overlays: the HUD stacking context, raised to
+  // .sh-card-on while an arrival/letter card is open (F1).
+  const overlayZ = Math.max(railInfo.hudZ, railInfo.cardOnZ == null ? railInfo.hudZ : railInfo.cardOnZ);
+  const overlayNote = `z ${arrivalZ}/${letterZ} inside HUD z ${railInfo.hudZ} (HUD z ${railInfo.cardOnZ == null ? 'unchanged' : railInfo.cardOnZ} while .sh-card-on)`;
   const cards = [
-    { ...box(0, 0, VIEW.w, VIEW.h, 'arrival card (full-screen overlay)'), z: railInfo.hudZ, zNote: `z ${arrivalZ} inside HUD z ${railInfo.hudZ}` },
-    { ...box(0, 0, VIEW.w, VIEW.h, 'letter card (full-screen overlay)'), z: railInfo.hudZ, zNote: `z ${letterZ} inside HUD z ${railInfo.hudZ}` },
+    { ...box(0, 0, VIEW.w, VIEW.h, 'arrival card (full-screen overlay)'), z: overlayZ, zNote: overlayNote },
+    { ...box(0, 0, VIEW.w, VIEW.h, 'letter card (full-screen overlay)'), z: overlayZ, zNote: overlayNote },
     { ...box(dx0, dTop, dx0 + dWpx, dTop + dH, 'dialogue card (#npc-dialogue)'), z: dialogZ, zNote: `z ${dialogZ}` },
   ];
   return cards;
@@ -258,8 +267,18 @@ function checkToastFits(files, opts = {}) {
   const line = opts.line || 'Found 2 cloth · Common';
   const textW = textWidthEm(line) * fs;
   const fit = maxW - 2 * padX;
+  const margin = fit - textW;
   if (textW > fit) {
     return { ok: false, unseen: true, detail: `toast line "${line}" estimates ${Math.round(textW)} px at ${fs} px Georgia bold; the one-line content box is ${Math.round(fit)} px (max-width ${maxW} px minus ${padX} px padding each side) at ${VIEW.w}x${VIEW.h}` };
+  }
+  if (margin > 0.15 * textW) {
+    return {
+      ok: true,
+      detail: `toast line "${line}" fits: ${Math.round(textW)} px at ${fs} px Georgia bold against a ${fit.toFixed(1)} px content box `
+        + `(max-width ${maxW.toFixed(1)} px minus ${padX} px padding each side) at ${VIEW.w}x${VIEW.h}: ${margin.toFixed(1)} px margin `
+        + `(${Math.round(100 * margin / textW)}% of the estimate, more than the ~10% error of the font metric); the toast also wraps instead of clipping. `
+        + 'Rendered measurement: docs/evidence/fun_f1/playtest_state.json',
+    };
   }
   return {
     ok: true, unseen: true,
@@ -378,7 +397,7 @@ function fixedFixtures(files) {
   };
   out['side-buttons-over-cards'] = {
     ...files,
-    survivalHud: files.survivalHud.replace(/(#rsw-survival-hud \{\s*position: fixed; inset: 0; z-index: )7/, '$130'),
+    survivalHud: files.survivalHud.replace(/(#rsw-survival-hud\.sh-card-on\s*\{[^}]*z-index:\s*)\d+/, '$130'),
   };
   out['pill-over-needs'] = {
     ...files,

@@ -324,7 +324,10 @@ export function defaultProfile(seed = 0x1a2b3c4d) {
     day: 1,
     wallet: { ...START_WALLET },
     haul: normalizeHaul({}),
-    base: { version: 2, siteId: 'lee-st-house', wild: false, pieces: [], archives: {}, gates: {}, stash: {}, hearth: null },
+    // claimSiteId: the lot the player really claimed (B2). It stays null on a
+    // fresh profile; base.siteId alone is not a claim (it carries the legacy
+    // lee-st-house default until the player claims 1205).
+    base: { version: 2, siteId: 'lee-st-house', claimSiteId: null, wild: false, pieces: [], archives: {}, gates: {}, stash: {}, hearth: null },
     loot: normalizeLoot({}),
     siege: normalizeSiege({}),
     risk: normalizeRisk({}),
@@ -347,6 +350,7 @@ export function normalizeProfile(raw, seedFallback) {
   base.gates = normalizeGates(baseSrc.gates);
   base.stash = normalizeStashMap(baseSrc.stash);
   base.hearth = normalizeHearth(baseSrc.hearth, base.pieces);
+  base.claimSiteId = typeof baseSrc.claimSiteId === 'string' && baseSrc.claimSiteId ? baseSrc.claimSiteId : null;
   if (!base.siteId) base.siteId = 'lee-st-house';
   out.base = base;
   out.loot = normalizeLoot(src.loot);
@@ -402,6 +406,11 @@ export function migrateLegacy({ storage = null, seed, random } = {}) {
     const base = normalizeBaseV2(baseV1 || {}, true);
     base.siteId = (baseV1 && baseV1.siteId) || (claim && claim.siteId) || base.siteId || 'lee-st-house';
     profile.base = { ...profile.base, ...base };
+    // B2: an old claim record is a real claim; otherwise only a layout that
+    // really built at Lee St (or sat on another lot) counts as claimed.
+    const built = (base.pieces && base.pieces.length > 0) || !!base.hearth;
+    profile.base.claimSiteId = (claim && typeof claim.siteId === 'string' && claim.siteId) ? claim.siteId
+      : ((built || base.siteId !== 'lee-st-house') ? base.siteId : null);
     const firstFire = base.pieces.findIndex((p) => p.t === 'campfire');
     if (firstFire >= 0) profile.base.hearth = { siteId: base.siteId, pieceIndex: firstFire, tier: base.pieces[firstFire].tier };
   }
@@ -420,6 +429,14 @@ export function migrateLegacy({ storage = null, seed, random } = {}) {
 
 function storageUnavailable() {
   return { ok: false, reason: 'storage', message: 'Saving failed: storage is unavailable' };
+}
+
+// The claim store record a v2 profile can report to base_build.js (B2).
+// A fresh profile has no claim: the legacy lee-st-house default is not one.
+export function claimRecordFromProfile(profile) {
+  const b = profile && profile.base ? profile.base : null;
+  const id = b && typeof b.claimSiteId === 'string' && b.claimSiteId ? b.claimSiteId : null;
+  return id ? { version: 1, siteId: id, at: 0 } : null;
 }
 
 export function loadProfile({ storage = null, seed, random } = {}) {

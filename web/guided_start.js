@@ -12,7 +12,11 @@ export const GUIDE_STORAGE_KEY = 'rsw.guide.v1';
 // v2 inserted the four car-parts beats after 'build' (indices 5-8), so a
 // v1 save at step >= 5 shifts by 4 on load: morning/church/strip/done
 // keep meaning exactly what they meant, nobody replays or skips a beat.
-export const GUIDE_STATE_VERSION = 2;
+// v3 moves 'morning' ahead of the sedan parts: day 1 ends at the barricade
+// and the radio call, the sedan is a day-2 job. A v2 save is remapped by id.
+export const GUIDE_STATE_VERSION = 3;
+export const GUIDE_HOME_SITE_ID = 'turner-1205-white-house';
+const V2_TO_V3_STEP = [0, 1, 2, 3, 4, 6, 7, 8, 9, 5, 10, 11, 12];
 const CAR_PART_STEP_IDS = Object.freeze({
   'car-tire': 'tire', 'car-battery': 'battery', 'car-fuel': 'fuel',
 });
@@ -23,11 +27,11 @@ export const GUIDE_STEPS = [
   { id: 'home',    text: 'Ride to the white house at 1205' },
   { id: 'claim',   text: 'Claim the white house at 1205' },
   { id: 'build',   text: 'Barricade the front door' },
+  { id: 'morning', text: 'Survive until morning' },
   { id: 'car-tire',    text: 'Sedan part 1/3: spare tire in the barn beside 1205' },
   { id: 'car-battery', text: 'Sedan part 2/3: battery in the garage north-east of 1295' },
   { id: 'car-fuel',    text: 'Sedan part 3/3: fuel can in the shed up Turner Lindsey' },
   { id: 'car-install', text: 'Install the parts in the sedan at 1295' },
-  { id: 'morning', text: 'Survive until morning' },
   { id: 'church', text: 'Ride to First Light Chapel' },
   { id: 'strip', text: 'Push on to The Strip' },
 ];
@@ -40,7 +44,7 @@ export const GUIDE_HINTS = {
   board: 'Walk to the board. Step on it.',
   loot: 'First cache by the 1295 drive. Tap Use.',
   home: 'Follow Turner Lindsey about 140 m to 1205.',
-  claim: 'Stand on the house lot. Tap Claim this lot.',
+  claim: 'Stand on the white house lot. Tap the gold lot button: Claim this lot (or Move base here if you still have the old lot).',
   build: 'Tap Build base, then Barricade on the front door (or place a wall and door).',
   'car-tire': 'The sedan at 1295 is locked until it has a spare tire, a battery and fuel. The tire is inside the barn beside the white house. Tap Use at the barn.',
   'car-battery': 'Battery inside the garage north-east of 1295, across Turner Lindsey. Skate there, tap Use at the garage.',
@@ -49,6 +53,23 @@ export const GUIDE_HINTS = {
   morning: 'Stay alive until dawn.',
   church: 'Follow Turner Lindsey to the real church at 51 Turner Lindsey. Bike is faster than the board now.',
   strip: 'Expeditions can span nights. Lee Street is a forward stash on the way.',
+};
+
+// While a story stage is active the story owns the objective plate. The guide
+// then shows only this short hint chip: no step number, no arrow, no distance.
+export const GUIDE_CHIPS = {
+  board: 'Step on the board ahead',
+  loot: 'Tap Use at the first cache by the 1295 drive',
+  home: 'Ride to the white house at 1205',
+  claim: 'Tap Claim this lot',
+  build: 'Tap Build base, then Barricade the front door',
+  morning: 'Stay alive until dawn',
+  'car-tire': 'Sedan part 1/3: tire in the barn',
+  'car-battery': 'Sedan part 2/3: battery in the garage',
+  'car-fuel': 'Sedan part 3/3: fuel can in the shed',
+  'car-install': 'Install the parts in the sedan at 1295',
+  church: 'Ride to First Light Chapel',
+  strip: 'Push on to The Strip',
 };
 
 function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
@@ -119,7 +140,9 @@ export function sanitizeGuideState(raw) {
   let step = Math.round(Number(s.step));
   if (!Number.isFinite(step)) step = 0;
   // v1 -> v2: the car-parts beats were inserted at index 5.
-  if (Number(s.v) < GUIDE_STATE_VERSION && step >= 5) step += 4;
+  if (Number(s.v) < 2 && step >= 5) step += 4;
+  // v2 -> v3: 'morning' moved ahead of the four sedan-part beats.
+  if (Number(s.v) < 3) step = V2_TO_V3_STEP[Math.max(0, Math.min(12, step))] ?? step;
   step = Math.max(0, Math.min(GUIDE_STEPS.length, step));
   const day = Math.round(Number(s.armedDay));
   return {
@@ -145,6 +168,14 @@ function readState(storage) {
 const STYLE = `
 #guide-hud{position:fixed;left:50%;top:calc(98px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,380px);box-sizing:border-box;display:none;align-items:center;gap:8px;padding:0 5px 0 6px;border-radius:14px;background:rgba(12,16,20,.82);border:1px solid rgba(255,190,70,.62);box-shadow:0 4px 16px rgba(0,0,0,.38);color:#f7f3ea;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none;z-index:8;min-height:46px;}
 #guide-hud.guide-on{display:flex;}
+/* Hint chip (story owns the plate): small, right side under the button rail,
+   text only. No arrow, no step number, no distance. */
+body.survival-mode #guide-hud.guide-chip{left:auto!important;right:calc(10px + env(safe-area-inset-right,0px))!important;top:calc(316px + env(safe-area-inset-top,0px))!important;bottom:auto!important;transform:none!important;width:auto!important;max-width:min(64vw,240px)!important;min-height:0!important;padding:4px 6px 4px 10px!important;border-radius:14px!important;gap:5px!important;background:rgba(12,16,20,.72)!important;border:1px dashed rgba(255,190,70,.55)!important;box-shadow:none!important;clip-path:none!important;filter:none!important;}
+body.survival-mode #guide-hud.guide-chip #guide-arrow,body.survival-mode #guide-hud.guide-chip #guide-meta{display:none!important;}
+body.survival-mode #guide-hud.guide-chip #guide-text{font:700 11px/1.2 system-ui,-apple-system,sans-serif!important;color:#ffe9bd!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-transform:none!important;}
+body.survival-mode #guide-hud.guide-chip #guide-help{flex:0 0 28px!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;font-size:12px!important;}
+body.survival-mode #guide-hud.guide-chip.guide-pulse{animation:none!important;}
+body.guide-hint #rsw-survival-hud .sh-goal{display:none!important;}
 #guide-arrow{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#ffbe46;color:#20180a;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;line-height:1;box-shadow:0 0 10px rgba(255,190,70,.4);will-change:transform;}
 #guide-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;}
 #guide-text{font-size:13px;font-weight:800;line-height:1.15;letter-spacing:.1px;color:#fff7e6;overflow-wrap:break-word;}
@@ -152,8 +183,7 @@ const STYLE = `
 #guide-help{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#f7f3ea;font:800 16px/1 system-ui,-apple-system,sans-serif;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 #guide-help:active{background:rgba(255,190,70,.35);}
 #guide-hud.guide-pulse{animation:guidePulse .6s ease;}
-body:has(.overlay.open) #guide-hud,body.photo-mode #guide-hud{opacity:0 !important;visibility:hidden !important;}
-body.guide-active #rsw-survival-hud .sh-objective{display:none !important;}
+body:has(.overlay.open) #guide-hud,body:has(#rsw-survival-hud .sh-arrival.sh-on) #guide-hud,body:has(#rsw-survival-hud .sh-letter.sh-on) #guide-hud,body.photo-mode #guide-hud{opacity:0 !important;visibility:hidden !important;}
 body.guide-claim-step #bb-action[data-mode="claim"]{outline:2px solid #ffe19a !important;outline-offset:2px;box-shadow:0 0 24px rgba(255,190,70,.9) !important;}
 body.guide-build-step #bb-action[data-mode="own"]{outline:2px solid #ffe19a !important;outline-offset:2px;animation:guideBuildPulse 1.05s ease-in-out infinite !important;}
 body.guide-build-step #pause-build-btn{outline:2px solid #ffe19a !important;outline-offset:2px;animation:guideBuildPulse 1.05s ease-in-out infinite !important;}
@@ -358,7 +388,14 @@ export function createGuidedStart(opts) {
     return sites.find(s => s && s.id === id) || null;
   }
 
+  // B2: the white house at 1205 is the home lot. The profile's legacy base
+  // (lee-st-house) or an old claim never resolves the guide's home.
   function resolveSite() {
+    const homeLot = siteById(GUIDE_HOME_SITE_ID);
+    if (homeLot) {
+      if (state.homeSiteId !== GUIDE_HOME_SITE_ID) { state.homeSiteId = GUIDE_HOME_SITE_ID; save(); }
+      return homeLot;
+    }
     const claimed = opts.getClaimedSiteId ? opts.getClaimedSiteId() : null;
     if (claimed) {
       const s = siteById(claimed);
@@ -392,8 +429,12 @@ export function createGuidedStart(opts) {
   }
 
   function homeSite() {
-    if (state.step !== 2 && state.step !== 3 && state.step !== 4 && state.step !== 5) return null;
+    if (state.step !== 2 && state.step !== 3 && state.step !== 4) return null;
     return resolveSite();
+  }
+
+  function storyOwnsObjective() {
+    try { return !!(opts.isStoryPlateActive && opts.isStoryPlateActive()); } catch (e) { return false; }
   }
 
   function helpText() {
@@ -497,7 +538,7 @@ export function createGuidedStart(opts) {
     const house = typeof opts.getHouse === 'function' ? opts.getHouse() : null;
     const houseDoor = typeof opts.getHouseDoor === 'function' ? opts.getHouseDoor() : null;
     const preferId = opts.preferredSiteId || (house ? house.siteId : null);
-    const dest = (houseDoor && site.id === preferId) ? { x: houseDoor.x, y: houseDoor.y } : c;
+    const dest = (houseDoor && (site.id === GUIDE_HOME_SITE_ID || site.id === preferId)) ? { x: houseDoor.x, y: houseDoor.y } : c;
     let route = null;
     const straight = Math.hypot(dest.x - p.x, dest.y - p.y);
     if (typeof opts.roadRoute === 'function' && straight > 16) {
@@ -517,7 +558,9 @@ export function createGuidedStart(opts) {
       boardGroup.position.y = groundAt(boardPoint.x, boardPoint.y) + 0.02;
     }
     const buildOpen = !!(opts.isBuildMode && opts.isBuildMode());
-    const on = visible && active() && !buildOpen && target && finite(target.x) && finite(target.y);
+    // One objective authority: while the story owns the plate there is no
+    // second distance and no second world marker from the guide.
+    const on = visible && active() && !buildOpen && !storyOwnsObjective() && target && finite(target.x) && finite(target.y);
     marker.visible = !!on;
     if (!on) return;
     marker.position.set(target.x, groundAt(target.x, target.y), -target.y);
@@ -531,9 +574,12 @@ export function createGuidedStart(opts) {
 
   function syncVisibility() {
     const on = !!visible && active();
-    panel.classList.toggle('guide-on', on);
+    const hintOnly = on && storyOwnsObjective();
+    panel.classList.toggle('guide-on', on && !hintOnly);
+    panel.classList.toggle('guide-chip', hintOnly);
     panel.setAttribute('aria-hidden', on ? 'false' : 'true');
-    document.body.classList.toggle('guide-active', on);
+    document.body.classList.toggle('guide-active', on && !hintOnly);
+    document.body.classList.toggle('guide-hint', hintOnly);
     if (!on) {
       document.body.classList.remove('guide-build-step', 'guide-claim-step');
     }
@@ -560,8 +606,7 @@ export function createGuidedStart(opts) {
     } else if (idx === 2) {
       confirm = 'Loot is home.';
     } else if (idx === 3) {
-      const claimed = opts.getClaimedSiteId ? opts.getClaimedSiteId() : null;
-      if (claimed) state.homeSiteId = claimed;
+      state.homeSiteId = GUIDE_HOME_SITE_ID;
       confirm = 'Lot claimed.';
     } else if (idx === 4) {
       const house = typeof opts.getHouse === 'function' ? opts.getHouse() : null;
@@ -570,22 +615,16 @@ export function createGuidedStart(opts) {
       confirm = (house && claimed === house.siteId && ops.some((o) => o && o.tier > 0))
         ? 'House barricaded.' : 'Wall and door built.';
     } else if (idx === 5) {
-      // The take/install toast in game.js is the one confirmation.
-    } else if (idx === 6) {
-      // The take/install toast in game.js is the one confirmation.
-    } else if (idx === 7) {
-      // The take/install toast in game.js is the one confirmation.
-    } else if (idx === 8) {
-      // The take/install toast in game.js is the one confirmation.
-    } else if (idx === 9) {
       confirm = 'You made it to morning.';
+    } else if (idx === 6 || idx === 7 || idx === 8 || idx === 9) {
+      // The take/install toast in game.js is the one confirmation.
     } else if (idx === 10) {
       confirm = 'First Light Chapel reached.';
     } else if (idx === 11) {
       confirm = 'The Strip reached. Expeditions span nights.';
     }
     state.step = idx + 1;
-    if (state.step === 9) state.armedDay = getDay();
+    if (state.step === 5) state.armedDay = getDay();
     if (state.step >= GUIDE_STEPS.length) state.armedDay = null;
     save();
     cooldown = 0.7;
@@ -596,7 +635,7 @@ export function createGuidedStart(opts) {
     if (confirm) {
       // The morning step replaces the dawn HUD toast; earlier steps replace any lingering
       // pickup or base message in the single top toast slot.
-      showToast(confirm, 2.6, idx === 9);
+      showToast(confirm, 2.6, idx === 5);
     }
     if (idx !== 3) {
       try { if (opts.sound) opts.sound('point'); } catch (e) { /* optional */ }
@@ -648,7 +687,10 @@ export function createGuidedStart(opts) {
     if (idx === 3) {
       const claimed = opts.getClaimedSiteId ? opts.getClaimedSiteId() : null;
       if (!claimed) return false;
-      if (state.homeSiteId !== claimed) { state.homeSiteId = claimed; save(); }
+      const home = homeSite();
+      // Only the 1205 lot counts; a legacy Lee St claim never completes it.
+      if (home && claimed !== home.id) return false;
+      if (state.homeSiteId !== GUIDE_HOME_SITE_ID) { state.homeSiteId = GUIDE_HOME_SITE_ID; save(); }
       return true;
     }
     if (idx === 4) {
@@ -681,11 +723,11 @@ export function createGuidedStart(opts) {
       const st = gate.parts && gate.parts[partId];
       return st === 'carried' || st === 'installed';
     }
-    if (idx === 8) {
+    if (idx === 9) {
       const gate = typeof opts.getCarParts === 'function' ? opts.getCarParts() : null;
       return !!(gate && gate.unlocked);
     }
-    if (idx === 9) {
+    if (idx === 5) {
       if (state.armedDay == null) { state.armedDay = getDay(); save(); }
       return getDay() > state.armedDay;
     }
@@ -730,7 +772,8 @@ export function createGuidedStart(opts) {
   function syncText() {
     const step = currentStep();
     if (!step) return;
-    textEl.textContent = step.text;
+    // Chip mode (story owns the plate): hint text only, no step counter.
+    textEl.textContent = storyOwnsObjective() && visible ? ('Hint: ' + (GUIDE_CHIPS[step.id] || step.text)) : step.text;
     if (lastStepShown !== state.step) {
       lastStepShown = state.step;
       metaEl.textContent = 'Step ' + (state.step + 1) + ' of ' + GUIDE_STEPS.length;
@@ -760,7 +803,7 @@ export function createGuidedStart(opts) {
     target = null;
     targetTimer = 0;
     lastStepShown = -1;
-    if (active() && state.step === 9 && state.armedDay == null) {
+    if (active() && state.step === 5 && state.armedDay == null) {
       state.armedDay = getDay();
       save();
     }
@@ -806,7 +849,7 @@ export function createGuidedStart(opts) {
 
     if (mode !== 'play') return;
     if (cooldown > 0) { cooldown = Math.max(0, cooldown - d); return; }
-    if (state.step === 9 && state.armedDay == null) {
+    if (state.step === 5 && state.armedDay == null) {
       state.armedDay = getDay();
       save();
     }
@@ -827,12 +870,14 @@ export function createGuidedStart(opts) {
     stepCount: GUIDE_STEPS.length,
     currentText,
     helpText,
+    hintChipText: () => { const s = currentStep(); return s ? (GUIDE_CHIPS[s.id] || s.text) : ''; },
+    hintOnly: () => !!(visible && active() && storyOwnsObjective()),
     progress: () => ({ step: state.step, total: GUIDE_STEPS.length, homeSiteId: state.homeSiteId, armedDay: state.armedDay }),
     targetInfo: () => (target ? { ...target } : null),
     debugForceStep: (n) => {
       const step = Math.max(0, Math.min(GUIDE_STEPS.length, Math.round(Number(n) || 0)));
       state.step = step;
-      state.armedDay = step === 9 ? getDay() : null;
+      state.armedDay = step === 5 ? getDay() : null;
       if (step === 0) lastStepShown = -1;
       save();
       lastStepShown = -1;

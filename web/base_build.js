@@ -26,6 +26,9 @@ function near(a, b, eps = NEAR) { return Math.abs(a - b) <= eps; }
 function isWallType(t) { return t === 'wall' || t === 'door'; }
 
 export const CLAIM_KEY = 'rsw.base.claim.v1';
+// The legacy profile default base (survival_save.js defaultProfile base.siteId).
+// A fresh profile auto-saves this layout with no pieces; that is not a claim.
+export const LEGACY_DEFAULT_SITE_ID = 'lee-st-house';
 
 // ------------------------------------------------------ claim + markers ----
 
@@ -62,13 +65,24 @@ export function saveClaim(storage, siteId) {
   } catch (e) { return false; }
 }
 
-function inferClaim(storage, sites) {
+function layoutHasPlayerBuild(layout) {
+  if (!layout || typeof layout !== 'object') return false;
+  if (Array.isArray(layout.pieces) && layout.pieces.length > 0) return true;
+  return !!(layout.hearth && typeof layout.hearth === 'object');
+}
+
+export function inferClaim(storage, sites) {
   const have = (id) => !!(id && sites.some((s) => s.id === id));
   const saved = loadClaim(storage);
   if (have(saved)) return saved;
   // Fallback: an existing saved base layout already pins a site id.
+  // B2 (Jesce): a fresh player must claim the 1205 lot, so the empty legacy
+  // Lee St layout that the profile default writes is not a claim. Lee St stays
+  // claimed only for an old save that really built there (pieces or hearth).
   const layout = readJson(storage, 'rsw.base.v1');
-  if (layout && have(layout.siteId)) return layout.siteId;
+  if (layout && have(layout.siteId)) {
+    if (layout.siteId !== LEGACY_DEFAULT_SITE_ID || layoutHasPlayerBuild(layout)) return layout.siteId;
+  }
   return null;
 }
 
@@ -117,7 +131,7 @@ const ART = {
 };
 
 const STYLE = `
-#bb-action{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(204px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:52px;padding:6px 22px;border-radius:26px;border:1px solid #ffd88a;background:rgba(22,26,23,.95);color:#fff6dc;font:800 16px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
+#bb-action{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(252px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:52px;padding:6px 22px;border-radius:26px;border:1px solid #ffd88a;background:rgba(22,26,23,.95);color:#fff6dc;font:800 16px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
 #bb-action.bb-on{display:block}
 #bb-action small{display:block;font-weight:600;font-size:11.5px;color:#ffd88a;margin-top:2px}
 #bb-action[data-mode="claim"]{background:#ffbe46;color:#20180a;border-color:#fff1c2}
@@ -129,7 +143,7 @@ const STYLE = `
 #bb-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
 #bb-panel.bb-on{display:flex}
 #bb-controls{flex:0 0 auto;margin-top:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}
-#bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(272px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
+#bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(312px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
 #bb-repair-all.bb-on{display:block}
 #bb-repair-all small{display:block;font-weight:700;font-size:11px;color:#ffb894;margin-top:2px}
 body:has(.overlay.open) #bb-panel,body:has(.overlay.open) #bb-action,body:has(.overlay.open) #bb-repair-all,body.photo-mode #bb-panel,body.photo-mode #bb-action,body.photo-mode #bb-repair-all{display:none !important}
