@@ -43,7 +43,7 @@ owner's 1–10 rating still need the device run in
 | Contextual slice orbs | Primary row: Radio / Swing / Use. Secondary row: Dodge / Sneak (Crouch). Cycle / Reload are hidden unless a firearm is active. Ollie, Crouch and Dodge hide in car-family. |
 | Labels and targets | Every visible touch/survival label is ≥11 px (orb labels 11 px, day 11 px, phase 11.5 px, needs 11 px, haul values 13 px). Orbs are 44–48 px; Cruise 60×44; pause 44×44. |
 | Arrival / letter cards | Arrival is a top sheet (`padding-top: 56px`, panel `max-height: min(46vh, 440px)`) with a full-screen backdrop that dismisses on tap; the letter sheet closes on backdrop tap too. Radio card `max-height` is 230 px (160 px at ≤380 px). |
-| Cruise latch | New `#rsw-cruise` orb (60×44, `aria-pressed`) merges stick gas, Go hold and Cruise into `input.gas`; braking sets `input.brake` (decel/reverse/manual) and cancels Cruise, and Cruise also cancels in build/photo/dialogue/pause/non-play states. |
+| Cruise latch | New `#rsw-cruise` orb (60×44, `aria-pressed`) merges stick gas, Go hold and Cruise into `input.gas`; braking sets `input.brake` (decel/reverse/manual) and cancels Cruise, and Cruise also cancels in build/photo/dialogue/pause/non-play states and when a survival card (`sh-card-on`) opens. Radio opens the letter on click so the opening tap cannot close it. |
 | Car-family | `#rsw-touch.rsw-car` hides Ollie, Crouch and Dodge; Go, Walk and Cruise remain. |
 | Guide / objective | The guide no longer hides `.sh-objective`; the objective stacks under the guide plate at top 108 px. Home resolves to `turner-1205-white-house` (profile default and legacy migration). |
 | Story cards / side rail | Survival HUD z-index raised to 16 above the side rail (z 14); the arrival/letter overlays sit above the rail. |
@@ -130,12 +130,13 @@ Walk 314,804,360,850; Use 368,746,416,794; Swing 312,746,360,794; Radio
 
 - `tests/js/touch_hud_v3_test.mjs` — static layout boxes at 390×844, 360×780
   and 430×932, target sizes, label floor, contextual orbs, Cruise, arrival
-  card, haul helper, guide/objective, pill, late Use (1027 checks).
+  card, haul helper, guide/objective, pill, late Use (1028 checks).
 - `tests/js/touch_smoke.mjs` — headless touch smoke: free skate Go/stick/Ollie/
   Cruise + canvas look-drag, stick-down brake + release, Cruise cancelled by
   build mode, car-family Ollie hidden, survival arrival tap-to-dismiss + Go,
+  Cruise cancelled by the survival letter (and stays off after dismissal),
   contextual orbs, gun Cycle/Reload/Fire, no overlaps, labels ≥11 px,
-  hit-testing at 390×844, 360×780 and 430×932. Last run: **42/42 checks
+  hit-testing at 390×844, 360×780 and 430×932. Last run: **45/45 checks
   passed**, 0 page errors, 0 console errors.
 - `tests/test_touch_hud_v3.py` and `tests/test_touch_smoke.py` — pytest
   wrappers; the smoke skips when no Chromium/Edge is installed (or
@@ -144,7 +145,7 @@ Walk 314,804,360,850; Use 368,746,416,794; Swing 312,746,360,794; Radio
 - Evidence: `docs/evidence/touch_hud_v3/` (before/after 390×844 screenshots,
   360/430 layouts, smoke and probe JSON).
 - Full `python -m pytest tests -q`: **197 passed, 1 skipped** (the touch smoke
-  runs inside pytest when a Chromium/Edge is installed; 351 s on the slow
+  runs inside pytest when a Chromium/Edge is installed; 610 s on the slow
   Windows device, much faster on CI).
 
 ## Still open

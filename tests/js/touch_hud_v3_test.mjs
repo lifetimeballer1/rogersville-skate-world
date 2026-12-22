@@ -249,11 +249,12 @@ ok(touch.includes('function syncGas()') && touch.includes('input.gas = !stickBra
 ok(touch.includes("cruiseBtn.addEventListener('pointerdown'") && touch.includes('setCruise(!cruiseOn)'), 'Cruise toggles on tap');
 ok(touch.includes('if (braking && cruiseOn) setCruise(false)'), 'braking cancels Cruise');
 ok(touch.includes('input.brake = braking') && touch.includes('input.brake = false'), 'stick brake drives input.brake');
-ok(touch.includes("document.querySelector('.overlay.open')") && touch.includes("document.body.classList.contains('build-mode')") && touch.includes("rsw.state.mode !== 'play'"), 'Cruise cancels when build mode or another modal takes control');
+ok(touch.includes("document.querySelector('.overlay.open')") && touch.includes("document.body.classList.contains('build-mode')") && touch.includes("classList.contains('sh-card-on')") && touch.includes("rsw.state.mode !== 'play'"), 'Cruise cancels when build mode, a survival card or another modal takes control');
 
 // 5. Arrival card: tap-to-dismiss + does not cover the Go orb.
 ok(surv.includes("arrival.addEventListener('click', (e) => {") && surv.includes('if (e.target !== arrival) return;'), 'arrival backdrop tap dismisses');
 ok(surv.includes("letter.addEventListener('click', (e) => {") && surv.includes('if (e.target !== letter) return;'), 'letter backdrop tap closes');
+ok(touch.includes('function tapOrb(el, fn, opts = {})') && touch.includes('}, { onClick: true });') && touch.includes('if (opts.onClick) {') && touch.includes("el.addEventListener('click', () => {"), 'Radio opens the letter on click so the opening tap cannot close it');
 ok(arrivalTop >= 50 && arrivalMaxH <= 50, `arrival panel sits high (${arrivalTop}px, ${arrivalMaxH}vh)`);
 ok(html.includes('body.rsw-touch.survival-mode #noir-btn,body.rsw-touch.survival-mode #gb-btn{display:none!important}'), 'noir/gb corner buttons hidden on touch survival');
 ok(html.includes('body.survival-mode.rsw-touch #rsw-survival-hud .sh-storage{display:none!important}'), 'touch survival hides the storage line so the needs box clears the Radio orb at 360');

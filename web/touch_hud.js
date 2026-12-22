@@ -575,16 +575,23 @@ export function createTouchHud({ input, status } = {}) {
   const goHold = bindOrb(goBtn, 'gas', { manual: true, onChange: (on) => { goHeld = on; syncGas(); } });
   const ollieHold = bindOrb(ollieBtn, 'ollie');
   bindOrb(crouchBtn, 'crouch');
-  function tapOrb(el, fn) {
+  function tapOrb(el, fn, opts = {}) {
     if (!el) return;
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
       el.classList.add('rsw-held');
       document.body.classList.add('rsw-touching');
-      try { fn(); } catch (err) { /* game hook optional */ }
+      if (!opts.onClick) {
+        try { fn(); } catch (err) { /* game hook optional */ }
+      }
     });
     for (const ev of ['pointerup', 'pointercancel']) {
       el.addEventListener(ev, () => el.classList.remove('rsw-held'));
+    }
+    if (opts.onClick) {
+      el.addEventListener('click', () => {
+        try { fn(); } catch (err) { /* game hook optional */ }
+      });
     }
   }
   tapOrb(useBtnHud, () => {
@@ -602,10 +609,13 @@ export function createTouchHud({ input, status } = {}) {
     if (rsw && typeof rsw.playerDodge === 'function') rsw.playerDodge();
     else input.dodge = true;
   });
+  // Radio opens the letter on click, not pointerdown: the click synthesized by
+  // the opening tap is dispatched to the Radio orb, so it cannot hit the
+  // letter's close button that appears under the thumb.
   tapOrb(radioBtn, () => {
     const rsw = window.__rsw;
     if (rsw && typeof rsw.openStoryPanel === 'function') rsw.openStoryPanel();
-  });
+  }, { onClick: true });
   tapOrb(cycleBtn, () => {
     const rsw = window.__rsw;
     if (rsw && typeof rsw.playerCycleWeapon === 'function') rsw.playerCycleWeapon(1);
@@ -699,12 +709,15 @@ export function createTouchHud({ input, status } = {}) {
       swingBtn.textContent = gun ? 'Fire' : 'Swing';
       swingBtn.setAttribute('aria-label', gun ? 'Fire firearm' : 'Swing');
     }
-    // Pause/title, build, photo and dialogue own the screen: never leave the
-    // throttle latched behind them (build mode clears input without an overlay).
+    // Pause/title, build, photo, dialogue and survival cards own the screen:
+    // never leave the throttle latched behind them (build mode and the
+    // survival letter/arrival cards clear input without an .overlay).
+    const survivalHud = document.getElementById('rsw-survival-hud');
     const modal = !!document.querySelector('.overlay.open')
       || document.body.classList.contains('build-mode')
       || document.body.classList.contains('photo-mode')
       || document.body.classList.contains('npc-talking')
+      || !!(survivalHud && survivalHud.classList.contains('sh-card-on'))
       || !!(rsw && typeof rsw.buildMode === 'function' && rsw.buildMode())
       || !!(rsw && rsw.state && rsw.state.mode !== 'play');
     if (cruiseOn && modal) setCruise(false);

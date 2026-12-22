@@ -21,7 +21,7 @@
     {
       "name": "free skate: Go drives",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":6.672874272543192,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":6.750619232170599,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
     },
     {
       "name": "free skate: Go releases",
@@ -31,7 +31,7 @@
     {
       "name": "free skate: stick steers + pushes",
       "pass": true,
-      "detail": "{\"steer\":0.46022727272727276,\"gas\":true,\"right\":true,\"v\":6.697398410049661}"
+      "detail": "{\"steer\":0.46022727272727276,\"gas\":true,\"right\":true,\"v\":6.636841059660684}"
     },
     {
       "name": "free skate: stick releases",
@@ -41,12 +41,12 @@
     {
       "name": "free skate: Ollie presses",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":false,\"ollie\":true,\"v\":6.440587402177684,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":false,\"ollie\":true,\"v\":6.520827441468636,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
     },
     {
       "name": "free skate: Ollie pops",
       "pass": true,
-      "detail": "{\"air\":0.5534750000000002,\"airTime\":0.35019999999999996}"
+      "detail": "{\"air\":0.5481250000000001,\"airTime\":0.30019999999999997}"
     },
     {
       "name": "free skate: Cruise latches gas",
@@ -96,7 +96,7 @@
     {
       "name": "car family: Go drives",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":0.5623975663839996,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":0.3126696699346793,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
     },
     {
       "name": "skate: Ollie returns",
@@ -121,7 +121,22 @@
     {
       "name": "survival: Go drives after card",
       "pass": true,
-      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":1.77348385474673,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":1.7435440025835651,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+    },
+    {
+      "name": "survival: Cruise latches before letter",
+      "pass": true,
+      "detail": "{\"gas\":true,\"on\":true}"
+    },
+    {
+      "name": "survival: letter cancels Cruise",
+      "pass": true,
+      "detail": "{\"card\":true,\"letter\":true,\"on\":false,\"gas\":false}"
+    },
+    {
+      "name": "survival: Cruise stays off after letter",
+      "pass": true,
+      "detail": "{\"gas\":false,\"on\":false,\"card\":false}"
     },
     {
       "name": "survival: primary orbs visible",
@@ -218,7 +233,7 @@
   "httpErrors": [
     {
       "status": 404,
-      "url": "http://127.0.0.1:61261/icon-192.png"
+      "url": "http://127.0.0.1:56026/icon-192.png"
     }
   ],
   "consoleErrors": [],
