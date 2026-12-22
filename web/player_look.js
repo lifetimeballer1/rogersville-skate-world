@@ -23,11 +23,13 @@
 //     nightLift?: number, inkLift?: number, inkNightLift?: number,
 //     night?: number, rim?: boolean, rimStrength?: number })
 //     Generic lift + rim for any new model loaded through the new-model render
-//     path (riders now, props/buildings later). No extra lights or draw calls:
-//     textured paint glows with its own atlas so paint bands and ink lines
-//     stay separate, the ink shell gets its own colour lift, and the rim is
-//     the same Fresnel term as the old rider. setModelLookNight(nightAmount)
-//     scales the lift with the game's night amount (0 day, 1 full night).
+//     path (riders now, props/buildings later). Physical specular materials
+//     convert to MeshStandardMaterial with a matte watercolor PBR lock. No
+//     extra lights or draw calls: textured paint glows with its own atlas so
+//     paint bands and ink lines stay separate, the ink shell gets its own
+//     colour lift, and the rim is a directional Fresnel plus a light cel.
+//     setModelLookNight(nightAmount) scales the lift with the game's night
+//     amount (0 day, 1 full night).
 //   setRiderRim(riderClone, { color?, skyColor?, strength?, power? })
 //   setRiderOutline(riderClone, enabled)
 //   setRiderBlink(riderClone, amount)   // 0 open .. 1 closed; disables auto blink
@@ -99,6 +101,20 @@ const MODEL_LOOK = {
   rimColor: '#ffd2a0',
   rimSkyColor: '#9fc7ff',
 };
+
+// v4 Eli / story NPC / night raider GLBs ship as MeshPhysicalMaterial because
+// they carry KHR_materials_specular. On iPhone WebGL2 that physical shader is
+// extra cost and the IBL lobe reads as plastic. Convert those clones to
+// MeshStandardMaterial and lock a matte watercolor response: metalness 0,
+// roughness at least 0.90, and a low envMapIntensity so Day/Dusk/Night stay
+// paper-matte. Ink hulls stay fully rough with no environment.
+export const WATERCOLOR_LOOK = Object.freeze({
+  roughnessMin: 0.90,
+  inkRoughness: 1.0,
+  metalness: 0,
+  envMapIntensity: 0.18,
+  inkEnvMapIntensity: 0,
+});
 
 // Variant-aware detail palettes. `skinShade` is derived from the actual skin
 // material at runtime; the rest are small accent colours.
@@ -236,6 +252,43 @@ function applyModelLift(mat, dayLift, nightLift, startNight) {
   return mat;
 }
 
+function isInkSurface(mat, mesh) {
+  return /(^|_)ink(_|$)/i.test((mat && mat.name) || '')
+    || /(^|_)ink(_|$)/i.test((mesh && mesh.name) || '');
+}
+
+// MeshPhysicalMaterial.copy lives on the physical class; MeshStandardMaterial
+// still copies the shared PBR maps, colour, roughness and metalness from it.
+function cloneLookMaterial(mat) {
+  if (!mat) return mat;
+  if (mat.isMeshPhysicalMaterial) {
+    const std = new THREE.MeshStandardMaterial();
+    std.copy(mat);
+    std.name = mat.name || '';
+    std.userData = { ...(mat.userData || {}) };
+    return std;
+  }
+  return mat.clone();
+}
+
+function tuneWatercolorMaterial(mat, isInk) {
+  if (!mat) return mat;
+  if (mat.metalness !== undefined) mat.metalness = WATERCOLOR_LOOK.metalness;
+  if (mat.roughness !== undefined) {
+    mat.roughness = isInk
+      ? WATERCOLOR_LOOK.inkRoughness
+      : Math.max(Number(mat.roughness) || 0, WATERCOLOR_LOOK.roughnessMin);
+  }
+  if (mat.envMapIntensity !== undefined) {
+    mat.envMapIntensity = isInk
+      ? WATERCOLOR_LOOK.inkEnvMapIntensity
+      : Math.min(Number(mat.envMapIntensity) || 1, WATERCOLOR_LOOK.envMapIntensity);
+  }
+  if (mat.specularIntensity !== undefined) mat.specularIntensity = isInk ? 0 : 0.12;
+  mat.needsUpdate = true;
+  return mat;
+}
+
 // --------------------------------------------------------------- rim light --
 
 // Add a view-space Fresnel rim to a standard/physical material. The term is
@@ -277,11 +330,31 @@ function applyRim(mat, opts = {}) {
       '#include <opaque_fragment>',
       [
         '{',
+        '  vec3 rswN = normalize( normal );',
         '  vec3 rswViewDir = normalize( vViewPosition );',
-        '  float rswNdv = clamp( dot( normalize( normal ), rswViewDir ), 0.0, 1.0 );',
+        '  float rswNdv = clamp( dot( rswN, rswViewDir ), 0.0, 1.0 );',
         '  float rswFresnel = pow( 1.0 - rswNdv, uRswRimPower );',
-        '  vec3 rswRimTint = mix( uRswRimSky, uRswRimColor, clamp( normal.y * 0.5 + 0.5, 0.0, 1.0 ) );',
-        '  outgoingLight += rswRimTint * ( rswFresnel * uRswRimStrength );',
+        // Directional rim + a very soft wrap cel. Uses the existing key light
+        // already in the standard shader (no extra light or draw call). The
+        // multipliers stay close to 1 so authored shadows and night lift hold.
+        '  float rswDir = 1.0;',
+        '  float rswCel = 1.0;',
+        '  #if NUM_DIR_LIGHTS > 0',
+        '  {',
+        '    vec3 rswL = directionalLights[ 0 ].direction;',
+        '    float rswLen = length( rswL );',
+        '    if ( rswLen > 1e-4 ) {',
+        '      rswL /= rswLen;',
+        '      float rswNdL = clamp( dot( rswN, rswL ), 0.0, 1.0 );',
+        '      rswDir = mix( 1.16, 0.64, rswNdL );',
+        '      float rswWrap = clamp( rswNdL * 0.5 + 0.5, 0.0, 1.0 );',
+        '      rswCel = mix( 0.95, 1.03, smoothstep( 0.34, 0.60, rswWrap ) );',
+        '    }',
+        '  }',
+        '  #endif',
+        '  outgoingLight *= rswCel;',
+        '  vec3 rswRimTint = mix( uRswRimSky, uRswRimColor, clamp( rswN.y * 0.5 + 0.5, 0.0, 1.0 ) );',
+        '  outgoingLight += rswRimTint * ( rswFresnel * rswDir * uRswRimStrength );',
         '}',
         '#include <opaque_fragment>',
       ].join('\n')
@@ -289,7 +362,7 @@ function applyRim(mat, opts = {}) {
   };
   const prevKey = mat.customProgramCacheKey;
   mat.customProgramCacheKey = function () {
-    return 'rsw-rim-v1|' + (prevKey ? prevKey.call(this) : '');
+    return 'rsw-rim-v2|' + (prevKey ? prevKey.call(this) : '');
   };
   mat.needsUpdate = true;
   return mat;
@@ -795,10 +868,12 @@ export function enhanceRider(riderClone, opts = {}) {
 /**
  * Generic look upgrade for a new model loaded through the new-model render
  * path: any GLB scene (rider, prop, building) with opaque MeshStandardMaterial
- * or MeshPhysicalMaterial meshes. Per-clone material clones get the same
- * emissive lift + Fresnel rim as the old rider; template materials are never
- * mutated; transparent/glass/basic/shader materials are left as authored.
- * Adds no lights and no draw calls. Idempotent; never throws.
+ * or MeshPhysicalMaterial meshes. Per-clone material clones convert physical
+ * specular materials to MeshStandardMaterial, lock a matte watercolor PBR
+ * response, and get the same emissive lift + directional rim/cel as the old
+ * rider; template materials are never mutated; transparent/glass/basic/shader
+ * materials are left as authored. Adds no lights and no draw calls.
+ * Idempotent; never throws.
  *
  * @param {THREE.Object3D} modelClone
  * @param {{
@@ -849,11 +924,11 @@ export function enhanceModelLook(modelClone, opts = {}) {
         if (!m || (!m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial)) return m;
         if (m.transparent || (m.opacity !== undefined && m.opacity < 1)
           || /glass/i.test(m.name || '')) return m;
-        const c = m.clone();
+        const c = cloneLookMaterial(m);
         c.userData = { ...(c.userData || {}), rswLookOwned: true };
         rememberMaterial(modelClone, c);
-        const isInk = /(^|_)ink(_|$)/i.test(c.name || '')
-          || /(^|_)ink(_|$)/i.test(o.name || '');
+        const isInk = isInkSurface(c, o);
+        tuneWatercolorMaterial(c, isInk);
         applyModelLift(c, isInk ? inkLift : lift, isInk ? inkNightLift : nightLift, startNight);
         // The ink shell is an inverted hull: its rendered back faces have a
         // negative view-dot-normal, so a Fresnel rim would light the whole

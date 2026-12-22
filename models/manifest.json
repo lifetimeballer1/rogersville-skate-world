@@ -400,57 +400,57 @@
     {
       "id": "npc-curtis-hale",
       "file": "npc-curtis-hale/npc-curtis-hale.glb",
-      "bytes": 683940
+      "bytes": 1858484
     },
     {
       "id": "npc-della",
       "file": "npc-della/npc-della.glb",
-      "bytes": 687712
+      "bytes": 1629416
     },
     {
       "id": "npc-hunter",
       "file": "npc-hunter/npc-hunter.glb",
-      "bytes": 713556
+      "bytes": 1753352
     },
     {
       "id": "npc-leon-ward",
       "file": "npc-leon-ward/npc-leon-ward.glb",
-      "bytes": 683240
+      "bytes": 1723192
     },
     {
       "id": "npc-may-doss",
       "file": "npc-may-doss/npc-may-doss.glb",
-      "bytes": 682024
+      "bytes": 1476648
     },
     {
       "id": "npc-nathan",
       "file": "npc-nathan/npc-nathan.glb",
-      "bytes": 714468
+      "bytes": 1925424
     },
     {
       "id": "npc-red-hollis",
       "file": "npc-red-hollis/npc-red-hollis.glb",
-      "bytes": 673648
+      "bytes": 1791124
     },
     {
       "id": "npc-sam",
       "file": "npc-sam/npc-sam.glb",
-      "bytes": 686888
+      "bytes": 1632680
     },
     {
       "id": "npc-shepherd",
       "file": "npc-shepherd/npc-shepherd.glb",
-      "bytes": 714664
+      "bytes": 1908024
     },
     {
       "id": "npc-tollman",
       "file": "npc-tollman/npc-tollman.glb",
-      "bytes": 673612
+      "bytes": 1565252
     },
     {
       "id": "npc-vernon-pike",
       "file": "npc-vernon-pike/npc-vernon-pike.glb",
-      "bytes": 678432
+      "bytes": 1712160
     },
     {
       "id": "orchard-coop-stand",
@@ -540,17 +540,17 @@
     {
       "id": "raider-night",
       "file": "raider-night/raider-night.glb",
-      "bytes": 1213216
+      "bytes": 3207212
     },
     {
       "id": "raider-night-b",
       "file": "raider-night-b/raider-night-b.glb",
-      "bytes": 1249784
+      "bytes": 3335920
     },
     {
       "id": "raider-night-c",
       "file": "raider-night-c/raider-night-c.glb",
-      "bytes": 1219644
+      "bytes": 3145292
     },
     {
       "id": "ranch-house",
@@ -565,7 +565,7 @@
     {
       "id": "rider-a-slate",
       "file": "rider-a-slate/rider-a-slate.glb",
-      "bytes": 1376688
+      "bytes": 2478360
     },
     {
       "id": "rider-b-flannel",

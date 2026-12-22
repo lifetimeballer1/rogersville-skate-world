@@ -10,8 +10,9 @@ export const DETECT_RANGE_OPEN = 9.5;
 export const DETECT_RANGE_CROUCH = 4.2;
 export const HALLOW_LUNGE_RANGE = 2.15;
 export const HALLOW_TELEGRAPH = 0.42;
-export const RAIDER_TELEGRAPH = 0.38;
-export const RAIDER_CHASE_SPEED = 3.6;
+export const RAIDER_TELEGRAPH = 0.62;
+export const RAIDER_CHASE_SPEED = 3.45;
+export const RAIDER_DEAGGRO_SLACK = 4.4;
 export const RAIDER_PLAYER_DAMAGE = 9;
 
 export function detectRange(crouch) {
@@ -68,7 +69,7 @@ export function incomingDamage(state, amount) {
 export function raiderShouldAggro(dist, crouch, alreadyHunting) {
   const d = Number(dist);
   if (!Number.isFinite(d)) return false;
-  if (alreadyHunting) return d < detectRange(crouch) + 3.5;
+  if (alreadyHunting) return d < detectRange(crouch) + RAIDER_DEAGGRO_SLACK;
   return d <= detectRange(crouch);
 }
 

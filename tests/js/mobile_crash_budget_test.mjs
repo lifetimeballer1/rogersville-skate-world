@@ -127,7 +127,7 @@ const game = readFileSync('web/game.js', 'utf8');
 ok(game.includes('govRadiusShrunk'), 'governor radius rung exists');
 ok(game.indexOf('!govRadiusShrunk') < game.indexOf('!govShadowOff) {'),
   'radius rung runs before shadow rung');
-ok(game.includes('placement.setViewRadius(LAYOUT_MOBILE_GOVERNOR_RADIUS_M)'),
+ok(game.includes('if (placement) placement.setViewRadius(viewR)'),
   'governor shrinks parked cars with buildings');
 // Scatter must stream only nearby models, never ensure the whole set.
 const scatter = readFileSync('web/zone_scatter.js', 'utf8');
