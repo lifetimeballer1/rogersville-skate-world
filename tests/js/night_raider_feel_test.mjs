@@ -75,6 +75,36 @@ raid.clear();
 ok(!raid.group.getObjectByName('night-raider-0'), 'clear removes the actor');
 ok(raid.hudLine() === '', 'clear drops the hunt line');
 
+// A lethal trap fired from raid:hit must not invalidate the actor loop.
+let trapRaid = null;
+let trapFired = false;
+trapRaid = createNightRaid({
+  THREE,
+  scene: new THREE.Scene(),
+  getPieces: () => [{ index: 0, type: 'wall', hp: 40, label: 'Wall' }],
+  footprintOf: () => ({ cx: 0, cy: 0, hw: 2, hd: 2 }),
+  maxHpOf: () => 40,
+  getSite: () => ({ id: 'site', polygon_m: [[-4, -4], [4, -4], [4, 4], [-4, 4]] }),
+  getClaimedSiteId: () => 'site',
+  getPlayer: () => ({ x: 100, y: 100, crouch: false }),
+  applyDamage: () => {
+    if (!trapFired) {
+      trapFired = true;
+      trapRaid.applyTrapEffect('damage', 0, 0, { amount: 999, radius: 50 });
+    }
+    return { ok: true, hp: 40, maxHp: 40, amount: 1 };
+  },
+  onBanner: () => {},
+});
+ok(trapRaid.start(2, { wave: 2, hitDamage: 1, interval: 0.1 }), 'trap regression raid starts');
+let trapThrew = null;
+try {
+  for (let i = 0; i < 400 && trapRaid.isActive(); i++) trapRaid.update(0.05);
+} catch (e) { trapThrew = e; }
+ok(!trapThrew, 'trap damage during hitBarrier does not throw: ' + (trapThrew && trapThrew.message));
+ok(trapFired, 'trap effect fired during hitBarrier');
+ok(trapRaid.listActors().length === 0, 'trap damage cleared both raiders');
+
 const raidSrc = readFileSync(new URL('../../web/night_raid.js', import.meta.url), 'utf8');
 ok(raidSrc.includes('raider-telegraph'), 'raid builds a telegraph marker');
 ok(raidSrc.includes('Raider winding up'), 'raid HUD names the wind-up');
