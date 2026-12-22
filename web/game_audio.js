@@ -412,6 +412,7 @@ export function createGameAudio(opts = {}) {
   let voices = 0;
   let buses = null;
   let unlocked = false;
+  let gestureSeen = false;
   const rng = streamRng(opts.seed || 0x51a7e, 'game-audio');
   const buffers = Object.create(null);
   const loadState = { started: false, loaded: 0, failed: 0, ready: false };
@@ -447,6 +448,8 @@ export function createGameAudio(opts = {}) {
     skateLoopLive: loopIsLive(loops.skate),
     musicTrack: MUSIC_TRACK.file,
     musicPlaying: !!(musicEl && !musicEl.paused),
+    musicBlocked: !!musicBlocked,
+    musicReady: !!musicReady,
   });
 
   function persist() {
@@ -462,6 +465,9 @@ export function createGameAudio(opts = {}) {
 
   function ensureGraph() {
     if (ready && ctx) return true;
+    // The audio graph (and its music/foley fetches) is only built after a
+    // user gesture or a Play tap; boot code that calls play() stays silent.
+    if (!gestureSeen && !opts.ctx) return false;
     try {
       if (!ctx) {
         const Ctor = opts.AudioContext
@@ -525,6 +531,12 @@ export function createGameAudio(opts = {}) {
   let musicBlocked = false;
   let musicStarted = false;
   let musicWant = false;
+  let musicLoading = false;
+  let musicReady = false;
+  // 0.01 s of 8 kHz mono 8-bit silence: primes the media element inside the
+  // first gesture while the lazy track import runs, so Safari's gesture
+  // window is not missed when the real track lands later.
+  const SILENT_AUDIO = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
   async function loadTrackUrl(track) {
     const mod = await import(track.module);
     const b64 = await mod[track.loader]();
@@ -548,14 +560,37 @@ export function createGameAudio(opts = {}) {
     if (prev && prev !== url) revokeMusicUrl(prev);
   }
   async function startMusic() {
-    if (musicEl || !ctx || !buses) return;
+    if (musicEl || musicLoading || !ctx || !buses) return;
+    // Music data is lazy: muted or zero-volume players never fetch the
+    // 3-5.7 MB base64 track JS; raising volume or unmuting starts it.
+    if (muted || musicVolume <= 0) return;
+    musicLoading = true;
     try {
       const AudioCtor = opts.Audio || (typeof Audio !== 'undefined' ? Audio : null);
       if (!AudioCtor) return;
       musicIndex = nextMusicIndex(-1, opts.random || Math.random);
       const el = new AudioCtor();
       el.loop = false; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+      // Create the element synchronously so the gesture that started the
+      // graph primes it before the lazy track import finishes.
+      musicEl = el;
+      musicSrc = ctx.createMediaElementSource(el);
+      musicSrc.connect(buses.music);
+      if (opts.musicUrl) {
+        setMusicUrl(el, opts.musicUrl, false);
+        musicReady = true;
+      } else {
+        try {
+          // Loop the silent placeholder so it never fires `ended` while the
+          // lazy track import is still in flight.
+          el.loop = true;
+          el.src = SILENT_AUDIO;
+          const p = el.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) { /* optional */ }
+      }
       el.addEventListener('ended', async () => {
+        if (!musicReady) return;
         musicGapUntil = Date.now() + musicGapSeconds(opts.random || Math.random) * 1000;
         musicIndex = nextMusicIndex(musicIndex, opts.random || Math.random);
         try {
@@ -565,14 +600,21 @@ export function createGameAudio(opts = {}) {
           musicBlocked = false;
         } catch (e) {}
       });
-      const url = opts.musicUrl || await loadTrack(MUSIC_TRACKS[musicIndex]);
-      setMusicUrl(el, url, !opts.musicUrl);
-      musicSrc = ctx.createMediaElementSource(el);
-      musicSrc.connect(buses.music);
-      musicEl = el;
+      if (!opts.musicUrl) {
+        const url = await loadTrack(MUSIC_TRACKS[musicIndex]);
+        if (musicEl !== el) { revokeMusicUrl(url); return; }
+        el.loop = false;
+        setMusicUrl(el, url, true);
+        musicReady = true;
+        if (musicWant) startMusicPlayback();
+      }
     } catch (e) {
+      try { if (musicEl) musicEl.pause(); } catch (e2) { /* optional */ }
+      try { if (musicSrc) musicSrc.disconnect(); } catch (e2) { /* optional */ }
       if (musicBlobUrl) { revokeMusicUrl(musicBlobUrl); musicBlobUrl = null; }
-      musicEl = null; musicSrc = null;
+      musicEl = null; musicSrc = null; musicReady = false;
+    } finally {
+      musicLoading = false;
     }
   }
   function startMusicPlayback() {
@@ -580,11 +622,11 @@ export function createGameAudio(opts = {}) {
     try {
       const p = musicEl.play();
       if (p && typeof p.then === 'function') {
-        p.then(() => { musicBlocked = false; musicStarted = true; }, (err) => {
+        p.then(() => { musicBlocked = false; if (musicReady) musicStarted = true; }, (err) => {
           musicBlocked = !err || err.name !== 'AbortError';
         });
       } else if (!musicEl.paused) {
-        musicStarted = true;
+        if (musicReady) musicStarted = true;
       }
       return true;
     } catch (e) {
@@ -593,7 +635,8 @@ export function createGameAudio(opts = {}) {
     }
   }
   // Runs inside the user gesture: iOS Safari rejects play() calls made later
-  // from rAF, so unlock() primes a ready track synchronously.
+  // from rAF, so unlock() primes the element synchronously (the silent
+  // placeholder until the lazy track lands, then the real track).
   function primeMusicOnGesture() {
     if (!musicEl || muted || musicVolume <= 0) return;
     if (Date.now() < musicGapUntil) return;
@@ -609,7 +652,7 @@ export function createGameAudio(opts = {}) {
     if (!musicEl) return;
     try {
       if (musicWant) {
-        if (musicEl.paused && !musicBlocked) startMusicPlayback();
+        if (musicEl.paused && !musicBlocked && musicReady) startMusicPlayback();
       } else if (!musicEl.paused) {
         musicEl.pause();
       }
@@ -1064,6 +1107,7 @@ export function createGameAudio(opts = {}) {
   }
 
   function unlock() {
+    gestureSeen = true;
     try {
       // iOS Safari routes WebAudio through the ring/silent switch unless
       // the page declares a playback audio session (Safari 17+).
@@ -1080,6 +1124,7 @@ export function createGameAudio(opts = {}) {
       }
       loadFoley();
       keepLoops();
+      if (!musicEl) startMusic();
       primeMusicOnGesture();
       return ctx.state === 'running' || ctx.state === 'suspended';
     } catch (e) {
@@ -1100,6 +1145,7 @@ export function createGameAudio(opts = {}) {
     muted = !!value;
     persist();
     applyMaster();
+    if (!muted && ready) startMusic();
     return muted;
   }
 
@@ -1117,6 +1163,7 @@ export function createGameAudio(opts = {}) {
   function setMusicVolume(value) {
     musicVolume = clamp(Number(value), 0, 1);
     persist();
+    if (musicVolume > 0 && ready && !musicEl) startMusic();
     return musicVolume;
   }
 

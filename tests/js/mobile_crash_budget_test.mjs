@@ -10,6 +10,8 @@ import {
   LAYOUT_VIEW_RADIUS_M,
 } from '../../web/layout_visual_consumer.js';
 import { AMBIENT_QUALITY_CAPS } from '../../web/ambient_air.js';
+import { MODEL_IDS } from '../../web/model_pack.js';
+import { sanitizeScatter, nearestPlacements } from '../../web/zone_scatter.js';
 
 let checks = 0;
 const ok = (cond, msg) => { checks++; assert.ok(cond, msg); };
@@ -104,10 +106,18 @@ function preloadBudget(name, ids, maxMb, maxMp) {
   return uniq;
 }
 const BOOT_SPAWN = [26, -630];
+const DOWNTOWN_BOOT = [2279, -3050];
 const nearSpawn = (anchor, r) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= r;
+const nearDowntown = (anchor) => Array.isArray(anchor)
+  && Math.hypot(anchor[0] - DOWNTOWN_BOOT[0], anchor[1] - DOWNTOWN_BOOT[1]) <= 500;
 const layoutIds = preloadBudget('layout preload',
   doc.placements.map(p => p.modelId), 9, 11);
+// Phone layout gate: near spawn (600 m) OR the downtown strip (500 m around
+// [2279, -3050]) — the same predicate as game.js layoutVisualReady.
+const layoutGateIds = preloadBudget('layout gate (phone)',
+  doc.placements.filter(p => nearSpawn(p.anchor, 600) || nearDowntown(p.anchor))
+    .map(p => p.modelId), 6.5, 8.5);
 const overrides = JSON.parse(readFileSync('data/game/building_overrides.json', 'utf8'));
 // Building overrides preload only near-spawn models; the rest stream by
 // proximity as the player walks to them. 24 MP cap stays fixed.
@@ -117,6 +127,9 @@ preloadBudget('building overrides preload', overridePreloadIds, 20, 24);
 const placement = JSON.parse(readFileSync('data/game/placement.json', 'utf8'));
 preloadBudget('placement cars preload',
   (placement.parked_cars || []).map(c => c.model_id), 3, 1);
+const placementGateIds = preloadBudget('placement cars gate (phone)',
+  (placement.parked_cars || []).filter(c => nearSpawn(c.anchor, 600))
+    .map(c => c.model_id), 1.2, 0.8);
 ok(layoutIds.length <= 14, 'layout template count creep');
 // Baked ground grid is retained whole (Int16Array); lock its size class.
 ok(statSync('web/ground.bin').size <= 13 * 1048576, 'ground.bin size creep');
@@ -135,28 +148,53 @@ ok(!scatter.includes('placements.map(p => p.modelId)'),
   'scatter does not preload every model');
 ok(scatter.includes('ensureModels(want)'), 'scatter ensures active set only');
 
-// --- Phone boot gate (2026-12-18 "crashing loading in") ---
-// First frame may only wait on near-spawn essentials. Before the diet the
-// gate ensured ~88 models / 33 MB / 39 MP in parallel, with ground.bin
-// (12 MB) and the 41 MB Blender map parsing in the same spike.
-const bootGateIds = [
-  'base-house',
-  ...['crate', 'fridge', 'toolbox', 'duffel', 'fuelcan'].map(x => 'loot-' + x),
-  ...['campfire', 'bedroll', 'stash', 'fence', 'gate', 'door', 'workbench',
-    'water-collector', 'garden-plot', 'beacon', 'board-rack', 'barricade']
-    .map(x => 'base-' + x),
-  'prop-town-sign', 'prop-quarantine-barricade', 'prop-burned-car',
-  'prop-bridge-out-board',
-  ...doc.placements.filter(p => nearSpawn(p.anchor, 600)).map(p => p.modelId),
-  ...(overrides.buildings || []).filter(b => nearSpawn(b.anchor, 700)).map(b => b.id),
-  ...(placement.parked_cars || []).filter(c => nearSpawn(c.anchor, 600))
-    .map(c => c.model_id),
-  'rider-a-slate', 'skateboard', 'sedan',
+// --- Phone boot gate (2026-12-18 "crashing loading in", 2026-12-22 census) ---
+// First frame may only wait on near-spawn essentials. The 2026-12-22 phone
+// probe at load-screen ready fetched 46 GLBs / 11.63 MB / 14.4 MP: boot items,
+// the layout gate (near spawn 600 m OR near downtown 500 m), placement cars,
+// loadCars(), rider/skate/sedan, the zone-scatter active set, road
+// infrastructure, the anim pack and the Hollow. Nature (7 models) and the
+// deferred raider/weapon/tool/night-prop set trickle after the title and are
+// budgeted separately below.
+const scatterDoc = JSON.parse(readFileSync('data/game/zone_scatter.json', 'utf8'));
+const scatterActive = nearestPlacements(
+  sanitizeScatter(scatterDoc, null).placements,
+  BOOT_SPAWN[0], BOOT_SPAWN[1], 170, 24).map(p => p.modelId);
+const bootItemIds = [
+  MODEL_IDS.baseHouse,
+  ...Object.values(MODEL_IDS.loot),
+  ...Object.values(MODEL_IDS.base),
+  ...Object.values(MODEL_IDS.entrance),
 ];
-const gate = preloadBudget('phone boot gate', bootGateIds, 10, 18);
-ok(gate.length <= 34, `phone boot gate ${gate.length} models over budget`);
+const carLoadIds = [...new Set(Object.values(MODEL_IDS.parkedCars))];
+const bootGateIds = [
+  ...bootItemIds,
+  ...overridePreloadIds,
+  ...layoutGateIds,
+  ...placementGateIds,
+  ...carLoadIds,
+  'rider-a-slate', 'skateboard', 'sedan',
+  ...scatterActive,
+  ...Object.values(MODEL_IDS.road),
+  'anim-pack-19',
+  MODEL_IDS.hollow,
+];
+const gate = preloadBudget('phone boot gate', bootGateIds, 12.5, 16);
+ok(gate.length <= 50, `phone boot gate ${gate.length} models over budget`);
+ok(gate.length === 46, `phone boot gate census drifted: ${gate.length} models (expected 46)`);
 ok(!bootGateIds.includes('gun-pistol') && !bootGateIds.includes('gun-shotgun')
   && !bootGateIds.includes('gun-rifle'), 'firearms stay off the phone boot gate');
+// Post-ready trickle sets: loaded after the title on phones, never part of
+// the first-frame gate, but still capped so density creep fails loudly.
+const natureIds = preloadBudget('nature trickle', Object.values(MODEL_IDS.nature), 1.0, 1.5);
+const deferredIds = preloadBudget('deferred items trickle', [
+  ...Object.values(MODEL_IDS.raiders),
+  ...Object.values(MODEL_IDS.weapons),
+  ...Object.values(MODEL_IDS.tools),
+  ...Object.values(MODEL_IDS.nightProps),
+], 3.5, 4);
+ok(natureIds.every(id => !gate.includes(id)), 'nature stays off the pre-first-frame gate');
+ok(deferredIds.every(id => !gate.includes(id)), 'raiders/weapons/night props stay off the pre-first-frame gate');
 // Source guards: the diet must not silently regress to ensure-everything.
 ok(game.includes('maxConcurrent: 3'), 'phone GLB parse concurrency capped at 3');
 ok(!game.includes("queueBootTrickle('blender-map'") && game.includes('blenderMapSkippedPhone'),
