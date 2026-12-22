@@ -18725,7 +18725,7 @@ function frame(t) {
     hudVeh.textContent = 'Game error: ' + msg;
     if (window.__rsw) window.__rsw.lastFrameError = msg;
   } finally {
-    if (PERF_STRIP) { try { updatePerfStrip(t); } catch (e) {} }
+    try { if (PERF_STRIP) updatePerfStrip(t); } catch (e) {}
     requestAnimationFrame(frame);
   }
 }
