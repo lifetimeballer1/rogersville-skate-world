@@ -103,6 +103,33 @@ function glowTexture() {
   return tex;
 }
 
+// S7: moon canvas, 128x128. The crescent is an alpha cut in this one
+// texture: a pale disc with an offset disc erased (destination-out).
+function moonTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  const grad = g.createRadialGradient(52, 62, 8, 64, 64, 58);
+  grad.addColorStop(0, 'rgba(244,239,224,1)');
+  grad.addColorStop(0.75, 'rgba(226,219,201,1)');
+  grad.addColorStop(1, 'rgba(206,198,180,0.92)');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.arc(64, 64, 56, 0, Math.PI * 2);
+  g.fill();
+  // Alpha cut: erase an offset disc so only the lower-left crescent stays.
+  g.globalCompositeOperation = 'destination-out';
+  g.beginPath();
+  g.arc(82, 50, 52, 0, Math.PI * 2);
+  g.fill();
+  g.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.name = 'rsw_moon_crescent';
+  return tex;
+}
+
 export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   if (!scene) throw new Error('createAtmosphere needs a scene');
 
@@ -376,18 +403,24 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   let birdAngle = 0.7;
 
   // ---------------------------------------------------------------- moon ----
-  const moonGeo = new THREE.SphereGeometry(1, 16, 12);
+  const moonGeo = new THREE.PlaneGeometry(1, 1);
+  const moonTex = moonTexture();
   const moonMat = new THREE.MeshBasicMaterial({
-    color: 0xd9cfbc,
+    color: 0xffffff,
+    map: moonTex,
     transparent: true,
     opacity: 0,
     depthWrite: false,
     depthTest: true,
     fog: false,
+    side: THREE.DoubleSide,
+    // One transparent pass: a double-sided transparent material is otherwise
+    // drawn twice (back faces, then front faces), costing one extra call.
+    forceSinglePass: true,
   });
   const moon = new THREE.Mesh(moonGeo, moonMat);
   moon.name = 'visual-atmosphere-moon';
-  moon.scale.setScalar(8.5);
+  moon.scale.setScalar(18);
   moon.frustumCulled = false;
   moon.renderOrder = -18;
   group.add(moon);
@@ -462,6 +495,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   let cloudVirgaOn = false;
   let cloudBirdsOn = false;
   let cloudVariantNow = 'clearDawn';
+  let phoneCloudDrop = false; // S7 Q0 budget: cloud band hidden while the raid card batch draws the moon
   const cloudTint = new THREE.Color(0xe9d4be);
   const virgaTint = new THREE.Color(0x9aa8ae);
   const _nightLift = new THREE.Color(0xc6d4e0);
@@ -477,8 +511,11 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
 
     // Night/moon visibility follows the opacity the variant look wrote, so a
     // forced Moonlit Night shows the moon even when the clock preset is Noon.
-    moon.visible = quality >= 1 && moonMat.opacity > 0.01;
-    moonGlow.visible = moon.visible && moonGlowMat.opacity > 0.01;
+    // S7: at Q0 the crescent is drawn as a card inside the raid card batch
+    // (rsw_raid_cards, cell 5), so the separate moon quad is Q1+ only and the
+    // additive halo sprite stays Q1+ too. Q0 pays no extra moon draw.
+    moon.visible = moonMat.opacity > 0.01 && quality >= 1;
+    moonGlow.visible = quality >= 1 && moon.visible && moonGlowMat.opacity > 0.01;
     sunGlow.visible = quality >= 1
       && uniforms.uSunDir.value.y > -0.05 && sunGlowMat.opacity > 0.01;
     dome.visible = true;
@@ -527,7 +564,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       }
     }
     cloudGeo.instanceCount = q;
-    cloudPool.visible = q > 0;
+    cloudPool.visible = q > 0 && !(phoneCloudDrop && quality === 0);
     pos.needsUpdate = true; siz.needsUpdate = true; uvs.needsUpdate = true; col.needsUpdate = true;
     visibleClouds = plan.count;
     cloudNimbusNow = plan.nimbus;
@@ -679,6 +716,15 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     applyVisibility();
   }
 
+  // S7 Q0 phone budget: the faint cloud band (1 draw at Q0 night) is hidden
+  // while the raid card batch is on screen, paying for that batch so the Q0
+  // draw-call total does not rise.
+  function setPhoneCloudBudget(drop) {
+    phoneCloudDrop = !!drop;
+    cloudPool.visible = cloudGeo.instanceCount > 0 && !(phoneCloudDrop && quality === 0);
+    return phoneCloudDrop;
+  }
+
   function setQuality(level) {
     if (disposed) return quality;
     const n = Math.round(Number(level));
@@ -692,6 +738,8 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     if (disposed) return;
     const c = cam || camera;
     if (c && c.position) group.position.copy(c.position);
+    // S7: the crescent quad faces the camera (group is camera-centred).
+    if (c && c.quaternion && moon.visible) moon.quaternion.copy(c.quaternion);
     if (scene.fog && scene.fog.color) setFogColor(scene.fog.color);
     if (sun && sun.position) {
       if (sun.target && sun.target.position) _v.copy(sun.position).sub(sun.target.position);
@@ -737,7 +785,13 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       cloudBirds: cloudBirdsOn ? BIRD_SPEC.count : 0,
       cloudAtlas: ATLAS_SIZE,
       stars: stars.visible ? starGeo.drawRange.count : 0,
-      moon: moon.visible,
+      moon: moonMat.opacity > 0.01,
+      moonCrescent: true,
+      moonMesh: moon.visible,
+      moonOpacity: +moonMat.opacity.toFixed(3),
+      moonWorld: [moon.position.x + group.position.x, moon.position.y + group.position.y, moon.position.z + group.position.z],
+      moonSize: 18,
+      cloudBudgetDrop: phoneCloudDrop,
       sunGlow: sunGlow.visible,
       dome: dome.visible,
       skyHidden: sky ? !sky.visible : false,
@@ -772,6 +826,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     birdTex.dispose();
     moonGeo.dispose();
     moonMat.dispose();
+    moonTex.dispose();
     moonGlowMat.dispose();
     sunGlowMat.dispose();
     glowTex.dispose();
@@ -787,5 +842,5 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
 
   // QA readback: the painted atlas as a PNG data URL (used once per evidence run).
   const cloudAtlasPNG = () => atlasCanvas.toDataURL('image/png');
-  return { group, update, setPreset, setVariant, setFogColor, setQuality, dispose, debug, cloudAtlasPNG };
+  return { group, update, setPreset, setVariant, setFogColor, setQuality, setPhoneCloudBudget, dispose, debug, cloudAtlasPNG };
 }

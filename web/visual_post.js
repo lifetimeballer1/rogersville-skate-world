@@ -47,6 +47,7 @@
 // saveShot() should call post.render() before toDataURL, not renderer.render.
 
 import * as THREE from 'three';
+import { PHONE_PASS } from './visual_grade.js';
 
 const QUALITY_OFF = 0;
 const QUALITY_LOW = 1;
@@ -297,6 +298,164 @@ void main() {
 }
 `;
 
+// S8 phone screen pass (Q1; desktop Q1 uses it too): scene -> one HDR target
+// -> one composite. Exposure, white balance, ACES, the S2.3 grade, shadow
+// lift, luma-only ink (same math as the Q1/Q2 ink, no depth, no wobble, no
+// time term), 4 soft value bands (softness 0.75; masked off the player, and
+// the DOM HUD sits above the canvas), screen-fixed paper tooth, soft vignette
+// and dither. No bloom, no blur, no depth texture, no normal prepass. No time
+// uniform at all. The far horizon keeps no ink: pixels that are close to the
+// live fog colour (sky, far ridge) fade the ink out.
+const PHONE_COMPOSITE_FRAG = /* glsl */`
+uniform sampler2D tScene;
+uniform vec2 uResolution;
+uniform float uExposure;
+uniform float uTemperature;
+uniform float uTint;
+uniform float uSaturation;
+uniform float uContrast;
+uniform vec3 uShadowTint;
+uniform vec3 uHighlightTint;
+uniform float uGradeStrength;
+uniform float uVignette;
+uniform float uDither;
+uniform float uSRGB;
+uniform float uInk;
+uniform float uInkWidth;
+uniform float uPaper;
+uniform float uLift;
+uniform float uBandStrength;
+uniform float uBandSoftness;
+uniform float uBands;
+uniform vec4 uPlayer;
+uniform vec3 uFogColor;
+uniform vec3 uInkTint;
+uniform vec3 uPaperTint;
+varying vec2 vUv;
+
+float luma3(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+vec3 ACESFilmicToneMapping(vec3 color) {
+  const mat3 ACESInputMat = mat3(
+    vec3(0.59719, 0.07600, 0.02840),
+    vec3(0.35458, 0.90834, 0.13383),
+    vec3(0.04823, 0.01566, 0.83777)
+  );
+  const mat3 ACESOutputMat = mat3(
+    vec3( 1.60475, -0.10208, -0.00327),
+    vec3(-0.53108,  1.10813, -0.07276),
+    vec3(-0.07367, -0.00605,  1.07602)
+  );
+  color *= uExposure / 0.6;
+  color = ACESInputMat * color;
+  vec3 a = color * (color + 0.0245786) - 0.000090537;
+  vec3 b = color * (0.983729 * color + 0.4329510) + 0.238081;
+  color = a / b;
+  color = ACESOutputMat * color;
+  return clamp(color, 0.0, 1.0);
+}
+
+vec3 linearToSRGB(vec3 c) {
+  vec3 lo = c * 12.92;
+  vec3 hi = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+  return mix(hi, lo, step(c, vec3(0.0031308)));
+}
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float valueNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+             mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void main() {
+  vec2 uv = vUv;
+  vec3 scene = texture2D(tScene, uv).rgb;
+
+  // Luma-only ink edge: same maths as the Q1/Q2 ink, no depth, no wobble.
+  float ink = 0.0;
+  if (uInk > 0.001) {
+    vec2 px = (0.9 + 0.45 * clamp(uInkWidth, 0.05, 3.0)) / uResolution;
+    float lC = luma3(scene);
+    float lN = luma3(texture2D(tScene, uv + vec2(px.x, 0.0)).rgb)
+             + luma3(texture2D(tScene, uv - vec2(px.x, 0.0)).rgb)
+             + luma3(texture2D(tScene, uv + vec2(0.0, px.y)).rgb)
+             + luma3(texture2D(tScene, uv - vec2(0.0, px.y)).rgb);
+    float rel = abs(lN * 0.25 - lC) / (0.22 + lC);
+    float edge = smoothstep(0.14, 0.55, rel);
+    // Far horizon wash: sky and far ridge are close to the fog colour, so
+    // they get no ink. Near poles, roofs, boards and the skater do.
+    float fogRel = length(scene - uFogColor) / max(lC + luma3(uFogColor), 0.02);
+    float nearFade = smoothstep(0.04, 0.16, fogRel);
+    ink = edge * nearFade * 0.72 * uInk;
+  }
+
+  // Exposure, white balance, ACES, S2.3 grade, shadow lift: same order and
+  // constants as the Q2 chain so the colour does not jump between tiers.
+  vec3 color = scene;
+  color *= vec3(
+    1.0 + uTemperature * 0.12 + uTint * 0.02,
+    1.0 + uTint * 0.06,
+    1.0 - uTemperature * 0.12 + uTint * 0.02
+  );
+  color = ACESFilmicToneMapping(color);
+  float luma = luma3(color);
+  vec3 tint = mix(uShadowTint, uHighlightTint, smoothstep(0.05, 0.85, luma));
+  color += tint * uGradeStrength;
+  color = mix(vec3(luma), color, uSaturation);
+  color = (color - 0.5) * uContrast + 0.5;
+  color = max(color, 0.0);
+  vec3 liftW = pow(1.0 - clamp(color, 0.0, 1.0), vec3(2.0));
+  color += uLift * liftW * vec3(0.92, 0.98, 1.10);
+
+  // Four soft value bands (softness 0.75). The player mask keeps the skater
+  // out of the ladder; the HUD is DOM above the canvas.
+  float mask = 1.0;
+  if (uPlayer.w > 0.5) {
+    vec2 dp = (uv - uPlayer.xy) * vec2(uResolution.x / uResolution.y, 1.0);
+    mask = smoothstep(uPlayer.z * 0.85, uPlayer.z * 1.25, length(dp));
+  }
+  float bandL = luma3(color);
+  float x = clamp(bandL, 0.0, 1.0) * uBands - 0.5;
+  float xf = floor(x);
+  float fr = x - xf;
+  float s = clamp(uBandSoftness, 0.01, 1.0);
+  float stepped = clamp((xf + smoothstep(0.5 - s * 0.5, 0.5 + s * 0.5, fr)) / uBands, 0.0, 1.0);
+  float ratio = clamp(stepped / max(bandL, 0.08), 0.8, 1.3);
+  color *= mix(1.0, ratio, mask * uBandStrength);
+
+  // Ink line over the bands so it stays crisp, not banded.
+  color = mix(color, uInkTint, ink * 0.75);
+
+  // Soft vignette (uVignette is clamped to PHONE_PASS.vignetteMax = 0.36).
+  vec2 q = uv - 0.5;
+  float vig = 1.0 - uVignette * smoothstep(0.35, 0.85, length(q) * 1.25);
+  color *= vig;
+  color = clamp(color, 0.0, 1.0);
+
+  if (uSRGB > 0.5) color = linearToSRGB(color);
+
+  // Screen-fixed paper tooth (display space): no time term, never shimmers.
+  vec2 qp = uv * uResolution;
+  float tooth = (valueNoise(qp * 0.09) - 0.5) * 0.65
+              + (valueNoise(qp * 0.035 + 7.0) - 0.5) * 0.55
+              + (hash12(qp + 5.3) - 0.5) * 0.45;
+  color += tooth * uPaper * uPaperTint;
+
+  // Dither after the transfer curve, in display space.
+  float d = hash12(uv * uResolution + 17.0) - 0.5;
+  color += d * uDither / 255.0;
+
+  gl_FragColor = vec4(color, 1.0);
+}
+`;
+
 function clampQuality(v) {
   const n = Math.round(Number(v));
   if (!Number.isFinite(n)) return QUALITY_HIGH;
@@ -451,6 +610,58 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     toneMapped: false,
   });
 
+  const phoneMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      tScene: { value: null },
+      uResolution: { value: new THREE.Vector2(1, 1) },
+      uExposure: { value: 1 },
+      uTemperature: { value: grade.temperature },
+      uTint: { value: grade.tint },
+      uSaturation: { value: grade.saturation },
+      uContrast: { value: grade.contrast },
+      uShadowTint: { value: grade.shadowTint.clone() },
+      uHighlightTint: { value: grade.highlightTint.clone() },
+      uGradeStrength: { value: grade.gradeStrength },
+      uVignette: { value: grade.vignette },
+      uDither: { value: grade.dither },
+      uSRGB: { value: 1 },
+      uInk: { value: grade.ink },
+      uInkWidth: { value: grade.inkWidth },
+      uPaper: { value: grade.paper },
+      uLift: { value: grade.lift },
+      uBandStrength: { value: PHONE_PASS.bandStrength },
+      uBandSoftness: { value: PHONE_PASS.bandSoftness },
+      uBands: { value: PHONE_PASS.bands },
+      uPlayer: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFogColor: { value: new THREE.Color(0, 0, 0) },
+      uInkTint: { value: new THREE.Color().setRGB(PHONE_PASS.ink[0], PHONE_PASS.ink[1], PHONE_PASS.ink[2]) },
+      uPaperTint: { value: new THREE.Color().setRGB(PHONE_PASS.paper[0], PHONE_PASS.paper[1], PHONE_PASS.paper[2]) },
+    },
+    vertexShader: FULLSCREEN_VERT,
+    fragmentShader: PHONE_COMPOSITE_FRAG,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+
+  // Player screen mask for the phone composite (world coords from game.js).
+  let playerWorld = null;
+  const phoneFoot = new THREE.Vector3();
+  const phoneHead = new THREE.Vector3();
+  function updatePlayerScreen(out) {
+    if (!playerWorld) { out.set(0, 0, 0, 0); return; }
+    phoneFoot.set(playerWorld.x, playerWorld.z, -playerWorld.y).project(camera);
+    phoneHead.set(playerWorld.x, playerWorld.z + 1.9, -playerWorld.y).project(camera);
+    if (!(phoneFoot.z < 1) || !Number.isFinite(phoneFoot.x) || !Number.isFinite(phoneHead.y)) {
+      out.set(0, 0, 0, 0);
+      return;
+    }
+    const fx = phoneFoot.x * 0.5 + 0.5, fy = phoneFoot.y * 0.5 + 0.5;
+    const hx = phoneHead.x * 0.5 + 0.5, hy = phoneHead.y * 0.5 + 0.5;
+    const r = Math.max(0.07, Math.abs(hy - fy) * 0.5 * 1.75 + 0.02);
+    out.set((fx + hx) * 0.5, (fy + hy) * 0.5, r, 1);
+  }
+
   let sceneRT = null;
   let brightRT = null;
   let blurA = null;
@@ -506,18 +717,21 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
   }
 
   function createTargets() {
-    // The scene target replaces the default framebuffer, so renderer
-    // antialias does not apply here. Keep 2x MSAA on low and 4x on high.
-    msaaSamples = msaaOverride !== null ? msaaOverride
-      : (quality >= QUALITY_LOW && isWebGL2
-        ? Math.min(quality >= QUALITY_HIGH ? 4 : 2, maxSamples) : 0);
-    sceneRT = makeTarget(width, height, true, msaaSamples);
-    brightRT = makeTarget(bloomWidth, bloomHeight, false, 0);
-    blurA = makeTarget(bloomWidth, bloomHeight, false, 0);
-    blurB = makeTarget(bloomWidth, bloomHeight, false, 0);
-    // Depth+luma ink is the high tier only: the half-res depth target and the
-    // extra scene pass never allocate on the phone/Q1 tier.
-    if (quality >= QUALITY_HIGH) depthRT = makeDepthTarget(depthWidth, depthHeight);
+    // Q2: full chain (4x MSAA when WebGL2 allows, bloom/blur targets, depth
+    // target). Q1 (phone path, desktop Q1 too): ONE HDR target, no MSAA, no
+    // depth texture, no bloom or blur targets.
+    if (quality >= QUALITY_HIGH) {
+      depthRT = makeDepthTarget(depthWidth, depthHeight);
+      msaaSamples = msaaOverride !== null ? msaaOverride
+        : (isWebGL2 ? Math.min(4, maxSamples) : 0);
+      sceneRT = makeTarget(width, height, true, msaaSamples);
+      brightRT = makeTarget(bloomWidth, bloomHeight, false, 0);
+      blurA = makeTarget(bloomWidth, bloomHeight, false, 0);
+      blurB = makeTarget(bloomWidth, bloomHeight, false, 0);
+    } else {
+      msaaSamples = 0;
+      sceneRT = makeTarget(width, height, true, 0);
+    }
   }
 
   function resizeTargets(w, h) {
@@ -778,6 +992,10 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       u.uNear.value = camera.near || 0.1;
       u.uFar.value = camera.far || 6000;
 
+      // Q2 chain: bright pass, blur, composite. The phone Q1 path skips all of
+      // it and runs the one composite in the else branch.
+      let materialForScreen = compositeMaterial;
+      if (quality >= QUALITY_HIGH) {
       // Bright pass.
       brightMaterial.uniforms.tScene.value = sceneRT.texture;
       quadMesh.material = brightMaterial;
@@ -795,10 +1013,11 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       // Vertical blur.
       blurMaterial.uniforms.tInput.value = blurA.texture;
       blurMaterial.uniforms.uDirection.value.set(0, 1);
+      quadMesh.material = blurMaterial;
       renderer.setRenderTarget(blurB);
       renderer.render(quadScene, quadCamera);
 
-      // Composite to screen.
+      // Composite to screen (Q2).
       u.tScene.value = sceneRT.texture;
       u.tBloom.value = blurB.texture;
       u.uTime.value = (performance.now() * 0.001) % 1000;
@@ -806,7 +1025,35 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
         ? exposureOverride
         : (renderer.toneMappingExposure || 1);
       u.uSRGB.value = renderer.outputColorSpace === THREE.SRGBColorSpace ? 1 : 0;
-      quadMesh.material = compositeMaterial;
+      materialForScreen = compositeMaterial;
+      } else {
+        // Phone Q1 path (desktop Q1 uses it too): ONE composite to the screen.
+        const pu = phoneMaterial.uniforms;
+        pu.tScene.value = sceneRT.texture;
+        pu.uResolution.value.set(width, height);
+        pu.uExposure.value = exposureOverride !== null
+          ? exposureOverride
+          : (renderer.toneMappingExposure || 1);
+        pu.uSRGB.value = renderer.outputColorSpace === THREE.SRGBColorSpace ? 1 : 0;
+        pu.uTemperature.value = grade.temperature;
+        pu.uTint.value = grade.tint;
+        pu.uSaturation.value = grade.saturation;
+        pu.uContrast.value = grade.contrast;
+        pu.uShadowTint.value.copy(u.uShadowTint.value);
+        pu.uHighlightTint.value.copy(u.uHighlightTint.value);
+        pu.uGradeStrength.value = grade.gradeStrength;
+        pu.uLift.value = grade.lift;
+        pu.uVignette.value = Math.min(grade.vignette, PHONE_PASS.vignetteMax);
+        pu.uDither.value = grade.dither;
+        pu.uInk.value = grade.ink;
+        pu.uInkWidth.value = grade.inkWidth;
+        pu.uPaper.value = grade.paper;
+        if (scene.fog && scene.fog.color) pu.uFogColor.value.copy(scene.fog.color);
+        else pu.uFogColor.value.setRGB(0, 0, 0);
+        updatePlayerScreen(pu.uPlayer.value);
+        materialForScreen = phoneMaterial;
+      }
+      quadMesh.material = materialForScreen;
       renderer.setRenderTarget(null);
       renderer.render(quadScene, quadCamera);
     } finally {
@@ -844,15 +1091,30 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     brightMaterial.dispose();
     blurMaterial.dispose();
     compositeMaterial.dispose();
+    phoneMaterial.dispose();
     quadGeometry.dispose();
     quadScene.remove(quadMesh);
     quadMesh.material = null;
+  }
+
+  function setPlayerScreen(x, y, z) {
+    const nx = Number(x), ny = Number(y), nz = Number(z);
+    if (!Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz)) return;
+    playerWorld = { x: nx, y: ny, z: nz };
   }
 
   function debug() {
     return {
       enabled,
       quality,
+      phonePost: quality === QUALITY_LOW,
+      passes: quality === QUALITY_OFF ? ['scene-direct']
+        : (quality === QUALITY_LOW ? ['scene-hdr', 'composite-phone']
+          : ['scene-hdr', 'depth-prepass', 'bright', 'blur-h', 'blur-v', 'composite']),
+      bloomActive: quality >= QUALITY_HIGH,
+      bandCount: PHONE_PASS.bands,
+      bandSoftness: PHONE_PASS.bandSoftness,
+      vignetteMax: PHONE_PASS.vignetteMax,
       width,
       height,
       bloomWidth,
@@ -912,5 +1174,6 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     setGrade,
     dispose,
     debug,
+    setPlayerScreen,
   };
 }

@@ -16,9 +16,10 @@
 // flat and greyed, crack grass joins the grass pool and road-edge moss
 // joins the moss pool — so still 10 draw calls, and phone caps were
 // rebalanced (brush/vine/sapling trimmed) to keep the worst-case phone
-// census at/below slice 2 (80,766 vs 80,780 tris). Crack grass hugs
-// asphalt edges/cracks and never enters the driving line (>=1.7 m from
-// centreline); litter stays out of the road centre; debris/rubble keep
+// census at/below slice 2 (80,766 vs 80,780 tris). Crack grass and
+// edge moss sit on the shoulder band only (S4: >= 0.6 m outside the
+// painted white line, >= 1.7 m from the centreline, never in the lane);
+// litter stays out of the road centre; debris/rubble keep
 // off the asphalt, off the 1295/1205 lots and out of doorways' way.
 // Visual only, no collision, deterministic per tile (own rng stream).
 // Slice 2: buildings/cars reclaim — thicker vines, moss on walls, sagging
@@ -625,26 +626,31 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
       for (let k = 0; k < samples; k++) {
         const t = (k + rng3()) / samples;
         const bx = seg.ax + dx * t, by = seg.ay + dy * t;
-        // Crack grass: mostly just inside the asphalt edge, some deeper
-        // in cracks, never on the driving line (>=1.7 m off centre).
-        if (rng3() < 0.62) {
+        // S4 ragged edge: crack grass and road-edge moss sit on the shoulder
+        // band only -- at least 0.6 m outside the painted white line (line
+        // outer edge = width/2 - 0.21, so off >= width/2 + 0.39) and out to
+        // the gravel shoulder. Nothing inside the driving lane; the 1.7 m
+        // centreline rule stays as a hard floor.
+        if (rng3() < 0.72) {
           const side = rng3() < 0.5 ? 1 : -1;
           const r = rng3();
-          const inset = r < 0.62 ? rng3() * 0.75 : r < 0.92 ? 0.75 + rng3() * 1.05 : 1.8 + rng3() * 0.8;
-          const off = seg.width / 2 - inset;
+          const off = seg.width / 2 + 0.39 + r * 1.25;
           if (off >= 1.7) {
             const x = bx + px * side * off, y = by + py * side * off;
-            if (inTile(x, y) && lotClear(x, y, 'brush') && buildingGap(x, y) > 0.3 && !inWater(x, y))
+            // Re-check against every road: near a corner the offset from one
+            // segment can land close to the next one, so require >= 0.39 m
+            // beyond the widest half-width (0.6 m outside the white line).
+            if (roadEdgeGap(x, y) >= 0.39 && inTile(x, y) && lotClear(x, y, 'brush') && buildingGap(x, y) > 0.3 && !inWater(x, y))
               out.grass.push({ x, y, wy: heightAt(x, y) - 0.02, yaw: rng3() * 6.28, scaleR: rng3(), tint: rng3(), s: 0.42 + rng3() * 0.5, crack: true, rgb: [1.08, 1.0, 0.7] });
           }
         }
-        // Road-edge moss: flat patches creeping in from the shoulder.
-        if (rng3() < 0.2) {
+        // Road-edge moss: flat patches creeping in from the shoulder band.
+        if (rng3() < 0.3) {
           const side = rng3() < 0.5 ? 1 : -1;
-          const off = seg.width / 2 - rng3() * 0.95;
-          if (off >= 1.9) {
+          const off = seg.width / 2 + 0.39 + rng3() * 0.95;
+          if (off >= 1.7) {
             const x = bx + px * side * off, y = by + py * side * off;
-            if (inTile(x, y) && lotClear(x, y, 'brush') && buildingGap(x, y) > 0.3 && !inWater(x, y))
+            if (roadEdgeGap(x, y) >= 0.39 && inTile(x, y) && lotClear(x, y, 'brush') && buildingGap(x, y) > 0.3 && !inWater(x, y))
               out.moss.push({ x, y, wy: heightAt(x, y) + 0.03, yaw: rng3() * 6.28, scaleR: rng3(), tint: rng3(), s: 0.85 + rng3() * 0.95, pitch: -Math.PI / 2, rgb: [0.72, 1.02, 0.68], road: true });
           }
         }

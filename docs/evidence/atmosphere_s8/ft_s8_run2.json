@@ -1,0 +1,116 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "label": "s8_after2",
+  "when": "2026-12-21T22:35:11.217Z",
+  "frames": 20,
+  "levels": {
+    "q0": {
+      "info": {
+        "visualQuality": 0,
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          844
+        ],
+        "quality": 0,
+        "passes": [
+          "scene-direct"
+        ],
+        "phonePost": false,
+        "msaa": 0,
+        "bloom": false
+      },
+      "runs": [
+        {
+          "medianMs": 464.4,
+          "p95Ms": 584.9,
+          "meanMs": 447.2,
+          "maxMs": 584.9,
+          "frames": 20
+        },
+        {
+          "medianMs": 472.3,
+          "p95Ms": 682.2,
+          "meanMs": 462.6,
+          "maxMs": 682.2,
+          "frames": 20
+        }
+      ]
+    },
+    "q1": {
+      "info": {
+        "visualQuality": 0,
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          844
+        ],
+        "quality": 1,
+        "passes": [
+          "scene-hdr",
+          "composite-phone"
+        ],
+        "phonePost": true,
+        "msaa": 0,
+        "bloom": false
+      },
+      "runs": [
+        {
+          "medianMs": 321.6,
+          "p95Ms": 362.9,
+          "meanMs": 307.9,
+          "maxMs": 362.9,
+          "frames": 20
+        },
+        {
+          "medianMs": 324.6,
+          "p95Ms": 359,
+          "meanMs": 304.4,
+          "maxMs": 359,
+          "frames": 20
+        }
+      ]
+    },
+    "q2": {
+      "info": {
+        "visualQuality": 0,
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          844
+        ],
+        "quality": 2,
+        "passes": [
+          "scene-hdr",
+          "depth-prepass",
+          "bright",
+          "blur-h",
+          "blur-v",
+          "composite"
+        ],
+        "phonePost": false,
+        "msaa": 4,
+        "bloom": true
+      },
+      "runs": [
+        {
+          "medianMs": 625.6,
+          "p95Ms": 676.8,
+          "meanMs": 590.6,
+          "maxMs": 676.8,
+          "frames": 20
+        },
+        {
+          "medianMs": 701.8,
+          "p95Ms": 1282.9,
+          "meanMs": 720.5,
+          "maxMs": 1282.9,
+          "frames": 20
+        }
+      ]
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}

@@ -1,0 +1,95 @@
+{
+  "baseUrl": "http://127.0.0.1:8090",
+  "label": "s8_before_s7_2",
+  "when": "2026-12-21T22:36:50.807Z",
+  "frames": 20,
+  "levels": {
+    "q0": {
+      "info": {
+        "visualQuality": 0,
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          844
+        ],
+        "quality": 0,
+        "msaa": 0
+      },
+      "runs": [
+        {
+          "medianMs": 444.2,
+          "p95Ms": 529.1,
+          "meanMs": 428,
+          "maxMs": 529.1,
+          "frames": 20
+        },
+        {
+          "medianMs": 425.1,
+          "p95Ms": 481.8,
+          "meanMs": 395.6,
+          "maxMs": 481.8,
+          "frames": 20
+        }
+      ]
+    },
+    "q1": {
+      "info": {
+        "visualQuality": 0,
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          844
+        ],
+        "quality": 1,
+        "msaa": 2
+      },
+      "runs": [
+        {
+          "medianMs": 603.9,
+          "p95Ms": 756.7,
+          "meanMs": 569.6,
+          "maxMs": 756.7,
+          "frames": 20
+        },
+        {
+          "medianMs": 596.9,
+          "p95Ms": 669.8,
+          "meanMs": 570.6,
+          "maxMs": 669.8,
+          "frames": 20
+        }
+      ]
+    },
+    "q2": {
+      "info": {
+        "visualQuality": 0,
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          844
+        ],
+        "quality": 2,
+        "msaa": 4
+      },
+      "runs": [
+        {
+          "medianMs": 658.7,
+          "p95Ms": 1611.1,
+          "meanMs": 686,
+          "maxMs": 1611.1,
+          "frames": 20
+        },
+        {
+          "medianMs": 879.4,
+          "p95Ms": 1033.2,
+          "meanMs": 834.8,
+          "maxMs": 1033.2,
+          "frames": 20
+        }
+      ]
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}

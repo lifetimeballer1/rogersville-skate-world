@@ -1,0 +1,19 @@
+{
+  "d": {
+    "q": 2,
+    "msaa": 4,
+    "depth": true,
+    "grade": {
+      "saturation": 0.3751316132973733,
+      "contrast": 1.0545755514122432,
+      "vignette": 0.36,
+      "ink": 0.45,
+      "lift": 0.023,
+      "paper": 0.035
+    },
+    "exposure": 0.9469572583108583,
+    "fb": null,
+    "err": null
+  },
+  "errs": []
+}

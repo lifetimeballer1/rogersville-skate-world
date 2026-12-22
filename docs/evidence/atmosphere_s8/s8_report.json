@@ -1,0 +1,361 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "label": "s8",
+  "when": "2026-12-21T22:39:32.981Z",
+  "notes": [],
+  "q1_on": {
+    "probe": {
+      "visualQuality": 0,
+      "coarse": true,
+      "pixelRatio": 1,
+      "dpr": 1,
+      "canvas": [
+        390,
+        844
+      ],
+      "filmic": {
+        "enabled": true,
+        "quality": 1,
+        "phonePost": true,
+        "passes": [
+          "scene-hdr",
+          "composite-phone"
+        ],
+        "bloomActive": false,
+        "bandCount": 4,
+        "bandSoftness": 0.75,
+        "vignetteMax": 0.36,
+        "width": 390,
+        "height": 844,
+        "bloomWidth": 97,
+        "bloomHeight": 211,
+        "hdr": true,
+        "targetType": "half-float",
+        "msaa": 0,
+        "contextLost": false,
+        "fbFallback": null,
+        "exposure": 0.9999893464138983,
+        "grainActive": 0,
+        "grade": {
+          "bloomStrength": 0.18,
+          "bloomThreshold": 1.35,
+          "bloomKnee": 0.35,
+          "temperature": 0.12997260506430983,
+          "tint": 0.01,
+          "saturation": 0.6999701699589153,
+          "contrast": 1.0400152194087169,
+          "gradeStrength": 1,
+          "vignette": 0.17,
+          "grain": 0.004,
+          "dither": 1,
+          "chromaticAberration": 0,
+          "ink": 0.45,
+          "inkWidth": 0.85,
+          "inkDepth": 0.032,
+          "wobble": 0.35,
+          "paper": 0.035,
+          "lift": 0.014
+        },
+        "depthActive": false,
+        "depthWidth": 195,
+        "depthHeight": 422,
+        "inkFrom": "luma",
+        "wobbleActive": 0,
+        "paperActive": 0.035
+      },
+      "post": {
+        "activePath": "filmic",
+        "governorQuality": 0,
+        "effectiveQuality": 0,
+        "inkFrom": null,
+        "passes": null
+      },
+      "visualError": null
+    },
+    "calls": {
+      "calls": 189,
+      "tris": 254408,
+      "sceneCalls": 188,
+      "worldCalls": 188
+    }
+  },
+  "q0_off": {
+    "probe": {
+      "visualQuality": 0,
+      "coarse": true,
+      "pixelRatio": 1,
+      "dpr": 1,
+      "canvas": [
+        390,
+        844
+      ],
+      "filmic": {
+        "enabled": true,
+        "quality": 0,
+        "phonePost": false,
+        "passes": [
+          "scene-direct"
+        ],
+        "bloomActive": false,
+        "bandCount": 4,
+        "bandSoftness": 0.75,
+        "vignetteMax": 0.36,
+        "width": 390,
+        "height": 844,
+        "bloomWidth": 97,
+        "bloomHeight": 211,
+        "hdr": true,
+        "targetType": "half-float",
+        "msaa": 0,
+        "contextLost": false,
+        "fbFallback": null,
+        "exposure": 0.9999908272047455,
+        "grainActive": 0,
+        "grade": {
+          "bloomStrength": 0.18,
+          "bloomThreshold": 1.35,
+          "bloomKnee": 0.35,
+          "temperature": 0.12997641281220285,
+          "tint": 0.01,
+          "saturation": 0.6999743161732876,
+          "contrast": 1.0400131039932208,
+          "gradeStrength": 1,
+          "vignette": 0.17,
+          "grain": 0.004,
+          "dither": 1,
+          "chromaticAberration": 0,
+          "ink": 0.45,
+          "inkWidth": 0.85,
+          "inkDepth": 0.032,
+          "wobble": 0.35,
+          "paper": 0.035,
+          "lift": 0.014
+        },
+        "depthActive": false,
+        "depthWidth": 195,
+        "depthHeight": 422,
+        "inkFrom": "luma",
+        "wobbleActive": 0,
+        "paperActive": 0
+      },
+      "post": {
+        "activePath": "filmic",
+        "governorQuality": 0,
+        "effectiveQuality": 0,
+        "inkFrom": null,
+        "passes": null
+      },
+      "visualError": null
+    },
+    "calls": {
+      "calls": 188,
+      "tris": 254406,
+      "sceneCalls": 188,
+      "worldCalls": 188
+    }
+  },
+  "hud": {
+    "hudVeh": {
+      "text": "On foot",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "display": "inline",
+      "vis": "visible",
+      "z": "auto"
+    },
+    "hudSpeed": {
+      "text": "0 mph · 2 fps",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "display": "inline",
+      "vis": "visible",
+      "z": "auto"
+    },
+    "hudScore": {
+      "text": "0",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "display": "block",
+      "vis": "visible",
+      "z": "auto"
+    },
+    "hudTime": {
+      "text": "free",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "display": "block",
+      "vis": "visible",
+      "z": "auto"
+    },
+    "canvasZ": "0"
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "gray": {
+    "w": 390,
+    "h": 844
+  },
+  "dpr3_boot": {
+    "probe": {
+      "visualQuality": 0,
+      "coarse": true,
+      "pixelRatio": 1,
+      "dpr": 3,
+      "canvas": [
+        390,
+        844
+      ],
+      "filmic": {
+        "enabled": true,
+        "quality": 0,
+        "phonePost": false,
+        "passes": [
+          "scene-direct"
+        ],
+        "bloomActive": false,
+        "bandCount": 4,
+        "bandSoftness": 0.75,
+        "vignetteMax": 0.36,
+        "width": 390,
+        "height": 844,
+        "bloomWidth": 97,
+        "bloomHeight": 211,
+        "hdr": true,
+        "targetType": "half-float",
+        "msaa": 0,
+        "contextLost": false,
+        "fbFallback": null,
+        "exposure": 0.9999906916354979,
+        "grainActive": 0,
+        "grade": {
+          "bloomStrength": 0.18,
+          "bloomThreshold": 1.35,
+          "bloomKnee": 0.35,
+          "temperature": 0.12997606420556596,
+          "tint": 0.01,
+          "saturation": 0.6999739365793941,
+          "contrast": 1.0400132976635745,
+          "gradeStrength": 1,
+          "vignette": 0.17,
+          "grain": 0.004,
+          "dither": 1,
+          "chromaticAberration": 0,
+          "ink": 0.45,
+          "inkWidth": 0.85,
+          "inkDepth": 0.032,
+          "wobble": 0.35,
+          "paper": 0.035,
+          "lift": 0.014
+        },
+        "depthActive": false,
+        "depthWidth": 195,
+        "depthHeight": 422,
+        "inkFrom": "luma",
+        "wobbleActive": 0,
+        "paperActive": 0
+      },
+      "post": {
+        "activePath": "filmic",
+        "governorQuality": 0,
+        "effectiveQuality": 0,
+        "inkFrom": null,
+        "passes": null
+      },
+      "visualError": null
+    }
+  },
+  "dpr3_q1": {
+    "probe": {
+      "visualQuality": 0,
+      "coarse": true,
+      "pixelRatio": 1,
+      "dpr": 3,
+      "canvas": [
+        390,
+        844
+      ],
+      "filmic": {
+        "enabled": true,
+        "quality": 1,
+        "phonePost": true,
+        "passes": [
+          "scene-hdr",
+          "composite-phone"
+        ],
+        "bloomActive": false,
+        "bandCount": 4,
+        "bandSoftness": 0.75,
+        "vignetteMax": 0.36,
+        "width": 390,
+        "height": 844,
+        "bloomWidth": 97,
+        "bloomHeight": 211,
+        "hdr": true,
+        "targetType": "half-float",
+        "msaa": 0,
+        "contextLost": false,
+        "fbFallback": null,
+        "exposure": 0.9999911446329561,
+        "grainActive": 0,
+        "grade": {
+          "bloomStrength": 0.18,
+          "bloomThreshold": 1.35,
+          "bloomKnee": 0.35,
+          "temperature": 0.12997722905617293,
+          "tint": 0.01,
+          "saturation": 0.6999752049722773,
+          "contrast": 1.0400126505243483,
+          "gradeStrength": 1,
+          "vignette": 0.17,
+          "grain": 0.004,
+          "dither": 1,
+          "chromaticAberration": 0,
+          "ink": 0.45,
+          "inkWidth": 0.85,
+          "inkDepth": 0.032,
+          "wobble": 0.35,
+          "paper": 0.035,
+          "lift": 0.014
+        },
+        "depthActive": false,
+        "depthWidth": 195,
+        "depthHeight": 422,
+        "inkFrom": "luma",
+        "wobbleActive": 0,
+        "paperActive": 0.035
+      },
+      "post": {
+        "activePath": "filmic",
+        "governorQuality": 0,
+        "effectiveQuality": 0,
+        "inkFrom": null,
+        "passes": null
+      },
+      "visualError": null
+    },
+    "calls": {
+      "calls": 188,
+      "tris": 253890,
+      "sceneCalls": 187,
+      "worldCalls": 187
+    }
+  },
+  "dpr3_consoleErrors": [],
+  "dpr3_pageErrors": []
+}

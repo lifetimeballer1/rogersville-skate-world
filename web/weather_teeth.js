@@ -154,6 +154,8 @@ export function wetGrade(wetness, flash = 0) {
     fogGreyAdd: 0.22 * w,                   // for the fog lean, if wanted
     groundDarken01: 0.35 * w,               // field/ground tint hook
     sheen01: Math.pow(w, 1.5),              // puddle/specular hook 0..1
+    roadDarken01: 0.30 * w,                 // road ribbon vertex-colour darken (S5)
+    roadSeam01: Math.pow(w, 1.5),           // wet seam line strength on the road (S5)
     exposureMul: 1 - 0.04 * w + 0.35 * f,   // caller may lean exposure
   };
 }
@@ -196,6 +198,15 @@ export function createWetGradeApplier({ post = null, base = null } = {}) {
 }
 
 // -------------------------------------------------------------- splashes ---
+// S5: road splashes read bigger and denser than grass ones, from one pool.
+// Each spawn tries 3 points in the 14 m ring and takes the first on asphalt;
+// road rings get a larger max radius and a longer life than grass rings.
+export const SPLASH_ROAD_TRIES = 3;
+export const SPLASH_ROAD_RADIUS = Object.freeze([0.18, 0.36]);
+export const SPLASH_GRASS_RADIUS = Object.freeze([0.08, 0.16]);
+export const SPLASH_ROAD_LIFE = Object.freeze([0.40, 0.74]);
+export const SPLASH_GRASS_LIFE = Object.freeze([0.34, 0.64]);
+
 // Ring visual for one splash at age01 of its life: expands fast then
 // settles, alpha fades out. Renderer: flat ring/decal at (x, ground, -y)
 // scaled by radiusM, alpha by alpha01. No allocation.
@@ -520,6 +531,8 @@ export function createWeatherTeeth({ seed = 0x1a2b3c4d, quality = 1 } = {}) {
     return q;
   }
 
+  let splashSurfaceAt = null; // input.surfaceAt(x, y) -> 'asphalt' | 'gravel' | 'grass'
+
   function spawnSplash(cx, cy) {
     if (splash.cap <= 0) return;
     let i;
@@ -534,13 +547,25 @@ export function createWeatherTeeth({ seed = 0x1a2b3c4d, quality = 1 } = {}) {
     }
     const r = splashRng;
     // Biased near the player: rings you can actually see, radius <=14 m.
-    const dist = 14 * Math.pow(r.next(), 0.65);
-    const ang = r.next() * Math.PI * 2;
-    splash.x[i] = cx + Math.cos(ang) * dist;
-    splash.y[i] = cy + Math.sin(ang) * dist;
+    // Try 3 points and keep the first on asphalt, else the last: on a road
+    // the rings pack onto the road instead of the grass beside it.
+    let sx = cx, sy = cy, surf = 'grass';
+    for (let k = 0; k < SPLASH_ROAD_TRIES; k++) {
+      const dist = 14 * Math.pow(r.next(), 0.65);
+      const ang = r.next() * Math.PI * 2;
+      sx = cx + Math.cos(ang) * dist;
+      sy = cy + Math.sin(ang) * dist;
+      surf = splashSurfaceAt ? (splashSurfaceAt(sx, sy) || 'grass') : 'grass';
+      if (surf === 'asphalt') break;
+    }
+    const road = surf === 'asphalt';
+    splash.x[i] = sx;
+    splash.y[i] = sy;
     splash.age[i] = 0;
-    splash.life[i] = 0.34 + r.next() * 0.3;
-    splash.maxRadius[i] = 0.1 + r.next() * 0.13;
+    const lr = road ? SPLASH_ROAD_LIFE : SPLASH_GRASS_LIFE;
+    splash.life[i] = lr[0] + r.next() * (lr[1] - lr[0]);
+    const rr = road ? SPLASH_ROAD_RADIUS : SPLASH_GRASS_RADIUS;
+    splash.maxRadius[i] = rr[0] + r.next() * (rr[1] - rr[0]);
   }
 
   function spawnDebris(cx, cy, windX, windY, gust) {
@@ -591,10 +616,12 @@ export function createWeatherTeeth({ seed = 0x1a2b3c4d, quality = 1 } = {}) {
     }
 
     wetness = stepWetness(wetness, rainRate, step);
+    splashSurfaceAt = typeof input.surfaceAt === 'function' ? input.surfaceAt : null;
 
     // --- splashes near the player, rate by rainRate ---
     splashAcc += splashRatePerS(rainRate, q) * step;
     while (splashAcc >= 1) { splashAcc -= 1; spawnSplash(cx, cy); }
+    splash.dt = step; // frame step, so the splash renderer's fresh window tracks the frame rate
     for (let i = 0; i < splash.activeCount; i++) {
       splash.age[i] += step;
       if (splash.age[i] < splash.life[i]) continue;
@@ -696,6 +723,8 @@ export function createWeatherTeeth({ seed = 0x1a2b3c4d, quality = 1 } = {}) {
     // Test/QA probe: force the next flash soon (still storm-gated and
     // still bound by the min-interval floor). Not used by gameplay.
     _armFlash: (inS = 0) => { flashCountdown = Math.min(flashCountdown, Math.max(0, inS)); },
+    // QA probe only (screenshots): set the wetness the way a long storm would.
+    _setWetness: (w) => { wetness = clamp01(w); return wetness; },
     _splashRngState: () => splashRng.state(),
   };
 }

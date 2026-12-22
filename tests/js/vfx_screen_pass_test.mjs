@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  GRADE_PRESETS, gradeAtProgress, composeGrade,
+  GRADE_PRESETS, gradeAtProgress, composeGrade, PHONE_PASS,
 } from '../../web/visual_grade.js';
 
 let checks = 0;
@@ -121,5 +121,32 @@ const passes = (postSrc.match(/renderer\.render\(quadScene, quadCamera\)/g) || [
 eq(passes, 4, 'composite chain still has 4 fullscreen quad draws');
 ok(postSrc.includes('if (!enabled || quality === QUALITY_OFF)'), 'Q0 stays direct render');
 ok(postSrc.includes('smoothstep(0.35, 0.85, length(q) * 1.25)'), 'no heavy filter curve');
+
+// --- S8 phone screen pass: one HDR target, one composite, no prepass/bloom --
+const phoneFrag = postSrc.slice(postSrc.indexOf('const PHONE_COMPOSITE_FRAG'), postSrc.indexOf('function clampQuality'));
+ok(phoneFrag.length > 200, 'phone composite shader exists');
+eq(PHONE_PASS.bands, 4, 'four value bands');
+eq(PHONE_PASS.bandSoftness, 0.75, 'band softness 0.75');
+ok(PHONE_PASS.vignetteMax === 0.36, 'phone vignette clamp stays 0.36');
+ok(phoneFrag.includes('uBands') && phoneFrag.includes('uBandSoftness'), 'phone shader reads band uniforms');
+ok(phoneFrag.includes('float rel = abs(lN * 0.25 - lC) / (0.22 + lC);'), 'phone ink uses the existing Q1 luma ink math');
+ok(phoneFrag.includes('smoothstep(0.14, 0.55, rel)'), 'phone ink uses the existing soft range');
+ok(phoneFrag.includes('uPlayer') && phoneFrag.includes('smoothstep(uPlayer.z * 0.85, uPlayer.z * 1.25, length(dp))'),
+  'value bands are masked off the player');
+ok(phoneFrag.includes('nearFade') && phoneFrag.includes('uFogColor'), 'far horizon (fog-coloured pixels) gets no ink');
+ok(!phoneFrag.includes('uTime'), 'phone composite has no time term (no grain/wobble animation)');
+ok(!phoneFrag.includes('tBloom') && !phoneFrag.includes('tDepth') && !phoneFrag.includes('uInkDepth'),
+  'phone composite has no bloom or depth texture');
+ok(phoneFrag.includes('Light paper') || phoneFrag.includes('paper tooth'), 'phone composite keeps the screen-fixed paper tooth');
+ok(/quality >= QUALITY_HIGH\) \{\n      depthRT = makeDepthTarget/.test(postSrc), 'depth target still Q2 only');
+ok(postSrc.includes('sceneRT = makeTarget(width, height, true, 0);'), 'phone Q1 target has no MSAA');
+ok(gradeSrc.includes('PHONE_PASS'), 'grade module exports the phone pass tint and bands');
+ok(gameSrc.includes('const PHONE_POST_BOOT = false;'), 'phones stay Q0 until the frame-time check passes');
+ok(gameSrc.includes('atmosphereShed') && gameSrc.includes('postShed'), 'governor sheds atmosphere then post');
+ok(gameSrc.indexOf("} else if (!postShed)") > 0
+  && gameSrc.indexOf("atmosphere shed first") < gameSrc.indexOf("post shed second"),
+  'post shed is the second rung, after atmosphere');
+ok(postSrc.includes('inkFrom: quality >= QUALITY_HIGH && depthRT ? \'depth+luma\' : \'luma\''),
+  'phone ink reports luma-only');
 
 console.log(`vfx_screen_pass_test PASS (${checks} checks)`);

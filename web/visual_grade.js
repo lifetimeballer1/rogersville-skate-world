@@ -70,6 +70,18 @@ export const GRADE_TINTS = Object.freeze({
   highlightTint: Object.freeze([0.024, 0.013, -0.005]),
 });
 
+// S8 phone screen pass (one HDR target + one composite; no prepass, no bloom).
+// Ink and paper tint plus the soft value-band ladder, shared by visual_post.js
+// and the tests so the phone look reads one set of numbers.
+export const PHONE_PASS = Object.freeze({
+  ink: Object.freeze([0.035, 0.027, 0.022]),
+  paper: Object.freeze([1.0, 0.93, 0.82]),
+  bands: 4,
+  bandSoftness: 0.75,
+  bandStrength: 0.55,
+  vignetteMax: 0.36,
+});
+
 // Zone identity by light only (same models, different air). fogMix is how
 // far the preset fog leans toward the zone fog colour.
 export const ZONE_TINTS = Object.freeze({
@@ -202,6 +214,18 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
   out.layers = base.layers;
   out.cloudCover = base.cloudCover;
   out.cloudNature = base.cloudNature;
+  // S5 storm flash: the sky itself goes pale, not just the ground. The sky
+  // colour and the dome's top/mid/horizon/ground/cloud colours lean toward
+  // pale blue-grey with the same flash share as the fog (c7d2dc, f * 0.55).
+  if (f > 0) {
+    out.sky = blendHex(base.skyColor, 0xd9e2ea, f * 0.55);
+    const sl = base.skyLook;
+    if (sl) {
+      for (const k of ['top', 'mid', 'horizon', 'ground', 'cloud']) {
+        sl[k] = blendHex(sl[k], 0xc9d4de, f * 0.55);
+      }
+    }
+  }
   out.skyLook = base.skyLook;
   out.weights = base.weights;
   return out;

@@ -1,0 +1,34 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "when": "2026-12-21T22:42:26.029Z",
+  "onProbe": {
+    "quality": 1,
+    "passes": [
+      "scene-hdr",
+      "composite-phone"
+    ],
+    "phonePost": true,
+    "msaa": 0,
+    "bloom": false,
+    "depth": false,
+    "w": 390,
+    "h": 844,
+    "visualError": null
+  },
+  "offProbe": {
+    "quality": 0,
+    "passes": [
+      "scene-direct"
+    ],
+    "phonePost": false,
+    "msaa": 0,
+    "bloom": false,
+    "depth": false,
+    "w": 390,
+    "h": 844,
+    "visualError": null
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "visualError": null
+}

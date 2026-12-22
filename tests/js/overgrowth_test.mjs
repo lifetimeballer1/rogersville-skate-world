@@ -122,20 +122,33 @@ og.update(0.016, null, { x: 26, y: -630 });
     }
     return best;
   };
-  let crack = 0, litter = 0, debris = 0, rubble = 0;
+  let crack = 0, litter = 0, debris = 0, rubble = 0, edgeMoss = 0;
+  // S4 ragged edge: the test road is residential, 6.5 m wide, white line
+  // outer edge at 3.25 - 0.21 = 3.04 m; crack grass and edge moss must sit
+  // at least 0.6 m outside it: >= 3.64 m from the centreline.
+  const whiteOuter = 6.5 / 2 + 0.39 - 0.005;
   for (const mesh of meshes) {
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
       const col = mesh.instanceColor ? new THREE.Color().fromBufferAttribute(mesh.instanceColor, i) : null;
       if (!col) continue;
       const d = distRoad(v.x, -v.z);
-      if (mesh.name.endsWith('grass') && col.r > 1.04) { crack++; ok(d >= 1.6, 'crack grass off driving line: ' + d); }
+      if (mesh.name.endsWith('grass') && col.r > 1.04) {
+        crack++;
+        ok(d >= 1.7, 'crack grass keeps the 1.7 m centreline rule: ' + d);
+        ok(d >= whiteOuter, 'crack grass sits >= 0.6 m outside the painted white line: ' + d);
+      }
+      if (mesh.name.endsWith('moss') && Math.abs(col.r - 0.72) < 0.001 && Math.abs(col.b - 0.68) < 0.001) {
+        edgeMoss++;
+        ok(d >= whiteOuter, 'edge moss sits >= 0.6 m outside the painted white line: ' + d);
+      }
       if (mesh.name.endsWith('roof') && col.r > 1.18) { litter++; ok(d >= 2.0, 'litter out of road centre: ' + d); }
       if (mesh.name.endsWith('log') && col.r > 1.03 && col.r < 1.1) { debris++; ok(d > 3.6, 'debris off asphalt: ' + d); }
       if (mesh.name.endsWith('moss') && col.r > 2.0) { rubble++; ok(d > 3.4, 'rubble off asphalt: ' + d); }
     }
   }
   ok(crack > 0, 'crack grass instances found: ' + crack);
+  ok(edgeMoss > 0, 'road-edge moss instances found: ' + edgeMoss);
   ok(litter > 0, 'litter instances found: ' + litter);
   ok(debris > 0, 'debris instances found: ' + debris);
   ok(rubble > 0, 'rubble instances found: ' + rubble);

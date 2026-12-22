@@ -1,0 +1,191 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "label": "s6_close_after",
+  "when": "2026-12-21T20:03:14.135Z",
+  "shots": {
+    "campfire_night_close": "/tmp/cap_s6_close/campfire_night_close_390x844.png",
+    "campfire_day_close": "/tmp/cap_s6_close/campfire_day_close_390x844.png",
+    "landing_storm_dust_close": "/tmp/cap_s6_close/landing_storm_dust_close_390x844.png"
+  },
+  "reads": {
+    "campfire_night": {
+      "comic": {
+        "live": 2,
+        "variant": "moonlitNight",
+        "tints": {
+          "dust": "#e8d9c3",
+          "smoke": "#5b6566",
+          "ember": "#f5d9a0",
+          "wet": "#7e8fa0"
+        },
+        "rainColor": "#7e8fa0"
+      },
+      "vfx": {
+        "live": 0,
+        "solid": 0,
+        "glow": 0
+      },
+      "fires": 2,
+      "sprite": {
+        "live": 2,
+        "cells": {
+          "ember": {
+            "count": 1,
+            "minSize": 0.118,
+            "maxSize": 0.118,
+            "colors": {
+              "#f5d9a0": 1
+            }
+          },
+          "emberB": {
+            "count": 1,
+            "minSize": 0.118,
+            "maxSize": 0.118,
+            "colors": {
+              "#f5d9a0": 1
+            }
+          }
+        }
+      }
+    },
+    "campfire_day": {
+      "comic": {
+        "live": 6,
+        "variant": null,
+        "tints": {
+          "dust": "#e8d9c3",
+          "smoke": "#a3a199",
+          "ember": "#ffb35c",
+          "wet": "#c7d3d8"
+        },
+        "rainColor": null
+      },
+      "vfx": {
+        "live": 0,
+        "solid": 0,
+        "glow": 0
+      },
+      "fires": 2,
+      "sprite": {
+        "live": 6,
+        "cells": {
+          "ember": {
+            "count": 2,
+            "minSize": 0.061,
+            "maxSize": 0.096,
+            "colors": {
+              "#f5d9a0": 1,
+              "#ffb25c": 1
+            }
+          },
+          "emberB": {
+            "count": 2,
+            "minSize": 0.056,
+            "maxSize": 0.101,
+            "colors": {
+              "#f5d9a0": 1,
+              "#ffb25c": 1
+            }
+          },
+          "smoke": {
+            "count": 1,
+            "minSize": 0.679,
+            "maxSize": 0.679,
+            "colors": {
+              "#a3a199": 1
+            }
+          },
+          "puff": {
+            "count": 1,
+            "minSize": 0.643,
+            "maxSize": 0.643,
+            "colors": {
+              "#a3a199": 1
+            }
+          }
+        }
+      }
+    },
+    "storm_dust": {
+      "comic": {
+        "live": 67,
+        "variant": "storm",
+        "tints": {
+          "dust": "#3d403c",
+          "smoke": "#a3a199",
+          "ember": "#ffb35c",
+          "wet": "#b9c4cc"
+        },
+        "rainColor": "#b9c4cc"
+      },
+      "vfx": {
+        "live": 0,
+        "solid": 0,
+        "glow": 0
+      },
+      "fires": 2,
+      "sprite": {
+        "live": 67,
+        "cells": {
+          "rainRing": {
+            "count": 41,
+            "minSize": 0.087,
+            "maxSize": 0.19,
+            "colors": {
+              "#b9c4cc": 41
+            }
+          },
+          "smokeB": {
+            "count": 1,
+            "minSize": 0.798,
+            "maxSize": 0.798,
+            "colors": {
+              "#a3a199": 1
+            }
+          },
+          "drop": {
+            "count": 17,
+            "minSize": 0.061,
+            "maxSize": 0.084,
+            "colors": {
+              "#b9c4cc": 17
+            }
+          },
+          "smoke": {
+            "count": 1,
+            "minSize": 1.195,
+            "maxSize": 1.195,
+            "colors": {
+              "#a3a199": 1
+            }
+          },
+          "puff": {
+            "count": 2,
+            "minSize": 0.596,
+            "maxSize": 1.101,
+            "colors": {
+              "#a3a199": 2
+            }
+          },
+          "ember": {
+            "count": 4,
+            "minSize": 0.043,
+            "maxSize": 0.106,
+            "colors": {
+              "#ffb25c": 4
+            }
+          },
+          "emberB": {
+            "count": 1,
+            "minSize": 0.062,
+            "maxSize": 0.062,
+            "colors": {
+              "#ffb25c": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "pageErrors": []
+}

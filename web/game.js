@@ -24,7 +24,7 @@ import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupM
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
-import { VARIANT_IDS, variantSample } from './atmosphere_variants.js';
+import { VARIANT_IDS, variantSample, rainLookFor } from './atmosphere_variants.js';
 import { createAmbientAir } from './ambient_air.js';
 import { createAtmosphereMist, mistFogFarCap } from './atmosphere_mist.js';
 import { createWeatherTeeth, splashVisual } from './weather_teeth.js';
@@ -130,8 +130,10 @@ import { createWeatherSystems, createWeatherSceneApplier } from './weather_syste
 import { createRainHook } from './rain_hook.js';
 import { createEffects, selectNearestFires } from './vfx.js';
 import { createComicSprites } from './comic_sprites.js';
+import { composeRaidCards } from './raid_light_cards.js';
 import { interestBandForScore } from './mend_building.js';
-import { PALE_FIELDS_PALETTE } from './rain_particles.js';
+import { PALE_FIELDS_PALETTE, rainWindDrift, rainCapForQuality } from './rain_particles.js';
+import { createRainShaft } from './rain_shaft.js';
 import { createTouchHud } from './touch_hud.js';
 import { createPadTracker, padToInput, createMenuNav, createNavRepeater, padLoadGate } from './gamepad.js';
 import {
@@ -660,6 +662,10 @@ let mapChunkLayer = null;
 // concurrency at 3, and trickle the rest in idle time after the title is
 // up. Desktop loads exactly as before.
 const PHONE_BOOT = COARSE_POINTER;
+// S8: phones boot at Q1 (single composite post) only after the frame-time
+// check passes on the iPhone test device. That check has not run, so phones
+// stay on Q0 (true off path) until it does. Flip to true only with numbers.
+const PHONE_POST_BOOT = false;
 const BOOT_SPAWN = [26, -630]; // 1295 Turner Lindsey
 const bootNear = (anchor, radiusM) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= radiusM;
@@ -1022,8 +1028,12 @@ window.__rsw.gameJuice = () => ({
 function juiceNow() { return performance.now(); }
 function juiceBurstLive(kind, x, y, lift, dirX, dirY) {
   const pt = vfxPoint(x, y, lift == null ? 0.08 : lift);
+  // S6 one owner per event: when comic sprites are live they own the dust
+  // for landings, bail, footsteps/skate push and steer. vfx keeps the kinds
+  // with no comic sprite (ink, grind sparks, speed lines).
+  const comicOwns = !!comicVfx && (kind === 'land' || kind === 'bail' || kind === 'push' || kind === 'asphalt');
   try {
-    if (vfx && typeof vfx.juiceBurst === 'function') {
+    if (!comicOwns && vfx && typeof vfx.juiceBurst === 'function') {
       vfx.juiceBurst(kind, pt, { dirX: dirX || 0, dirZ: -(dirY || 0), dir: { x: dirX || 0, z: -(dirY || 1) } });
     }
   } catch (e) { /* juice vfx optional */ }
@@ -1070,6 +1080,11 @@ try {
   comicVfx = createComicSprites({ scene, camera, ground: (x, z) => groundHeight(x, -z) });
   comicVfx.setPreset('Noon');
   window.__rsw.comicVfx = () => comicVfx.debug();
+  // QA probe: fire the real event owner for the bail event (bail()).
+  window.__rsw.comicEvent = (kind) => {
+    if (kind === 'bail') { bail(); return true; }
+    return false;
+  };
   // QA probe: fire any comic sprite kind at a map point (x, y map frame, lift).
   window.__rsw.comicBurst = (kind, x, y, lift = 0.1) => {
     if (!comicVfx || !Number.isFinite(x) || !Number.isFinite(y)) return null;
@@ -1127,31 +1142,37 @@ function vfxPoint(x, y, lift = 0) {
 const _speedDir = { x: 0, z: 1 };
 let vfxBailAt = 0;
 function vfxBailFx() {
-  if (!vfx) return;
+  if (!vfx && !comicVfx) return;
   const now = performance.now();
   if (now - vfxBailAt < 400) return; // bail() can re-fire on wall contact
   vfxBailAt = now;
   const pt = vfxPoint(player.x, player.y, 0.05);
-  vfx.dust(pt, { count: 26, power: 1.5, radius: 0.55 });
-  vfx.gravel(pt, { count: 18, power: 2.8 });
-  vfx.ring(pt, { radius: 1.15 });
+  // S6 one owner per event: comic sprites draw the dust ring and impact
+  // star; vfx keeps only extras with no comic sprite (gravel, ring).
+  if (vfx) {
+    vfx.gravel(pt, { count: 18, power: 2.8 });
+    vfx.ring(pt, { radius: 1.15 });
+  }
   if (comicVfx) {
     comicVfx.landingDust(pt.x, pt.y, pt.z, 1.4);
     comicVfx.impactStar(pt.x, pt.y + 0.35, pt.z, 1.3);
   }
 }
 function vfxLandingFx(fallV) {
-  if (!vfx) return;
+  if (!vfx && !comicVfx) return;
   const pt = vfxPoint(player.x, player.y, 0.05);
   if (vfxInWater(player.x, player.y)) {
-    vfx.splash(pt, { count: 30, power: 1.6 + fallV * 0.25 });
+    // S6: the comic rain ring owns the water splash; no doubled vfx.splash.
     if (comicVfx) comicVfx.rainSplash(pt.x, pt.y, pt.z, 0.26 + Math.min(0.3, fallV * 0.03));
     return;
   }
   const hard = Math.min(1, fallV / 7);
-  vfx.dust(pt, { count: 12 + Math.round(20 * hard), power: 0.9 + hard, radius: 0.45 });
-  if (fallV > 3.2) vfx.gravel(pt, { count: 12, power: 2.2 });
-  if (fallV > 4.5) vfx.ring(pt, { radius: 0.9 + hard * 0.5 });
+  // S6: comic sprites own landing dust + impact star; vfx keeps the
+  // physics extras only (gravel chips, hard-fall ring).
+  if (vfx) {
+    if (fallV > 3.2) vfx.gravel(pt, { count: 12, power: 2.2 });
+    if (fallV > 4.5) vfx.ring(pt, { radius: 0.9 + hard * 0.5 });
+  }
   if (comicVfx) {
     comicVfx.landingDust(pt.x, pt.y, pt.z, 0.65 + hard * 1.1);
     if (fallV > 3.2) comicVfx.impactStar(pt.x, pt.y + 0.22, pt.z, 0.95);
@@ -1234,7 +1255,8 @@ function tickVfx(dt) {
       const keep = new Set(chosen.map(f => f.key));
       for (const [key, e] of vfxFireEmitters) {
         if (!keep.has(key)) {
-          e.smoke.stop(); e.embers.stop();
+          if (e.smoke) e.smoke.stop();
+          if (e.embers) e.embers.stop();
           if (e.comicSmoke) e.comicSmoke.stop();
           if (e.comicEmbers) e.comicEmbers.stop();
           vfxFireEmitters.delete(key);
@@ -1244,9 +1266,12 @@ function tickVfx(dt) {
         if (!vfxFireEmitters.has(f.key)) {
           const cp = vfxPoint(f.x, f.y, 0.55);
           const cep = vfxPoint(f.x, f.y, 0.3);
+          // S6 one owner: the existing comic fireSmoke/fireEmbers handles draw
+          // campfire smoke + embers on the nearest two fires; vfx smoke/embers
+          // stay only as the fallback when comic sprites are unavailable.
           vfxFireEmitters.set(f.key, {
-            smoke: vfx.smoke(cp, { rate: 5, life: 3.2 }),
-            embers: vfx.embers(cep, { rate: 10, life: 1.4 }),
+            smoke: comicVfx ? null : vfx.smoke(cp, { rate: 5, life: 3.2 }),
+            embers: comicVfx ? null : vfx.embers(cep, { rate: 10, life: 1.4 }),
             comicSmoke: comicVfx ? comicVfx.fireSmoke(cp.x, cp.y, cp.z, 1) : null,
             comicEmbers: comicVfx ? comicVfx.fireEmbers(cep.x, cep.y, cep.z, 1) : null,
           });
@@ -1255,7 +1280,8 @@ function tickVfx(dt) {
       window.__rsw.vfxFires = vfxFireEmitters.size;
     }
     for (const e of vfxFireEmitters.values()) {
-      e.smoke.update(dt); e.embers.update(dt);
+      if (e.smoke) e.smoke.update(dt);
+      if (e.embers) e.embers.update(dt);
       if (e.comicSmoke) e.comicSmoke.update(dt);
       if (e.comicEmbers) e.comicEmbers.update(dt);
     }
@@ -1369,7 +1395,8 @@ window.__rsw.visual = { atmosphere, lighting, post, dressing, filmic: () => film
 // by __rsw.setRainRate override, else PR #18 weather state if present
 // (__rsw.weather() -> { rainRate }), else the seeded schedule. Optional like
 // the other visual modules: a failure leaves the shipped look in place.
-let rainHook = null, rainLines = null, rainPosAttr = null;
+let rainHook = null, rainLines = null, rainPosAttr = null, rainShaft = null;
+let atmoRainLook = null, atmoWindBoost = 0;
 try {
   rainHook = createRainHook({ seed: survivalProfile.seed });
   const max = rainHook.state.maxParticles;
@@ -1382,29 +1409,55 @@ try {
     color: PALE_FIELDS_PALETTE.rain, transparent: true,
     opacity: PALE_FIELDS_PALETTE.rainOpacity, depthWrite: false,
   }));
+  rainLines.name = 'rain-lines';
   rainLines.frustumCulled = false;
   rainLines.visible = false;
   scene.add(rainLines);
+  // S5 rain shaft: one tall curved card under the nimbus base (off at Q0,
+  // only while rainRate > 0.4). One draw call when visible.
+  try {
+    rainShaft = createRainShaft({ THREE, scene, seed: survivalProfile.seed, quality: COARSE_POINTER ? 0 : 2 });
+    window.__rsw.rainShaft = () => rainShaft.debug();
+  } catch (e) { rainShaft = null; }
   window.__rsw.setRainRate = (v) => rainHook.setRainRate(v);
-  window.__rsw.rain = () => rainHook.summary();
+  window.__rsw.rain = () => ({
+    ...rainHook.summary(),
+    look: atmoRainLook ? { ...atmoRainLook } : null,
+    lineDrawCalls: rainLines && rainLines.visible ? 1 : 0,
+  });
 } catch (err) { window.__rsw.visualError = 'rain: ' + err.message; }
 function tickRain(dt) {
   if (!rainHook || !rainLines) return;
   try {
     const day01 = (survival && survival.cycle != null)
       ? Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow()))) : 0;
+    // S5 slant: drop drift = 0.35 x wind (wind = windBoost x 12 m/s).
     rainHook.update(dt, {
       weather: window.__rsw.weather, day: raidDayNow(), day01,
       center: { x: player.x, y: player.y },
+      wind: rainWindDrift(atmoWindBoost),
     });
     const st = rainHook.state;
+    // S5 per-variant rain colour and opacity, read from the variant data
+    // (atmosphere_variants rainLookFor), never hard-coded here.
+    if (atmoRainLook) {
+      rainLines.material.color.setHex(atmoRainLook.color);
+      const fade = Math.min(1, 0.3 + 0.7 * Math.max(0, Math.min(1, st.intensity / 0.3)));
+      rainLines.material.opacity = atmoRainLook.opacity * fade;
+    }
     rainLines.visible = st.activeCount > 0;
     if (!rainLines.visible) return;
     const arr = rainPosAttr.array, pos = st.positions, ground = player.z || 0;
+    const driftX = st.windX || 0, driftY = st.windY || 0; // m/s, map frame
     for (let i = 0; i < st.activeCount; i++) {
       const i3 = i * 3, o = i * 6;
-      arr[o] = pos[i3]; arr[o + 1] = ground + pos[i3 + 1]; arr[o + 2] = -pos[i3 + 2];
-      arr[o + 3] = pos[i3]; arr[o + 4] = ground + pos[i3 + 1] + st.lengths[i]; arr[o + 5] = -pos[i3 + 2];
+      // Streak tail sits up and upwind of the drop: the line follows the
+      // fall velocity (-speed up, +drift), so rain slants with the wind.
+      const k = st.lengths[i] / Math.max(1, st.speeds[i]);
+      arr[o] = pos[i3] + driftX * k;
+      arr[o + 1] = ground + pos[i3 + 1] + st.lengths[i];
+      arr[o + 2] = -pos[i3 + 2] - driftY * k;
+      arr[o + 3] = pos[i3]; arr[o + 4] = ground + pos[i3 + 1]; arr[o + 5] = -pos[i3 + 2];
     }
     rainLines.geometry.setDrawRange(0, st.activeCount * 2);
     rainPosAttr.needsUpdate = true;
@@ -1528,6 +1581,98 @@ function atmoForcedWeather() {
   };
 }
 
+// S7 raid lighting adapter (game side; night_raid.js stays pure logic).
+// Reads the gate/fence pieces, the raid actor list, the boarded base-house
+// openings and the night factor, then hands flat card descriptors to
+// visual_lighting.setRaidCards() (one instanced mesh, no real lights).
+let raidLightT = 0;
+let raidLightLast = null;
+const raidLightOut = { cards: [], counts: {} };
+function raidGateAnchor() {
+  let gate = null;
+  const posts = [];
+  try {
+    if (base && base.isLoaded && base.isLoaded()) {
+      const pieces = base.listPieces();
+      for (const p of pieces) {
+        if (!p || !(p.hp > 0)) continue;
+        if (p.type === 'gate' && !gate) {
+          const fp = base.footprint(p.type, p.cell, p.rot);
+          if (fp) gate = { x: fp.cx, y: fp.cy };
+        }
+      }
+      if (gate) {
+        for (const p of pieces) {
+          if (!p || p.type !== 'fence' || !(p.hp > 0)) continue;
+          const fp = base.footprint(p.type, p.cell, p.rot);
+          if (fp && Math.hypot(fp.cx - gate.x, fp.cy - gate.y) < 7) posts.push({ x: fp.cx, y: fp.cy });
+        }
+      }
+    }
+  } catch (e) { /* base is optional */ }
+  if (!gate) {
+    let d = null;
+    try { d = baseHouse && baseHouse.worldDoor ? baseHouse.worldDoor() : null; } catch (e) { d = null; }
+    gate = d ? { x: d.x + 1.6, y: d.y } : { x: 2196.6, y: -2446 };
+    if (!posts.length) posts.push({ x: gate.x - 0.25, y: gate.y - 1.4 }, { x: gate.x - 0.25, y: gate.y + 1.4 });
+  }
+  return { gate, posts };
+}
+function tickRaidLights(step, night01) {
+  raidLightT -= step;
+  if (raidLightT > 0) return;
+  raidLightT = 0.08;
+  try {
+    const an = raidGateAnchor();
+    const raid = survival && survival.nightRaid;
+    const on = !!(raid && raid.isActive && raid.isActive());
+    const actors = on && raid.listActors ? (raid.listActors() || []) : [];
+    let spec = BASE_HOUSE_SPEC.openings;
+    try { if (baseHouse && baseHouse.spec && baseHouse.spec.openings) spec = baseHouse.spec.openings; } catch (e) { /* default spec */ }
+    let openings = [];
+    try { if (baseHouse && baseHouse.getOpenings) openings = baseHouse.getOpenings() || []; } catch (e) { openings = []; }
+    // Cool road smear: on the road under the moon, just ahead of the player.
+    let cool = null;
+    try {
+      if (player && Number.isFinite(player.x) && Number.isFinite(player.y)) {
+        const h = Number(player.h) || 0;
+        cool = { x: player.x + Math.sin(h) * 8.5, y: player.y + Math.cos(h) * 8.5 };
+      }
+    } catch (e) { cool = null; }
+    // Q0 moon card: the crescent is folded into the card batch so the phone
+    // pays no separate moon draw (visual_atmosphere hides its moon quad at Q0).
+    let moon = null;
+    try {
+      const ad = atmosphere && atmosphere.debug ? atmosphere.debug() : null;
+      if (ad && ad.moon && ad.moonWorld && ad.quality === 0) {
+        moon = { x: ad.moonWorld[0], y: ad.moonWorld[1], z: ad.moonWorld[2], size: ad.moonSize || 18, opacity: ad.moonOpacity };
+      }
+    } catch (e) { moon = null; }
+    const out = composeRaidCards({
+      now: atmoT, gate: an.gate, posts: an.posts, actors, openings, spec,
+      groundAt: (x, y) => groundHeight(x, y), night: night01, cool, moon,
+    }, raidLightOut);
+    let lit = null;
+    if (lighting && lighting.setRaidCards) lit = lighting.setRaidCards(out.cards);
+    // S7 Q0 phone budget: while the card batch is on screen at Q0, hide the
+    // faint cloud band so the batch pays for itself (total stays <= base).
+    try {
+      if (atmosphere && atmosphere.setPhoneCloudBudget) atmosphere.setPhoneCloudBudget(!!(lit && lit.total > 0));
+    } catch (e) { /* budget swap is optional */ }
+    if (roadsBuilt()) setRoadNightLook(night01, an.gate);
+    raidLightLast = {
+      night: out.night, flicker: out.flicker,
+      flood: out.counts.flood, beams: out.counts.beams, gaps: out.counts.gaps, road: out.counts.road, sky: out.counts.sky,
+      total: out.counts.total, maxAlpha: out.counts.maxAlpha,
+      gate: [ +an.gate.x.toFixed(2), +an.gate.y.toFixed(2) ], posts: an.posts.length,
+      raidActive: on,
+      visible: lit ? !!lit.total : false,
+      drawCalls: lit ? 1 : 0,
+    };
+  } catch (e) { raidLightLast = { error: String(e && e.message || e) }; }
+}
+function roadsBuilt() { return roadWetRecords.length > 0; }
+
 function tickAtmosphere(dt) {
   try {
     const step = Math.min(0.1, Math.max(0, dt || 0));
@@ -1544,7 +1689,21 @@ function tickAtmosphere(dt) {
     const wx = forcedSample
       ? (forcedSample.weather || { kind: 'clear', nextKind: 'clear', gather: 0, intensity: 0, cloudCover: 0.08, rainRate: 0 })
       : (atmoForcedWeather() || weatherState);
-    const wxLook = forcedSample ? forcedSample.weather : (atmoForcedWeather() || weatherState);
+          const wxLook = forcedSample ? forcedSample.weather : (atmoForcedWeather() || weatherState);
+      // S5 rain shaft: shown only while rainRate > 0.4 and quality >= 1
+      // (atmoForce.quality overrides like mist); off at Q0.
+      if (rainShaft) {
+        try {
+          const sq = atmoForce.quality !== null ? atmoForce.quality : (atmosphereShed ? 0 : visualQualityLevel());
+          // Rain rate the shaft follows: the forced rain override when set
+          // (same number the rain lines use), else the sample / weather state.
+          const rr = atmoForce.rain !== null ? atmoForce.rain
+            : (forcedSample
+              ? ((forcedSample.weather && forcedSample.weather.rainRate) || 0)
+              : (atmoForcedWeather() ? atmoForcedWeather().rainRate : (weatherState ? weatherState.rainRate : 0)));
+          rainShaft.update(camera, player.h, rr, sq);
+        } catch (e) { /* shaft is optional */ }
+      }
     // Dread inputs at 2 Hz for the expensive interest score.
     atmoInterestT -= step;
     if (atmoInterestT <= 0) {
@@ -1585,6 +1744,7 @@ function tickAtmosphere(dt) {
         phase: window.__rsw.timeOfDay || 'Noon',
         roof01: playerIndoor() ? 1 : 0,
         surface: surfaceSampler.sample(player.x, player.y).surface,
+        surfaceAt: (x, y) => surfaceSampler.sample(x, y).surface,
         speed: player.v, mode: player.type,
         muted, playing: state.mode === 'play',
       });
@@ -1665,6 +1825,23 @@ function tickAtmosphere(dt) {
       // S1 variant look writes the light and sky too (one writer per frame):
       // sheet sun/moon path, hemisphere colours, cloud/sky tint.
       sun.color.setHex(g.sun);
+      // S5 rain colour/opacity from the variant data, plus wind slant.
+      const rl = rainLookFor(g.progress, wxLook || weatherState || null, g.variant);
+      atmoRainLook = rl ? { id: rl.id, color: rl.color, opacity: rl.opacity } : null;
+      atmoWindBoost = Math.max(0, Math.min(1, (wxLook || wx || {}).windBoost || 0));
+      // S6: comic sprite tints follow the variant (storm dust dark, night
+      // smoke slate) and rain rings follow the S5 variant rain colour.
+      if (comicVfx) {
+        comicVfx.setVariant(g.variant);
+        comicVfx.setRainLook(atmoRainLook ? atmoRainLook.color : null);
+      }
+      // S5 wet road (Storm): vertex colours on the existing road paint mesh.
+      // Darken + wet seam line follow wetGrade(); no new pass, no puddles.
+      const wetW = wetGrade ? wetGrade.wetness : 0;
+      if (Math.abs(wetW - roadWetLastW) > 0.02 || (wetW !== roadWetLastW && (wetW <= 0 || wetW >= 1))) {
+        roadWetLastW = wetW;
+        setRoadWetness(wetW, wetGrade ? wetGrade.roadDarken01 : 0, wetGrade ? wetGrade.roadSeam01 : 0);
+      }
       sun.intensity = g.sunI;
       SUN_OFFSET.set(g.sunPos[0], g.sunPos[1], g.sunPos[2]);
       hemi.color.setHex(g.hemiSky);
@@ -1672,6 +1849,10 @@ function tickAtmosphere(dt) {
       hemi.intensity = g.hemiI;
       if (sky && sky.material && sky.material.color) sky.material.color.setHex(g.sky);
       if (atmosphere && atmosphere.setVariant) atmosphere.setVariant(g.variant, g);
+      // S7 night raid lighting (hatch gate pool/cone/wedge, raider flashlights,
+      // boarded-window gaps) + night road vertex colours. Driven by the same
+      // night factor (0 in day, 1 at night) so every card hides in daylight.
+      tickRaidLights(step, night01);
       // S3 mist: L3/L4 variants close the far town (~200-250 m). Runtime cap
       // only; the variant table numbers stay as tested.
       const mistCap = mistFogFarCap(g.variant);
@@ -1705,6 +1886,18 @@ function tickAtmosphere(dt) {
   } catch (e) { /* atmosphere is never a requirement */ }
 }
 
+// QA probe (S7): raid light cards + night road readback.
+window.__rsw.raidLight = () => raidLightLast;
+window.__rsw.roadNight = () => roadNightApplied;
+window.__rsw.raidEvent = (kind) => {
+  if (kind === 'start' && survival && survival.nightRaid && survival.nightRaid.start) {
+    return !!survival.nightRaid.start(Math.max(4, Number(raidDayNow && raidDayNow()) || 4), { wave: 4 });
+  }
+  if (kind === 'stop' && survival && survival.nightRaid && survival.nightRaid.cancel) {
+    return !!survival.nightRaid.cancel();
+  }
+  return false;
+};
 // QA/screenshot probe: force phase/weather, read the whole layer back.
 window.__rsw.atmosphere = {
   // QA probe (S1): the active variant look, the numbers actually written.
@@ -1778,6 +1971,8 @@ window.__rsw.atmosphere = {
     }
     if ('storm' in patch) atmoForce.storm = !!patch.storm;
     if (patch.flash && teeth && teeth._armFlash) teeth._armFlash(0);
+    // QA: set Storm wetness directly (same wetGrade path a long storm drives).
+    if ('wet' in patch && teeth && teeth._setWetness) teeth._setWetness(patch.wet);
     if ('holdQuality' in patch) {
       atmoForce.holdQuality = !!patch.holdQuality;
       if (atmoForce.holdQuality) {
@@ -1813,6 +2008,9 @@ window.__rsw.atmosphere = {
     dread: atmoDreadOut ? { dread: +atmoDreadOut.dread.toFixed(3), band: atmoDreadOut.band } : null,
     air: air ? air.debug() : null,
     teeth: teeth ? teeth.state() : null,
+    rain: rainHook ? { ...rainHook.summary(), look: atmoRainLook ? { ...atmoRainLook } : null } : null,
+    shaft: rainShaft ? rainShaft.debug() : null,
+    roadWet: roadWetApplied,
     noir: post && post.debug ? post.debug() : null,
     shed: typeof atmosphereShed !== 'undefined' ? atmosphereShed : null,
     quality: window.__rsw.visualQuality,
@@ -3124,7 +3322,7 @@ function diagnosticsText() {
       touch: (navigator.maxTouchPoints || 0) > 0,
     },
     fps_ema: Math.round(fpsEma * 10) / 10, // smoothed (optimistic), not a benchmark
-    governor: { step: govStep, shadowOff: govShadowOff, lampOff: govLampOff, pixelRatio: renderer.getPixelRatio() },
+    governor: { step: govStep, shadowOff: govShadowOff, lampOff: govLampOff, pixelRatio: renderer.getPixelRatio(), atmosphereShed: atmosphereShed, postShed: postShed },
     renderer: { calls: info.calls ?? null, tris: info.triangles ?? null, programs: (renderer.info.programs || []).length },
     world: {
       mode: state.mode, survival: !!state.survival, day: window.__rsw.survivalDay ?? null,
@@ -4932,7 +5130,14 @@ function govSteps() {
 // targets freed, shadows off — see there), so the `? 1` below is only a
 // belt-and-braces default if resetGovernor has not run yet.
 function visualQualityLevel() {
-  if (govShadowOff) return 0;
+  if (govShadowOff || postShed) return 0;
+  // S8: phones run the one-composite Q1 path only when the boot frame-time
+  // check passed; Q0 (direct render, targets freed) is reached after the
+  // governor has shed twice: atmosphere first, post second. Until then the
+  // coarse-pointer guard below keeps phones on Q0.
+  if (PHONE_POST_BOOT && window.matchMedia('(pointer: coarse)').matches) {
+    return govStep >= 2 ? 0 : 1;
+  }
   // Phones stay on the cheap direct-render tier even if the governor steps
   // pixel ratio: raising overgrowth/post on a coarse pointer blows the
   // triangle and fill budget. iPhone 14+ uses the same floor even when a
@@ -4945,6 +5150,7 @@ function visualQualityLevel() {
 }
 
 let atmosphereShed = false; // governor rung 1: atmosphere before pixels
+let postShed = false; // governor rung 2: post off (Q0 direct) before pixels
 function applyVisualQuality() {
   const q = visualQualityLevel();
   const aq = atmosphereShed ? 0 : q; // ambient/teeth/event particles first
@@ -4960,6 +5166,9 @@ function applyVisualQuality() {
   if (typeof air !== 'undefined' && air) air.setQuality(aq);
   if (typeof mist !== 'undefined' && mist) mist.setQuality(aq);
   if (typeof teeth !== 'undefined' && teeth) teeth.setQuality(aq);
+  // S5: rain drops Q0 = 360 / else 900; rain shaft off below quality 1.
+  if (typeof rainHook !== 'undefined' && rainHook) rainHook.setMaxActive(rainCapForQuality(aq));
+  if (typeof rainShaft !== 'undefined' && rainShaft) rainShaft.setQuality(aq);
   // The player outline is an extra ~9-10 draw calls. Keep it on at quality
   // 1/2 and drop it on the lowest tier (quality 0).
   try {
@@ -4985,6 +5194,7 @@ function resetGovernor() {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   govShadowOff = false;
   atmosphereShed = false;
+  postShed = false;
   govRadiusShrunk = false;
   if (coarse && layoutVisual) {
     layoutVisual.setViewRadius(
@@ -5052,6 +5262,13 @@ function tickGovernor() {
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' <28 for 4s, atmosphere shed first');
+  } else if (!postShed) {
+    // Post is second to shed: Q0 direct render, HDR targets freed. Pixel
+    // ratio steps, radius and shadows still follow.
+    postShed = true;
+    applyVisualQuality();
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' <28 for 4s, post shed second');
   } else if (govStep < steps.length - 1) {
     govStep++;
     renderer.setPixelRatio(steps[govStep]);
@@ -5621,7 +5838,7 @@ const manualLabelEl = manualHud.querySelector('[data-m="label"]');
 const UV0 = [0, 0];
 
 class Paint {
-  constructor() { this.pos = []; this.col = []; this.uv = []; }
+  constructor() { this.pos = []; this.col = []; this.uv = []; this.seam = []; }
   tri(a, b, c, colour, ua, ub, uc) {
     // Everything drapes onto the DEM: a building sets one height for all its faces.
     const drape = paintHeightFn || ((x, y) => groundHeight(x, y));
@@ -5633,10 +5850,27 @@ class Paint {
     this.col.push(colour.r, colour.g, colour.b, colour.r, colour.g, colour.b,
                   colour.r, colour.g, colour.b);
     this.uv.push(u0[0], u0[1], u1[0], u1[1], u2[0], u2[1]);
+    this.seam.push(0, 0, 0);
   }
   quad(a, b, c, d, colour, ua, ub, uc, ud) {
     this.tri(a, b, c, colour, ua, ub, uc);
     this.tri(a, c, d, colour, ua, uc, ud);
+  }
+  // Per-vertex colour triangle/quad (S4 wear band + rust shoulder tint).
+  // S5: optional per-vertex seam flag (1 = wet seam line vertex).
+  triVC(a, b, c, cA, cB, cC, sA = 0, sB = 0, sC = 0) {
+    const drape = paintHeightFn || ((x, y) => groundHeight(x, y));
+    const ya = a[1] + (drapeOrigin !== null ? drapeOrigin : drape(a[0], -a[2]));
+    const yb = b[1] + (drapeOrigin !== null ? drapeOrigin : drape(b[0], -b[2]));
+    const yc = c[1] + (drapeOrigin !== null ? drapeOrigin : drape(c[0], -c[2]));
+    this.pos.push(a[0], ya, a[2], b[0], yb, b[2], c[0], yc, c[2]);
+    this.col.push(cA.r, cA.g, cA.b, cB.r, cB.g, cB.b, cC.r, cC.g, cC.b);
+    this.uv.push(UV0[0], UV0[1], UV0[0], UV0[1], UV0[0], UV0[1]);
+    this.seam.push(sA ? 1 : 0, sB ? 1 : 0, sC ? 1 : 0);
+  }
+  quadVC(a, b, c, d, cA, cB, cC, cD, sA = 0, sB = 0, sC = 0, sD = 0) {
+    this.triVC(a, b, c, cA, cB, cC, sA, sB, sC);
+    this.triVC(a, c, d, cA, cC, cD, sA, sC, sD);
   }
   mesh(material) {
     const geo = new THREE.BufferGeometry();
@@ -5719,6 +5953,163 @@ function ribbon(paint, rawPts, width, colour, height, opts = {}) {
                  P(right[i][0], right[i][1], drop), P(right[i + 1][0], right[i + 1][1], drop), skirtCol);
     }
   }
+}
+
+// S4 ragged-edge paint (vertex colour only, same Paint mesh / draw call):
+// the ribbon is built as across-columns so the asphalt edge can carry a
+// dark/cream wear band and the gravel shoulder a rust-brown outer tint.
+const WEAR_COL = {
+  dark: new THREE.Color('#2b2723'),
+  cream: new THREE.Color('#b3a689'),
+  rustA: new THREE.Color('#8a5a3a'),
+  rustB: new THREE.Color('#6e4630'),
+  dirtRust: new THREE.Color('#7d5238'),
+  tmp: new THREE.Color(),
+};
+function wearHash(a, b, c) {
+  const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
+  return s - Math.floor(s);
+}
+// kind: 'core' (plain base + per-segment shade), 'edge' (dark/cream wear
+// band on the asphalt edge), 'rust' (rust-brown shoulder tint).
+function wearColour(kind, col, u, i, vary, baseCol) {
+  const t = wearHash(i * 0.73, u < 0 ? 1.3 : 4.7, baseCol.r * 9.1 + (col.seed || 0));
+  const outer = Math.abs(u) > 0.999;
+  const c = WEAR_COL.tmp;
+  c.copy(baseCol).offsetHSL(0, 0, vary);
+  if (kind === 'edge') {
+    const band = WEAR_COL.dark.clone().lerp(WEAR_COL.cream, Math.pow(t, 1.5));
+    if (!outer) band.lerp(baseCol, 0.55); else band.lerp(WEAR_COL.rustB, 0.12);
+    c.copy(band);
+  } else if (kind === 'rust') {
+    const rust = WEAR_COL.rustB.clone().lerp(WEAR_COL.rustA, t);
+    if (outer) c.copy(rust).lerp(baseCol, 0.18);
+    else c.copy(rust).lerp(baseCol, 0.62);
+  }
+  return c;
+}
+// cols: [{ u0, u1, kind, seed }] in half-width units (-1..1). Flat paint:
+// no per-vertex height offsets beyond the layer height.
+function wearRibbon(paint, rawPts, width, height, baseCol, cols, opts = {}) {
+  const pts = densifyRoadPts(rawPts, opts.step || 6);
+  const half = width / 2;
+  const resolve = typeof paint === 'function' ? paint : () => paint;
+  const us = [];
+  for (const col of cols) {
+    if (!us.includes(col.u0)) us.push(col.u0);
+    if (!us.includes(col.u1)) us.push(col.u1);
+  }
+  const edge = new Map();
+  for (const u of us) {
+    const arr = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const l = Math.hypot(dx, dy) || 1e-6;
+      dx /= l; dy /= l;
+      arr.push([pts[i][0] - dy * half * u, pts[i][1] + dx * half * u]);
+    }
+    edge.set(u, arr);
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const mid = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2];
+    const target = resolve(mid[0], mid[1]);
+    const vary = opts.vary ? (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.014 : 0;
+    for (const col of cols) {
+      const L = edge.get(col.u0), R = edge.get(col.u1);
+      const cL0 = wearColour(col.kind, col, col.u0, i, vary, baseCol);
+      const cL1 = cL0.clone();
+      const cR0 = wearColour(col.kind, col, col.u1, i, vary, baseCol);
+      const cR1 = cR0.clone();
+      // S5: vertices on the column's inner edge (col.seamU) are the wet
+      // seam line of the road ribbon (vertex flag only, no new geometry).
+      const sL = col.seamU !== undefined && col.u0 === col.seamU ? 1 : 0;
+      const sR = col.seamU !== undefined && col.u1 === col.seamU ? 1 : 0;
+      target.quadVC(
+        P(L[i][0], L[i][1], height), P(R[i][0], R[i][1], height),
+        P(R[i + 1][0], R[i + 1][1], height), P(L[i + 1][0], L[i + 1][1], height),
+        cL0, cR0, cR1, cL1, sL, sR, sR, sL);
+    }
+  }
+}
+
+// S5 wet road: per road chunk, a compact dry copy (Uint8 RGB) and seam flags
+// (Uint8) so Storm wetness can darken the road and lift the wet seam line as
+// vertex colours on the existing paint mesh (no new pass, no new mesh).
+let roadWetRecords = [];
+let roadWetVerts = 0;
+let roadWetLastW = -1;
+let roadWetApplied = { w: 0, darken01: 0, seam01: 0, verts: 0, records: 0 };
+const ROAD_WET_SEAM = Object.freeze({ r: 0.60, g: 0.67, b: 0.74, mix: 0.85 });
+// S7 night road: wet asphalt #3A4448, a weak warm streak under the gate pool
+// and a weak cool streak toward the moon (NW). Vertex colours on the same
+// road mesh (no new pass, no planar reflection).
+const ROAD_NIGHT = Object.freeze({
+  asphalt: Object.freeze({ r: 0x3A / 255, g: 0x44 / 255, b: 0x48 / 255 }),
+});
+let roadNight01 = 0;
+let roadNightGateX = NaN, roadNightGateY = NaN;
+let roadNightApplied = { night: 0, gate: null, asphalt: true, streaks: 'cards', verts: 0 };
+let roadWetNow = { w: 0, dark: 0, seamK: 0 };
+function applyRoadVertexColours() {
+  const ww = roadWetNow.w, dark = roadWetNow.dark, seamK = roadWetNow.seamK;
+  const nv = roadNight01;
+  const N = ROAD_NIGHT;
+  if (roadWetRecords.length) {
+    for (const rec of roadWetRecords) {
+      const attr = rec.mesh.geometry.getAttribute('color');
+      if (!attr) continue;
+      const arr = attr.array, dry = rec.dry, seam = rec.seam, pos = rec.pos, n = rec.verts;
+      for (let i = 0; i < n; i++) {
+        const i3 = i * 3;
+        const r0 = dry[i3] / 255, g0 = dry[i3 + 1] / 255, b0 = dry[i3 + 2] / 255;
+        // Wet asphalt: darker, slightly cooler (red lost faster than blue).
+        const r1 = r0 * (1 - dark), g1 = g0 * (1 - dark * 0.94), b1 = b0 * (1 - dark * 0.82);
+        let r = r0 + (r1 - r0) * ww, g = g0 + (g1 - g0) * ww, b = b0 + (b1 - b0) * ww;
+        if (seam[i]) {
+          const k = seamK * ww;
+          r += (ROAD_WET_SEAM.r - r) * k;
+          g += (ROAD_WET_SEAM.g - g) * k;
+          b += (ROAD_WET_SEAM.b - b) * k;
+        }
+        if (nv > 0.002) {
+          // Night wet asphalt base only (#3A4448). The warm smear at the gate
+          // and the cool smear under the moon are soft painted road cards in
+          // the raid card batch, not vertex colours: vertex colours on this
+          // mesh gave hard diagonal bands across the lane.
+          const nk = nv * 0.62;
+          r += (N.asphalt.r - r) * nk; g += (N.asphalt.g - g) * nk; b += (N.asphalt.b - b) * nk;
+        }
+        arr[i3] = r; arr[i3 + 1] = g; arr[i3 + 2] = b;
+      }
+      attr.needsUpdate = true;
+    }
+  }
+  let seamVerts = 0;
+  for (const rec of roadWetRecords) seamVerts += rec.hasSeam;
+  roadWetApplied = { w: +ww.toFixed(3), darken01: +dark.toFixed(3), seam01: +(seamK * ww).toFixed(3), verts: roadWetVerts, records: roadWetRecords.length, seamVerts };
+  roadNightApplied = { night: +nv.toFixed(3), gate: Number.isFinite(roadNightGateX) ? [+roadNightGateX.toFixed(1), +roadNightGateY.toFixed(1)] : null, asphalt: true, streaks: 'cards', verts: roadWetVerts };
+  return roadWetApplied;
+}
+function setRoadWetness(w, darken01, seam01) {
+  roadWetNow = {
+    w: Math.max(0, Math.min(1, Number(w) || 0)),
+    dark: Math.max(0, Math.min(0.6, Number(darken01) || 0)),
+    seamK: Math.max(0, Math.min(1, Number(seam01) || 0)) * ROAD_WET_SEAM.mix,
+  };
+  return applyRoadVertexColours();
+}
+function setRoadNightLook(night, gate) {
+  const nv = Math.max(0, Math.min(1, Number(night) || 0));
+  const gx = gate && Number.isFinite(gate.x) ? gate.x : NaN;
+  const gy = gate && Number.isFinite(gate.y) ? gate.y : NaN;
+  const sameGate = (Number.isFinite(gx) && Number.isFinite(roadNightGateX))
+    ? (Math.hypot(gx - roadNightGateX, gy - roadNightGateY) < 0.4)
+    : (gx === roadNightGateX && gy === roadNightGateY);
+  if (sameGate && Math.abs(nv - roadNight01) < 0.008) return roadNightApplied;
+  roadNight01 = nv; roadNightGateX = gx; roadNightGateY = gy;
+  applyRoadVertexColours();
+  return roadNightApplied;
 }
 
 // A ribbon offset sideways from a centreline: kerbs, sidewalks, shoulders.
@@ -7531,18 +7922,48 @@ function buildWorld(data, rects) {
         { vary: fullDetail, seed: ri, step, skirt: fullDetail ? 0.25 : 0, skirtColour: dirtCol });
       continue;
     }
+    const roadBase = width >= 9 ? asphaltWideCol : asphaltCol;
     if (style.shoulder) {
       // Blend apron: wide, near-flush dirt/gravel feathering the road
       // into the field so there is no slab edge (full detail only).
       if (fullDetail) {
-        ribbon(roadPaintFor, r.pts, width + 3.4, dirtCol, ROAD_LAYER_H.apron,
-          { vary: true, seed: ri + 13, step });
+        // S4: the outer apron ring carries a rust-brown shoulder tint
+        // (vertex colours, same mesh).
+        const apH = width / 2 + 1.7, apBand = 0.8 / apH;
+        wearRibbon(roadPaintFor, r.pts, width + 3.4, ROAD_LAYER_H.apron, dirtCol, [
+          { u0: -1, u1: -1 + apBand, kind: 'rust', seed: 13 },
+          { u0: -1 + apBand, u1: 1 - apBand, kind: 'core', seed: 13 },
+          { u0: 1 - apBand, u1: 1, kind: 'rust', seed: 13 },
+        ], { vary: true, seed: ri + 13, step });
       }
-      ribbon(roadPaintFor, r.pts, width + 1.8, gravelCol, ROAD_LAYER_H.shoulder,
-        { vary: fullDetail, seed: ri + 7, step, skirt: fullDetail ? 0.25 : 0, skirtColour: gravelCol });
+      // Gravel shoulder: outer 0.55 m band rust-brown, inner gravel.
+      const shH = width / 2 + 0.9;
+      if (fullDetail) {
+        const shBand = 0.55 / shH;
+        wearRibbon(roadPaintFor, r.pts, width + 1.8, ROAD_LAYER_H.shoulder, gravelCol, [
+          { u0: -1, u1: -1 + shBand, kind: 'rust', seed: 7 },
+          { u0: -1 + shBand, u1: 1 - shBand, kind: 'core', seed: 7 },
+          { u0: 1 - shBand, u1: 1, kind: 'rust', seed: 7 },
+        ], { vary: true, seed: ri + 7, step });
+      } else {
+        ribbon(roadPaintFor, r.pts, width + 1.8, gravelCol, ROAD_LAYER_H.shoulder,
+          { vary: false, seed: ri + 7, step });
+      }
     }
-    ribbon(roadPaintFor, r.pts, width, width >= 9 ? asphaltWideCol : asphaltCol,
-      ROAD_LAYER_H.asphalt, { vary: fullDetail, seed: ri, step });
+    if (fullDetail && style.edgeLines) {
+      // S4 wear strip: 0.55 m dark/cream worn band along both asphalt edges
+      // (vertex colours on the same road mesh, no extra draw call).
+      const asH = width / 2, asBand = 0.55 / asH;
+              // S5: the inner edge of each wear band is the wet seam line vertex.
+        wearRibbon(roadPaintFor, r.pts, width, ROAD_LAYER_H.asphalt, roadBase, [
+          { u0: -1, u1: -1 + asBand, kind: 'edge', seed: 1, seamU: -1 + asBand },
+          { u0: -1 + asBand, u1: 1 - asBand, kind: 'core', seed: 1 },
+          { u0: 1 - asBand, u1: 1, kind: 'edge', seed: 1, seamU: 1 - asBand },
+        ], { vary: true, seed: ri, step });
+    } else {
+      ribbon(roadPaintFor, r.pts, width, roadBase,
+        ROAD_LAYER_H.asphalt, { vary: fullDetail, seed: ri, step });
+    }
     if (style.edgeLines && fullDetail) {
       offsetRibbon(roadPaintFor, r.pts, 0.14, width / 2 - 0.28, edgeCol, ROAD_LAYER_H.paint);
       offsetRibbon(roadPaintFor, r.pts, 0.14, -(width / 2 - 0.28), edgeCol, ROAD_LAYER_H.paint);
@@ -7571,13 +7992,51 @@ function buildWorld(data, rects) {
   }
   paintHeightFn = null;
   let roadTris = 0;
+  roadWetRecords = [];
+  roadWetVerts = 0;
+  roadWetLastW = -1;
   for (const paint of roadChunks.values()) {
     const mesh = paint.mesh(roadMat);
     mesh.name = 'procedural-roads';
     mesh.castShadow = false;
     roadTris += paint.pos.length / 9;
     scene.add(mesh);
+    // S5: compact dry copy + seam flags for the wet road vertex colours.
+    const colAttr = mesh.geometry.getAttribute('color');
+    if (colAttr && paint.seam.length === colAttr.count) {
+      const n = colAttr.count;
+      const dry = new Uint8Array(n * 3);
+      const seam = new Uint8Array(n);
+      const carr = colAttr.array;
+      // S7: map-space x/y per vertex (position z = -map y) for the night streaks.
+      const posAttr = mesh.geometry.getAttribute('position');
+      let pos = null;
+      if (posAttr && posAttr.count === n) {
+        pos = new Float32Array(n * 2);
+        const parr = posAttr.array;
+        for (let i = 0; i < n; i++) { pos[i * 2] = parr[i * 3]; pos[i * 2 + 1] = -parr[i * 3 + 2]; }
+      }
+      let hasSeam = 0;
+      for (let i = 0; i < n; i++) {
+        dry[i * 3] = Math.round(Math.max(0, Math.min(1, carr[i * 3])) * 255);
+        dry[i * 3 + 1] = Math.round(Math.max(0, Math.min(1, carr[i * 3 + 1])) * 255);
+        dry[i * 3 + 2] = Math.round(Math.max(0, Math.min(1, carr[i * 3 + 2])) * 255);
+        seam[i] = paint.seam[i] ? 1 : 0;
+        hasSeam += seam[i];
+      }
+      roadWetRecords.push({ mesh, dry, seam, pos, verts: n, hasSeam });
+      roadWetVerts += n;
+    }
   }
+  setRoadWetness(0, 0, 0);
+  window.__rsw.roadWet = (w) => {
+    if (Number.isFinite(w)) {
+      const ww = Math.max(0, Math.min(1, w));
+      roadWetLastW = ww;
+      return setRoadWetness(ww, 0.30 * ww, Math.pow(ww, 1.5));
+    }
+    return roadWetApplied;
+  };
   for (const paint of sidewalkChunks.values()) {
     const mesh = paint.mesh(sidewalkMat);
     mesh.name = 'procedural-roads';
@@ -12044,7 +12503,7 @@ function landTrick() {
   if (air < 0.16) return;
   vfxLandingFx(fallV);
   juiceImpactLive('land', { impact: Math.min(1.3, 0.6 + fallV / 8), dirX: Math.sin(player.h), dirY: Math.cos(player.h) });
-  if (vfx && vfx.asphaltDust) vfx.asphaltDust(vfxPoint(player.x, player.y, 0.05), { kind: 'land' });
+  if (vfx && !comicVfx && vfx.asphaltDust) vfx.asphaltDust(vfxPoint(player.x, player.y, 0.05), { kind: 'land' });
   const spins = Math.round(spin / 180) * 180; // scoring keeps the rounded value
   // Labels stay honest to the ACTUAL yaw (spin, degrees): 180 only at >=165,
   // 360 only at >=330 — the old rounding labelled anything past 90 deg a 180.
@@ -17590,6 +18049,9 @@ function frame(t) {
         });
       } catch (e) { /* mist is never a requirement */ }
     }
+    // S8 phone composite: screen-space player mask so value bands never land
+    // on the skater (HUD is DOM above the canvas, so it is never banded).
+    if (filmicPost && filmicPost.setPlayerScreen) filmicPost.setPlayerScreen(player.x, player.y, player.z);
     // Sky horizon reads the live fog colour after grade + weather + flash.
     if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
     if (post) post.render(); else renderer.render(scene, camera);

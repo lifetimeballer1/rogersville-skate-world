@@ -1,0 +1,362 @@
+{
+  "baseUrl": "http://127.0.0.1:8088",
+  "label": "s6_follow_before",
+  "when": "2026-12-21T19:58:09.884Z",
+  "events": {
+    "campfireNight": {
+      "counted": {
+        "calls": 99,
+        "tris": 195816
+      },
+      "variant": "moonlitNight",
+      "comic": {
+        "live": 2,
+        "spawned": 2,
+        "preset": "Dawn",
+        "variant": "(n/a)",
+        "rainColor": "(n/a)",
+        "tints": null,
+        "sizes": null,
+        "cap": 180,
+        "quality": 0,
+        "drawCalls": 1,
+        "sheetTaps": 1
+      },
+      "vfx": {
+        "live": 2,
+        "glow": 2,
+        "solid": 0,
+        "streak": 0,
+        "quality": 0
+      },
+      "fires": 2,
+      "sprite": {
+        "live": 2,
+        "cells": {
+          "ember": {
+            "count": 1,
+            "minSize": 0.113,
+            "maxSize": 0.113,
+            "colors": {
+              "#ffcd60": 1
+            }
+          },
+          "emberB": {
+            "count": 1,
+            "minSize": 0.111,
+            "maxSize": 0.111,
+            "colors": {
+              "#ffcd60": 1
+            }
+          }
+        }
+      }
+    },
+    "rain_gathering": {
+      "before": {
+        "counted": {
+          "calls": 101,
+          "tris": 196914
+        },
+        "variant": "gathering",
+        "comic": {
+          "live": 23,
+          "spawned": 23,
+          "preset": "Noon",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "cap": 180,
+          "quality": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1
+        },
+        "vfx": {
+          "live": 2,
+          "glow": 2,
+          "solid": 0,
+          "streak": 0,
+          "quality": 0
+        },
+        "fires": 2,
+        "sprite": {
+          "live": 23,
+          "cells": {
+            "ember": {
+              "count": 1,
+              "minSize": 0.095,
+              "maxSize": 0.095,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "emberB": {
+              "count": 1,
+              "minSize": 0.093,
+              "maxSize": 0.093,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "rainRing": {
+              "count": 17,
+              "minSize": 0.29,
+              "maxSize": 0.654,
+              "colors": {
+                "#b2dbf2": 17
+              }
+            },
+            "drop": {
+              "count": 4,
+              "minSize": 0.076,
+              "maxSize": 0.084,
+              "colors": {
+                "#b2dbf2": 4
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 102,
+          "tris": 196972
+        },
+        "variant": "gathering",
+        "comic": {
+          "live": 48,
+          "spawned": 51,
+          "preset": "Noon",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "cap": 180,
+          "quality": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1
+        },
+        "vfx": {
+          "live": 6,
+          "glow": 4,
+          "solid": 2,
+          "streak": 0,
+          "quality": 0
+        },
+        "fires": 2,
+        "sprite": {
+          "live": 48,
+          "cells": {
+            "ember": {
+              "count": 1,
+              "minSize": 0.078,
+              "maxSize": 0.078,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "emberB": {
+              "count": 3,
+              "minSize": 0.074,
+              "maxSize": 0.117,
+              "colors": {
+                "#ffcd60": 1,
+                "#ffb643": 2
+              }
+            },
+            "rainRing": {
+              "count": 36,
+              "minSize": 0.304,
+              "maxSize": 0.898,
+              "colors": {
+                "#b2dbf2": 36
+              }
+            },
+            "drop": {
+              "count": 8,
+              "minSize": 0.061,
+              "maxSize": 0.083,
+              "colors": {
+                "#b2dbf2": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    "rain_night": {
+      "before": {
+        "counted": {
+          "calls": 102,
+          "tris": 196948
+        },
+        "variant": "storm",
+        "comic": {
+          "live": 59,
+          "spawned": 122,
+          "preset": "Night",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "cap": 180,
+          "quality": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1
+        },
+        "vfx": {
+          "live": 8,
+          "glow": 6,
+          "solid": 2,
+          "streak": 0,
+          "quality": 0
+        },
+        "fires": 2,
+        "sprite": {
+          "live": 59,
+          "cells": {
+            "ember": {
+              "count": 1,
+              "minSize": 0.038,
+              "maxSize": 0.038,
+              "colors": {
+                "#ffcd60": 1
+              }
+            },
+            "rainRing": {
+              "count": 41,
+              "minSize": 0.284,
+              "maxSize": 0.98,
+              "colors": {
+                "#94b8cc": 15,
+                "#b2dbf2": 26
+              }
+            },
+            "drop": {
+              "count": 11,
+              "minSize": 0.061,
+              "maxSize": 0.084,
+              "colors": {
+                "#b2dbf2": 6,
+                "#94b8cc": 5
+              }
+            },
+            "smokeB": {
+              "count": 2,
+              "minSize": 0.42,
+              "maxSize": 0.424,
+              "colors": {
+                "#adaba3": 2
+              }
+            },
+            "burst": {
+              "count": 1,
+              "minSize": 0.108,
+              "maxSize": 0.108,
+              "colors": {
+                "#ffb643": 1
+              }
+            },
+            "emberB": {
+              "count": 3,
+              "minSize": 0.059,
+              "maxSize": 0.112,
+              "colors": {
+                "#ffb643": 3
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "counted": {
+          "calls": 102,
+          "tris": 196954
+        },
+        "variant": "storm",
+        "comic": {
+          "live": 62,
+          "spawned": 155,
+          "preset": "Night",
+          "variant": "(n/a)",
+          "rainColor": "(n/a)",
+          "tints": null,
+          "sizes": null,
+          "cap": 180,
+          "quality": 0,
+          "drawCalls": 1,
+          "sheetTaps": 1
+        },
+        "vfx": {
+          "live": 8,
+          "glow": 6,
+          "solid": 2,
+          "streak": 0,
+          "quality": 0
+        },
+        "fires": 2,
+        "sprite": {
+          "live": 62,
+          "cells": {
+            "rainRing": {
+              "count": 41,
+              "minSize": 0.273,
+              "maxSize": 1.244,
+              "colors": {
+                "#94b8cc": 37,
+                "#b2dbf2": 4
+              }
+            },
+            "emberB": {
+              "count": 4,
+              "minSize": 0.038,
+              "maxSize": 0.123,
+              "colors": {
+                "#ffbc50": 1,
+                "#ffb643": 3
+              }
+            },
+            "burst": {
+              "count": 2,
+              "minSize": 0.091,
+              "maxSize": 0.125,
+              "colors": {
+                "#ffbc50": 1,
+                "#ffb643": 1
+              }
+            },
+            "smokeB": {
+              "count": 2,
+              "minSize": 0.48,
+              "maxSize": 0.487,
+              "colors": {
+                "#adaba3": 2
+              }
+            },
+            "drop": {
+              "count": 13,
+              "minSize": 0.061,
+              "maxSize": 0.083,
+              "colors": {
+                "#94b8cc": 13
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "shots": {
+    "campfire_night": "/tmp/cap_s6_before/campfire_night_390x844.png",
+    "rain_gathering": "/tmp/cap_s6_before/rain_gathering_390x844.png",
+    "rain_night": "/tmp/cap_s6_before/rain_night_390x844.png"
+  },
+  "place": {
+    "site": "turner-1205-white-house",
+    "loadOk": true,
+    "pieces": 3
+  },
+  "pageErrors": [],
+  "visualError": null
+}
