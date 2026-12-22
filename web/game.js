@@ -12871,8 +12871,12 @@ function applyTimeOfDay(name, silent) {
   hemi.groundColor.set(p.hemiGround);
   hemi.intensity = p.hemiI;
   scene.fog.color.set(p.fog);
-  scene.fog.near = PHONE_SUSTAINED ? Math.min(p.fogNear, PHONE_FOG_NEAR_MAX) : p.fogNear;
-  scene.fog.far = Math.min(CAMERA_FAR, PHONE_SUSTAINED ? Math.min(p.fogFar, PHONE_FOG_FAR_MAX) : p.fogFar);
+  scene.fog.near = p.fogNear;
+  scene.fog.far = Math.min(CAMERA_FAR, p.fogFar);
+  if (PHONE_SUSTAINED) {
+    scene.fog.near = Math.min(scene.fog.near, PHONE_FOG_NEAR_MAX);
+    scene.fog.far = Math.min(scene.fog.far, PHONE_FOG_FAR_MAX);
+  }
   sky.material.color.set(p.sky);
   renderer.toneMappingExposure = p.exposure;
   if (atmosphere) atmosphere.setPreset(name, p);
