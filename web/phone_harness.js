@@ -56,3 +56,10 @@ export function qaTimeProgress(name) {
   const key = Object.keys(QA_TIME).find(k => k.toLowerCase() === String(name || '').toLowerCase());
   return key ? QA_TIME[key] : null;
 }
+
+export function rescaleCycleForDay(cycle, oldLen, newLen) {
+  const c = Number(cycle), a = Number(oldLen), b = Number(newLen);
+  if (!(Number.isFinite(c) && Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0)) return 0;
+  const progress = Math.max(0, Math.min(1, c / a));
+  return progress * b;
+}

@@ -51,21 +51,27 @@ This is the standing goal's frame-rate bar without the 1 km drive to town.
 3. Pause → **Playtest** → **Night raid**. It sets night, moves you to your base
    (or 1205) and forces a raid wave. Resume and play through the raid for
    **~2–3 minutes** (hold the line, fight, or let it play out).
-4. Pause → **Copy diagnostics** (that paste covers the whole soak). Save the
-   screen recording.
+4. Pause → **Copy diagnostics** right after the downtown segment, label it
+   `soak-downtown`, then resume and do the raid. After the raid, pause →
+   **Copy diagnostics** again, label it `soak-raid`. Each paste is a rolling window
+   of the last ~120 rendered frames (roughly 2–4 s at 30–60 fps), so both
+   samples are needed; do not treat one final paste as whole-soak coverage.
+   Save the screen recording.
 
 Playtest buttons: **Downtown**, **Night raid**, **Day 1/4**, **Noon/Night**.
 They only appear with `?qa=1`. `?perf=1` only adds the strip; diagnostics always
-include `fps_window` and `frame_ms {p50, p95}` once you have played.
+include `fps_window` and `frame_ms {p50, p95, max}` once you have played;
+`frame_ms` is a rolling 120-frame window, not a whole-soak aggregate.
 
 ## 3. What to record and send back
 
 1. **iOS screen recording** (Control Center) of the 10-minute soak, including
    downtown motion and the raid. A 60 s clip of each is fine if the full file is
    large.
-2. **Diagnostics paste** after each arm and after the soak. Key fields:
+2. **Diagnostics pastes** after each warm/cold-private arm and after each soak
+   segment (`soak-downtown`, `soak-raid`). Key fields:
    `build.sha` + `built_at`, `boot.T_title` / `T_peds` / `T_world`,
-   `fps_window`, `frame_ms.p50` / `p95`, `governor` (`atmosphereShed`,
+   `fps_window`, `frame_ms.p50` / `p95` / `max`, `governor` (`atmosphereShed`,
    `postShed`, `locked30`), `pixelRatio`, `diagErrors` / `errors`.
 3. **Ratings (1–10, 8/10 is the bar):** look, feel, play — with specific notes
    ("what looks off", "what feels wrong", "what blocks play").

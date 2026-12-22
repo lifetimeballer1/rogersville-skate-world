@@ -23,7 +23,7 @@ import { START_1295, HOME_1205_SITE_ID, blueprintGate, dawnYield } from './start
 import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupMarkers } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
-import { parseBuildStamp, summarizeFrameTimes, resolveTWorld, QA_TIME, qaTimeProgress } from './phone_harness.js';
+import { parseBuildStamp, summarizeFrameTimes, resolveTWorld, QA_TIME, qaTimeProgress, rescaleCycleForDay } from './phone_harness.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
 import { VARIANT_IDS, variantSample, rainLookFor } from './atmosphere_variants.js';
 import { createAmbientAir } from './ambient_air.js';
@@ -3453,7 +3453,17 @@ window.__rsw.diagErrors = () => __diagErrors.slice(0, 5);
 // Teleports to the downtown strip, forces a night raid at the base, and sets
 // day/time without the 1 km drive. Off unless ?qa=1; helpers stay on __rsw.qa.
 function qaSetDay(day) {
+  const inSurvival = !!(state.survival && survival && survival.night);
+  const oldLen = inSurvival ? dayLengthFor(raidDayNow()) : 0;
+  const oldCycle = inSurvival ? survival.cycle : 0;
   const d = window.__rsw.setSurvivalDay ? window.__rsw.setSurvivalDay(day) : Math.max(1, Math.round(Number(day)) || 1);
+  if (inSurvival && oldLen > 0) {
+    const nextLen = dayLengthFor(raidDayNow());
+    survival.cycle = rescaleCycleForDay(oldCycle, oldLen, nextLen);
+    const progress = nextLen > 0 ? Math.max(0, Math.min(1, survival.cycle / nextLen)) : 0;
+    survival.night.setProgress(progress);
+    syncSurvivalVisualTod(true);
+  }
   try { syncVehButtons(); } catch (e) {}
   return d;
 }
@@ -18127,7 +18137,7 @@ function frame(t) {
   if (rawDt > 0) {
     const m = Math.min(rawDt, 0.5); const k = PHONE_SUSTAINED ? 0.8 : 0.95;
     fpsTimeEma = fpsTimeEma ? fpsTimeEma * k + m * (1 - k) : m; fpsEma = 1 / fpsTimeEma;
-    if (state.mode !== 'paused' || !perfCount) recordPerfFrame(m * 1000);
+    if (state.mode !== 'paused' || !perfCount) recordPerfFrame(rawDt * 1000);
   }
   last = t;
   try {

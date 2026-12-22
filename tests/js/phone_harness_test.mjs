@@ -3,7 +3,7 @@
 // ?qa=1 playtest hook.
 import { readFileSync } from 'node:fs';
 import {
-  parseBuildStamp, summarizeFrameTimes, resolveTWorld, QA_TIME, qaTimeProgress,
+  parseBuildStamp, summarizeFrameTimes, resolveTWorld, QA_TIME, qaTimeProgress, rescaleCycleForDay,
 } from '../../web/phone_harness.js';
 
 let n = 0, fails = 0;
@@ -50,6 +50,15 @@ eq(qaTimeProgress('nope'), null, 'unknown preset -> null');
 for (const k of Object.keys(QA_TIME)) ok(QA_TIME[k] > 0 && QA_TIME[k] < 1, `${k} progress in (0,1)`);
 ok(QA_TIME.Night >= 0.8, 'Night preset is in the raid/swarm window');
 
+// --- QA day change keeps normalized cycle progress -------------------------
+eq(rescaleCycleForDay(702, 780, 600), 540, 'night progress preserved from day 4 to day 1');
+ok(rescaleCycleForDay(702, 780, 600) < 600, 'day 1 cycle stays below day 1 length');
+eq(rescaleCycleForDay(195, 780, 600), 150, 'noon progress preserved');
+eq(rescaleCycleForDay(0, 600, 780), 0, 'dawn stays dawn');
+eq(rescaleCycleForDay(600, 600, 780), 780, 'full cycle maps to full cycle');
+eq(rescaleCycleForDay(NaN, 600, 780), 0, 'invalid cycle -> 0');
+eq(rescaleCycleForDay(100, 0, 780), 0, 'invalid old length -> 0');
+
 // --- source guards ---------------------------------------------------------
 const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
@@ -73,8 +82,10 @@ ok(game.includes('blenderMapSkippedPhone'), 'phone skip flag drives T_world mapp
 ok(game.includes('const PERF_STRIP ='), '?perf=1 flag present');
 ok(game.includes("perfStripEl.id = 'rsw-perf'"), 'perf strip element id');
 ok(game.includes('if (PERF_STRIP) updatePerfStrip(t);'), 'perf strip updated in frame loop');
-ok(game.includes('recordPerfFrame(m * 1000)'), 'frame loop records perf samples');
+ok(game.includes('recordPerfFrame(rawDt * 1000)'), 'frame loop records raw frame samples');
+ok(!game.includes('recordPerfFrame(m * 1000)'), 'frame loop does not clamp stall samples to 500 ms');
 ok(game.includes("state.mode !== 'paused' || !perfCount"), 'paused frames do not overwrite play window');
+ok(game.includes('rescaleCycleForDay(oldCycle, oldLen, nextLen)'), 'QA day change rescales the cycle');
 ok(game.includes('const QA_MODE ='), '?qa=1 flag present');
 ok(game.includes('window.__rsw.qa = { downtown: qaDowntown, nightRaid: qaNightRaid'), 'qa helpers exposed');
 ok(game.includes("mk('Downtown'") && game.includes("mk('Night raid'"), 'playtest row has Downtown + Night raid');
@@ -94,6 +105,8 @@ ok(runbook.includes('10-minute') && runbook.includes('Copy diagnostics'), 'runbo
 ok(runbook.includes('?qa=1') && runbook.includes('?perf=1'), 'runbook names the playtest + perf flags');
 ok(runbook.includes('look, feel, play') && runbook.includes('battery'), 'runbook asks for ratings + device/battery notes');
 ok(runbook.toLowerCase().includes('heat'), 'runbook asks for heat notes');
+ok(!runbook.includes('covers the whole soak'), 'runbook does not claim one paste covers the whole soak');
+ok(runbook.includes('rolling window'), 'runbook describes the rolling window');
 
 console.log(`phone_harness_test: ${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

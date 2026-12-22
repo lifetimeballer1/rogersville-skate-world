@@ -107,6 +107,10 @@ def test_wave_a_source_guards():
     assert "const QA_MODE" in game and "qaNightRaid" in game and "qaDowntown" in game
     assert "parseBuildStamp" in harness and "summarizeFrameTimes" in harness
     assert "resolveTWorld" in harness and "qaTimeProgress" in harness
+    assert "rescaleCycleForDay" in harness
+    assert "recordPerfFrame(rawDt * 1000)" in game
+    assert "recordPerfFrame(m * 1000)" not in game
+    assert "rescaleCycleForDay(oldCycle, oldLen, nextLen)" in game
     diag_fn = game[game.index("function buildDiagnosticsMenu"):game.index("buildPlaytestMenu")]
     assert "free-skate-only" not in diag_fn
     assert "afterend" in diag_fn
@@ -118,5 +122,6 @@ def test_b0_runbook_is_short_owner_runbook():
     low = runbook.lower()
     for word in ["warm", "cold-private", "10-minute", "copy diagnostics",
                  "screen recording", "look, feel, play", "battery", "heat",
-                 "?qa=1", "?perf=1", "build.sha", "low power mode"]:
+                 "?qa=1", "?perf=1", "build.sha", "low power mode", "rolling window"]:
         assert word in low, f"runbook missing {word!r}"
+    assert "covers the whole soak" not in low
