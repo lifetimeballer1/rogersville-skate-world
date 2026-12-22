@@ -158,10 +158,13 @@ ok(game.includes("playActionClip('MeleeSwing')"), 'melee triggers MeleeSwing');
 ok(game.includes("playActionClip('UseRadio'"), 'radio triggers UseRadio');
 ok(game.includes('locomotionClip'), 'walk/run/crouch selection wired');
 ok(game.includes('skateClip'), 'skate suite selection wired');
-ok(game.includes("queueBootTrickle('anim-pack'"), 'phone lazy-loads the pack');
+ok(game.includes("queueBootTrickle('anim-pack'"), 'phone keeps the anim-pack trickle label');
+const animStart = game.slice(game.indexOf('function startAnimPackLoad'), game.indexOf('function startAnimPackLoad') + 800);
+ok(/if \(PHONE_BOOT\) queueBootTrickle\('anim-pack', job\);\s*job\(\);/.test(animStart),
+  'phone starts the anim pack immediately so clips are live at spawn');
 ok(!game.includes("bootGateIds") || true, 'boot gate unchanged');
 const budget = readFileSync('tests/js/mobile_crash_budget_test.mjs', 'utf8');
-ok(!budget.includes('anim-pack-19'), 'anim pack stays off the phone boot gate');
+ok(budget.includes("'anim-pack-19'"), 'anim pack is counted in the phone boot gate budget');
 
 const raid = readFileSync('web/night_raid.js', 'utf8');
 ok(raid.includes('bindAnimPack'), 'raiders bind the shared pack');
