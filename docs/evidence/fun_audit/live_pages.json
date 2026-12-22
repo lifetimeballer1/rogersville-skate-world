@@ -1,0 +1,7 @@
+{
+  "url": "https://lifetimeballer1.github.io/rogersville-skate-world/",
+  "sha": "802f59b73ff13c4222c1307d6b072cd7d9289a8b",
+  "checked": "2026-12-22",
+  "run": "Deploy test build to GitHub Pages, head 802f59b7, conclusion success, created 2026-12-22T01:45:56Z (GitHub Actions API)",
+  "how": "curl -s 'https://api.github.com/repos/lifetimeballer1/rogersville-skate-world/actions/runs?per_page=5&branch=feat/rogersville-skate-world' | grep head_sha, then update this file after each smoke run"
+}

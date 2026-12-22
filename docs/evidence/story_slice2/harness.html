@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Story Slice 2 — 390x844 HUD evidence</title>
+<title>Story Slice 2 — 390x844 HUD evidence (2D logic drawing, not a game render)</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden;
     background: radial-gradient(120% 80% at 30% 10%, #2c3e4b 0%, #172129 45%, #0b1115 100%);
@@ -28,9 +28,14 @@
   }
   #err { position:fixed; left:8px; bottom:8px; z-index:99; display:none; max-width:360px;
     padding:6px 9px; border-radius:7px; background:#7a1a10; color:#ffd4cc; font:700 11px system-ui; }
+  /* F0 mark: this page is a logic drawing, not a render of the game. */
+  .harness-tag { position:fixed; left:50%; transform:translateX(-50%); bottom:6px; z-index:2;
+    font: 700 10px system-ui, sans-serif; letter-spacing:.06em; color:#cbd5c9; opacity:.9;
+    text-align:center; width:370px; line-height:1.35; }
 </style>
 </head>
 <body>
+<div class="harness-tag" id="tag">HARNESS · REAL #npc-dialogue CSS + REAL STORY LOGIC · 2D LOGIC DRAWING, NOT A 3D GAME RENDER · PLAY EVIDENCE IS docs/evidence/fun_audit/</div>
 <div id="cd-dialogue"></div>
 <div id="err"></div>
 <script>

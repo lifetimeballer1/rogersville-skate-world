@@ -2,6 +2,9 @@
 
 No game code, models, assets, or shared files are edited here. Each loop: pull base, review open PRs, run existing tests, check the guided route, log findings.
 
+> **Historical note (added 2026-12-22, F0).** Loops 1–12 below are dated 2026-12-16 and describe heads up to `a4cc444`, before story slices 1–5 and atmosphere S1–S8. Their "passed" numbers are pytest counts of that day, not play evidence. Their route notes, including the Lee St base default, are stale. For the current state read **Loop 13** and `docs/design/GAME_FUN_PLAN.md` §2 (every claim has a `file:line` or a screenshot under `docs/evidence/fun_audit/`), and run `tests/js/fun_smoke_test.mjs`.
+> `docs/evidence/story_slice1..4/` are 2D logic drawings of HUD cards and story state, not game renders (each page is marked; slice 1 has a README).
+
 ## Loop 1 — 2026-12-16
 
 Head: `4746073` (`474607374775c34b374a53e37195ccbd87775d3e`, `origin/feat/rogersville-skate-world`)
@@ -491,3 +494,30 @@ Head: `a4cc444` (merge wave: #28, #29, #27, #24, #30 merged; #26 loop-11 log mer
 ### Status / stopping point
 
 Loop 12 complete; no code files changed. QA log updated on `qa/third-agent` on top of `a4cc444`; pushed with a new QA PR (old #26 merged). Next loop: fetch latest base, confirm no regressions, verify merged features on the phone preview and track any new PRs.
+
+## Loop 13 — 2026-12-22 — F0 truth baseline (docs and tests only)
+
+- Local tree: `802f59b7` (`feat/rogersville-skate-world` merge commit, with the atmosphere S1–S8 and PR #391 cast) plus the docs PR #392 (`docs/design/GAME_FUN_PLAN.md`, `docs/evidence/fun_audit/`).
+- Live GitHub Pages: `802f59b73ff13c4222c1307d6b072cd7d9289a8b` — Actions run "Deploy test build to GitHub Pages", conclusion `success`, created 2026-12-22T01:45:56Z (GitHub Actions API). Recorded in `docs/evidence/fun_audit/live_pages.json`; every smoke run prints it.
+- Smoke suite (`tests/js/fun_smoke_test.mjs`, run by `tests/test_fun_smoke.py` under `python -m pytest tests`): **5 known FAIL, 1 PASS\* (cannot see the bug), 0 ERROR** in 0.1 s; `--selftest` **6 of 6 PASS** on fixed fixtures; `python -m pytest tests/test_fun_smoke.py -q` → **2 passed** in 0.25 s.
+- Evidence for every route claim this loop: `docs/evidence/fun_audit/` screenshots + the state read-backs in `GAME_FUN_PLAN.md` §2.1. Runs were driven by `__rsw` hooks and teleports at 390×844 (`[RUN·hook]`). No natural-timing play, no touch HUD (mouse-pointer wrapper), no real iPhone.
+
+### Smoke checks vs findings (`GAME_FUN_PLAN.md` §2.2)
+
+| Check | Finding | Today | What proves it |
+|---|---|---|---|
+| `guide-home-target` | #1 guide sends the player to Lee St | FAIL — guide step "home" targets `lee-st-house` (2196, −2446), 2830 m straight line, plate "Step 3 of 12 · 2.8 km"; expected `turner-1205-white-house` (154, −683), 139 m | real `createGuidedStart()` run headless with the profile default site; `phone_step2_cache_390x844.png`, `phone_after_wake_base_390x844.png` |
+| `objective-hidden-by-guide` | #2 story objective hidden while a story stage runs | FAIL — `guided_start.js` ships `body.guide-active #rsw-survival-hud .sh-objective{display:none !important;}` | CSS guard over the shipped styles; `phone_watcher_week_390x844.png`, `phone_street_fight_390x844.png` |
+| `side-buttons-over-cards` | #6 build/map/kit over story cards | FAIL — arrival and letter overlays (0..390 × 0..844, z 5/6 inside HUD z 7) under Build (z 7 tie), Map and Kit (z 14) at x 334..380; dialogue card z 60 is clear | CSS boxes at 390×844; `phone_letter_390x844.png`, `phone_arrival_top_390x844.png` |
+| `pill-over-needs` | #9 base pill over the health bar | FAIL — pill x 116..274, y 588..640 covers health + stamina rows (needs y 605..716) on the fine-pointer layout | CSS boxes at 390×844; `phone_sam_choice_390x844.png`, `phone_after_wake_base_390x844.png` |
+| `late-use-no-choice` | #3 late arc consumes a Use with no choice | FAIL — `applyMidLateUse()` sets `read-notice`, `pike-play-along`, `read-bounty`, `tell-families` itself and passes `{ anywhere: true }`, with no late choice opener; module probe moves pike → bounty | source guard + real `advanceMidLateStory()` probe; `phone_death_day3_hazard_390x844.png` (state after) |
+| `toast-clipped` | #10 toast clipped left ("ound 2 cloth") | PASS\* — cannot see the bug: "Found 2 cloth · Common" estimates 189 px in a 190.4 px content box (1.4 px margin, larger than the metric's error) | `phone_step2_cache_390x844.png`; needs a rendered-browser text measurement |
+
+### Findings status, 2026-12-22 (all open unless noted)
+
+- **OPEN #1** wrong home lot (check fails) · **OPEN #2** story plate hidden (check fails) · **OPEN #3** late arc auto-picks (check fails; PR #380 adds cards but is not merged and PIKE_SITE sits in a hazard, see #4) · **OPEN #4** PIKE_SITE (2180, −2650) inside `h_strip_1`/`h_strip_2` hazard — health 43 → 23 → 13 → 0, death card (`phone_death_day3_hazard_390x844.png`; `data/game/pois.json:104-110`, `mid_late_arcs.js:98`) · **OPEN #5** guns not in loot (6 pickups, all melee/tools; `weapons.pickupList()`) · **OPEN #6** side rail over cards (check fails) · **OPEN #7** letter card cut off (`phone_letter_390x844.png`) · **OPEN #8** council card hides choices 2, 3 and Walk away (`phone_council_dialogue_390x844.png`) · **OPEN #9** base pill over health + stamina (check fails) · **OPEN #10** toast clipped (check cannot see) · **OPEN #11–#16, #18, #19, #21, #22** as listed in `GAME_FUN_PLAN.md` §2.2 · **#17** camera at the town square gave a wall view after teleport — harness artifact possible, unverified · **#20** death card copy is clear — keep.
+- No game code changed in this loop. The five failing checks are recorded in `tests/js/fun_smoke_known_failures.json`; pytest fails on a new failure or on a stale entry, so the list can only shrink.
+
+### Status / stopping point
+
+F0 shipped: wrapper + template + README in `docs/evidence/fun_audit/`, smoke suite in `tests/js/fun_smoke_test.mjs` + `tests/test_fun_smoke.py` + baseline JSON, live Pages record, stale harness pages marked as logic drawings. Next: F1 (first ten minutes) — fix #1, #2, #7, #10, #12, #22 and remove their check ids from the baseline in the same PR.
