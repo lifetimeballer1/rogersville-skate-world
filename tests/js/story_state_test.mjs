@@ -136,6 +136,9 @@ for(const [id,d] of Object.entries(NPC_DIALOGUES)){
 }
 let nd={...defaultStoryState(),early:'town'}; eq(npcDialogueFor(nd),'hunter');
 let r=applyNpcDialogue(nd,'hunter','power',{day:4}); eq(r.state.early,'silent'); eq(r.state.hunterAsk,'power'); eq(r.state.trustHunter,1);
+// F3 (E5): the hunter reacts after each hit; only the third hit breaks him.
+r=applyNpcDialogue(r.state,'hunter-beat','beat',{day:4}); eq(r.state.early,'silent'); eq(r.state.hunterHits,1); eq(r.event,null); ok(r.reply.length>0,'first hit line');
+r=applyNpcDialogue(r.state,'hunter-beat','beat',{day:4}); eq(r.state.early,'silent'); eq(r.state.hunterHits,2); eq(r.event,null);
 r=applyNpcDialogue(r.state,'hunter-beat','beat',{day:4}); eq(r.state.early,'week'); eq(r.state.hunterDeadline,11); eq(r.state.hunterHits,HUNTER_BEAT_HITS); ok(r.reply.includes('week'),'beat reveal');
 eq(applyHunterMeleeHit({...defaultStoryState(),early:'town'},{day:4}).event,null,'melee hits only count during silent');
 ok(game.includes('tryHunterMelee')&&game.includes('applyHunterMeleeHit'),'physical hunter melee wiring');

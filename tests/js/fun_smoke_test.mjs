@@ -14,11 +14,11 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createGuidedStart } from '../../web/guided_start.js';
-import { HOME_SITE } from '../../web/story_state.js';
+import { HOME_SITE, defaultStoryState } from '../../web/story_state.js';
 import {
   defaultMidLateState, advanceMidLateStory,
 } from '../../web/mid_late_arcs.js';
-import { normalizeMissions, missionHud } from '../../web/missions.js';
+import { normalizeMissions, missionHud, completeMission } from '../../web/missions.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VIEW = Object.freeze({ w: 390, h: 844 });
@@ -562,6 +562,108 @@ function checkF2FailForwardText(files) {
 }
 
 // ---- registry -------------------------------------------------------------
+// ---- F3: every beat has an ask and one step, E5 never skips, one reward ----
+function f3Ctx(early, extra = {}) {
+  const flags = { arrivalSeen: early !== 'none', letterRead: early !== 'none', claimed: early === 'early-done',
+    barricaded: false, lit: false, fallbackLead: false, ...(extra.flags || {}) };
+  return { early, mid: 'none', late: 'none', mainDone: false, day: 3, player: { x: 26, y: -630 },
+    flags, contactsGone: {}, ...extra, ...(extra.flags ? { flags } : {}) };
+}
+function checkF3BeatsAskOneStep(files) {
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  let n = 0;
+  for (const m of files.missions.filter((x) => x.arc === 'early')) {
+    if (typeof m.ask !== 'string' || m.ask.length < 4) return { ok: false, detail: `${m.id} has no ask` };
+    for (const st of m.stages) {
+      const dead = ['hunter-dead', 'hunter-escaped'].includes(st);
+      const variants = dead ? [{ flags: { fallbackLead: false } }, { flags: { fallbackLead: true } }] : [{}];
+      for (const v of variants) {
+        const hud = missionHud(files.missions, f3Ctx(st, v));
+        if (!hud || hud.id !== m.id) return { ok: false, detail: `stage ${st} shows ${hud && hud.id}, expected ${m.id}` };
+        if (!hud.stepId || typeof hud.stepText !== 'string') return { ok: false, detail: `${m.id} ${st} has no single step` };
+        const dist = hud.stepText.match(/\u2014 \d+ m/g) || [];
+        if (hud.target && dist.length !== 1) return { ok: false, detail: `${m.id} ${st} step line carries ${dist.length} distances` };
+        if (hud.line !== hud.ask + ' \u2014 ' + hud.stepText) return { ok: false, detail: `${m.id} ${st} plate is not ask + one step` };
+        n++;
+      }
+    }
+  }
+  const e8 = missionHud(files.missions, f3Ctx('home'));
+  if (!e8 || e8.stepId !== 'barricade') return { ok: false, detail: 'E8 first step must be the barricade' };
+  const e8b = missionHud(files.missions, f3Ctx('home', { flags: { barricaded: true } }));
+  if (!e8b || e8b.stepId !== 'light') return { ok: false, detail: 'E8 second step must be one light' };
+  return { ok: true, detail: `${n} early stage variants each show one ask + one step (E5 dead: slate or note; E8: barricade -> light -> home)` };
+}
+function f3Walk(files, stages, opts = {}) {
+  let save = { profile: { wallet: { wood: 4, chits: 0 }, economy: { learned: [] } }, story: defaultStoryState(), midLate: { samTrust: 0 } };
+  const log = [];
+  for (let i = 0; i < stages.length - 1; i++) {
+    const st = stages[i], next = stages[i + 1];
+    const hud = missionHud(files.missions, f3Ctx(st, opts));
+    const nhud = missionHud(files.missions, f3Ctx(next, opts));
+    if (!hud || !hud.id || (nhud && nhud.id === hud.id)) continue;
+    const outcome = (next === 'hunter-dead' || next === 'hunter-escaped') ? next : null;
+    const res = completeMission(save, files.missions, hud.id, { day: i + 1, outcome, ledger: hud.id === 'E5' ? hud.stepText : null });
+    save = { profile: res.profile, story: res.story, midLate: save.midLate };
+    log.push({ id: hud.id, atStage: next, already: res.already });
+  }
+  return { save, log };
+}
+const F3_BASE = ['none', 'help1', 'help2', 'investigate', 'trap', 'hunter-coming'];
+const F3_TAIL = ['week', 'nathan', 'della', 'defend', 'council', 'power-out', 'power', 'home', 'early-done'];
+const F3_WALKS = {
+  caught: [...F3_BASE, 'caught', 'town', 'silent', ...F3_TAIL],
+  dead: [...F3_BASE, 'hunter-dead', ...F3_TAIL],
+  escaped: [...F3_BASE, 'hunter-escaped', ...F3_TAIL],
+};
+function checkF3E5NeverSkips(files) {
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  for (const [name, stages] of Object.entries(F3_WALKS)) {
+    for (const flags of name === 'caught' ? [{}] : [{ fallbackLead: false }, { fallbackLead: true }]) {
+      const w = f3Walk(files, stages, { flags });
+      const e5 = w.log.find((e) => e.id === 'E5');
+      if (!e5) return { ok: false, detail: `${name} path skips E5` };
+      if (e5.atStage !== 'week') return { ok: false, detail: `${name} E5 completes at ${e5.atStage}, expected the week banner` };
+      if (e5.already) return { ok: false, detail: `${name} E5 paid twice` };
+      const done = w.save.story.missionsDone.map((e) => e.id);
+      if (!done.includes('E4') || !done.includes('E5')) return { ok: false, detail: `${name} must finish E4 and E5` };
+    }
+  }
+  const dead = f3Walk(files, F3_WALKS.dead, { flags: { fallbackLead: false } });
+  const e5 = dead.save.story.missionsDone.find((e) => e.id === 'E5');
+  if (!e5) return { ok: false, detail: 'dead hunter walk has no E5 row' };
+  return { ok: true, detail: 'caught, dead and escaped hunters all complete E5 at the week banner; dead path reads slate (or note), never skips the beat' };
+}
+function checkF3OneRewardPerBeat(files) {
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  const w = f3Walk(files, F3_WALKS.caught);
+  const ids = w.log.map((e) => e.id).join(',');
+  if (ids !== 'E1,E2,E3,E4,E5,E6,E7,E8') return { ok: false, detail: `early walk completes ${ids}` };
+  const rows = w.save.story.rewardLog.map((r) => r.id).join(',');
+  if (rows !== 'E1,E2,E3,E4,E5,E6,E7,E8') return { ok: false, detail: `reward rows are ${rows}` };
+  const again = completeMission(w.save, files.missions, 'E5', { day: 9 });
+  if (!again.already || again.row !== null || again.story.rewardLog.length !== 8) return { ok: false, detail: 'repeat completion pays a second reward' };
+  return { ok: true, detail: 'E1..E8 pay once each in order; a repeat completion is a no-op (8 reward rows)' };
+}
+function checkF3NoSecondPlate(files) {
+  if (/grantMissionReward\(/.test(files.game)) return { ok: false, detail: 'web/game.js grants a mission reward itself (second reward path)' };
+  const writes = (files.game.match(/hud\.setObjective\(objText, objSub\);/g) || []).length;
+  if (writes !== 1) return { ok: false, detail: `web/game.js writes the two-line plate ${writes} times` };
+  const other = (files.game.match(/hud\.setObjective\((?!objText, objSub\))/g) || []).length;
+  // Single-argument objective writes (F1 radio hold, raid line, guide, night)
+  // are not a plate; a second two-argument write would be.
+  const twoArg = files.game.match(/hud\.setObjective\([^)]*,[^)]*\)/g) || [];
+  if (twoArg.length !== 1 || twoArg[0] !== 'hud.setObjective(objText, objSub)') {
+    return { ok: false, detail: `two-argument objective writes: ${twoArg.length} (${twoArg.join(' | ')})` };
+  }
+  void other;
+  const mhAsk = (files.game.match(/mh\.ask/g) || []).length;
+  if (mhAsk > 3) return { ok: false, detail: `mh.ask is written ${mhAsk} times (second plate writer)` };
+  if (!/function storyPlateLine\(\)\{[\s\S]{0,900}?missionHudNow\(\)/.test(files.game)) return { ok: false, detail: 'storyPlateLine() does not read missionHudNow()' };
+  if (/setObjective|missionHud/.test(read('web/early_scenes.js'))) return { ok: false, detail: 'web/early_scenes.js touches the plate' };
+  return { ok: true, detail: 'one plate writer (mh.ask -> hud.setObjective(objText, objSub)), missionHudNow() is the only source, no reward grant in game.js' };
+}
+
 const CHECKS = [
   { id: 'guide-home-target', finding: 1, kind: 'behaviour', run: (f, o) => checkGuideHomeTarget(f, o) },
   { id: 'objective-hidden-by-guide', finding: 2, kind: 'css', run: (f) => checkObjectiveHiddenByGuide(f) },
@@ -574,6 +676,10 @@ const CHECKS = [
   { id: 'f2-plate-one-step', finding: 'F2', kind: 'behaviour', run: (f) => checkF2PlateOneStep(f) },
   { id: 'f2-no-competing-distance', finding: 'F2', kind: 'behaviour', run: (f) => checkF2NoCompetingDistance(f) },
   { id: 'f2-fail-forward-names-thing', finding: 'F2', kind: 'behaviour', run: (f) => checkF2FailForwardText(f) },
+  { id: 'f3-every-beat-ask-one-step', finding: 'F3', kind: 'behaviour', run: (f) => checkF3BeatsAskOneStep(f) },
+  { id: 'f3-e5-never-skips', finding: 'F3', kind: 'behaviour', run: (f) => checkF3E5NeverSkips(f) },
+  { id: 'f3-one-reward-per-beat', finding: 'F3', kind: 'behaviour', run: (f) => checkF3OneRewardPerBeat(f) },
+  { id: 'f3-no-second-plate', finding: 'F3', kind: 'source', run: (f) => checkF3NoSecondPlate(f) },
 ];
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --

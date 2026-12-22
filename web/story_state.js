@@ -229,9 +229,18 @@ function clampInt(v, min, max) {
 
 // Sedan running is the radio gate. Old saves with the sedan already
 // unlocked get the contact pending too — nobody misses Postage Due.
+// F3 (E6): the Nathan radio opens by condition, not by one state string:
+// the sedan runs, or the week is running (the watcher sighting and every
+// later stage sit inside that condition). Named replies stay as they are.
+const NATHAN_RADIO_CONDITIONS = Object.freeze(['week', 'nathan', 'della', 'defend', 'council', 'power-out', 'power', 'home', 'early-done']);
+export function nathanRadioCondition(state, { sedanUnlocked = false } = {}) {
+  const s = normalizeStoryState(state);
+  if (s.toldNathan !== 'unset' || s.nathanContact !== 'none') return false;
+  return !!(sedanUnlocked || NATHAN_RADIO_CONDITIONS.includes(s.early));
+}
 export function maybeOfferNathanContact(state, sedanUnlocked) {
   const s = normalizeStoryState(state);
-  if (sedanUnlocked && s.toldNathan === 'unset' && s.nathanContact === 'none') {
+  if (nathanRadioCondition(s, { sedanUnlocked })) {
     return { ...s, nathanContact: 'pending' };
   }
   return s;
@@ -361,6 +370,12 @@ export const CHALKBOARD_JOB_LINE = 'Chalkboard at the Last Stop: “Job — haul
 // dialogue choice, and he talks. Old saves without hunterHits start at 0.
 export const HUNTER_BEAT_HITS = 3;
 export const HUNTER_BREAK_LINE = 'More are coming. One week.';
+// F3 (E5): the hunter reacts after each hit; the third hit breaks him.
+export const HUNTER_HIT_LINES = Object.freeze([
+  'First hit. He says nothing. His jaw tightens.',
+  'Second hit. He flinches. \u201c\u2026\u201d Still nothing.',
+  'Third hit. He breaks: \u201cMore are coming. A week, maybe less.\u201d',
+]);
 // Slice 2 (Bible E3-E5). One-week deadline never fails the player: at zero it
 // records a soft Shepherd arrival and the beat chain keeps going.
 export const WEEK_DAYS = 7;
@@ -629,7 +644,14 @@ export function applyNpcDialogue(state,npcId,choiceId,ctx={}){
   if(npcId==='nathan'){extra.trustNathan=Math.max(-5,Math.min(5,s.trustNathan+c.trust));extra.nathanReaction=c.id;}
   if(npcId==='della'){extra.trustDella=Math.max(-5,Math.min(5,s.trustDella+c.trust));extra.dellaJob=c.id;}
   if(npcId==='council'){extra.trustCouncil=Math.max(-5,Math.min(5,s.trustCouncil+c.trust));extra.councilPledge=c.id;}
-  if(npcId==='hunter-beat') extra.hunterHits=HUNTER_BEAT_HITS;
+  if(npcId==='hunter-beat'){
+    // F3 (E5): each hit gets its own line; only the third hit breaks him.
+    const hits=Math.min(HUNTER_BEAT_HITS,(s.hunterHits||0)+1);
+    extra.hunterHits=hits; extra.hunterAsk=c.id;
+    if(hits<HUNTER_BEAT_HITS){
+      return {state:{...s,...extra},choice:c,event:null,line:null,reply:HUNTER_HIT_LINES[hits-1],hit:hits,hitsLeft:HUNTER_BEAT_HITS-hits};
+    }
+  }
   const r=advanceEarlyStory({...s,...extra},{...ctx,action:d.action});
   return {state:r.state,choice:c,event:r.event,line:r.line,reply:c.reply};
 }
