@@ -8,7 +8,7 @@
 //      -> { el, show(), hide(), toggle(), update(ctx), isOpen(), render() }
 
 import { POI_RISK_LABELS } from './risk_map.js';
-import { buildSpatialModel, drawSpatialMap, pickMarker } from './risk_map_spatial.js';
+import { buildSpatialModel, clampView, drawSpatialMap, pickMarker } from './risk_map_spatial.js';
 
 export const RISK_MAP_UI_CSS = `
 .rm-overlay[hidden]{display:none!important}
@@ -29,7 +29,8 @@ export const RISK_MAP_UI_CSS = `
 .rm-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
 .rm-mapwrap{margin-bottom:10px}
 .rm-map{display:block;width:100%;height:min(56vw,300px);border:1px solid #3a4843;border-radius:12px;
-  background:#141c1a;touch-action:manipulation;cursor:pointer}
+  background:#141c1a;touch-action:none;cursor:grab}
+.rm-map.rm-dragging{cursor:grabbing}
 .rm-map[hidden]{display:none!important}
 .rm-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11.5px;color:#b9b39f}
 .rm-legend b{font-weight:700}
@@ -53,7 +54,7 @@ export const RISK_MAP_UI_CSS = `
 .rm-pill.rm-inroute{color:#ffd79a;border-color:#b67c3f}
 .rm-detail{border-top:1px solid #34413d;padding-top:10px}
 .rm-detail h3{font-size:16px;margin:0 0 4px;color:#f2e7cf}
-.rm-meta{font-size:12.5px;color:#c7c0ac;line-height:1.5;margin-bottom:8px}
+.rm-meta{font-size:12.5px;color:#c7c0ac;line-height:1.5;margin-bottom:8px;white-space:pre-line}
 .rm-hazards{margin:0 0 8px;padding-left:17px;font-size:12.5px;color:#e3b392}
 .rm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .rm-btn{min-height:48px;padding:10px 14px;border-radius:11px;border:1px solid #4d5b55;background:#2b3733;
@@ -89,9 +90,12 @@ function riskLabel(risk) {
   return POI_RISK_LABELS[risk] || 'Unknown';
 }
 
-function lockHint(lock, hasKey) {
+function lockHint(lock, hasKey, keyName) {
   if (!lock || lock.type === 'none') return 'Open access';
-  if (lock.type === 'key') return 'Locked - needs ' + (lock.keyId || 'a key') + (hasKey ? ' (held)' : '');
+  if (lock.type === 'key') {
+    const name = typeof keyName === 'function' ? keyName(lock.keyId) : '';
+    return 'Locked - needs ' + (name ? name + ' key' : 'a key') + (hasKey ? ' (held)' : '');
+  }
   if (lock.type === 'vehicle') return 'Locked - needs ' + (lock.vehicle || 'a vehicle');
   return 'Locked';
 }
@@ -109,6 +113,19 @@ export function createRiskMapUi(opts = {}) {
   let selectedId = null;
   let open = false;
   let destroyed = false;
+  let lastRenderSig = null;
+  let lastRoadsRef = null;
+  let lastFocus = null;
+  let lastState = null;
+  let lastBounds = null;
+  let cachedModelState = null;
+  let cachedModel = null;
+  const view = { zoom: 1, panX: 0, panY: 0 };
+  const pointers = new Map();
+  let drag = null;
+  let pinch = null;
+  let suppressClick = false;
+  const NO_ROADS = Object.freeze([]);
 
   function reportError(message, reason = 'risk-map-ui') {
     const msg = String(message || 'Risk map action failed.').slice(0, 80);
@@ -141,7 +158,7 @@ export function createRiskMapUi(opts = {}) {
 
   const root = el(doc, 'div', {
     id: 'rm-overlay', class: 'rm-overlay', role: 'dialog', 'aria-label': 'Risk map',
-    'aria-hidden': 'true',
+    'aria-modal': 'true', 'aria-hidden': 'true',
   });
   root.hidden = true;
   const panel = el(doc, 'div', { class: 'rm-panel' });
@@ -160,7 +177,8 @@ export function createRiskMapUi(opts = {}) {
   legend.innerHTML = '<span><b style="color:#ffbe46">\u25b2</b> You</span>'
     + '<span><b style="color:#7ad7ff">\u2302</b> Base</span>'
     + '<span><b style="color:#e8b45a">\u25cf</b> Discovered place (colour = risk)</span>'
-    + '<span><b style="color:#ffb45e">\u25c6</b> Route stop</span>';
+    + '<span><b style="color:#ffb45e">\u25c6</b> Route stop</span>'
+    + '<span>Drag to pan \u00b7 pinch or wheel to zoom</span>';
   const mapNote = el(doc, 'div', { class: 'rm-mapnote' });
   mapNote.hidden = true;
   mapWrap.append(mapCanvas, legend, mapNote);
@@ -182,6 +200,12 @@ export function createRiskMapUi(opts = {}) {
     try { return fn(map); } catch (e) { return fallback; }
   }
 
+  function keyPoiName(keyId) {
+    const poiId = String(keyId || '').replace(/^key_/, '');
+    const p = poiId ? safeMap((m) => m.get(poiId), null) : null;
+    return p && p.name ? p.name : '';
+  }
+
   function getRoute() {
     const r = safeMap((m) => m.getRoute(), { targets: [], vehicle: ctx.vehicle || 'skate' });
     return r && typeof r === 'object' ? { targets: Array.isArray(r.targets) ? r.targets : [], vehicle: r.vehicle || ctx.vehicle || 'skate' } : { targets: [], vehicle: ctx.vehicle || 'skate' };
@@ -193,7 +217,7 @@ export function createRiskMapUi(opts = {}) {
     return 'Beacon ' + Math.max(0, Math.min(3, Number(b.stage) || 0)) + '/3';
   }
 
-  function renderRoute(route) {
+  function renderRoute(route, player) {
     routeBox.textContent = '';
     if (!map) {
       routeBox.appendChild(el(doc, 'span', {}, 'No map data.'));
@@ -204,12 +228,14 @@ export function createRiskMapUi(opts = {}) {
       routeBox.appendChild(el(doc, 'span', {}, 'No route set. Tap a place, then Add to route.'));
       return;
     }
-    const from = ctx.player && Number.isFinite(Number(ctx.player.x)) && Number.isFinite(Number(ctx.player.y))
-      ? { x: Number(ctx.player.x), y: Number(ctx.player.y) } : { x: 0, y: 0 };
+    const p0 = player || ctx.player;
+    const from = p0 && Number.isFinite(Number(p0.x)) && Number.isFinite(Number(p0.y))
+      ? { x: Number(p0.x), y: Number(p0.y) } : { x: 0, y: 0 };
     const plan = safeMap((m) => m.planRoute({ from, targets, vehicle: route.vehicle }), null);
     const names = targets.map((id) => {
       const p = safeMap((m) => m.get(id), null);
-      return p ? p.name : id;
+      if (!p) return id;
+      return p.discovered ? p.name : 'Unknown signal';
     });
     const strong = el(doc, 'strong', {}, targets.length + (targets.length === 1 ? ' stop: ' : ' stops: '));
     routeBox.appendChild(strong);
@@ -217,34 +243,43 @@ export function createRiskMapUi(opts = {}) {
     if (plan && plan.ok) {
       const km = (plan.totalM / 1000).toFixed(plan.totalM >= 1000 ? 1 : 2);
       const mins = Math.max(1, Math.round(plan.estSeconds / 60));
-      routeBox.appendChild(el(doc, 'div', {}, km + ' km, about ' + mins + ' min by ' + (route.vehicle || 'skate') + '.'));
+      routeBox.appendChild(el(doc, 'div', {},
+        km + ' km straight-line, about ' + mins + ' min by ' + (route.vehicle || 'skate')
+        + ' (estimate, not a road route).'));
       if (Array.isArray(plan.warnings) && plan.warnings.length) {
         routeBox.appendChild(el(doc, 'div', { class: 'rm-route-warn' }, plan.warnings.slice(0, 2).join(' ')));
       }
     }
   }
 
-  function renderDetail(selected) {
+  function renderDetail(selected, player) {
     detail.textContent = '';
     if (!selected) {
       detail.appendChild(el(doc, 'div', { class: 'rm-empty' }, 'Select a place for its risk, hazards and route.'));
       return;
     }
-    detail.appendChild(el(doc, 'h3', {}, selected.name));
-    const status = selected.discovered ? 'Discovered' : 'Undiscovered';
-    const dist = ctx.player && Number.isFinite(Number(ctx.player.x)) && Number.isFinite(Number(ctx.player.y))
-      ? ' - ' + Math.round(Math.hypot(Number(ctx.player.x) - selected.x, Number(ctx.player.y) - selected.y)) + ' m away'
+    const known = !!selected.discovered;
+    const label = known ? selected.name : 'Unknown signal';
+    detail.appendChild(el(doc, 'h3', {}, label));
+    const p0 = player || ctx.player;
+    const dist = p0 && Number.isFinite(Number(p0.x)) && Number.isFinite(Number(p0.y))
+      ? ' - ' + Math.round(Math.hypot(Number(p0.x) - selected.x, Number(p0.y) - selected.y)) + ' m away'
       : '';
-    detail.appendChild(el(doc, 'div', { class: 'rm-meta' },
-      'Risk ' + selected.risk + '/5 (' + riskLabel(selected.risk) + ') - ' + status + dist
-      + '\n' + lockHint(selected.lock, !!selected.hasKey)
-      + ' - Faction: ' + (selected.faction || 'drifters')));
-    if (Array.isArray(selected.hazards) && selected.hazards.length) {
-      const ul = el(doc, 'ul', { class: 'rm-hazards', 'aria-label': 'Hazards' });
-      for (const h of selected.hazards) {
-        ul.appendChild(el(doc, 'li', {}, h.type + ' - ' + h.radius + ' m, severity ' + h.severity));
+    if (!known) {
+      detail.appendChild(el(doc, 'div', { class: 'rm-meta' },
+        'Undiscovered' + dist + '\nRide closer to identify this signal.'));
+    } else {
+      detail.appendChild(el(doc, 'div', { class: 'rm-meta' },
+        'Risk ' + selected.risk + '/5 (' + riskLabel(selected.risk) + ') - Discovered' + dist
+        + '\n' + lockHint(selected.lock, !!selected.hasKey, keyPoiName)
+        + ' - Faction: ' + (selected.faction || 'drifters')));
+      if (Array.isArray(selected.hazards) && selected.hazards.length) {
+        const ul = el(doc, 'ul', { class: 'rm-hazards', 'aria-label': 'Hazards' });
+        for (const h of selected.hazards) {
+          ul.appendChild(el(doc, 'li', {}, h.type + ' - ' + h.radius + ' m, severity ' + h.severity));
+        }
+        detail.appendChild(ul);
       }
-      detail.appendChild(ul);
     }
     const actions = el(doc, 'div', { class: 'rm-actions' });
     const route = getRoute();
@@ -261,11 +296,11 @@ export function createRiskMapUi(opts = {}) {
         : [...cur.targets.filter((id) => id !== selected.id), selected.id];
       const res = safeMap((m) => m.setRoute({ targets: nextTargets, vehicle: ctx.vehicle || cur.vehicle || 'skate' }), null);
       if (!res || !res.ok) reportError((res && res.message) || 'Could not set the route.');
-      else if (toast) { try { toast(inRoute ? selected.name + ' removed from route' : selected.name + ' added to route', 1.8); } catch (e) {} }
+      else if (toast) { try { toast(inRoute ? label + ' removed from route' : label + ' added to route', 1.8); } catch (e) {} }
       render();
     });
     actions.appendChild(routeBtn);
-    if (selected.lock && selected.lock.type === 'key' && selected.hasKey) {
+    if (known && selected.lock && selected.lock.type === 'key' && selected.hasKey) {
       const keyBtn = el(doc, 'button', {
         class: 'rm-btn', type: 'button', 'data-rm-action': 'use-key',
       }, 'Use key');
@@ -280,11 +315,11 @@ export function createRiskMapUi(opts = {}) {
     detail.appendChild(actions);
   }
 
-  function renderBeacon() {
+  function renderBeacon(b) {
     beaconBox.textContent = '';
-    if (!map) return;
-    const b = safeMap((m) => m.beaconState(ctx), null);
-    if (!b) return;
+    if (!map) { stage.textContent = beaconText(null); return; }
+    if (b === undefined) b = safeMap((m) => m.beaconState(ctx), null);
+    if (!b) { stage.textContent = beaconText(null); return; }
     stage.textContent = beaconText(b);
     beaconBox.appendChild(el(doc, 'h4', {}, 'Beacon'));
     const reqs = Array.isArray(b.requirements) ? b.requirements : [];
@@ -300,17 +335,27 @@ export function createRiskMapUi(opts = {}) {
 
   // Canvas spatial map. Any failure (no 2d context, no street data, no
   // positions yet) hides the canvas and leaves the place list as fallback.
-  function renderSpatial(all, route) {
+  function renderSpatial(all, route, liveIn, stateKey = null) {
     mapHits = [];
-    let live = {};
-    if (spatialFn) { try { live = spatialFn() || {}; } catch (e) { live = {}; } }
-    const roads = live.roads || ctx.roads || [];
+    let live = liveIn;
+    if (!live) {
+      live = {};
+      if (spatialFn) { try { live = spatialFn() || {}; } catch (e) { live = {}; } }
+    }
+    const roads = live.roads || ctx.roads || NO_ROADS;
     const player = live.player || ctx.player || null;
     const base = live.base !== undefined ? live.base : ctx.base;
-    const model = buildSpatialModel({
-      roads, pois: all, player, base,
-      routeTargets: route.targets, selectedId,
-    });
+    let model;
+    if (stateKey && stateKey === cachedModelState && cachedModel) {
+      model = cachedModel;
+    } else {
+      model = buildSpatialModel({
+        roads, pois: all, player, base,
+        routeTargets: route.targets, selectedId,
+      });
+      if (stateKey) { cachedModelState = stateKey; cachedModel = model; }
+    }
+    lastBounds = model.bounds || null;
     const g = mapCanvas.getContext ? mapCanvas.getContext('2d') : null;
     if (!g || !model.bounds) {
       mapCanvas.hidden = true;
@@ -333,8 +378,10 @@ export function createRiskMapUi(opts = {}) {
       mapCanvas.width = pxW;
       mapCanvas.height = pxH;
     }
+    const clamped = clampView(model.bounds, cssW, cssH, view);
+    view.zoom = clamped.zoom; view.panX = clamped.panX; view.panY = clamped.panY;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    mapHits = drawSpatialMap(g, model, cssW, cssH);
+    mapHits = drawSpatialMap(g, model, cssW, cssH, view);
     const found = model.markers.length;
     mapCanvas.setAttribute('aria-label',
       'Town map, north up. ' + found + (found === 1 ? ' discovered place' : ' discovered places')
@@ -344,6 +391,7 @@ export function createRiskMapUi(opts = {}) {
   }
 
   mapCanvas.addEventListener('click', (ev) => {
+    if (suppressClick) { suppressClick = false; return; }
     const rect = mapCanvas.getBoundingClientRect();
     const hit = pickMarker(mapHits, ev.clientX - rect.left, ev.clientY - rect.top);
     if (hit) { selectedId = hit.id; render(); }
@@ -359,34 +407,164 @@ export function createRiskMapUi(opts = {}) {
     render();
   });
 
-  function render() {
-    if (destroyed || !doc) return;
+  function localPoint(ev) {
+    const rect = mapCanvas.getBoundingClientRect();
+    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  }
+  function endPointer(ev) {
+    if (!pointers.has(ev.pointerId)) return;
+    pointers.delete(ev.pointerId);
+    try {
+      if (mapCanvas.releasePointerCapture) mapCanvas.releasePointerCapture(ev.pointerId);
+    } catch (e) { /* capture is optional */ }
+    if (pointers.size === 1) {
+      const [id, p] = [...pointers.entries()][0];
+      drag = { id, x: p.x, y: p.y, panX: view.panX, panY: view.panY, moved: true };
+      pinch = null;
+    } else if (pointers.size === 0) {
+      drag = null;
+      pinch = null;
+      mapCanvas.classList.remove('rm-dragging');
+    }
+  }
+  mapCanvas.addEventListener('wheel', (ev) => {
+    if (!open) return;
+    ev.preventDefault();
+    const p = localPoint(ev);
+    const delta = Math.max(-1, Math.min(1, (Number(ev.deltaY) || 0) / 400));
+    zoomAt(p.x, p.y, view.zoom * Math.exp(-delta * 0.6));
+  }, { passive: false });
+  mapCanvas.addEventListener('pointerdown', (ev) => {
+    if (!open) return;
+    if (ev.pointerType === 'mouse' && ev.button !== undefined && ev.button !== 0) return;
+    suppressClick = false;
+    const p = localPoint(ev);
+    pointers.set(ev.pointerId, p);
+    try {
+      if (mapCanvas.setPointerCapture) mapCanvas.setPointerCapture(ev.pointerId);
+    } catch (e) { /* capture is optional */ }
+    if (pointers.size === 1) {
+      drag = { id: ev.pointerId, x: p.x, y: p.y, panX: view.panX, panY: view.panY, moved: false };
+      pinch = null;
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      pinch = {
+        dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+        zoom: view.zoom, panX: view.panX, panY: view.panY,
+        midX: (pts[0].x + pts[1].x) / 2, midY: (pts[0].y + pts[1].y) / 2,
+      };
+      drag = null;
+    }
+  });
+  mapCanvas.addEventListener('pointermove', (ev) => {
+    if (!open || !pointers.has(ev.pointerId)) return;
+    const p = localPoint(ev);
+    pointers.set(ev.pointerId, p);
+    if (pointers.size === 2 && pinch) {
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      const midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+      const z1 = Math.max(1, Math.min(8, pinch.zoom * (dist / pinch.dist)));
+      const [w, h] = canvasSize();
+      const cx = w / 2, cy = h / 2;
+      const bx = cx + (pinch.midX - cx - pinch.panX) / pinch.zoom;
+      const by = cy + (pinch.midY - cy - pinch.panY) / pinch.zoom;
+      suppressClick = true;
+      applyView({
+        zoom: z1,
+        panX: midX - cx - (bx - cx) * z1,
+        panY: midY - cy - (by - cy) * z1,
+      });
+      return;
+    }
+    if (drag && drag.id === ev.pointerId) {
+      const dx = p.x - drag.x, dy = p.y - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 6) drag.moved = true;
+      if (drag.moved) {
+        suppressClick = true;
+        mapCanvas.classList.add('rm-dragging');
+        applyView({ zoom: view.zoom, panX: drag.panX + dx, panY: drag.panY + dy });
+      }
+    }
+  });
+  mapCanvas.addEventListener('pointerup', endPointer);
+  mapCanvas.addEventListener('pointercancel', endPointer);
+
+  function collectRenderState() {
     const all = safeMap((m) => m.list(), []) || [];
     const route = getRoute();
-    renderSpatial(all, route);
-    renderRoute(route);
+    let live = {};
+    if (spatialFn) { try { live = spatialFn() || {}; } catch (e) { live = {}; } }
+    const roads = live.roads || ctx.roads || NO_ROADS;
+    const player = live.player || ctx.player || null;
+    const base = live.base !== undefined ? live.base : ctx.base;
+    const beacon = map ? safeMap((m) => m.beaconState(ctx), null) : null;
+    return { all, route, live, roads, player, base, beacon };
+  }
+
+  function walletSignature(wallet) {
+    if (!wallet || typeof wallet !== 'object') return String(wallet || '');
+    return Object.keys(wallet).sort()
+      .map((k) => k + ':' + JSON.stringify(wallet[k]))
+      .join(',');
+  }
+
+  function renderSignature(state) {
+    const { all, route, roads, player, base, beacon } = state;
+    const round = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+    };
+    return JSON.stringify({
+      all: all.map((p) => [
+        p.id, p.name, p.kind, p.risk,
+        p.discovered ? 1 : 0, p.cleared ? 1 : 0, p.hasKey ? 1 : 0,
+        p.faction || '', round(p.x), round(p.y), p.radius,
+        p.lock ? [p.lock.type, p.lock.keyId, p.lock.vehicle] : null,
+        Array.isArray(p.hazards)
+          ? p.hazards.map((h) => [h.id, h.type, h.radius, h.severity]) : [],
+      ]),
+      selectedId,
+      route: [route.targets, route.vehicle],
+      beacon,
+      wallet: walletSignature(ctx.wallet),
+      day: ctx.day,
+      vehicle: ctx.vehicle || '',
+      player: player ? [round(player.x), round(player.y), round(player.h)] : null,
+      base: base || null,
+      roads: roads.length,
+    });
+  }
+
+  function paint(state) {
+    lastState = state;
+    renderSpatial(state.all, state.route, state.live, state);
+    renderRoute(state.route, state.player);
     list.textContent = '';
-    if (!all.length) {
+    if (!state.all.length) {
       list.appendChild(el(doc, 'li', { class: 'rm-empty' }, 'No places loaded.'));
     }
-    for (const p of all) {
+    for (const p of state.all) {
+      const known = !!p.discovered;
       const li = el(doc, 'li');
       const btn = el(doc, 'button', {
-        class: 'rm-poi' + (selectedId === p.id ? ' rm-selected' : '') + (p.discovered ? '' : ' rm-undiscovered'),
+        class: 'rm-poi' + (selectedId === p.id ? ' rm-selected' : '') + (known ? '' : ' rm-undiscovered'),
         type: 'button', 'data-poi-id': p.id,
         'aria-pressed': selectedId === p.id ? 'true' : 'false',
       });
       const main = el(doc, 'span', { class: 'rm-poi-main' });
-      main.appendChild(el(doc, 'span', { class: 'rm-poi-name' }, p.name));
-      const sub = p.discovered
+      main.appendChild(el(doc, 'span', { class: 'rm-poi-name' }, known ? p.name : 'Unknown signal'));
+      const sub = known
         ? 'Risk ' + p.risk + ' - ' + p.kind
-        : 'Undiscovered - risk ' + p.risk + ' signal';
+        : 'Undiscovered';
       main.appendChild(el(doc, 'span', { class: 'rm-poi-sub' }, sub));
       btn.appendChild(main);
-      const inRoute = route.targets.includes(p.id);
-      btn.appendChild(el(doc, 'span', { class: 'rm-pill rm-risk' + p.risk }, 'R' + p.risk));
+      const inRoute = state.route.targets.includes(p.id);
+      if (known) btn.appendChild(el(doc, 'span', { class: 'rm-pill rm-risk' + p.risk }, 'R' + p.risk));
       if (inRoute) btn.appendChild(el(doc, 'span', { class: 'rm-pill rm-inroute' }, 'Route'));
-      if (p.lock && p.lock.type !== 'none') btn.appendChild(el(doc, 'span', { class: 'rm-pill' }, p.lock.type === 'key' ? 'Key' : 'Vehicle'));
+      if (known && p.lock && p.lock.type !== 'none') {
+        btn.appendChild(el(doc, 'span', { class: 'rm-pill' }, p.lock.type === 'key' ? 'Key' : 'Vehicle'));
+      }
       btn.addEventListener('click', () => {
         selectedId = p.id;
         render();
@@ -395,13 +573,106 @@ export function createRiskMapUi(opts = {}) {
       list.appendChild(li);
     }
     const selected = selectedId ? safeMap((m) => m.get(selectedId), null) : null;
-    renderDetail(selected);
-    renderBeacon();
+    renderDetail(selected, state.player);
+    renderBeacon(state.beacon);
+  }
+
+  function render() {
+    if (destroyed || !doc) return;
+    const state = collectRenderState();
+    lastRenderSig = renderSignature(state);
+    lastRoadsRef = state.roads;
+    paint(state);
+  }
+
+  function redrawMap() {
+    if (!lastState) return;
+    renderSpatial(lastState.all, lastState.route, lastState.live, lastState);
+  }
+
+  function canvasSize() {
+    return [mapCanvas.clientWidth || 360, mapCanvas.clientHeight || 260];
+  }
+
+  function applyView(next) {
+    if (!lastBounds) return;
+    const [w, h] = canvasSize();
+    const c = clampView(lastBounds, w, h, next);
+    if (c.zoom === view.zoom && c.panX === view.panX && c.panY === view.panY) return;
+    view.zoom = c.zoom; view.panX = c.panX; view.panY = c.panY;
+    redrawMap();
+  }
+
+  function zoomAt(mx, my, nextZoom) {
+    if (!lastBounds) return;
+    const [w, h] = canvasSize();
+    const z0 = view.zoom;
+    const z1 = Math.max(1, Math.min(8, nextZoom));
+    if (Math.abs(z1 - z0) < 1e-4) return;
+    const cx = w / 2, cy = h / 2;
+    const bx = cx + (mx - cx - view.panX) / z0;
+    const by = cy + (my - cy - view.panY) / z0;
+    applyView({
+      zoom: z1,
+      panX: mx - cx - (bx - cx) * z1,
+      panY: my - cy - (by - cy) * z1,
+    });
+  }
+
+  function focusableItems() {
+    if (typeof root.querySelectorAll !== 'function') return [];
+    let nodes;
+    try {
+      nodes = Array.from(root.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'));
+    } catch (e) {
+      return [];
+    }
+    return nodes.filter((n) => {
+      if (!n || n.disabled || n.hidden) return false;
+      if (n.getAttribute && n.getAttribute('aria-hidden') === 'true') return false;
+      if (n.closest && n.closest('[hidden]')) return false;
+      return true;
+    });
+  }
+
+  function trapTab(ev) {
+    const items = focusableItems();
+    if (!items.length) { try { ev.preventDefault(); } catch (e) {} return; }
+    const first = items[0], last = items[items.length - 1];
+    const active = doc.activeElement;
+    const inside = !!(active && root.contains && root.contains(active));
+    if (ev.shiftKey) {
+      if (!inside || active === first) {
+        try { ev.preventDefault(); } catch (e) {}
+        try { last.focus(); } catch (e) {}
+      }
+    } else if (!inside || active === last) {
+      try { ev.preventDefault(); } catch (e) {}
+      try { first.focus(); } catch (e) {}
+    }
+  }
+
+  function restoreFocus() {
+    try {
+      const btn = typeof doc.getElementById === 'function' ? doc.getElementById('rsw-map-btn') : null;
+      const target = btn && typeof btn.focus === 'function' ? btn : lastFocus;
+      if (target && typeof target.focus === 'function' && target !== doc.body) {
+        target.focus({ preventScroll: true });
+      }
+    } catch (e) { /* focus is optional */ }
+    lastFocus = null;
   }
 
   function show() {
     if (destroyed) return;
+    if (!open) {
+      const active = doc.activeElement;
+      lastFocus = active && active !== doc.body && !(root.contains && root.contains(active)) ? active : null;
+    }
     open = true;
+    view.zoom = 1; view.panX = 0; view.panY = 0;
+    pointers.clear(); drag = null; pinch = null; suppressClick = false;
     root.hidden = false;
     root.classList.add('rm-open');
     root.setAttribute('aria-hidden', 'false');
@@ -411,10 +682,14 @@ export function createRiskMapUi(opts = {}) {
 
   function close(notify = true) {
     if (destroyed) return;
+    const wasOpen = open;
     open = false;
+    pointers.clear(); drag = null; pinch = null; suppressClick = false;
+    try { mapCanvas.classList.remove('rm-dragging'); } catch (e) {}
     root.hidden = true;
     root.classList.remove('rm-open');
     root.setAttribute('aria-hidden', 'true');
+    if (wasOpen) restoreFocus();
     if (notify && onClose) { try { onClose(); } catch (e) { /* ignore listener failure */ } }
   }
 
@@ -423,7 +698,13 @@ export function createRiskMapUi(opts = {}) {
     if (ev.target === root) close(true);
   });
   doc.addEventListener('keydown', (ev) => {
-    if (open && ev.key === 'Escape') { try { ev.preventDefault(); } catch (e) {} close(true); }
+    if (!open) return;
+    if (ev.key === 'Escape') {
+      try { ev.preventDefault(); } catch (e) {}
+      close(true);
+      return;
+    }
+    if (ev.key === 'Tab') trapTab(ev);
   });
 
   return {
@@ -433,11 +714,18 @@ export function createRiskMapUi(opts = {}) {
     toggle() { if (open) close(true); else show(); },
     update(next) {
       if (next && typeof next === 'object') ctx = { ...ctx, ...next };
-      render();
+      if (destroyed || !doc) return;
+      const state = collectRenderState();
+      const sig = renderSignature(state);
+      if (sig === lastRenderSig && state.roads === lastRoadsRef) return;
+      lastRenderSig = sig;
+      lastRoadsRef = state.roads;
+      paint(state);
     },
     isOpen() { return open; },
     render,
     destroy() {
+      if (open) restoreFocus();
       destroyed = true;
       open = false;
       try { root.remove(); } catch (e) { /* already detached */ }

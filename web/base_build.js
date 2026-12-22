@@ -238,7 +238,7 @@ export function createBaseBuildController(opts = {}) {
   const sound = (name) => { if (typeof opts.sound === 'function') opts.sound(name); };
   const emit = (type, payload) => {
     try {
-      if (typeof opts.onEvent === 'function') opts.onEvent({ type, ...(payload || {}) });
+      if (typeof opts.onEvent === 'function') opts.onEvent({ ...(payload || {}), type });
     } catch (e) { /* feedback must never break a tap */ }
   };
   const cue = (name, target) => emit('feedback:cue', target ? { cue: name, target } : { cue: name });
@@ -252,7 +252,7 @@ export function createBaseBuildController(opts = {}) {
   const invalid = (reason, message, type) => emit('build:invalid', {
     reason: String(reason || 'invalid'),
     message: String(message || 'Cannot do that here').slice(0, 80),
-    type: type ? String(type) : '',
+    pieceType: type ? String(type) : '',
   });
   let flashTimer = null;
   function flash(el) {
@@ -565,10 +565,28 @@ export function createBaseBuildController(opts = {}) {
   }
 
   function removalProblem(sel) {
-    if (!sel || !isWallType(sel.type)) return null;
+    if (!sel) return null;
     const pieces = base.listPieces();
-    const floors = pieces.filter((p) => p.type === 'floor');
     const remaining = pieces.filter((p) => p.index !== sel.index);
+    if (sel.type === 'floor') {
+      const floorFp = base.footprint('floor', sel.cell, 0);
+      for (const p of remaining) {
+        if (p.type === 'roof') {
+          if (near(p.cell[0], sel.cell[0], 0.08) && near(p.cell[1], sel.cell[1], 0.08)) {
+            return 'Remove the roof on this floor first';
+          }
+        } else if (isWallType(p.type) && floorFp) {
+          const wfp = base.footprint(p.type, p.cell, p.rot);
+          if (!wfp) continue;
+          const onEdge = (near(wfp.cx, floorFp.cx, 0.2) && near(Math.abs(wfp.cy - floorFp.cy), floorFp.hd, 0.2))
+            || (near(wfp.cy, floorFp.cy, 0.2) && near(Math.abs(wfp.cx - floorFp.cx), floorFp.hw, 0.2));
+          if (onEdge) return 'Remove the walls and doors on this floor first';
+        }
+      }
+      return null;
+    }
+    if (!isWallType(sel.type)) return null;
+    const floors = pieces.filter((p) => p.type === 'floor');
     const roofs = remaining.filter((p) => p.type === 'roof');
     for (const r of roofs) {
       const f = floors.find((fp) => near(fp.cell[0], r.cell[0], 0.08) && near(fp.cell[1], r.cell[1], 0.08));
@@ -581,17 +599,39 @@ export function createBaseBuildController(opts = {}) {
   }
 
   function renderCraftRow(sel, tier) {
+    const visible = !!(sel && sel.type === 'workbench' && sel.hp > 0);
+    const recipes = visible ? recipesForTier(tier) : [];
+    if (!visible || !recipes.length) {
+      if (craftRow.dataset.sig) {
+        craftRow.dataset.sig = '';
+        craftRow.innerHTML = '';
+      }
+      craftRow.classList.add('bb-hidden');
+      return;
+    }
+    const inv = opts.inventory || {};
+    const invSig = Object.keys(inv).sort().map((k) => k + '=' + inv[k]).join(',');
+    const rows = recipes.map((rec) => ({
+      rec,
+      afford: opts.canAfford(rec.cost),
+      gate: gateOf(rec.id),
+    }));
+    const sig = [
+      sel.index === undefined ? '' : sel.index,
+      sel.type,
+      tier,
+      invSig,
+      rows.map(({ rec, afford, gate }) => rec.id + ':' + (afford ? 1 : 0) + ':' + (gate.ok ? 1 : 0) + ':' + (gate.message || '')).join('|'),
+    ].join('#');
+    craftRow.classList.remove('bb-hidden');
+    if (craftRow.dataset.sig === sig) return;
+    craftRow.dataset.sig = sig;
     craftRow.innerHTML = '';
-    if (!sel || sel.type !== 'workbench' || sel.hp <= 0) { craftRow.classList.add('bb-hidden'); return; }
-    const recipes = recipesForTier(tier);
-    if (!recipes.length) { craftRow.classList.add('bb-hidden'); return; }
-    for (const rec of recipes) {
+    for (const { rec, afford, gate } of rows) {
       const b = makeEl('button', { class: 'bb-ctl bb-recipe', type: 'button', 'data-recipe': rec.id });
       b.append(makeEl('span', { class: 'bb-rname' }, rec.name), makeEl('span', { class: 'bb-rcost' }, costText(rec.cost)));
       b.title = rec.desc || '';
       b.setAttribute('aria-label', rec.name + ' — ' + (rec.desc || '') + ' — ' + costText(rec.cost));
-      const afford = opts.canAfford(rec.cost);
-      const gate = gateOf(rec.id);
       if (!gate.ok) {
         b.querySelector('.bb-rcost').textContent = 'Locked · blueprint';
         b.title = gate.message;
@@ -605,7 +645,6 @@ export function createBaseBuildController(opts = {}) {
       });
       craftRow.appendChild(b);
     }
-    craftRow.classList.remove('bb-hidden');
   }
 
   function refreshHouse() {
@@ -1040,6 +1079,8 @@ export function createBaseBuildController(opts = {}) {
     if (document.body && document.body.classList) document.body.classList.remove('bb-panel-open');
     panel.classList.remove('bb-on');
     ghostType = null;
+    if (base.setGhostType) base.setGhostType(null);
+    if (base.clearGhost) base.clearGhost();
     request = null;
     lastApplied = null;
     pointerDrag = null;

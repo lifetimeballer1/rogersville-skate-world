@@ -248,6 +248,7 @@ export function createRoadInfrastructure({
   modelPack,
   groundHeight,
   clearOfBuildings,
+  groundAuthority = null,
   quality = 1,
   spawn = [26, -630],
   downtown = null,
@@ -273,6 +274,17 @@ export function createRoadInfrastructure({
       const cap = (TIER_CAPS[kind] && TIER_CAPS[kind][currentQuality]) || 0;
       for (let i = 0; i < nodes.length; i++) {
         nodes[i].visible = i < cap;
+      }
+    }
+  }
+
+  function reseat() {
+    if (disposed) return;
+    for (const [kind, nodes] of mountedByKind.entries()) {
+      const list = plans[kind] || [];
+      for (let i = 0; i < nodes.length && i < list.length; i++) {
+        const p = list[i];
+        nodes[i].position.set(p.x, safeY(p.x, p.y), -p.y);
       }
     }
   }
@@ -324,15 +336,20 @@ export function createRoadInfrastructure({
     }
   }
 
+  const unregister = groundAuthority && typeof groundAuthority.register === 'function'
+    ? groundAuthority.register(() => reseat()) : null;
+
   return {
     group,
     plans,
+    reseat,
     setQuality(level) {
       currentQuality = Math.max(0, Math.min(2, Math.floor(level)));
       applyQualityVisibility();
     },
     dispose() {
       disposed = true;
+      if (unregister) unregister();
       if (group.parent) group.parent.remove(group);
       mountedByKind.clear();
     },

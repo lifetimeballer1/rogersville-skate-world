@@ -763,14 +763,23 @@ export function createLootDirector(opts = {}) {
     broadcast: { day: currentDay, placeId: null, expiresDay: currentDay },
   };
 
-  function emit(events, type, data) {
+  function emit(events, type, data, defer = false) {
     const payload = { ...(data || {}) };
     const ev = { type, ...payload };
     events.push(ev);
-    if (onEvent) {
+    if (onEvent && !defer) {
       try { onEvent(type, payload); } catch (e) { /* callbacks never break a search */ }
     }
     return ev;
+  }
+
+  function emitEvents(events) {
+    if (!onEvent) return;
+    for (const ev of Array.isArray(events) ? events : []) {
+      if (!ev || typeof ev.type !== 'string') continue;
+      const { type, ...payload } = ev;
+      try { onEvent(type, payload); } catch (e) { /* callbacks never break a search */ }
+    }
   }
 
   function getPlace(id) {
@@ -976,12 +985,12 @@ export function createLootDirector(opts = {}) {
       key,
       broadcast,
     };
-    emit(events, 'loot:searched', { placeId: p.id, day, rarity, bundle: { ...bundle }, label, jackpot });
+    emit(events, 'loot:searched', { placeId: p.id, day, rarity, bundle: { ...bundle }, label, jackpot, noiseRadius: p.noiseRadius }, ctx.deferEvents === true);
     emit(events, 'loot:found', {
-      placeId: p.id, rarity, rarityLabel, bundle: { ...bundle }, label, odds: oddsVisible, jackpot, key, broadcast,
-    });
-    if (jackpot) emit(events, 'loot:jackpot', { placeId: p.id, rarity, bundle: { ...bundle }, label });
-    if (key) emit(events, 'key:found', { keyId: key.keyId, poiId: key.poiId });
+      placeId: p.id, rarity, rarityLabel, bundle: { ...bundle }, label, odds: oddsVisible, jackpot, key, broadcast, noiseRadius: p.noiseRadius,
+    }, ctx.deferEvents === true);
+    if (jackpot) emit(events, 'loot:jackpot', { placeId: p.id, rarity, bundle: { ...bundle }, label }, ctx.deferEvents === true);
+    if (key) emit(events, 'key:found', { keyId: key.keyId, poiId: key.poiId }, ctx.deferEvents === true);
     return { ok: true, found, refillDay, events };
   }
 
@@ -1034,7 +1043,7 @@ export function createLootDirector(opts = {}) {
       chosen = pool[rng.int(pool.length)];
     }
     const days = Math.max(1, Math.round(Number(tables.broadcast && tables.broadcast.days) || 1));
-    const expiresDay = d + days;
+    const expiresDay = d + days - 1;
     state.broadcast = { day: d, placeId: chosen.id, expiresDay };
     const broadcast = { day: d, placeId: chosen.id, expiresDay };
     emit(events, 'loot:broadcast-drop', { day: d, placeId: chosen.id, expiresDay });
@@ -1117,7 +1126,7 @@ export function createLootDirector(opts = {}) {
 
   return {
     seed, tables,
-    listPlaces, syncPlaces, getPlace, promptFor, search,
+    listPlaces, syncPlaces, getPlace, promptFor, search, emitEvents,
     onDawn, resetDay,
     currentBroadcast, startBroadcast, claimBroadcast,
     serialize, load,

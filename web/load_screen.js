@@ -85,6 +85,17 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
   } catch (e) { /* private mode: filmic load screen */ }
   const shownAt = performance.now();
   let state = 'loading'; // loading | ready | dismissed | failed
+  let readyPending = false;
+  let pendingDismiss = false;
+  try { root.tabIndex = 0; root.setAttribute('role', 'button'); } catch (e) { /* older DOM */ }
+  const onKey = (e) => {
+    if (state !== 'ready' && state !== 'failed') return;
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    e.preventDefault();
+    e.stopPropagation();
+    api.dismiss();
+  };
+  if (typeof window !== 'undefined') window.addEventListener('keydown', onKey, true);
   let tipIdx = Math.floor(Math.random() * LOAD_TIPS.length);
   let lastProgress = 0;
   let lastMoveAt = shownAt;
@@ -121,32 +132,43 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
     // is built. Refuses (returns false) if any stage is incomplete.
     ready() {
       if (state !== 'loading' || !tracker.isReady()) return false;
+      readyPending = true;
       const wait = Math.max(0, MIN_DISPLAY_MS - (performance.now() - shownAt));
       setTimeout(() => {
+        readyPending = false;
         if (state !== 'loading') return;
         state = 'ready';
         clearInterval(stallTimer);
         root.classList.add('ready');
         if (label) label.textContent = 'The radio found a signal.';
         if (tap) tap.textContent = 'Tap to start';
+        try { root.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
         paint();
+        if (pendingDismiss) { pendingDismiss = false; api.dismiss(); }
       }, wait);
       return true;
     },
     fail(message) {
       if (state === 'dismissed') return;
       state = 'failed';
+      readyPending = false;
+      pendingDismiss = false;
+      clearInterval(tipTimer);
       clearInterval(stallTimer);
       root.classList.add('failed');
       if (label) label.textContent = message || 'Could not load the town.';
       if (tap) tap.textContent = 'Tap to retry';
+      try { root.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
     },
     dismiss() {
+      if (state === 'loading' && readyPending) { pendingDismiss = true; return true; }
       if (state !== 'ready' && state !== 'failed') return false;
       if (state === 'failed') { window.location.reload(); return true; }
       state = 'dismissed';
       clearInterval(tipTimer);
       clearInterval(stallTimer);
+      if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey, true);
+      try { root.blur(); } catch (e) { /* focus is optional */ }
       root.classList.add('gone');
       // The tap is the audio-unlock gesture.
       try {
@@ -163,7 +185,12 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
   // beneath (entered Skate, 2026-12-19). Swallow the whole gesture.
   root.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
   root.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); api.dismiss(); });
-  root.addEventListener('keydown', () => api.dismiss());
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    e.preventDefault();
+    e.stopPropagation();
+    api.dismiss();
+  });
   if (typeof window !== 'undefined') window.__rswLoad = api;
   return api;
 }

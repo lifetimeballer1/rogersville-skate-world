@@ -70,7 +70,11 @@ export function createGroundAuthority({ dem = null } = {}) {
     get levelIndex() { return level; },
     get dependentCount() { return dependents.size; },
     history,
-    setDem(fn) { if (typeof fn === 'function') demFn = fn; },
+    setDem(fn) {
+      if (typeof fn !== 'function' || fn === demFn) return null;
+      demFn = fn;
+      return reseat('dem-changed');
+    },
     // Grid arrival: upgrade + reseat everything seated on DEM heights.
     setGrid(fn) {
       if (typeof fn !== 'function' || gridFn) return null;

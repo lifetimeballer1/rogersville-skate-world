@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rogersville Skate World</title>
+<meta name="description" content="Skate, scavenge and survive in a stylized 3D Rogersville, Alabama — built from OpenStreetMap, USGS lidar and Census data.">
+<meta property="og:title" content="Rogersville Skate World">
+<meta property="og:description" content="Skate, scavenge and survive in a stylized 3D Rogersville, Alabama.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#101719">
 <meta name="rsw-build" content="">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -58,6 +63,15 @@
   #credit button { pointer-events: auto; color: var(--ink); background: none;
     border: 0; padding: 16px 10px; margin: -16px -10px; font: inherit;
     text-decoration: underline; cursor: pointer; }
+  #game-error { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px));
+    transform: translateX(-50%); z-index: 50; max-width: min(92vw, 640px);
+    padding: 10px 14px; border-radius: 10px; background: rgba(120, 28, 20, .96);
+    border: 1px solid rgba(255, 180, 150, .65); color: #fff5ee; font-size: 13px;
+    font-weight: 700; line-height: 1.4; text-align: center; pointer-events: auto; }
+  #game-error[hidden] { display: none; }
+  #game-error button { pointer-events: auto; margin-left: 8px; min-height: 36px;
+    padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.65);
+    background: rgba(0,0,0,.25); color: #fff; font: inherit; cursor: pointer; }
   #cmp-info { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px));
     top: calc(62px + env(safe-area-inset-top, 0px)); max-width: 82vw; color: #0d1b24;
     background: rgba(255,255,255,.92); border-radius: 9px; padding: 5px 9px;
@@ -108,6 +122,8 @@
   .panel p.small { font-size: 11.5px; color: #a9b4be; }
   .panel button { display: block; width: 100%; margin: 6px 0 0; height: 46px;
     border-radius: 12px; font-size: 15px; }
+  .panel button.on, .panel button[aria-pressed="true"] {
+    background: rgba(255,190,70,.9); color: #201a10; border-color: rgba(255,190,70,.9); }
   .panel button.big { height: 54px; font-size: 17px; background: rgba(255,190,70,.9);
     color: #201a10; border-color: rgba(255,190,70,.9); }
   .vol-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px;
@@ -129,7 +145,7 @@
      In survival it sits between the objective (ends ~132px) and the survival
      toast (from ~215px at 390x844), clear of #build-palette below. */
   body.survival-mode #hud, body.survival-mode #hud-combo,
-  body.survival-mode #spot-hint, body.survival-mode #hint,
+  body.survival-mode #spot-hint,
   body.survival-mode #minimap,
   body.survival-mode #photo-btn, body.survival-mode #tod-btn { display: none !important; }
   body.survival-mode #toast { top: calc(132px + env(safe-area-inset-top, 0px)); }
@@ -887,6 +903,7 @@
      text menu, hairline rules, no panel, no yellow. Opaque: the world is
      never visible loading behind the menu. */
   #title.overlay { background: #020203; z-index: 30; transition: opacity .6s ease, visibility .6s; }
+  #credits.overlay { z-index: 35; }
   #title .title-bg { position: absolute; inset: 0; display: block; }
   #title .title-bg img { width: 100%; height: 100%; display: block; object-fit: cover; }
   #title::after { content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -993,12 +1010,14 @@
  body.survival-mode #rsw-survival-hud .sh-v{font:800 12.5px/1 Georgia,serif;color:var(--ink2);font-variant-numeric:tabular-nums}
  body.survival-mode #pause-btn{top:calc(7px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fffaf0,var(--paper2))!important;color:var(--ink2)!important;border:2px solid var(--ink2)!important;font-size:12px;box-shadow:0 3px 0 rgba(46,36,25,.55)}
  /* --- objective / guide plate (survivor plate in ref) --- */
- body.survival-mode #guide-hud,body.survival-mode #rsw-survival-hud .sh-objective{top:calc(50px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(56vw,218px,calc(100vw - 182px))!important;min-height:52px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px!important;background:linear-gradient(170deg,rgba(248,240,218,.96),rgba(231,216,180,.94))!important;border:0!important;border-radius:4px 14px 4px 12px!important;clip-path:polygon(0 8%,4% 0,97% 3%,100% 30%,98% 94%,90% 100%,3% 97%,0 70%);color:var(--ink2)!important;filter:drop-shadow(0 3px 3px rgba(30,20,10,.45));text-align:left}
+ body.survival-mode #guide-hud.guide-on,body.survival-mode #rsw-survival-hud .sh-objective{top:calc(50px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(56vw,218px,calc(100vw - 182px))!important;min-height:52px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px!important;background:linear-gradient(170deg,rgba(248,240,218,.96),rgba(231,216,180,.94))!important;border:0!important;border-radius:4px 14px 4px 12px!important;clip-path:polygon(0 8%,4% 0,97% 3%,100% 30%,98% 94%,90% 100%,3% 97%,0 70%);color:var(--ink2)!important;filter:drop-shadow(0 3px 3px rgba(30,20,10,.45));text-align:left}
+ body.survival-mode #guide-hud:not(.guide-on){display:none!important}
  body.survival-mode #rsw-survival-hud .sh-objective{display:none}
  body.survival-mode #rsw-survival-hud .sh-objective.sh-on{display:flex}
+ body.survival-mode #rsw-survival-hud .sh-item.sh-zero{display:none!important}
  body.survival-mode #guide-arrow{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a6b4c,#33402a);border:2.5px solid var(--ink2);color:#f4ead3;box-shadow:inset 0 0 0 2px rgba(244,234,211,.5)}
- body.survival-mode #guide-text{font:800 12px/1.15 Georgia,serif;color:var(--ink2);letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- body.survival-mode #guide-meta{font:700 11px Georgia,serif;color:var(--rust)}
+ body.survival-mode #guide-text{font:800 12px/1.15 Georgia,serif;color:var(--ink2);letter-spacing:.01em;text-transform:uppercase;white-space:normal;overflow:visible;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:break-word}
+ body.survival-mode #guide-meta{font:700 11px Georgia,serif;color:var(--rust);white-space:nowrap}
  body.survival-mode #guide-help{flex:0 0 30px;width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;border:2px solid var(--ink2);background:radial-gradient(circle at 50% 35%,#fffaf0,var(--paper2));color:var(--ink2);font:900 15px Georgia,serif}
  body.survival-mode #rsw-survival-hud .sh-goal,body.survival-mode #rsw-survival-hud .sh-raid{top:calc(108px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(52vw,204px)!important;padding:5px 10px!important;background:linear-gradient(170deg,#f8f0da,#e7d8b4)!important;border:0!important;color:var(--ink2)!important;font:700 11.5px Georgia,serif;clip-path:polygon(1% 15%,6% 0,96% 4%,100% 40%,97% 95%,88% 100%,4% 96%,0 60%)}
  body.survival-mode #rsw-survival-hud .sh-raid{background:linear-gradient(170deg,#8c3a22,#6e2a16)!important;color:#ffe9d2!important}
@@ -1088,7 +1107,9 @@ body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-a
 </style>
 </head>
 <body>
+<noscript><div style="position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:#050607;color:#f3eee1;font:16px/1.5 system-ui,sans-serif;text-align:center">Rogersville Skate World needs JavaScript and WebGL to run. Enable JavaScript and reload this page.</div></noscript>
 <canvas id="c"></canvas>
+<div id="game-error" role="alert" hidden></div>
 
 <div id="hud">
   <div id="hud-left"><span id="hud-veh">Loading town…</span><span id="hud-speed"></span></div>
@@ -1153,7 +1174,7 @@ body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-a
       <button data-cmp>Photo spots</button>
       <button id="credits-btn-title">Credits</button>
     </div>
-    <p class="small title-controls">Phone: stick to steer, drag to look · Keys: WASD ride, G walk, Space ollie, P pause · Pad: A ollie, B on foot, X use, Menu pause<br>
+    <p class="small title-controls">Phone: stick to steer, drag to look · Keys: WASD ride, G walk, Space ollie, P pause · Survival: E use, Q swing, X swap, R reload, B build, Map · Pad: A ollie, B on foot, X use, Menu pause<br>
       <span class="title-attr">Built from OpenStreetMap, USGS lidar and Census — no Google imagery.</span></p>
   </div>
 </div>
@@ -1169,7 +1190,7 @@ body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-a
       <input id="vol-slider" type="range" min="0" max="100" value="86" aria-label="Volume">
     </label>
     <label class="vol-row" for="music-slider">Music
-      <input id="music-slider" type="range" min="0" max="100" value="50" aria-label="Music">
+      <input id="music-slider" type="range" min="0" max="100" value="75" aria-label="Music">
     </label>
     <div class="row">
       <button class="on" data-v="skate">Skate</button>
@@ -1240,16 +1261,59 @@ body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-a
   // No console is visible on a phone, so any failure says so in the HUD instead of going blank.
   (function () {
     var head = document.getElementById('hud-veh');
+    var banner = document.getElementById('game-error');
     function say(what) {
       if (head) head.textContent = what;
     }
+    function showBanner(msg) {
+      if (!banner) return;
+      banner.hidden = false;
+      banner.textContent = msg + ' ';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Reload';
+      retry.addEventListener('click', function () { location.reload(); });
+      banner.appendChild(retry);
+    }
+    function fail(msg) {
+      var text = String(msg || 'script failed');
+      say('Game error: ' + text);
+      try {
+        if (window.__rswLoad && window.__rswLoad.state === 'loading' && typeof window.__rswLoad.fail === 'function') {
+          window.__rswLoad.fail('Game error: ' + text);
+        }
+      } catch (e) {}
+      showBanner('Game error: ' + text);
+    }
+    window.__rswScriptError = fail;
     window.addEventListener('error', function (e) {
-      say('Game error: ' + (e.message || 'script failed'));
-    });
+      if (e && e.target && e.target !== window) {
+        if (e.target.tagName === 'SCRIPT') {
+          fail('script failed to load' + (e.target.src ? ': ' + e.target.src : ''));
+        }
+        return;
+      }
+      fail((e && e.message) || 'script failed');
+    }, true);
     window.addEventListener('unhandledrejection', function (e) {
-      var r = e.reason;
-      say('Game error: ' + (r && r.message ? r.message : r));
+      var r = e && e.reason;
+      fail(r && r.message ? r.message : r);
     });
+    // Boot watchdog: if the opaque load screen is still loading after 30 s,
+    // fail it with a retry path instead of leaving a dead screen forever.
+    var bootT0 = Date.now();
+    var watchdog = setInterval(function () {
+      var ls = window.__rswLoad;
+      if (ls && (ls.state === 'ready' || ls.state === 'dismissed' || ls.state === 'failed')) {
+        clearInterval(watchdog);
+        return;
+      }
+      if (!ls && window.__rsw) { clearInterval(watchdog); return; }
+      if (Date.now() - bootT0 < 30000) return;
+      clearInterval(watchdog);
+      if (ls && typeof ls.fail === 'function') ls.fail('Still loading — tap or press Enter to retry');
+      else fail('Boot timed out while loading the town.');
+    }, 1000);
   })();
 </script>
 <script type="importmap">
@@ -1288,8 +1352,15 @@ body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-a
   }
   document.getElementById('credits-close')
     .addEventListener('click', () => credits.classList.remove('open'));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && credits.classList.contains('open')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      credits.classList.remove('open');
+    }
+  }, true);
 </script>
-<script type="module" src="./web/game.js?v=audio5"></script>
+<script type="module" src="./web/game.js?v=audio5" onerror="window.__rswScriptError && window.__rswScriptError('game.js failed to load')"></script>
 <script>
   // Offline support: the service worker caches what the page loads, so the
   // game opens without a network after one online visit. Fail-soft: a refused

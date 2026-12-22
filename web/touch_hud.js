@@ -102,7 +102,7 @@ body.rsw-touch #spot-hint {
   left: auto; transform: none; max-width: min(58vw, 300px);
   font-size: 11px;
 }
-body.rsw-touch #toast {
+body.rsw-touch:not(.survival-mode) #toast {
   top: calc(18% + env(safe-area-inset-top, 0px));
   padding: 7px 12px; border-radius: 12px;
   background: rgba(10,14,18,.72);

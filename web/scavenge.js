@@ -20,6 +20,7 @@ import { itemsWeight, itemsTotal } from './storage_system.js';
 import { searchReachFor } from './loot_interiors.js';
 import { rollThemedLoot, maybeLockpick } from './interior_containers.js';
 import { hash32, makeRng } from './prng.js';
+import { START_1295 } from './start_route.js';
 
 export const LOOT_KINDS = [...SHARED_LOOT_KINDS];
 
@@ -60,6 +61,7 @@ const SURFACE_LIFT_M = 0.06; // above ground and above the road ribbon (+0.02)
 const NODE_REACH_M = 6;
 const SEARCH_KEEP_M = 14;
 const PROMPT_REACH_M = 9.0;
+const EARLY_LOCKPICK_RANGE_M = 220;
 
 // Route-stop marker treatment (2026-12-19): the 11 pinned travel beats on
 // the 1295 -> Strip drive (ids route-stop-*) get a diegetic roadside marker
@@ -306,6 +308,27 @@ export function createScavenge(options = {}) {
   const getKeys = typeof options.getKeys === 'function' ? options.getKeys : () => options.keys || [];
   const getWallet = typeof options.getWallet === 'function' ? options.getWallet : () => null;
   const getEntity = typeof options.getEntity === 'function' ? options.getEntity : () => undefined;
+  const spawnPointFrom = (raw) => {
+    if (Array.isArray(raw) && raw.length >= 2) {
+      const x = Number(raw[0]), y = Number(raw[1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
+    } else if (raw && typeof raw === 'object') {
+      const x = Number(raw.x), y = Number(raw.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
+    }
+    return null;
+  };
+  const staticSpawn = spawnPointFrom(options.spawn);
+  const getSpawn = typeof options.getSpawn === 'function' ? options.getSpawn : null;
+  const spawnPoint = () => {
+    if (getSpawn) {
+      try {
+        const p = spawnPointFrom(getSpawn());
+        if (p) return p;
+      } catch (e) { /* fall back to the static spawn */ }
+    }
+    return staticSpawn || { x: START_1295.x, y: START_1295.y };
+  };
   // Storage wiring: lootGate(bundle, placeId) -> {added, leftover} caps what
   // enters the backpack; getLeftover(placeId) returns a prior leftover bundle
   // still sitting at that place (re-search collects it before any new roll).
@@ -877,6 +900,7 @@ export function createScavenge(options = {}) {
     if (!node || node.empty) return false;
     let found = null;
     let refillDay = null;
+    let directorEvents = null;
     pendingError = null;
     const priorLeftover = leftoverBundle(node.placeId);
     if (priorLeftover) {
@@ -899,7 +923,7 @@ export function createScavenge(options = {}) {
         };
       } catch (e) { ctx = { day: getDay() }; }
       let res;
-      try { res = director.search(node.placeId, ctx); }
+      try { res = director.search(node.placeId, { ...ctx, deferEvents: true }); }
       catch (e) { res = { ok: false, reason: 'loot-failed', message: 'Search failed: ' + (e && e.message ? e.message : e) }; }
       if (!res || !res.ok) {
         const reason = (res && res.reason) || 'loot-failed';
@@ -914,13 +938,7 @@ export function createScavenge(options = {}) {
       }
       found = res.found;
       refillDay = res.refillDay;
-      if (Array.isArray(res.events)) {
-        for (const ev of res.events) {
-          if (!ev || typeof ev.type !== 'string') continue;
-          const { type, ...payload } = ev;
-          emit(type, payload);
-        }
-      }
+      directorEvents = Array.isArray(res.events) ? res.events : [];
     } else {
       let roll;
       try { roll = rollLoot(node.kind, legacyRng); }
@@ -934,39 +952,27 @@ export function createScavenge(options = {}) {
         odds: null,
         jackpot: false,
       };
-      emit('loot:searched', {
-        placeId: node.placeId,
-        day: getDay(),
-        rarity: found.rarity,
-        bundle: { ...found.bundle },
-        label: found.label,
-        jackpot: false,
-      });
-      emit('loot:found', {
-        placeId: node.placeId,
-        rarity: found.rarity,
-        rarityLabel: found.rarityLabel,
-        bundle: { ...found.bundle },
-        label: found.label,
-        jackpot: false,
-      });
     }
     if (refillDay !== null && refillDay !== undefined) node.refillDay = Number(refillDay);
-    if (node.place && node.place.lootTheme) {
-      const themeRng = makeRng(hash32('theme', seed, node.placeId, getDay()));
-      const themed = rollThemedLoot(node.place.lootTheme, themeRng);
-      found.bundle = { ...themed };
-      found.label = Object.entries(themed).map(([k, v]) => v + ' ' + k).join(', ');
-    }
-    let lockpickGain = 0;
-    if (node.place) {
-      const pickRng = makeRng(hash32('lockpick', seed, node.placeId, getDay()));
-      const earlyFind = !!node.place.guaranteeLockpick
-        || node.place.kind === 'house' || node.place.kind === 'shed';
-      lockpickGain = maybeLockpick(node.place, pickRng, earlyFind);
-      if (lockpickGain) {
-        found.lockpick = lockpickGain;
-        found.label = (found.label ? found.label + ', ' : '') + lockpickGain + ' lockpick';
+    if (!priorLeftover) {
+      if (node.place && node.place.lootTheme) {
+        const themeRng = makeRng(hash32('theme', seed, node.placeId, getDay()));
+        const themed = rollThemedLoot(node.place.lootTheme, themeRng);
+        found.bundle = { ...themed };
+        found.label = Object.entries(themed).map(([k, v]) => v + ' ' + k).join(', ');
+      }
+      let lockpickGain = 0;
+      if (node.place) {
+        const pickRng = makeRng(hash32('lockpick', seed, node.placeId, getDay()));
+        const sp = spawnPoint();
+        const nearSpawn = Number.isFinite(Number(node.x)) && Number.isFinite(Number(node.y))
+          && Math.hypot(Number(node.x) - sp.x, Number(node.y) - sp.y) <= EARLY_LOCKPICK_RANGE_M;
+        const earlyFind = !!node.place.guaranteeLockpick || nearSpawn;
+        lockpickGain = maybeLockpick(node.place, pickRng, earlyFind);
+        if (lockpickGain) {
+          found.lockpick = lockpickGain;
+          found.label = (found.label ? found.label + ', ' : '') + lockpickGain + ' lockpick';
+        }
       }
     }
     // Capacity gate: only `added` enters the haul/backpack; `leftover`
@@ -987,10 +993,62 @@ export function createScavenge(options = {}) {
       const add = Math.max(0, Math.round(Number(n) || 0));
       if (add) inv[k] = (inv[k] || 0) + add;
     }
+    // Emit search events after the gate so listeners see the final bundle,
+    // added/leftover and noise radius. The director deferred its own emission.
+    const noiseRadius = Number(node.place && node.place.noiseRadius) || 12;
+    const outEvents = [];
+    if (!priorLeftover) {
+      if (directorEvents) {
+        for (const ev of directorEvents) {
+          if (!ev || typeof ev.type !== 'string') continue;
+          const { type, ...payload } = ev;
+          if (type === 'loot:searched' || type === 'loot:found' || type === 'loot:jackpot') {
+            payload.bundle = { ...(found.bundle || {}) };
+            payload.label = found.label || payload.label;
+          }
+          if (type === 'loot:searched' || type === 'loot:found') {
+            payload.added = { ...addedBundle };
+            payload.leftover = { ...leftover };
+            payload.packFull = found.packFull;
+            if (!Number.isFinite(Number(payload.noiseRadius))) payload.noiseRadius = noiseRadius;
+          }
+          if (type === 'loot:found') {
+            if (found.rarityLabel) payload.rarityLabel = found.rarityLabel;
+            if (found.lockpick) payload.lockpick = found.lockpick;
+          }
+          outEvents.push({ type, ...payload });
+        }
+      } else if (!director) {
+        outEvents.push({
+          type: 'loot:searched', placeId: node.placeId, day: getDay(),
+          rarity: found.rarity, bundle: { ...(found.bundle || {}) }, label: found.label,
+          jackpot: false, added: { ...addedBundle }, leftover: { ...leftover },
+          packFull: found.packFull, noiseRadius,
+        });
+        outEvents.push({
+          type: 'loot:found', placeId: node.placeId, rarity: found.rarity,
+          rarityLabel: found.rarityLabel, bundle: { ...(found.bundle || {}) }, label: found.label,
+          jackpot: false, added: { ...addedBundle }, leftover: { ...leftover },
+          packFull: found.packFull, noiseRadius,
+          ...(found.lockpick ? { lockpick: found.lockpick } : {}),
+        });
+      }
+    }
     if (found.packFull) {
-      emit('loot:pack-full', {
-        placeId: node.placeId, added: { ...addedBundle }, leftover: { ...leftover },
+      outEvents.push({
+        type: 'loot:pack-full', placeId: node.placeId,
+        added: { ...addedBundle }, leftover: { ...leftover },
       });
+    }
+    if (outEvents.length) {
+      if (onEvent) {
+        for (const ev of outEvents) {
+          const { type, ...payload } = ev;
+          emit(type, payload);
+        }
+      } else if (director && typeof director.emitEvents === 'function') {
+        try { director.emitEvents(outEvents); } catch (e) { /* callbacks never break search */ }
+      }
     }
     pendingFound = found;
     repaint(node);

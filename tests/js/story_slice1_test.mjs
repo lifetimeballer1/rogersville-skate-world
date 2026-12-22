@@ -315,9 +315,9 @@ hud.destroy();
 // ---------------------------------------------------------------------------
 // 4. Wiring + layout checks in the real source files
 // ---------------------------------------------------------------------------
-const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
-const hudSrc = readFileSync(new URL('../../web/survival_hud.js', import.meta.url), 'utf8');
-const touchSrc = readFileSync(new URL('../../web/touch_hud.js', import.meta.url), 'utf8');
+const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const hudSrc = readFileSync(new URL('../../web/survival_hud.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const touchSrc = readFileSync(new URL('../../web/touch_hud.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 ok(game.includes('openArrivalCard()') && game.includes('hud.arrival({'), 'game opens the arrival card through the HUD');
 ok(game.includes('readLabel: ARRIVAL_CARD.readLabel') && game.includes('markLetterRead(storyState)'), 'arrival read marks letterRead');

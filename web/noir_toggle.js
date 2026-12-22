@@ -254,8 +254,18 @@ export function createNoirToggle(options = {}) {
     return noirWanted;
   }
 
+  // The chain that actually carries the frame right now. Distinct from
+  // isNoir(), which is the saved preference: a failed noir build keeps the
+  // preference for retry while filmic stays the active path.
+  function currentPath() {
+    if (noirWanted && noirChain) return 'noir';
+    if (filmic) return 'filmic';
+    if (noirChain) return 'noir';
+    return null;
+  }
+
   function debug() {
-    const kind = noirWanted && noirChain ? 'noir' : (filmic ? 'filmic' : (noirChain ? 'noir' : null));
+    const kind = currentPath();
     const effective = kind === 'noir'
       ? effectiveNoirQuality()
       : (kind === 'filmic' ? governorQuality : 0);
@@ -340,6 +350,7 @@ export function createNoirToggle(options = {}) {
     setNoir,
     toggle() { return setNoir(!noirWanted); },
     isNoir() { return noirWanted; },
+    activePath() { return disposed ? null : currentPath(); },
     getSetting() {
       return { ...NOIR_SETTING, key: storageKey, value: noirWanted };
     },

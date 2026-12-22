@@ -134,8 +134,8 @@ export function createNight3Event() {
 // the barricade's payoff is visible before night 1 even starts.
 export function eveningPrompt(day, phase, { hasBed = false, doorTier = 0 } = {}) {
   const p = nightProfile(day);
-  const bedBit = hasBed ? 'Sleep in your bed to skip the night safely, or stay up.'
-    : 'Place a bed inside so you can sleep through the night, or stay up.';
+  const bedBit = hasBed ? 'Sleep in your bed — tap Use beside your Bedroll at 6:12 PM to sleep through the night, or stay up.'
+    : 'Place a bed — a Bedroll (Build → Camp) — inside, then tap Use beside it at 6:12 PM to sleep, or stay up.';
   if (phase === 'golden') {
     if (p.night === 1) return 'Evening. Tonight will be quiet — barricade the front door so you learn how. ' + bedBit;
     if (p.night === 2) return 'Evening. Tonight stays mostly quiet. Check the barricade. ' + bedBit;
@@ -159,7 +159,7 @@ export function eveningPrompt(day, phase, { hasBed = false, doorTier = 0 } = {})
 
 export function nightfallLine(day) {
   const p = nightProfile(day);
-  if (p.hollowCap === 0) return 'Night ' + p.night + ' — quiet. Sleep in your bed or stay up and craft.';
+  if (p.hollowCap === 0) return 'Night ' + p.night + ' — quiet. Sleep in your Bedroll or stay up and craft.';
   if (p.night === 2) return 'Night 2 — mostly quiet. One Hollow out there. Tap Use to swing.';
   if (p.night === 3) return 'Night 3. The Hollow are close tonight. Stay near the house.';
   return 'Night ' + p.night + ' — the Hollow are coming. Tap Use to swing.';

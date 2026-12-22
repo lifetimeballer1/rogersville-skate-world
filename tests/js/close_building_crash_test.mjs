@@ -12,8 +12,8 @@ import {
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
 
-const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
-const solverSrc = readFileSync(new URL('../../web/chase_camera.js', import.meta.url), 'utf8');
+const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const solverSrc = readFileSync(new URL('../../web/chase_camera.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 ok(game.includes('function snapChaseCamera()'), 'run start can snap the chase camera');
 ok(/placePlayer\(\);[\s\S]{0,700}snapChaseCamera\(\);/.test(game),

@@ -59,7 +59,7 @@ export function createStorageState() {
   };
 }
 
-export function normalizeStorageWiring(raw) {
+export function normalizeStorageWiring(raw, siteId = null) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const out = createStorageState();
   if (src.backpack) {
@@ -87,10 +87,17 @@ export function normalizeStorageWiring(raw) {
     });
   }
   if (Array.isArray(src.crates) && src.crates.length && !Object.keys(out.cratesBySite).length) {
-    out.cratesBySite.__legacy = src.crates.map((c, i) => {
+    const key = siteId ? String(siteId) : '__legacy';
+    out.cratesBySite[key] = src.crates.map((c, i) => {
       const n = normalizeContainer(c, 'storage_crate');
       return createContainer('storage_crate', n.items, { id: `crate-legacy-${i + 1}` });
     });
+  }
+  if (siteId && out.cratesBySite.__legacy) {
+    const legacy = out.cratesBySite.__legacy;
+    delete out.cratesBySite.__legacy;
+    const key = String(siteId);
+    out.cratesBySite[key] = (out.cratesBySite[key] || []).concat(legacy);
   }
   const leftovers = src.leftovers && typeof src.leftovers === 'object' ? src.leftovers : {};
   for (const [placeId, bundle] of Object.entries(leftovers)) {

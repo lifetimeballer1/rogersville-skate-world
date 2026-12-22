@@ -142,6 +142,9 @@ export function createWeatherSystems({ seed = 0x1a2b3c4d, gatherSpan = 0.35, tau
   let phase = 'dawn';
   let systems = planWeather(seed, day, phase);
   let target = weatherTargetAt(systems, 0, gatherSpan);
+  let curKind = target.kind;
+  let curNextKind = target.nextKind;
+  let curGather = target.gather;
   let started = false;
 
   function update(dt, { day: d = day, progress = 0, phase: ph = null, phase01 = null } = {}) {
@@ -162,13 +165,28 @@ export function createWeatherSystems({ seed = 0x1a2b3c4d, gatherSpan = 0.35, tau
     const step = Math.max(0, Math.min(2, Number.isFinite(dt) ? dt : 0));
     const k = 1 - Math.exp(-step / Math.max(0.5, tau));
     for (const key of PARAM_KEYS) cur[key] += (target[key] - cur[key]) * k;
+    // Cross-fade the discrete kind/gather pair too: a phase boundary replans
+    // the weather systems, and returning the new kind immediately would snap
+    // the whole grade before the smoothed parameters catch up.
+    if (target.kind !== curKind) {
+      curNextKind = target.kind;
+      curGather += (1 - curGather) * k;
+      if (curGather >= 0.995) {
+        curKind = target.kind;
+        curNextKind = target.nextKind;
+        curGather = target.gather;
+      }
+    } else {
+      curNextKind = target.nextKind;
+      curGather += (target.gather - curGather) * k;
+    }
     return state();
   }
 
   function state() {
     return {
       day, phase,
-      kind: target.kind, nextKind: target.nextKind, gather: target.gather,
+      kind: curKind, nextKind: curNextKind, gather: curGather,
       intensity: cur.intensity, cloudCover: cur.cloudCover,
       fogNearScale: cur.fogNearScale, fogFarScale: cur.fogFarScale,
       fogGrey: cur.fogGrey, lightDim: cur.lightDim,

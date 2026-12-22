@@ -27,7 +27,7 @@ export const GUIDE_STEPS = [
   { id: 'car-battery', text: 'Sedan part 2/3: battery in the garage north-east of 1295' },
   { id: 'car-fuel',    text: 'Sedan part 3/3: fuel can in the shed up Turner Lindsey' },
   { id: 'car-install', text: 'Install the parts in the sedan at 1295' },
-  { id: 'morning', text: 'Survive until morning' },
+  { id: 'morning', text: 'Sleep in a Bedroll at 6:12 PM, or survive until morning' },
   { id: 'church', text: 'Ride to First Light Chapel' },
   { id: 'strip', text: 'Push on to The Strip' },
 ];
@@ -46,8 +46,8 @@ export const GUIDE_HINTS = {
   'car-battery': 'Battery inside the garage north-east of 1295, across Turner Lindsey. Skate there, tap Use at the garage.',
   'car-fuel': 'Fuel can inside the small shed up Turner Lindsey, north of 1295. Tap Use at the shed.',
   'car-install': 'Back to the sedan in the 1295 drive. Tap Use beside it to install each part. The third one turns the key.',
-  morning: 'Stay alive until dawn.',
-  church: 'Follow Turner Lindsey to the real church at 51 Turner Lindsey. Bike is faster than the board now.',
+  morning: 'Open Build → Camp, place a Bedroll inside, then tap Use beside it after 6:12 PM to sleep until dawn.',
+  church: 'Follow Turner Lindsey to the real church at 51 Turner Lindsey. Pause → Bike (or key 2) is faster than the board now.',
   strip: 'Expeditions can span nights. Lee Street is a forward stash on the way.',
 };
 
@@ -152,7 +152,7 @@ const STYLE = `
 #guide-help{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#f7f3ea;font:800 16px/1 system-ui,-apple-system,sans-serif;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 #guide-help:active{background:rgba(255,190,70,.35);}
 #guide-hud.guide-pulse{animation:guidePulse .6s ease;}
-body:has(.overlay.open) #guide-hud,body.photo-mode #guide-hud{opacity:0 !important;visibility:hidden !important;}
+body:has(.overlay.open) #guide-hud,body.photo-mode #guide-hud,body:has(#rsw-survival-hud.sh-card-on) #guide-hud{opacity:0 !important;visibility:hidden !important;}
 body.guide-active #rsw-survival-hud .sh-objective{display:none !important;}
 body.guide-claim-step #bb-action[data-mode="claim"]{outline:2px solid #ffe19a !important;outline-offset:2px;box-shadow:0 0 24px rgba(255,190,70,.9) !important;}
 body.guide-build-step #bb-action[data-mode="own"]{outline:2px solid #ffe19a !important;outline-offset:2px;animation:guideBuildPulse 1.05s ease-in-out infinite !important;}
@@ -558,7 +558,7 @@ export function createGuidedStart(opts) {
     } else if (idx === 1) {
       // The shell's "Found ..." pickup toast is the one confirmation.
     } else if (idx === 2) {
-      confirm = 'Loot is home.';
+      confirm = 'Arrived at 1205 — claim the lot.';
     } else if (idx === 3) {
       const claimed = opts.getClaimedSiteId ? opts.getClaimedSiteId() : null;
       if (claimed) state.homeSiteId = claimed;
@@ -709,7 +709,7 @@ export function createGuidedStart(opts) {
     const ay = target.route && target.route.next ? target.route.next.y : target.y;
     const dx = ax - p.x, dy = ay - p.y;
     const d = (target.route && finite(target.route.distance) && straight > 6) ? target.route.distance : straight;
-    metaEl.textContent = 'Step ' + (state.step + 1) + ' of ' + GUIDE_STEPS.length +
+    metaEl.textContent = (state.step + 1) + '/' + GUIDE_STEPS.length +
       (straight > 2.5 ? ' · ' + distLabel(d) : ' · Here');
     const dir = new THREE.Vector3();
     camera.getWorldDirection(dir);
@@ -733,7 +733,7 @@ export function createGuidedStart(opts) {
     textEl.textContent = step.text;
     if (lastStepShown !== state.step) {
       lastStepShown = state.step;
-      metaEl.textContent = 'Step ' + (state.step + 1) + ' of ' + GUIDE_STEPS.length;
+      metaEl.textContent = (state.step + 1) + '/' + GUIDE_STEPS.length;
     }
   }
 

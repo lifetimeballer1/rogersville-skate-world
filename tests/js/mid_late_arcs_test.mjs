@@ -7,7 +7,7 @@ import {
   HOME_SITE, GLIMPSE_SITE, HIGHWAY_72_EAST, HIGHWAY_72_WEST, TOLL_CHECKPOINT,
   PIKE_SITE, BOUNTY_SITE, LEDGER_SITE, FAIL_FORWARD, MID_LINES, LATE_LINES,
   defaultMidLateState, normalizeMidLateState, failForwardLead,
-  midLateObjective, midLateTarget, advanceMidLateStory, applyMidLateChoice,
+  midLateObjective, midLateTarget, midChoiceCard, advanceMidLateStory, applyMidLateChoice,
   walkFailForwardMainStory, mainStoryComplete, adapterFromStoryState,
   mergeArcIntoStory, createMidLateArcs,
 } from '../../web/mid_late_arcs.js';
@@ -234,5 +234,64 @@ eq(api.complete(), false);
 ok(MID_STAGES.includes('defend') && LATE_STAGES.includes('bounty'), 'stage lists');
 ok(midLateObjective({ ...defaultMidLateState(), mid: 'hide' }, { earlyDone: true }).includes('1205'),
   'hide objective names 1205');
+
+// Late arc cannot open while the Sam arc is still in progress
+let gated = advanceMidLateStory(defaultMidLateState(), { earlyDone: true, day: 12 }).state;
+gated = advanceMidLateStory(gated, at(HIGHWAY_72_EAST, { action: 'see-seal', day: 12 })).state;
+eq(gated.mid, 'glimpse', 'seal sighting does not skip the Sam arc');
+eq(gated.late, 'none', 'late arc stays closed before mid-done');
+let gatedHide = { ...defaultMidLateState(), mid: 'hide', hideDay: 12 };
+gatedHide = advanceMidLateStory(gatedHide, at(HIGHWAY_72_EAST, { action: 'see-seal', day: 12 })).state;
+eq(gatedHide.mid, 'hide', 'hide stage stays put at the highway');
+eq(gatedHide.late, 'none', 'late arc does not open during hide');
+
+// Sent-away and handed-in Sam get search cards that match what is possible
+const searchSent = { ...defaultMidLateState(), mid: 'search', hideChoice: 'send-away', searchDay: 12 };
+const sentCard = midChoiceCard(searchSent);
+eq(sentCard.choices.map((c) => c.id), ['send-sam-away'], 'sent-away search card only sends them off');
+ok(sentCard.prompt.includes('sent him off'), 'sent-away prompt says Sam is gone');
+const sentChoice = applyMidLateChoice(searchSent, sentCard.choices[0].id, { ...at(HOME_SITE, { day: 12 }), anywhere: true });
+eq(sentChoice.state.mid, 'kinship', 'sent-away search choice advances');
+eq(sentChoice.state.hideChoice, 'send-away', 'sent-away search choice keeps Sam sent away');
+const searchHanded = { ...defaultMidLateState(), mid: 'search', hideChoice: 'turn-in', searchDay: 12 };
+const handedCard = midChoiceCard(searchHanded);
+eq(handedCard.choices.map((c) => c.id), ['hand-over'], 'handed-in search card only closes the gate');
+ok(handedCard.prompt.includes('already at the gate'), 'handed-in prompt says Sam is already at the gate');
+const handedChoice = applyMidLateChoice(searchHanded, handedCard.choices[0].id, { ...at(HOME_SITE, { day: 12 }), anywhere: true });
+eq(handedChoice.state.mid, 'kinship', 'handed-in search choice advances');
+eq(handedChoice.state.hideChoice, 'turn-in', 'handed-in search choice keeps Sam handed in');
+
+// Late-stage choice cards map through applyMidLateChoice to real advances
+const lateBase = { ...defaultMidLateState(), mid: 'mid-done', day: 15 };
+const cpCard = midChoiceCard({ ...lateBase, late: 'checkpoints' });
+eq(cpCard.id, 'checkpoints');
+eq(cpCard.choices.map((c) => c.id), ['pay', 'run', 'ally', 'criminal']);
+for (const c of cpCard.choices) {
+  const r = applyMidLateChoice({ ...lateBase, late: 'checkpoints' }, c.id, { day: 15, chits: TOLL_COST, anywhere: true });
+  eq(r.state.late, 'council', 'checkpoint choice ' + c.id + ' advances');
+}
+const brokePay = applyMidLateChoice({ ...lateBase, late: 'checkpoints' }, 'pay', { day: 15, chits: 0, anywhere: true });
+eq(brokePay.ok, false, 'checkpoint pay with 0 chits fails');
+eq(brokePay.state.late, 'checkpoints', 'checkpoint pay with 0 chits does not advance');
+const pikeCard = midChoiceCard({ ...lateBase, late: 'pike' });
+eq(pikeCard.id, 'pike');
+eq(pikeCard.choices.map((c) => c.id), ['contradict', 'play-along', 'leave']);
+for (const c of pikeCard.choices) {
+  const r = applyMidLateChoice({ ...lateBase, late: 'pike' }, c.id, { day: 15, anywhere: true });
+  eq(r.state.late, 'bounty', 'pike choice ' + c.id + ' advances');
+  eq(r.state.pikeStance, c.id, 'pike choice ' + c.id + ' records stance');
+}
+const resolveCard = midChoiceCard({ ...lateBase, late: 'resolve' });
+eq(resolveCard.id, 'resolve');
+eq(resolveCard.choices.map((c) => c.id), ['confront', 'families', 'cut', 'leave']);
+for (const c of resolveCard.choices) {
+  const r = applyMidLateChoice({ ...lateBase, late: 'resolve' }, c.id, { day: 15, anywhere: true });
+  eq(r.state.late, 'late-done', 'resolve choice ' + c.id + ' finishes');
+  eq(r.state.resolveChoice, c.id, 'resolve choice ' + c.id + ' recorded');
+  ok(mainStoryComplete(r.state), 'resolve choice ' + c.id + ' completes main story');
+}
+eq(midChoiceCard({ ...lateBase, late: 'seals' }), null, 'seals has no choice card');
+eq(midChoiceCard({ ...lateBase, late: 'council' }), null, 'council has no choice card');
+eq(midChoiceCard({ ...lateBase, late: 'bounty' }), null, 'bounty has no choice card');
 
 console.log(`mid_late_arcs_test: ${n} checks passed`);

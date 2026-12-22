@@ -146,8 +146,8 @@ function sanitizeParts(raw) {
 // either way, because an untouched car had none to lose.
 export function normalizeStarterCar(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
-  const x = clamp(finite(src.x, STARTER_CAR_HOME.x), -4000, 6000);
-  const y = clamp(finite(src.y, STARTER_CAR_HOME.y), -6000, 4000);
+  const x = clamp(finite(src.x, STARTER_CAR_HOME.x), -5200, 7800);
+  const y = clamp(finite(src.y, STARTER_CAR_HOME.y), -8000, 10200);
   let fuel = clamp(finite(src.fuel, START_FUEL), 0, TANK_CAPACITY);
   const odometerM = Math.max(0, finite(src.odometerM, 0));
   const hasParts = !!(src.parts && typeof src.parts === 'object');

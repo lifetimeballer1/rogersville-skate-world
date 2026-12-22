@@ -7,6 +7,9 @@ import { RESOURCE_IDS, LEGACY_RESOURCE_ALIASES, SAVE_KEY, SAVE_BAK_KEY, SAVE_VER
 import { normalizeStorageWiring, serializeStorageWiring, migrateProfileStorage } from './storage_wiring.js';
 
 export { SAVE_KEY, SAVE_BAK_KEY, SAVE_VERSION };
+// Distinct from .bak: backup rotation never overwrites this key, so a raw
+// corrupt or future-version main survives any number of later saves.
+export const SAVE_RECOVERY_KEY = 'rsw.survival.v2.recovery';
 
 export const LEGACY_KEYS = Object.freeze({
   base: 'rsw.base.v1',
@@ -23,6 +26,7 @@ const START_WALLET = Object.freeze({ wood: 10, metal: 2, cloth: 6, parts: 0, foo
 const PIECE_BASE_HP = Object.freeze({
   floor: 40, wall: 100, door: 120, roof: 60, campfire: 60, bedroll: 40,
   stash: 80, fence: 80, gate: 120, workbench: 100, water_collector: 70, garden_plot: 50,
+  barricade: 45, board_rack: 60, beacon: 60,
 });
 const TIER_MULT = Object.freeze([1, 1.5, 2, 2.5, 3]);
 
@@ -36,6 +40,11 @@ function clampNum(v, min, max, fallback) {
   const n = Number(v);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
+}
+
+function clampStat(v, min, max, fallback) {
+  if (v === undefined || v === null || v === '') return fallback;
+  return clampNum(v, min, max, fallback);
 }
 
 function safeRead(storage, key) {
@@ -285,6 +294,11 @@ function normalizeSurvival(raw) {
   return {
     objIndex: clampInt(src.objIndex, 0, 9999, 0),
     lastReport: src.lastReport && typeof src.lastReport === 'object' ? { ...src.lastReport } : null,
+    cycle: clampStat(src.cycle, 0, 2000, 0),
+    health: clampStat(src.health, 0, 100, 100),
+    hunger: clampStat(src.hunger, 0, 100, 80),
+    thirst: clampStat(src.thirst, 0, 100, 80),
+    stamina: clampStat(src.stamina, 0, 100, 100),
   };
 }
 
@@ -304,8 +318,10 @@ function stashPiecesBySite(base) {
 }
 
 export function normalizeStorageSlice(raw, profileLike) {
-  if (raw && typeof raw === 'object' && (raw.backpack || raw.vehicle || raw.cratesBySite)) {
-    return serializeStorageWiring(normalizeStorageWiring(raw));
+  const siteId = profileLike && profileLike.base && profileLike.base.siteId
+    ? String(profileLike.base.siteId) : null;
+  if (raw && typeof raw === 'object' && (raw.backpack || raw.vehicle || raw.cratesBySite || raw.crates)) {
+    return serializeStorageWiring(normalizeStorageWiring(raw, siteId));
   }
   const base = (profileLike && profileLike.base) || {};
   return serializeStorageWiring(migrateProfileStorage({
@@ -422,6 +438,14 @@ function storageUnavailable() {
   return { ok: false, reason: 'storage', message: 'Saving failed: storage is unavailable' };
 }
 
+function preserveRecovery(storage, raw) {
+  if (!storage || typeof raw !== 'string' || !raw) return;
+  try {
+    const existing = storage.getItem(SAVE_RECOVERY_KEY);
+    if (!existing) storage.setItem(SAVE_RECOVERY_KEY, raw);
+  } catch (e) { /* recovery is best effort; main stays intact until the next save */ }
+}
+
 export function loadProfile({ storage = null, seed, random } = {}) {
   let effectiveSeed = Number.isFinite(Number(seed)) ? Number(seed) : null;
   if (!storage) {
@@ -445,7 +469,9 @@ export function loadProfile({ storage = null, seed, random } = {}) {
       const profile = normalizeProfile(parsed.value, effectiveSeed);
       return { ok: true, migrated: false, source: 'main', profile, errors: [] };
     }
-    // Corrupt or unknown version: try backup, never silently overwrite main.
+    // Corrupt or unknown/future version: keep the raw main in the recovery
+    // key (never rotated by saveProfile), then try the backup.
+    preserveRecovery(storage, raw);
     let bakText = null;
     try { bakText = storage.getItem(SAVE_BAK_KEY); } catch (e) { bakText = null; }
     const bak = safeParse(bakText);
@@ -490,6 +516,10 @@ export function saveProfile(profile, { storage = null } = {}) {
     const prev = safeParse(old);
     if (prev.ok && prev.value.version === SAVE_VERSION) {
       try { storage.setItem(SAVE_BAK_KEY, old); } catch (e) { /* backup is best effort; main write still attempted */ }
+    } else {
+      // Never rotate a corrupt/future main into .bak (that would overwrite
+      // the last good backup); keep it in the recovery key instead.
+      preserveRecovery(storage, old);
     }
   }
   try {
@@ -502,6 +532,10 @@ export function saveProfile(profile, { storage = null } = {}) {
 
 export function clearProfile(storage) {
   if (!storage) return true;
-  try { storage.removeItem(SAVE_KEY); storage.removeItem(SAVE_BAK_KEY); return true; }
-  catch (e) { return false; }
+  try {
+    storage.removeItem(SAVE_KEY);
+    storage.removeItem(SAVE_BAK_KEY);
+    storage.removeItem(SAVE_RECOVERY_KEY);
+    return true;
+  } catch (e) { return false; }
 }

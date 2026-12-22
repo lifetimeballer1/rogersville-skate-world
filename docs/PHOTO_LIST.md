@@ -13,7 +13,7 @@ can be overlaid on your frame without scaling.
 
 | # | Where | Face | What to fill |
 |---|---|---|---|
-| 1 | Turner Lindsey, south end at Turner Lane (34.840175, -87.307357) | north up the road | road width, shoulder, the first houses, the church, the junction |
+| 1 | Turner Lindsey, south end at Turner Lane (34.840175, -87.307357) | south down Turner Lane toward the church | the church down the road, the first houses on Turner Lane, road width, shoulder, the junction |
 | 2 | 1205 Turner Lindsey frontage (34.8422395, -87.3177159) | south-west at the 1205 house and garage | driveway material, porch, garage doors, mailbox, bins, poles |
 | 3 | 1295 at Coleman Drive (34.8426129, -87.3192203) | south-west at the 1295 houses and shared drive | white and grey houses, shared concrete drive, big oak |
 | 4 | S1 west yard (34.8423553, -87.3181793) | south-south-west at S1 | shed, fence, garden plot, tractor, field edge |

@@ -734,14 +734,14 @@ export function createBaseSystem(opts) {
     let raw = data;
     const fromStorage = raw === undefined;
     if (fromStorage) {
-      if (!storage) { saveBlocked = false; pieces = []; selectedIndex = -1; rebuildMeshes(); return okMsg(); }
+      if (!storage) { saveBlocked = false; pieces = []; selectedIndex = -1; hearth = null; rebuildMeshes(); return okMsg(); }
       let text = null;
       try { text = storage.getItem(storageKey); } catch (e) {
         saveBlocked = true;
         emit('error', BASE_REASONS.STORAGE, `Reading saved base failed: ${e && e.message ? e.message : e}`);
         return fail(BASE_REASONS.STORAGE);
       }
-      if (text == null) { saveBlocked = false; pieces = []; selectedIndex = -1; rebuildMeshes(); return okMsg({ empty: true }); }
+      if (text == null) { saveBlocked = false; pieces = []; selectedIndex = -1; hearth = null; rebuildMeshes(); return okMsg({ empty: true }); }
       try { raw = JSON.parse(text); } catch (e) {
         saveBlocked = true;
         emit('error', BASE_REASONS.BAD_DATA, `Saved base is corrupt JSON: ${e && e.message ? e.message : e}`);
@@ -771,6 +771,7 @@ export function createBaseSystem(opts) {
     }
     pieces = next;
     selectedIndex = -1;
+    hearth = null;
     if (raw.hearth && typeof raw.hearth === 'object') {
       const h = raw.hearth;
       const idx = Math.round(Number(h.pieceIndex));
@@ -1091,9 +1092,15 @@ export function createBaseSystem(opts) {
     if (first && first.ok) return first;
     // Forgiving confirm: a near-miss tap tries the neighbouring snap cells
     // before refusing, so a thumb a few centimetres off still sets the piece.
-    const nudges = [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25], [0.25, 0.25], [-0.25, 0.25], [0.25, -0.25], [-0.25, -0.25]];
+    // House floors/roofs snap to whole cells and walls/doors to half-cells.
+    const step = ghostType === 'floor' || ghostType === 'roof' ? 1
+      : ghostType === 'wall' || ghostType === 'door' ? 0.5 : 0.25;
+    const snapTo = (v) => Math.round(v / step) * step;
+    const bx = snapTo(cell[0]), by = snapTo(cell[1]);
+    const nudges = [[0, 0], [step, 0], [-step, 0], [0, step], [0, -step], [step, step], [-step, step], [step, -step], [-step, -step]];
     for (const [dx, dy] of nudges) {
-      const next = [cell[0] + dx, cell[1] + dy];
+      const next = [bx + dx, by + dy];
+      if (next[0] === cell[0] && next[1] === cell[1]) continue;
       const v = validate(ghostType, next, ghostRot);
       if (v && v.ok) return tryPlace(ghostType, next, ghostRot);
     }
@@ -1145,6 +1152,11 @@ export function createBaseSystem(opts) {
     const removedIndex = selectedIndex;
     const removed = pieces.splice(selectedIndex, 1)[0];
     selectedIndex = -1;
+    if (hearth && (!hearth.siteId || !site || hearth.siteId === site.id)) {
+      if (hearth.pieceIndex === removedIndex) hearth = null;
+      else if (hearth.pieceIndex > removedIndex) hearth = { ...hearth, pieceIndex: hearth.pieceIndex - 1 };
+      if (hearth && (hearth.pieceIndex < 0 || hearth.pieceIndex >= pieces.length)) hearth = null;
+    }
     rebuildMeshes();
     save();
     emitEvent('piece:removed', { index: removedIndex, type: removed.type, cell: [...removed.cell], rot: removed.rot ? 1 : 0, tier: tierOf(removed), hp: removed.hp });

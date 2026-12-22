@@ -211,6 +211,8 @@ void main() {
   float a = tex.a * vAlpha;
   if (a < 0.004) discard;
   gl_FragColor = vec4(vColor * tex.rgb, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -256,6 +258,8 @@ void main() {
   float a = band * uOpacity * hatch;
   if (a < 0.004) discard;
   gl_FragColor = vec4(uColor, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -317,7 +321,6 @@ export function createEffects({ scene, camera, ground } = {}) {
       transparent: true,
       depthWrite: false,
       depthTest: true,
-      toneMapped: false,
       blending: blend,
     });
 
@@ -372,7 +375,6 @@ export function createEffects({ scene, camera, ground } = {}) {
       depthWrite: false,
       depthTest: true,
       side: THREE.DoubleSide,
-      toneMapped: false,
     });
     const mesh = new THREE.Mesh(ringGeometry, material);
     mesh.visible = false;
