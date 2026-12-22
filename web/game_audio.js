@@ -83,6 +83,8 @@ export const FOLEY_LOOPS = Object.freeze({
 });
 
 // Four gravel steps inside footsteps.mp3, taken from the source silences.
+// The last slice ends at 2.44 s, inside footsteps.mp3 (2.47 s) and the
+// approved foley/gravel_footsteps.mp3 (2.73 s).
 export const FOOTSTEP_SLICES = Object.freeze([
   Object.freeze({ offset: 0.00, duration: 0.28 }),
   Object.freeze({ offset: 0.74, duration: 0.28 }),
@@ -92,7 +94,6 @@ export const FOOTSTEP_SLICES = Object.freeze([
 
 const LOOP_SPECS = Object.freeze([
   Object.freeze({ key: 'night', file: 'foley/alabama_night_ambience.mp3', fallback: 'night_ambience.mp3', bus: 'ambience', rate: 0.97 }),
-  Object.freeze({ key: 'day', file: 'foley/alabama_night_ambience.mp3', fallback: 'night_ambience.mp3', bus: 'ambience', rate: 1.03 }),
   Object.freeze({ key: 'skate', file: 'foley/skate_roll_asphalt.mp3', fallback: 'skateboard_roll.mp3', bus: 'sfx', rate: 1 }),
   Object.freeze({ key: 'grind', file: 'grind_scrape.mp3', bus: 'sfx', rate: 1.04 }),
   Object.freeze({ key: 'search', file: 'loot_rummage.mp3', bus: 'sfx', rate: 1 }),
@@ -178,7 +179,8 @@ export function ambiencePhase({ progress = 0.25, tod = '', survival = false } = 
   return 'night';
 }
 
-// Recorded night bed, shaped by time of day and indoor shelter.
+// Recorded night bed, shaped by time of day and indoor shelter. `day` is a
+// daytime lift folded into the single bed, never a second loop.
 export function ambienceMix({
   phase = 'day', indoor = false, dread = 0, playing = true, muted = false,
   weatherWind = 0, rain = 0,
@@ -195,7 +197,7 @@ export function ambienceMix({
   else if (phase === 'dusk') night = 0.58 + 0.10 * d;
   else night = 0.72 + 0.14 * d;
   night *= room * (1 - 0.25 * wet);
-  const day = (phase === 'day' ? 0.10 + 0.03 * wind : 0) * room; // one bed only: duplicate loop at a second rate beats/swells
+  const day = (phase === 'day' ? 0.10 + 0.03 * wind : 0) * room; // daytime lift on the single bed: a duplicate loop at a second rate beats/swells
   return { night, day, indoorTone: indoor ? 0.04 : 0, phase };
 }
 
@@ -519,12 +521,31 @@ export function createGameAudio(opts = {}) {
   let musicSrc = null;
   let musicIndex = -1;
   let musicGapUntil = 0;
+  let musicBlobUrl = null;
+  let musicBlocked = false;
+  let musicStarted = false;
+  let musicWant = false;
   async function loadTrackUrl(track) {
     const mod = await import(track.module);
     const b64 = await mod[track.loader]();
     const bin = atob(b64); const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+  }
+  const loadTrack = opts.loadTrackUrl || loadTrackUrl;
+  function revokeMusicUrl(url) {
+    if (!url) return;
+    try {
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) { /* optional */ }
+  }
+  function setMusicUrl(el, url, ownUrl) {
+    const prev = musicBlobUrl;
+    el.src = url;
+    musicBlobUrl = ownUrl ? url : null;
+    if (prev && prev !== url) revokeMusicUrl(prev);
   }
   async function startMusic() {
     if (musicEl || !ctx || !buses) return;
@@ -533,28 +554,62 @@ export function createGameAudio(opts = {}) {
       if (!AudioCtor) return;
       musicIndex = nextMusicIndex(-1, opts.random || Math.random);
       const el = new AudioCtor();
-      el.src = opts.musicUrl || await loadTrackUrl(MUSIC_TRACKS[musicIndex]);
       el.loop = false; el.preload = 'auto'; el.crossOrigin = 'anonymous';
       el.addEventListener('ended', async () => {
         musicGapUntil = Date.now() + musicGapSeconds(opts.random || Math.random) * 1000;
         musicIndex = nextMusicIndex(musicIndex, opts.random || Math.random);
-        try { el.src = await loadTrackUrl(MUSIC_TRACKS[musicIndex]); } catch (e) {}
+        try {
+          const url = await loadTrack(MUSIC_TRACKS[musicIndex]);
+          if (musicEl !== el) { revokeMusicUrl(url); return; }
+          setMusicUrl(el, url, true);
+          musicBlocked = false;
+        } catch (e) {}
       });
+      const url = opts.musicUrl || await loadTrack(MUSIC_TRACKS[musicIndex]);
+      setMusicUrl(el, url, !opts.musicUrl);
       musicSrc = ctx.createMediaElementSource(el);
       musicSrc.connect(buses.music);
       musicEl = el;
-    } catch (e) { musicEl = null; musicSrc = null; }
+    } catch (e) {
+      if (musicBlobUrl) { revokeMusicUrl(musicBlobUrl); musicBlobUrl = null; }
+      musicEl = null; musicSrc = null;
+    }
+  }
+  function startMusicPlayback() {
+    if (!musicEl) return false;
+    try {
+      const p = musicEl.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => { musicBlocked = false; musicStarted = true; }, (err) => {
+          musicBlocked = !err || err.name !== 'AbortError';
+        });
+      } else if (!musicEl.paused) {
+        musicStarted = true;
+      }
+      return true;
+    } catch (e) {
+      musicBlocked = true;
+      return false;
+    }
+  }
+  // Runs inside the user gesture: iOS Safari rejects play() calls made later
+  // from rAF, so unlock() primes a ready track synchronously.
+  function primeMusicOnGesture() {
+    if (!musicEl || muted || musicVolume <= 0) return;
+    if (Date.now() < musicGapUntil) return;
+    if (!musicEl.paused) return;
+    if (!musicWant && musicStarted) return;
+    musicBlocked = false;
+    startMusicPlayback();
   }
   function tickMusic(mixGain, live) {
     if (!buses) return;
     setParam(buses.music.gain, mixGain, 1.2);
+    musicWant = !!(live && mixGain > 0 && Date.now() >= musicGapUntil);
     if (!musicEl) return;
     try {
-      if (live && mixGain > 0 && Date.now() >= musicGapUntil) {
-        if (musicEl.paused) {
-          const p = musicEl.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {});
-        }
+      if (musicWant) {
+        if (musicEl.paused && !musicBlocked) startMusicPlayback();
       } else if (!musicEl.paused) {
         musicEl.pause();
       }
@@ -768,8 +823,7 @@ export function createGameAudio(opts = {}) {
           : 'footsteps.mp3';
         played = playBuffer(file, {
           bus: sfx, gain: spec.gain, rate: spec.rate,
-          offset: gravel && file.indexOf('gravel_footsteps') >= 0 ? 0 : spec.offset,
-          duration: gravel && file.indexOf('gravel_footsteps') >= 0 ? 0.32 : spec.duration,
+          offset: spec.offset, duration: spec.duration,
         });
       } else if (kind === 'door-open' || kind === 'door-close' || kind === 'build-gate') {
         played = playBuffer('door_creak.mp3', {
@@ -785,7 +839,7 @@ export function createGameAudio(opts = {}) {
           duration: kind === 'rummage' ? 0.28 : kind === 'pickup' ? 0.7 : 0,
         });
       } else if (kind === 'build-place' || kind === 'build-rotate' || kind === 'build-remove'
-          || kind === 'build-repair' || kind === 'hurt') {
+          || kind === 'build-repair' || kind === 'build-upgrade' || kind === 'hurt') {
         const scale = opt.scale !== undefined ? clamp01(opt.scale) : 0.6;
         played = playBuffer('house_place.mp3', {
           bus: sfx,
@@ -871,10 +925,11 @@ export function createGameAudio(opts = {}) {
   }
 
   // Brief walkie static for a radio event; otherwise the radio is silent.
+  // radioBurstT drives the single looping radio bed (radioMix) — no one-shot
+  // of the same clip on top.
   function playRadioStatic(seconds = 1.8) {
     const secs = clamp(Number(seconds) || 1.8, 0.3, 3);
     radioBurstT = Math.max(radioBurstT, secs);
-    try { play('radio-static'); } catch (e) { /* optional */ }
     return radioBurstT;
   }
 
@@ -897,8 +952,7 @@ export function createGameAudio(opts = {}) {
         phase, indoor, dread: input.dread, playing: live, muted,
         weatherWind: input.weatherWind, rain: input.rain,
       });
-      if (loops.night) setParam(loops.night.gain.gain, mix.night, 0.7);
-      if (loops.day) setParam(loops.day.gain.gain, mix.day * 0.55, 0.8);
+      if (loops.night) setParam(loops.night.gain.gain, mix.night + mix.day * 0.55, 0.7);
 
       const roll = skateRollMix({
         rolling: !!input.rolling, speed: input.speed, playing: live, muted, indoor,
@@ -1002,7 +1056,6 @@ export function createGameAudio(opts = {}) {
         if (loops.radio) setParam(loops.radio.gain.gain, 0, 0.2);
         if (!playing) {
           if (loops.night) setParam(loops.night.gain.gain, 0, 0.2);
-          if (loops.day) setParam(loops.day.gain.gain, 0, 0.2);
           if (loops.wind) setParam(loops.wind.gain.gain, 0, 0.3);
         }
       }
@@ -1027,6 +1080,7 @@ export function createGameAudio(opts = {}) {
       }
       loadFoley();
       keepLoops();
+      primeMusicOnGesture();
       return ctx.state === 'running' || ctx.state === 'suspended';
     } catch (e) {
       return false;

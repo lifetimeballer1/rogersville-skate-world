@@ -183,6 +183,9 @@ assert.ok(toasts.some((t) => t.includes('Crowbar')), 'pickup toast');
 const tpl = new THREE.Group();
 tpl.name = 'WeaponBat_Root';
 const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.78), new THREE.MeshBasicMaterial());
+let sharedGeoDisposed = 0, sharedMatDisposed = 0;
+mesh.geometry.addEventListener('dispose', () => { sharedGeoDisposed++; });
+mesh.material.addEventListener('dispose', () => { sharedMatDisposed++; });
 tpl.add(mesh);
 templates.set('weapon-bat', tpl);
 sys.addItem('bat');
@@ -194,9 +197,13 @@ assert.ok(sys.heldRoot().getObjectByName('WeaponBat_Root'), 'GLB root under held
 // Swap / cycle / max 3 slots / swap-out.
 assert.equal(sys.select(1), true);
 assert.equal(sys.activeItem(), 'crowbar');
+assert.equal(sharedGeoDisposed, 0, 'swapping away keeps shared GLB geometry');
+assert.equal(sharedMatDisposed, 0, 'swapping away keeps shared GLB material');
 assert.equal(sys.cycle(1), true);
 assert.equal(sys.activeItem(), 'bat');
 sys.addItem('hatchet');
+assert.equal(sharedGeoDisposed, 0, 'slot swap keeps shared GLB geometry');
+assert.equal(sharedMatDisposed, 0, 'slot swap keeps shared GLB material');
 assert.deepEqual(sys.strip().map((s) => s.item), ['skateboard', 'crowbar', 'hatchet']);
 assert.equal(MAX_STRIP_SLOTS, 3);
 sys.addItem('rope');
@@ -287,6 +294,95 @@ assert.deepEqual(sys.activeAmmo(), { cur: 3, max: 6 }, 'rifle pickup adds ammo')
 sys.dropAt('rifle', player.x + 0.5, player.y, { ammo: 6 });
 sys.update(0.05);
 assert.deepEqual(sys.activeAmmo(), { cur: 6, max: 6 }, 'ammo capped at magazine');
+
+// Reload restores the magazine (R / mobile Reload call weapons.reload()).
+assert.equal(sys.reload(), false, 'full rifle does not reload');
+assert.equal(sys.attack(), true);
+sys.update(0.05);
+for (let k = 0; k < 30; k++) sys.update(0.05);
+assert.deepEqual(sys.activeAmmo(), { cur: 5, max: 6 }, 'one round spent before reload');
+assert.equal(sys.reload(), true, 'reload starts with a round missing');
+assert.equal(sys.reload(), false, 'reload does not restart while active');
+for (let k = 0; k < 40; k++) sys.update(0.05);
+assert.deepEqual(sys.activeAmmo(), { cur: 6, max: 6 }, 'reload refills the magazine');
+
+// Empty magazine reloads too.
+for (let i = 0; i < 6; i++) {
+  for (let k = 0; k < 30; k++) sys.update(0.05);
+  assert.equal(sys.attack(), true, 'rifle shot ' + (i + 1));
+  sys.update(0.05);
+}
+for (let k = 0; k < 30; k++) sys.update(0.05);
+assert.deepEqual(sys.activeAmmo(), { cur: 0, max: 6 }, 'rifle emptied');
+assert.equal(sys.reload(), true, 'empty rifle reloads');
+for (let k = 0; k < 40; k++) sys.update(0.05);
+assert.deepEqual(sys.activeAmmo(), { cur: 6, max: 6 }, 'empty reload refills the magazine');
+
+// Switching weapons during a reload cancels it and leaves the new weapon usable.
+assert.equal(sys.attack(), true);
+sys.update(0.05);
+for (let k = 0; k < 30; k++) sys.update(0.05);
+assert.deepEqual(sys.activeAmmo(), { cur: 5, max: 6 }, 'round spent before reload switch');
+assert.equal(sys.reload(), true, 'reload starts before switch');
+assert.equal(sys.select(0), true, 'switch to skateboard during reload');
+assert.equal(sys.activeItem(), 'skateboard');
+for (let k = 0; k < 3; k++) sys.update(0.05);
+assert.equal(sys.attack(), true, 'new weapon is not blocked by the cancelled reload');
+for (let k = 0; k < 40; k++) sys.update(0.05);
+assert.equal(sys.strip().find((s) => s.item === 'rifle').ammo, 5,
+  'cancelled reload did not refill the rifle');
+
+// Picking up a new item during a reload cancels it too.
+assert.equal(sys.select(1), true, 'back to rifle');
+for (let k = 0; k < 10; k++) sys.update(0.05);
+assert.deepEqual(sys.activeAmmo(), { cur: 5, max: 6 });
+assert.equal(sys.reload(), true, 'reload starts before pickup');
+assert.equal(sys.addItem('hatchet').ok, true, 'pickup during reload');
+assert.equal(sys.activeItem(), 'hatchet');
+for (let k = 0; k < 40; k++) sys.update(0.05);
+assert.equal(sys.strip().find((s) => s.item === 'rifle').ammo, 5,
+  'pickup-cancelled reload did not refill the rifle');
+
+// Fire-then-switch within hitTime still resolves the shot.
+sys.resetRun();
+assert.equal(sys.addItem('rifle').ok, true);
+for (let k = 0; k < 10; k++) sys.update(0.05);
+gunCalls.length = 0;
+assert.equal(sys.attack(), true);
+assert.deepEqual(sys.activeAmmo(), { cur: 5, max: 6 });
+assert.equal(sys.select(0), true, 'switch immediately after firing');
+assert.equal(gunCalls.length, 1, 'pending shot resolved before the switch');
+assert.equal(gunCalls[0].item, 'rifle');
+assert.equal(sys.activeItem(), 'skateboard');
+assert.equal(sys.strip().find((s) => s.item === 'rifle').ammo, 5,
+  'round spent on the resolved shot');
+
+// Fire-then-pickup within hitTime also resolves the shot.
+sys.resetRun();
+assert.equal(sys.addItem('rifle').ok, true);
+for (let k = 0; k < 10; k++) sys.update(0.05);
+gunCalls.length = 0;
+assert.equal(sys.attack(), true);
+assert.equal(sys.addItem('bat').ok, true, 'pickup immediately after firing');
+assert.equal(gunCalls.length, 1, 'pending shot resolved before the pickup swap');
+assert.equal(gunCalls[0].item, 'rifle');
+assert.equal(sys.activeItem(), 'bat');
+assert.equal(sys.strip().find((s) => s.item === 'rifle').ammo, 5,
+  'round spent on the resolved shot');
+
+// Full-ammo pickup toast names the item, not always "Rifle".
+sys.resetRun();
+player.x = 0; player.y = 0;
+assert.equal(sys.addItem('pistol').ok, true);
+toasts.length = 0;
+sys.dropAt('pistol', player.x + 0.5, player.y);
+sys.update(0.05);
+assert.equal(toasts[toasts.length - 1], 'Pistol ammo full.', 'pistol full-ammo toast');
+assert.equal(sys.addItem('shotgun').ok, true);
+toasts.length = 0;
+sys.dropAt('shotgun', player.x + 0.5, player.y);
+sys.update(0.05);
+assert.equal(toasts[toasts.length - 1], 'Shotgun ammo full.', 'shotgun full-ammo toast');
 
 // Camera shake after a landed hit.
 sys.resetRun();

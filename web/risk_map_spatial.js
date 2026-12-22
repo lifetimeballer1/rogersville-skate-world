@@ -113,16 +113,47 @@ export function computeBounds(points, { padM = 90, minSpanM = 650 } = {}) {
 }
 
 // Aspect-preserving north-up projection into a w x h box with padding.
-export function makeProjection(bounds, w, h, padPx = 14) {
+// Optional view { zoom, panX, panY } zooms around the canvas centre and pans
+// in CSS pixels; omitted/identity keeps the original fitted projection.
+export function makeProjection(bounds, w, h, padPx = 14, view = null) {
   const spanX = Math.max(1, bounds.maxX - bounds.minX);
   const spanY = Math.max(1, bounds.maxY - bounds.minY);
-  const scale = Math.min((w - padPx * 2) / spanX, (h - padPx * 2) / spanY);
-  const ox = w / 2 - ((bounds.minX + bounds.maxX) / 2) * scale;
-  const oy = h / 2 + ((bounds.minY + bounds.maxY) / 2) * scale;
+  const baseScale = Math.min((w - padPx * 2) / spanX, (h - padPx * 2) / spanY);
+  const ox = w / 2 - ((bounds.minX + bounds.maxX) / 2) * baseScale;
+  const oy = h / 2 + ((bounds.minY + bounds.maxY) / 2) * baseScale;
+  const zoom = view && Number.isFinite(Number(view.zoom))
+    ? Math.max(1, Math.min(8, Number(view.zoom))) : 1;
+  const panX = view && Number.isFinite(Number(view.panX)) ? Number(view.panX) : 0;
+  const panY = view && Number.isFinite(Number(view.panY)) ? Number(view.panY) : 0;
+  const cx = w / 2, cy = h / 2;
   return {
-    scale, // px per metre
-    x: (wx) => ox + wx * scale,
-    y: (wy) => oy - wy * scale, // north up
+    scale: baseScale * zoom, // px per metre
+    x: (wx) => cx + (ox + wx * baseScale - cx) * zoom + panX,
+    y: (wy) => cy + (oy - wy * baseScale - cy) * zoom + panY, // north up
+  };
+}
+
+// Keep a zoomed/panned view over the map bounds: zoom 1..8, and pan clamped
+// so the map edge cannot be dragged past the inner 8 px of the canvas.
+export function clampView(bounds, w, h, view, padPx = 14) {
+  const z = view && Number.isFinite(Number(view.zoom))
+    ? Math.max(1, Math.min(8, Number(view.zoom))) : 1;
+  if (!bounds || !(w > 0) || !(h > 0)) return { zoom: z, panX: 0, panY: 0 };
+  const spanX = Math.max(1, bounds.maxX - bounds.minX);
+  const spanY = Math.max(1, bounds.maxY - bounds.minY);
+  const baseScale = Math.min((w - padPx * 2) / spanX, (h - padPx * 2) / spanY);
+  const halfW = spanX * baseScale * z / 2;
+  const halfH = spanY * baseScale * z / 2;
+  const maxPanX = Math.max(0, halfW - (w / 2 - 8));
+  const maxPanY = Math.max(0, halfH - (h / 2 - 8));
+  const clampPan = (v, max) => {
+    const n = Number.isFinite(Number(v)) ? Number(v) : 0;
+    return Math.max(-max, Math.min(max, n));
+  };
+  return {
+    zoom: z,
+    panX: clampPan(view && view.panX, maxPanX),
+    panY: clampPan(view && view.panY, maxPanY),
   };
 }
 
@@ -218,10 +249,10 @@ function label(g, text, x, y, color = 'rgba(242,231,207,.95)') {
 
 // Draws in CSS-pixel space; the caller scales the context for devicePixelRatio.
 // Returns tap targets for discovered POI markers.
-export function drawSpatialMap(g, model, w, h) {
+export function drawSpatialMap(g, model, w, h, view = null) {
   const hits = [];
   if (!g || !model || !model.bounds || !(w > 40) || !(h > 40)) return hits;
-  const proj = makeProjection(model.bounds, w, h);
+  const proj = makeProjection(model.bounds, w, h, 14, view);
   const X = proj.x, Y = proj.y;
 
   g.fillStyle = '#141c1a';

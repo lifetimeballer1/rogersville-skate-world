@@ -54,6 +54,10 @@ const yardWall = house.validatePlacement('wall', [0, 0], 0, {
 ok(yardWall && yardWall.ok === false, 'walls still cannot be built inside the house');
 const snap = house.snapAnchor('stash', room.x0 + 0.2, room.y0 + 0.2);
 ok(snap && snap.anchor === 'inside the house', 'stash snaps to the interior grid');
+const wbAnchor = house.getAnchor('workbench');
+ok(wbAnchor && Number.isFinite(wbAnchor.x) && Number.isFinite(wbAnchor.y), 'getAnchor returns the workbench anchor');
+const wbSnap = house.snapAnchor('workbench', room.x0 + 0.2, room.y0 + 0.2);
+ok(wbSnap && wbSnap.anchor === 'inside the house', 'workbench inside the room snaps to the interior, not the carport anchor');
 ok(house.insideRoom((room.x0 + room.x1) / 2, (room.y0 + room.y1) / 2), 'room centre counts as inside');
 
 house.setDoorOpen(true);

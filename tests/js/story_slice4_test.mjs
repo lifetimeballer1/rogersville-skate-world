@@ -215,6 +215,9 @@ ok(searchCards.hidden.choices.some((c) => c.id === 'defend-sam'), 'search card h
 ok(searchCards.hidden.choices.some((c) => c.id === 'hand-over'), 'search card hidden: hand Sam over');
 ok(searchCards.hidden.choices.some((c) => c.id === 'send-sam-away'), 'search card hidden: send Sam away');
 eq(searchCards.handed.choices.map((c) => c.id), ['hand-over'], 'handed-in Sam: search closes');
+ok(searchCards.handed.prompt.includes('already at the gate'), 'handed-in search card says Sam is already at the gate');
+eq(searchCards.sentAway.choices.map((c) => c.id), ['send-sam-away'], 'sent-away Sam: only send them off');
+ok(searchCards.sentAway.prompt.includes('sent him off'), 'sent-away search card says Sam is gone');
 eq(searchCards.dead.choices.map((c) => c.id), ['see-evidence'], 'dead Sam: boot prints and coat tag');
 ok(searchCards.dead.prompt.includes('SAMUEL THADBERRY') && searchCards.dead.prompt.includes('boot prints'), 'dead search card names the clues');
 const kinCard = midChoiceCard(st({ mid: 'kinship', hideChoice: 'hide' }));

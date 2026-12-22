@@ -543,23 +543,39 @@ export function midChoiceCard(state) {
     };
   }
   if (s.mid === 'search') {
-    const choices = [];
     if (outcome === 'dead') {
-      choices.push({ id: 'see-evidence', label: 'Show the boot prints and the coat tag' });
-    } else {
-      if (outcome !== 'handed-in') {
-        choices.push({ id: 'defend-sam', label: 'Stand at the gate — keep Sam hidden' });
-        choices.push({ id: 'send-sam-away', label: 'Send Sam away with them watching' });
-      }
-      choices.push({ id: 'hand-over', label: outcome === 'handed-in' ? 'Close the gate on the Shepherds' : 'Hand Sam over at the gate' });
+      return {
+        id: 'search',
+        name: 'Shepherds at the 1205 gate',
+        prompt: 'Three Shepherds at the gate. Shepherd boot prints stop at the 1205 ditch. A coat tag reads SAMUEL THADBERRY. Sam is gone.',
+        choices: [{ id: 'see-evidence', label: 'Show the boot prints and the coat tag' }],
+      };
+    }
+    if (outcome === 'sent-away') {
+      return {
+        id: 'search',
+        name: 'Shepherds at the 1205 gate',
+        prompt: 'Three Shepherds at the gate. \u201cWe raised that boy. Best since baby. Give him back.\u201d Sam is already gone \u2014 you sent him off.',
+        choices: [{ id: 'send-sam-away', label: 'Send them off \u2014 close the gate' }],
+      };
+    }
+    if (outcome === 'handed-in') {
+      return {
+        id: 'search',
+        name: 'Shepherds at the 1205 gate',
+        prompt: 'Three Shepherds at the gate. Sam is already at the gate, handed over to them. \u201cWe raised that boy. Best since baby.\u201d Close the gate.',
+        choices: [{ id: 'hand-over', label: 'Close the gate on the Shepherds' }],
+      };
     }
     return {
       id: 'search',
       name: 'Shepherds at the 1205 gate',
-      prompt: outcome === 'dead'
-        ? 'Three Shepherds at the gate. Shepherd boot prints stop at the 1205 ditch. A coat tag reads SAMUEL THADBERRY. Sam is gone.'
-        : 'Three Shepherds at the gate. \u201cWe raised that boy. Best since baby. Give him back.\u201d',
-      choices,
+      prompt: 'Three Shepherds at the gate. \u201cWe raised that boy. Best since baby. Give him back.\u201d',
+      choices: [
+        { id: 'defend-sam', label: 'Stand at the gate \u2014 keep Sam hidden' },
+        { id: 'send-sam-away', label: 'Send Sam away with them watching' },
+        { id: 'hand-over', label: 'Hand Sam over at the gate' },
+      ],
     };
   }
   if (s.mid === 'kinship' && outcome === 'hidden') {
@@ -590,6 +606,44 @@ export function midChoiceCard(state) {
         ? 'A bull-horn drawing, points down, is still folded in Sam\u2019s coat. The secret stays.'
         : 'Sam sees the bull-horn brand on Eli\u2019s back. \u201cPrison. I will not tell them.\u201d',
       choices: [{ id: 'sam-keeps-secret', label: fallback ? 'Keep the drawing' : 'Sam keeps the prison secret' }],
+    };
+  }
+  if (s.late === 'checkpoints') {
+    return {
+      id: 'checkpoints',
+      name: 'Tollmen checkpoint \u2014 Redrock Fuel',
+      prompt: 'Tollmen hold the Redrock checkpoint. \u201cStop. Seal. Pay.\u201d Pay the toll, run the roadblock, or pick a side.',
+      choices: [
+        { id: 'pay', label: 'Pay the toll (' + TOLL_COST + ' chits)' },
+        { id: 'run', label: 'Run the roadblock' },
+        { id: 'ally', label: 'Make a deal with the Tollmen' },
+        { id: 'criminal', label: 'Join the Tollmen\u2019s racket' },
+      ],
+    };
+  }
+  if (s.late === 'pike') {
+    return {
+      id: 'pike',
+      name: 'Vernon Pike \u2014 the Strip',
+      prompt: 'Vernon Pike at the roadside claims he released Eli. \u201cI let the courier walk.\u201d Contradict him, play along, or leave \u2014 the signs already told the story.',
+      choices: [
+        { id: 'contradict', label: 'Contradict Pike \u2014 tell the truth' },
+        { id: 'play-along', label: 'Play along with Pike' },
+        { id: 'leave', label: 'Leave Pike standing there' },
+      ],
+    };
+  }
+  if (s.late === 'resolve') {
+    return {
+      id: 'resolve',
+      name: 'The Tollmen beat \u2014 finish it',
+      prompt: 'Pike, the ledger, or the road. The occupation is known. Finish it your way.',
+      choices: [
+        { id: 'confront', label: 'Confront Pike' },
+        { id: 'families', label: 'Tell the families the truth' },
+        { id: 'cut', label: 'Take the Tollmen\u2019s cut' },
+        { id: 'leave', label: 'Leave it to the road and the ledger' },
+      ],
     };
   }
   return null;
@@ -768,8 +822,8 @@ export function advanceMidLateStory(state, ctx = {}) {
     }
   }
 
-  // --- late (starts after mid-done; seals may be seen early) ---
-  if ((s.mid === 'mid-done' || earlyDone) && s.late === 'none'
+  // --- late (starts only after mid-done) ---
+  if (s.mid === 'mid-done' && s.late === 'none'
     && (nearAny(ctx, [HIGHWAY_72_EAST, HIGHWAY_72_WEST, TOLL_CHECKPOINT], 28)
       || action === 'see-seal' || action === 'see-evidence')) {
     s = observeFallback(s, ctx, 'seals');
@@ -877,6 +931,7 @@ export function advanceMidLateStory(state, ctx = {}) {
 }
 
 export function applyMidLateChoice(state, choiceId, ctx = {}) {
+  const s = normalizeMidLateState(state);
   const map = {
     hide: 'hide-sam',
     'turn-in': 'turn-in-sam',
@@ -897,7 +952,8 @@ export function applyMidLateChoice(state, choiceId, ctx = {}) {
     families: 'tell-families',
     cut: 'take-cut',
   };
-  const action = map[choiceId] || choiceId;
+  let action = map[choiceId] || choiceId;
+  if (choiceId === 'leave' && s.late === 'resolve') action = 'leave-pike';
   return advanceMidLateStory(state, { ...ctx, action });
 }
 

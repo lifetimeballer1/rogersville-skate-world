@@ -807,6 +807,18 @@ export function createLayoutVisualConsumer({
     return !!recordId && activeIds.has(recordId);
   }
 
+  function colliderEntries() {
+    return active.map(({ placement: p, scale, model }) => {
+      const n = model && Array.isArray(model.nominal) ? model.nominal : null;
+      const fw = n ? n[0] * scale : p.footprint[0];
+      const fd = n ? n[1] * scale : p.footprint[1];
+      return {
+        id: p.id, anchor: [p.anchor[0], p.anchor[1]], yaw: p.yaw,
+        footprint: [Math.max(0.5, fw), Math.max(0.5, fd)],
+      };
+    });
+  }
+
   function clearBoxes() {
     const boxes = active.map(({ placement: p }) => ({
       id: p.id, ax: p.anchor[0], ay: p.anchor[1], yaw: p.yaw,
@@ -946,7 +958,7 @@ export function createLayoutVisualConsumer({
 
   return {
     group, activeIds, counts, rejected, skipped,
-    blocksRecord, clearBoxes, update, setCamera, reseat, applyToMap,
+    blocksRecord, clearBoxes, colliderEntries, update, setCamera, reseat, applyToMap,
     setViewRadius(viewM, inkM) {
       if (finite(viewM) && viewM > 0) viewRadiusM = viewM;
       if (finite(inkM) && inkM > 0) inkRadiusM = inkM;

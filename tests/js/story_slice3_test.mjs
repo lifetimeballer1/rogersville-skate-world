@@ -216,7 +216,7 @@ const lot1205 = baseSites.find((s) => s.id === 'turner-1205-white-house');
 ok(lot1205, '1205 base site exists');
 const inPoly = (px, py, poly) => { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1]; if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside; } return inside; };
 ok(inPoly(HOME_SITE.x, HOME_SITE.y, lot1205.polygon_m), 'HOME_SITE sits inside the 1205 lot');
-const baseSrc = readFileSync(new URL('../../web/base.js', import.meta.url), 'utf8');
+const baseSrc = readFileSync(new URL('../../web/base.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const claimBlock = baseSrc.slice(baseSrc.indexOf('function claimSite(claim = {})'), baseSrc.indexOf('// ---- placement'));
 ok(claimBlock.length > 100, 'claimSite block found in base.js');
 ok(!/chits|council|storyState|cost\b/.test(claimBlock), '1205 claim needs no chits, no cost and no council permission');
@@ -382,10 +382,10 @@ eq(walkSlice3FailForward({ route: 'chalkboard', council: 'dead' }).state.letterH
 // ---------------------------------------------------------------------------
 // 8. Wiring, phone-first layout at 390x844, card text >= 18 px, cut check
 // ---------------------------------------------------------------------------
-const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
-const hudSrc = readFileSync(new URL('../../web/survival_hud.js', import.meta.url), 'utf8');
-const indexSrc = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-const storySrc = readFileSync(new URL('../../web/story_state.js', import.meta.url), 'utf8');
+const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const hudSrc = readFileSync(new URL('../../web/survival_hud.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const indexSrc = readFileSync(new URL('../../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const storySrc = readFileSync(new URL('../../web/story_state.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 // Watcher wiring: existing Hallow rig/clip, world figure, card, no damage.
 ok(game.includes('earlyWatcher=makeHallowFigure()'), 'watcher uses the existing Hallow rig (makeHallowFigure)');

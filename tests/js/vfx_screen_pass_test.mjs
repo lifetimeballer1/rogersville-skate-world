@@ -13,9 +13,9 @@ const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 const eq = (a, b, msg) => { assert.equal(a, b, msg); checks++; };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-const postSrc = readFileSync(new URL('../../web/visual_post.js', import.meta.url), 'utf8');
-const gradeSrc = readFileSync(new URL('../../web/visual_grade.js', import.meta.url), 'utf8');
-const gameSrc = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
+const postSrc = readFileSync(new URL('../../web/visual_post.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const gradeSrc = readFileSync(new URL('../../web/visual_grade.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const gameSrc = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const shader = postSrc.slice(postSrc.indexOf('const COMPOSITE_FRAG'), postSrc.indexOf('function clampQuality'));
 const bright = postSrc.slice(postSrc.indexOf('const BRIGHT_FRAG'), postSrc.indexOf('const BLUR_FRAG'));
 

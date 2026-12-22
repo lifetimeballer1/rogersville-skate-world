@@ -65,7 +65,7 @@ function clampWanted(v) {
   return Number.isFinite(n) ? Math.max(0, Math.min(5, n)) : 0;
 }
 
-function deadSet(ctx) {
+function contactSet(ctx, ...keys) {
   const out = new Set();
   const add = (v) => {
     if (!v) return;
@@ -73,14 +73,18 @@ function deadSet(ctx) {
     else if (typeof v === 'object') Object.keys(v).forEach((k) => { if (v[k]) out.add(String(k)); });
     else out.add(String(v));
   };
-  add(ctx.deadContacts);
-  add(ctx.dead);
+  for (const k of keys) add(ctx[k]);
   return out;
 }
 
 function isDead(ctx, npcId) {
-  const dead = deadSet(ctx);
+  const dead = contactSet(ctx, 'deadContacts', 'dead');
   return dead.has(npcId) || dead.has(npcId.replace(/^npc-/, ''));
+}
+
+function isHostile(ctx, npcId) {
+  const hostile = contactSet(ctx, 'hostileContacts', 'hostile');
+  return hostile.has(npcId) || hostile.has(npcId.replace(/^npc-/, ''));
 }
 
 function slot(site, clip, chatter, extra = {}) {
@@ -240,6 +244,27 @@ function reputationOverlay(npcId, base, wanted, standing) {
       return { ...base, clip: base.clip === 'Rest' ? 'Rest' : 'ListenNod', chatter: 'Nathan nods. He heard about the trouble.', mood: 'wary' };
     }
   }
+  if (heat && wanted < 1) {
+    if (npcId === 'npc-curtis-hale') {
+      return { ...base, clip: 'PatrolLookout', chatter: base.chatter + ' Curtis watches the courier. Rogersville is cold to him.', mood: 'wary' };
+    }
+    if (npcId === 'npc-della') {
+      return { ...base, chatter: 'Della: "Town\'s cold to you, courier. Keep it short."', mood: 'cold' };
+    }
+    if (npcId === 'npc-nathan') {
+      return { ...base, clip: base.clip === 'Rest' ? 'Rest' : 'ListenNod', chatter: 'Nathan nods. Rogersville is cold to the courier.', mood: 'wary' };
+    }
+    if (npcId === 'npc-may-doss') {
+      return { ...base, chatter: 'May Doss marks the courier off the pantry list. Town standing is cold.', mood: 'cold' };
+    }
+    if (npcId === 'npc-leon-ward') {
+      return { ...base, chatter: 'Leon watches the pump road. Rogersville does not trust the courier.', mood: 'wary' };
+    }
+    if (npcId === 'npc-red-hollis') {
+      return { ...base, chatter: 'Red: "Relay hears the town. Rogersville is cold to you."', mood: 'wary' };
+    }
+    return { ...base, mood: 'wary' };
+  }
   return base;
 }
 
@@ -264,7 +289,7 @@ export function npcSchedule(npcId, ctx = {}) {
   if (!SCHEDULE_NPCS.includes(id)) {
     return { ...unavailable(id), reason: 'unknown-npc' };
   }
-  if (isDead(ctx, id)) return unavailable(id);
+  if (isDead(ctx, id) || isHostile(ctx, id)) return unavailable(id);
 
   const time = timeSlotFor(ctx.progress ?? ctx.time ?? 0);
   const weather = normalizeWeather(ctx.weather);
@@ -276,6 +301,7 @@ export function npcSchedule(npcId, ctx = {}) {
   if (raid) row = raidOverlay(id, row);
   else row = weatherOverlay(id, row, weather, time);
   row = reputationOverlay(id, row, wanted, standing);
+  if (time === 'night' && (row.indoor || row.clip === 'Rest')) return unavailable(id);
 
   const clip = SCHEDULE_CLIPS.includes(row.clip) && PACK_SET.has(row.clip) ? row.clip : 'Rest';
   return {
@@ -341,6 +367,7 @@ export function adapterScheduleCtx(world = {}, reputation = {}) {
     wanted: reputation.wanted ?? world.wanted ?? 0,
     factions: reputation.factions || world.factions || {},
     deadContacts: reputation.deadContacts || world.deadContacts || [],
+    hostileContacts: reputation.hostileContacts || world.hostileContacts || [],
   };
 }
 

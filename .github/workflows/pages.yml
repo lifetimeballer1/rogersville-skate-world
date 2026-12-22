@@ -33,6 +33,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: JS tests (browser modules, story, VFX, walkers)
+        run: |
+          shopt -s nullglob
+          files=(tests/js/*_test.mjs tests/js/*_walker.mjs)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "no JS tests found" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "== $f"
+            node "$f" || exit 1
+          done
       - name: Check the browser modules parse
         run: |
           mkdir -p "$RUNNER_TEMP/jscheck"
@@ -62,8 +74,7 @@ jobs:
           mkdir -p _site
           cp index.html storyboard.html town.json manifest.webmanifest sw.js _site/
           cp -r web _site/web
-          mkdir -p _site/concept_art
-          cp -r concept_art/. _site/concept_art/
+          rm -f _site/web/*_test.html
           python scripts/generate_app_icons.py _site
           mkdir -p _site/data/game
           cp data/game/*.json _site/data/game/
@@ -77,10 +88,11 @@ jobs:
           mkdir -p _site/assets/player/vehicles
           cp assets/player/*.glb _site/assets/player/
           cp assets/player/vehicles/*.glb _site/assets/player/vehicles/
-          # New models from models/<id>/<id>.glb: copy the folders and rebuild
-          # the manifest from what is actually in the repo at deploy time.
+          # New models from models/<id>/<id>.glb: stage only the GLBs (no
+          # screenshots, .blend, build scripts or logs) and rebuild the manifest
+          # from what is actually in the repo at deploy time.
           mkdir -p _site/models
-          cp -r models/. _site/models/
+          find models -mindepth 2 -maxdepth 2 -name '*.glb' -exec cp --parents {} _site/ \;
           python scripts/update_models_manifest.py _site/models
       - name: Stamp the build (short SHA + deploy time)
         run: python scripts/write_build_stamp.py _site

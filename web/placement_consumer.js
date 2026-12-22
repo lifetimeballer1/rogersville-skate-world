@@ -431,7 +431,9 @@ export function createPlacementConsumer({
     const { car, scale, model } = entry;
     const [x, y] = car.anchor;
     const headingRad = (Number(car.heading_deg) || 0) * Math.PI / 180;
-    const g = carGrounding(x, y, headingRad, height);
+    // Placement headings are map yaw (0 = +X, 90 = +Y); carGrounding expects
+    // the player heading convention (0 = +Y, clockwise).
+    const g = carGrounding(x, y, Math.PI / 2 - headingRad, height);
     posM.makeTranslation(x, g.seatY + 0.02, -y);
     // Front -Z -> heading direction (cos h, sin h) in scene metres.
     carEul.set(g.pitch, headingRad - Math.PI / 2, g.roll, 'YXZ');
@@ -545,9 +547,10 @@ export function createPlacementConsumer({
         corners.forEach(([cx, cy], k) => {
           const o = (i * 4 + k) * 3;
           arr[o] = cx;
-          // Apron meets the finished road layers (shoulder 0.05/asphalt
-          // 0.11 above max(DEM, drawn terrain)); seat just under asphalt.
-          arr[o + 1] = (visualGroundHeight ? visualGroundHeight(cx, cy) : height(cx, cy)) + 0.09;
+          // Apron meets the finished road layers (ROAD_LAYER_H: apron
+          // 0.008, shoulder 0.018, asphalt 0.030 above drawn terrain);
+          // seat just above the terrain apron and under the asphalt.
+          arr[o + 1] = (visualGroundHeight ? visualGroundHeight(cx, cy) : height(cx, cy)) + 0.012;
           arr[o + 2] = -cy;
         });
       });
@@ -635,7 +638,7 @@ export function createPlacementConsumer({
           const headingRad = entry
             ? (Number(entry.car.heading_deg) || 0) * Math.PI / 180
             : 0;
-          const g = carGrounding(x, mapY, headingRad, height);
+          const g = carGrounding(x, mapY, Math.PI / 2 - headingRad, height);
           out.push({
             id: entry && entry.car ? entry.car.id : obj.name + ':' + i,
             kind: 'car', x, y: mapY,

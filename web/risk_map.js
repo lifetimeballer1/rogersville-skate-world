@@ -259,12 +259,17 @@ export function createRiskMap(opts = {}) {
     }
     return missing;
   }
+  function keyPoiName(keyId) {
+    const poiId = String(keyId || '').replace(/^key_/, '');
+    const p = poiId ? byId.get(poiId) : null;
+    return p ? p.name : '';
+  }
   function stageMissing(def, ctx = {}) {
     const missing = [];
     for (const id of def.keys) {
       if (!discoveredIn(id, ctx.discovered)) {
         const p = byId.get(id);
-        missing.push(p ? p.name : id);
+        missing.push(p ? 'Unknown signal' : id);
       }
     }
     for (const m of comfortCost(ctx.wallet, def.cost)) missing.push(m);
@@ -366,7 +371,8 @@ export function createRiskMap(opts = {}) {
       if (!isDisc) return fail('undiscovered', 'Find this place on the map first.', { lock });
       if (lock.type === 'key') {
         if (!hasKeyIn(lock.keyId, ctx.keys === undefined ? undefined : ctx.keys)) {
-          return fail('locked-key', 'Locked: needs the ' + (lock.keyId || 'right') + ' key.', { lock });
+          const keyName = keyPoiName(lock.keyId);
+          return fail('locked-key', 'Locked: needs ' + (keyName ? 'the ' + keyName + ' key' : 'the right key') + '.', { lock });
         }
       } else if (lock.type === 'vehicle') {
         const v = vehicleTypeOf(ctx.vehicle);
@@ -497,13 +503,18 @@ export function createRiskMap(opts = {}) {
         const p = byId.get(String(rawId));
         const d = distance(cur.x, cur.y, p.x, p.y);
         const warnings = [];
-        if (!discoveredIn(p.id, src.discovered)) warnings.push('Undiscovered: ' + p.name + ' is not on your map yet.');
-        if (p.risk >= 4) warnings.push((POI_RISK_LABELS[p.risk] || 'High') + ' risk (' + p.risk + '/5).');
-        if (p.lock.type === 'key' && !hasKeyIn(p.lock.keyId, keysSource)) {
-          warnings.push('Needs ' + p.lock.keyId + '.');
-        }
-        if (p.lock.type === 'vehicle' && vehicle !== p.lock.vehicle) {
-          warnings.push('Needs a ' + p.lock.vehicle + '.');
+        const isDisc = discoveredIn(p.id, src.discovered);
+        if (!isDisc) {
+          warnings.push('Undiscovered signal: not on your map yet.');
+        } else {
+          if (p.risk >= 4) warnings.push((POI_RISK_LABELS[p.risk] || 'High') + ' risk (' + p.risk + '/5).');
+          if (p.lock.type === 'key' && !hasKeyIn(p.lock.keyId, keysSource)) {
+            const keyName = keyPoiName(p.lock.keyId);
+            warnings.push('Needs ' + (keyName ? keyName + ' key' : 'a key') + '.');
+          }
+          if (p.lock.type === 'vehicle' && vehicle !== p.lock.vehicle) {
+            warnings.push('Needs a ' + p.lock.vehicle + '.');
+          }
         }
         for (const w of warnings) if (!allWarnings.includes(w)) allWarnings.push(w);
         legs.push({

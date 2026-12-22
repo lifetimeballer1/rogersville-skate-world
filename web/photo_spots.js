@@ -8,9 +8,9 @@ export const PHOTO_SPOTS = [
     "y": -899.2,
     "lat": 34.840175,
     "lon": -87.307357,
-    "yaw": 0,
-    "face": "north up Turner Lindsey",
-    "shoot": "the church, the first houses, the road width and shoulder, the Turner Lane junction"
+    "yaw": 180,
+    "face": "south down Turner Lane toward the church",
+    "shoot": "the church down the road, the first houses on Turner Lane, the road width and shoulder, the Turner Lane junction"
   },
   {
     "n": 2,

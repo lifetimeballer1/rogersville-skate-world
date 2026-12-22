@@ -447,6 +447,7 @@ export function createGraphicBlack(opts = {}) {
       pulseT,
     });
     lastHealth = health;
+    if (level === 'off') vig.visible = false;
     writeVignette(vig);
 
     let sunDir = env.sunDir;

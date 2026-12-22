@@ -109,6 +109,7 @@ ok(gravel.gain > asphalt.gain, 'gravel footsteps louder than asphalt');
 ok(indoor.rate > asphalt.rate, 'indoor steps play a touch brighter');
 ok(footstepSpec({ surface: 'grass' }).gain < asphalt.gain, 'grass steps quieter');
 ok(FOOTSTEP_SLICES.length === 4, 'four gravel slices');
+ok(FOOTSTEP_SLICES.every((s) => s.offset + s.duration <= 2.73), 'footstep slices fit the 2.73 s gravel clip');
 ok(asphalt.offset === FOOTSTEP_SLICES[0].offset && asphalt.duration > 0.2, 'footsteps slice the recording');
 ok(footstepSpec({ slot: 5 }).offset === FOOTSTEP_SLICES[1].offset, 'footstep slices wrap');
 
@@ -197,13 +198,17 @@ class MockCtx {
   createGain() { return mockNode(); }
   createDynamicsCompressor() { return mockNode(); }
   createBiquadFilter() { return mockNode(); }
+  createMediaElementSource() { return mockNode(); }
   createOscillator() { this.oscillators += 1; return mockNode(); }
   createBufferSource() {
     this.sources += 1;
     const node = mockNode();
     this._sources = this._sources || [];
     this._sources.push(node);
-    node.start = () => { node.started = true; node.ended = false; node._startedAt = this.currentTime; };
+    node.start = (when, offset, duration) => {
+      node.started = true; node.ended = false; node._startedAt = this.currentTime;
+      node._startOffset = offset; node._startDuration = duration;
+    };
     node.stop = () => {
       if (node.ended) return;
       node.ended = true;
@@ -433,5 +438,114 @@ ok(game.includes('visibilitychange') && game.includes('gameAudio.resume()'), 're
   ok(engine.includes("navigator.audioSession"), 'iOS playback session declared on unlock');
   ok(html.includes('id="music-slider"'), 'pause panel has music slider');
   ok(game.includes('setMusicVolume'), 'music slider wired in game');
+}
+
+// ---- audio audit regressions: single bed, slices, static, music URLs, gesture play ----
+class MockAudio {
+  constructor() {
+    this.src = '';
+    this.paused = true;
+    this.loop = false;
+    this.preload = '';
+    this.crossOrigin = '';
+    this.playCalls = 0;
+    this.playReject = null;
+    this._listeners = {};
+    MockAudio.last = this;
+  }
+  addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); }
+  emit(type) { for (const fn of this._listeners[type] || []) fn(); }
+  play() {
+    this.playCalls += 1;
+    if (this.playReject) return Promise.reject(this.playReject);
+    this.paused = false;
+    return Promise.resolve();
+  }
+  pause() { this.paused = true; }
+}
+
+{
+  const ctx = new MockCtx();
+  ctx.state = 'running';
+  const audio = createGameAudio({ ctx, storage: memStore(), seed: 13, buffers: allBuffers() });
+  audio.unlock();
+  await audio.loadFoley();
+  const daySt = audio.update(0.016, { playing: true, survival: true, progress: 0.25 });
+  ok(daySt.phase === 'day', 'update tracks day phase');
+  ok(daySt.loops.day === undefined, 'day phase runs one ambience loop, not a duplicate');
+  ok(daySt.loops.night.live === true && daySt.loops.night.gain > 0.3, 'single night bed carries the day lift');
+  ok(audio.play('footstep', { surface: 'gravel', slot: 2 }) === true, 'gravel footstep slot 2 plays');
+  const footSrc = ctx._sources[ctx._sources.length - 1];
+  ok(footSrc._startOffset === FOOTSTEP_SLICES[2].offset
+    && footSrc._startDuration === FOOTSTEP_SLICES[2].duration,
+    'gravel footsteps use the slot slice offset and duration');
+  ok(footSrc.playbackRate.value >= 0.84 && footSrc.playbackRate.value <= 1.16,
+    'gravel footstep keeps rate jitter');
+  const beforeRadio = ctx._sources.length;
+  ok(audio.playRadioStatic(1.8) === 1.8, 'playRadioStatic sets the burst timer');
+  ok(ctx._sources.length === beforeRadio, 'playRadioStatic adds no one-shot of the same clip');
+  const radioSt = audio.update(0.016, { playing: true, survival: true, progress: 0.9 });
+  ok(radioSt.loops.radio.live === true && radioSt.loops.radio.gain > 0,
+    'radio burst rides the single looping radio bed');
+}
+
+{
+  const ctx = new MockCtx();
+  const revoked = [];
+  const origRevoke = URL.revokeObjectURL;
+  URL.revokeObjectURL = (u) => { revoked.push(u); };
+  try {
+    const created = [];
+    const audio = createGameAudio({
+      ctx, storage: memStore(), seed: 17, buffers: allBuffers(), Audio: MockAudio,
+      loadTrackUrl: async () => {
+        const u = `blob:test-${created.length + 1}`;
+        created.push(u);
+        return u;
+      },
+    });
+    audio.unlock();
+    await new Promise((r) => setTimeout(r, 0));
+    const el = MockAudio.last;
+    ok(el && el.src === 'blob:test-1', 'first track assigns its blob URL');
+    el.emit('ended');
+    await new Promise((r) => setTimeout(r, 0));
+    ok(el.src === 'blob:test-2', 'track change assigns the next blob URL');
+    ok(revoked.includes('blob:test-1'), 'previous blob URL is revoked after the new src is set');
+    ok(!revoked.includes('blob:test-2'), 'current blob URL stays alive');
+  } finally {
+    URL.revokeObjectURL = origRevoke;
+  }
+}
+
+{
+  const ctx = new MockCtx();
+  const audio = createGameAudio({
+    ctx, storage: memStore(), seed: 19, buffers: allBuffers(), Audio: MockAudio,
+    musicUrl: 'data:audio/mpeg;base64,AA==',
+  });
+  audio.unlock();
+  const el = MockAudio.last;
+  ok(el.src === 'data:audio/mpeg;base64,AA==', 'injected music URL is ready during unlock');
+  ok(el.playCalls === 1 && el.paused === false, 'unlock plays the ready track synchronously');
+  el.paused = true;
+  el.playReject = Object.assign(new Error('Autoplay blocked'), { name: 'NotAllowedError' });
+  audio.update(0.016, { playing: true, survival: true, progress: 0.3 });
+  await new Promise((r) => setTimeout(r, 0));
+  const blockedCalls = el.playCalls;
+  ok(blockedCalls === 2, 'rAF attempts music play once');
+  audio.update(0.016, { playing: true, survival: true, progress: 0.3 });
+  audio.update(0.016, { playing: true, survival: true, progress: 0.3 });
+  ok(el.playCalls === blockedCalls, 'blocked music play is not retried every frame');
+  el.playReject = null;
+  audio.unlock();
+  ok(el.playCalls === blockedCalls + 1 && el.paused === false,
+    'gesture unlock retries and starts music synchronously');
+  await new Promise((r) => setTimeout(r, 0));
+  audio.update(0.016, { playing: false, survival: true, progress: 0.3 });
+  const pausedCalls = el.playCalls;
+  ok(el.paused === true, 'leaving play pauses music');
+  audio.unlock();
+  ok(el.playCalls === pausedCalls, 'gesture unlock does not wake music while paused');
 }
 console.log(`game_audio_test: ${n} checks passed`);

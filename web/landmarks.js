@@ -493,11 +493,11 @@ export function createLandmarks({
 
   const glowAnchors = [
     { id: 'nathan', x: NATHAN_SITE.x, y: NATHAN_SITE.y, lift: 30.7, sx: 1.4, sy: 1.4, blink: true },
-    { id: 'della', x: 2287.55, y: -2565.55, lift: 1.55, sx: 0.7, sy: 0.9, blink: false },
-    { id: 'della', x: 2291.85, y: -2565.55, lift: 1.55, sx: 0.7, sy: 0.9, blink: false },
-    { id: 'della', x: 2289.7, y: -2565.48, lift: 2.55, sx: 1.8, sy: 0.35, blink: false },
-    { id: 'help', x: 420.2, y: -977.4, lift: 2.85, sx: 0.45, sy: 0.45, blink: true },
-    { id: 'home', x: 156.8, y: -681.9, lift: 0.95, sx: 0.28, sy: 0.22, blink: false },
+    { id: 'della', x: 2287.55, y: -2568.65, lift: 1.55, sx: 0.7, sy: 0.9, blink: false },
+    { id: 'della', x: 2291.85, y: -2568.65, lift: 1.55, sx: 0.7, sy: 0.9, blink: false },
+    { id: 'della', x: 2289.7, y: -2568.72, lift: 2.55, sx: 1.8, sy: 0.35, blink: false },
+    { id: 'help', x: 420.2, y: -982.6, lift: 2.85, sx: 0.45, sy: 0.45, blink: true },
+    { id: 'home', x: 156.8, y: -684.1, lift: 0.95, sx: 0.28, sy: 0.22, blink: false },
   ];
   const glowMesh = new THREE.InstancedMesh(glowGeo, glowMat, glowAnchors.length);
   glowMesh.name = 'landmark-glows';

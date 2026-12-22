@@ -19,6 +19,7 @@ import { resolveClipName, ONE_SHOT_CLIPS, clipFadeFor } from './anim_manifest.js
 import {
   raiderShouldAggro, RAIDER_TELEGRAPH, RAIDER_CHASE_SPEED, RAIDER_PLAYER_DAMAGE,
 } from './combat_feel.js';
+import { dayLengthFor, NIGHT_AT } from './day_cycle.js';
 
 export const RAIDER_HIT_DAMAGE = 3;
 export const RAIDER_HIT_INTERVAL = 2.5;
@@ -206,6 +207,8 @@ export function createNightRaid(opts = {}) {
   let currentPlan = opts.plan && typeof opts.plan === 'object' ? { ...opts.plan } : null;
   let currentMode = (opts.plan && opts.plan.kind) || opts.mode || 'raiders';
   let currentInterval = RAIDER_HIT_INTERVAL;
+  let attackElapsed = 0;
+  let attackWindow = 60;
   let breachEmitted = false;
 
   const group = new THREE.Group();
@@ -445,8 +448,12 @@ export function createNightRaid(opts = {}) {
   // fraction, then the nearest to the base centre.
   function pickWeakestBarrier(pieces, cx, cy) {
     const cands = barrierCandidates(pieces);
+    // Gate/door/wall first: a low-tier perimeter fence must not become the
+    // default breach point while a real entry barrier is still standing.
+    const primary = cands.filter((p) => p.type === 'gate' || p.type === 'door' || p.type === 'wall');
+    const pool = primary.length ? primary : cands;
     let best = null, bestHp = Infinity, bestFrac = Infinity, bestDist = Infinity;
-    for (const p of cands) {
+    for (const p of pool) {
       const frac = p.hp / maxHpOf(p);
       const fp = footprintOf(p);
       const dist = fp ? Math.hypot(fp.cx - cx, fp.cy - cy) : Infinity;
@@ -646,6 +653,16 @@ export function createNightRaid(opts = {}) {
     return report;
   }
 
+  function giveUp() {
+    if (!active) return;
+    if (!reportSaved) finalizeReport('held');
+    for (const a of actors) {
+      if (a.state !== 'leaving') beginLeaving(a);
+    }
+    phase = 'leaving';
+    banner('Raiders gave up and are leaving.', 3.5);
+  }
+
   function breachOrLeave() {
     breached = true;
     emitBreached(targetIndex, undefined);
@@ -752,6 +769,13 @@ export function createNightRaid(opts = {}) {
       ? activePlan.kind : (opts.mode || 'raiders');
     currentInterval = activePlan && Number.isFinite(Number(activePlan.interval)) && Number(activePlan.interval) > 0
       ? Number(activePlan.interval) : RAIDER_HIT_INTERVAL;
+    // Night length has grown (156-168 s) while the 2.5 s hit cadence did not:
+    // cap the attack window to ~60-90 s of one-raider hits, shared across the
+    // wave, so a kept-up gate/door holds. Night 10 keeps its finale pressure.
+    const nightSeconds = Math.max(1, dayLengthFor(startedDay) * (1 - NIGHT_AT));
+    const baseWindow = Math.max(60, Math.min(90, nightSeconds * 0.45));
+    attackWindow = startedDay >= 10 ? 60 : baseWindow / Math.max(1, count);
+    attackElapsed = 0;
     const c = siteCentre(site);
     actors = [];
     damageLog.clear();
@@ -789,7 +813,7 @@ export function createNightRaid(opts = {}) {
         huntT: 0, telegraphT: 0, hitReactT: 0, oneShotT: 0,
         walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
         standX: sx, standY: sy, leaveT: 0, leaveAngle: ang,
-        hp: actorHp, maxHp: actorHp, kvx: 0, kvy: 0,
+        hp: actorHp, maxHp: actorHp, kvx: 0, kvy: 0, slowT: 0, slowMult: 1,
         path: null, pathIdx: 0,
       };
       if (target) {
@@ -945,6 +969,44 @@ export function createNightRaid(opts = {}) {
     }));
   }
 
+  function speedFor(a, base) {
+    return base * (a && a.slowT > 0 ? Math.max(0.1, Number(a.slowMult) || 0.5) : 1);
+  }
+
+  // Trap effects from siege.js: damage hurts raiders at the trapped barrier,
+  // slow halves their speed for a few seconds, alarm interrupts their swings.
+  function applyTrapEffect(effect, x, y, opts = {}) {
+    if (!active || !actors.length) return { hits: 0, kills: 0, slowed: 0, alarmed: 0 };
+    const px = Number(x) || 0, py = Number(y) || 0;
+    const radius = Math.max(0.5, Number(opts.radius) || 4.5);
+    if (effect === 'damage') {
+      const res = hurtAt({
+        x: px, y: py, facing: 0, range: radius, arc: Math.PI,
+        damage: Math.max(1, Math.round(Number(opts.amount) || 15)),
+        knockback: 0.6, maxTargets: 4,
+      });
+      return { hits: res.hits, kills: res.kills, slowed: 0, alarmed: 0 };
+    }
+    let slowed = 0, alarmed = 0;
+    const alarmRadius = effect === 'alarm' ? Math.max(radius, Number(opts.alertRadius) || 18) : radius;
+    for (const a of actors) {
+      if (!a) continue;
+      const d = Math.hypot(a.x - px, a.y - py);
+      if (d > alarmRadius) continue;
+      if (effect === 'slow') {
+        a.slowT = Math.max(a.slowT || 0, Math.max(0.5, Number(opts.seconds) || 3));
+        a.slowMult = Math.min(a.slowMult || 1, Math.max(0.1, Math.min(1, Number(opts.speedMult) || 0.5)));
+        slowed++;
+      } else if (effect === 'alarm') {
+        a.hitCd = Math.max(a.hitCd || 0, 1.2);
+        a.hitReactT = Math.max(a.hitReactT || 0, 0.4);
+        if (a.state === 'attacking') { a.state = 'walking'; a.path = null; a.pathIdx = 0; }
+        alarmed++;
+      }
+    }
+    return { hits: 0, kills: 0, slowed, alarmed };
+  }
+
   function update(dt) {
     if (!active) return;
     const step = Math.max(0, Math.min(0.5, Number(dt) || 0));
@@ -955,6 +1017,7 @@ export function createNightRaid(opts = {}) {
     const site = opts.getSite ? opts.getSite() : null;
     const c = siteCentre(site);
     const byIndex = new Map(pieces.map((p) => [p.index, p]));
+    const anyAttacking = actors.some((a) => a && a.state === 'attacking');
 
     if (phase === 'walking' || phase === 'attacking') {
       let target = targetIndex >= 0 ? byIndex.get(targetIndex) : null;
@@ -967,6 +1030,7 @@ export function createNightRaid(opts = {}) {
 
     for (let ai = actors.length - 1; ai >= 0; ai--) {
       const a = actors[ai];
+      if (a.slowT > 0) a.slowT = Math.max(0, a.slowT - step);
       if (a.kvx || a.kvy) {
         moveBodyWithCollision(a, a.kvx * step, a.kvy * step, ACTOR_CLEARANCE, collideBody);
         const damp = Math.exp(-6 * step);
@@ -1019,7 +1083,7 @@ export function createNightRaid(opts = {}) {
               a.state = 'hunting';
             }
           } else {
-            moveToward(a, prey.x, prey.y, RAIDER_CHASE_SPEED, step);
+            moveToward(a, prey.x, prey.y, speedFor(a, RAIDER_CHASE_SPEED), step);
             syncActorPosition(a, step);
           }
         }
@@ -1039,7 +1103,7 @@ export function createNightRaid(opts = {}) {
           if (a.pathIdx == null) a.pathIdx = 0;
           if (a.pathIdx >= a.path.length) a.pathIdx = a.path.length - 1;
           const wp = a.path[a.pathIdx];
-          const remain = moveToward(a, wp.x, wp.y, RAIDER_WALK_SPEED, step);
+          const remain = moveToward(a, wp.x, wp.y, speedFor(a, RAIDER_WALK_SPEED), step);
           face(a, wp.x, wp.y, step);
           syncActorPosition(a, step);
           if (remain <= 0.12) {
@@ -1083,7 +1147,7 @@ export function createNightRaid(opts = {}) {
         } else {
           const fp = footprintOf(stash);
           if (fp) face(a, fp.cx, fp.cy, step);
-          const remain = moveToward(a, a.standX, a.standY, RAIDER_WALK_SPEED, step);
+          const remain = moveToward(a, a.standX, a.standY, speedFor(a, RAIDER_WALK_SPEED), step);
           syncActorPosition(a, step);
           if (remain <= 0.4) {
             stealNow(a);
@@ -1091,7 +1155,7 @@ export function createNightRaid(opts = {}) {
           }
         }
       } else if (a.state === 'idle') {
-        const remain = moveToward(a, a.standX, a.standY, RAIDER_WALK_SPEED * 0.7, step);
+        const remain = moveToward(a, a.standX, a.standY, speedFor(a, RAIDER_WALK_SPEED * 0.7), step);
         face(a, a.standX, a.standY, step);
         syncActorPosition(a, step);
         if (remain <= 0.2) a.state = 'waiting';
@@ -1102,7 +1166,7 @@ export function createNightRaid(opts = {}) {
         syncActorPosition(a, step);
       } else if (a.state === 'leaving') {
         a.leaveT += step;
-        const remain = moveToward(a, a.leaveX, a.leaveY, RAIDER_LEAVE_SPEED, step);
+        const remain = moveToward(a, a.leaveX, a.leaveY, speedFor(a, RAIDER_LEAVE_SPEED), step);
         face(a, a.leaveX, a.leaveY, step);
         syncActorPosition(a, step);
         if (remain <= 0.4 || a.leaveT > 22) {
@@ -1115,11 +1179,16 @@ export function createNightRaid(opts = {}) {
     for (const a of actors) {
       const moving = a.state === 'walking' || a.state === 'toStash'
         || a.state === 'leaving' || a.state === 'idle' || a.state === 'hunting';
-      const speed = a.state === 'leaving' ? RAIDER_LEAVE_SPEED
+      const speed = speedFor(a, a.state === 'leaving' ? RAIDER_LEAVE_SPEED
         : a.state === 'hunting' ? RAIDER_CHASE_SPEED
-        : (a.state === 'idle' ? RAIDER_WALK_SPEED * 0.7 : RAIDER_WALK_SPEED);
+        : (a.state === 'idle' ? RAIDER_WALK_SPEED * 0.7 : RAIDER_WALK_SPEED));
       tickActorClip(a, moving, speed, step);
       if (a.mixer) a.mixer.update(step);
+    }
+
+    if (active && anyAttacking) {
+      attackElapsed += step;
+      if (attackElapsed >= attackWindow) giveUp();
     }
 
     if (!actors.length) {
@@ -1160,6 +1229,7 @@ export function createNightRaid(opts = {}) {
     currentPlan = null;
     currentMode = opts.mode || 'raiders';
     currentInterval = RAIDER_HIT_INTERVAL;
+    attackElapsed = 0;
     damageLog.clear();
     lastDamageNote = '';
   }
@@ -1210,6 +1280,7 @@ export function createNightRaid(opts = {}) {
     start,
     update,
     hurtAt,
+    applyTrapEffect,
     listActors,
     atDawn,
     atDeath,

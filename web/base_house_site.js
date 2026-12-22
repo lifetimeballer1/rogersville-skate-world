@@ -755,13 +755,13 @@ export function createBaseHouseSite(opts = {}) {
   }
 
   function snapAnchor(type, x, y) {
-    for (const a of Object.values(houseSpec.anchors)) {
-      if (!a.types.includes(type)) continue;
-      if (Math.hypot(x - a.x, y - a.y) <= 3.6) return { x: a.x, y: a.y, anchor: a.label };
-    }
     if (isInteriorFurniture(type) && insideHouseRoom(houseSpec, x, y)) {
       const snapped = snapInteriorPoint(houseSpec, x, y);
       return { x: snapped.x, y: snapped.y, anchor: 'inside the house' };
+    }
+    for (const a of Object.values(houseSpec.anchors)) {
+      if (!a.types.includes(type)) continue;
+      if (Math.hypot(x - a.x, y - a.y) <= 3.6) return { x: a.x, y: a.y, anchor: a.label };
     }
     return null;
   }
@@ -1101,7 +1101,7 @@ export function createBaseHouseSite(opts = {}) {
     pieceModelSources,
     modelSource: () => (modelApplied ? 'new:base-house' : 'stand-in'),
     getModelNodeReport: () => (modelNodeReport ? JSON.parse(JSON.stringify(modelNodeReport)) : null),
-    getAnchor: (name) => (houseSpec.anchors[name] ? { ...spec.anchors[name] } : null),
+    getAnchor: (name) => (houseSpec.anchors[name] ? { ...houseSpec.anchors[name] } : null),
     worldDoor: () => ({ x: houseSpec.door_scene[0], y: houseSpec.door_scene[1] }),
     insideRoom: (x, y) => insideHouseRoom(houseSpec, x, y),
     staticCollisionRects,

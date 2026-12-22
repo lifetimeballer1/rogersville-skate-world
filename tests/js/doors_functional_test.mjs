@@ -176,6 +176,54 @@ cols = base.getCollisionRects({ isOpen });
 assert.ok(cols.some((c) => c.type === 'door' && c.solid), 're-closed door collides again');
 console.log('PASS placed door: collision present closed, absent open, back when re-closed');
 
+// ---- 5b. Forgiving placement nudges respect house snap grids ---------------
+{
+  const nudgeBase = createBaseSystem({
+    THREE, scene: new THREE.Scene(), sampleGround: () => 0,
+    sitesData, piecesData, siteId: 'test-lot',
+    builders: kit.builders, overlapAllowed: kit.overlapAllowed,
+    validateExtra: kit.validateExtra, outsidePad: 0.22,
+  });
+  assert.equal(await nudgeBase.ready, true, 'nudge base ready');
+  nudgeBase.enter();
+  assert.equal(nudgeBase.tryPlace('floor', [3, 3], 0).ok, true, 'floor placed for nudge test');
+  nudgeBase.setGhostType('floor');
+  nudgeBase.setGhostRot(0);
+  const floorNudge = nudgeBase.tryPlaceAt(7.5, 7.5); // quarter-cell [3.25, 3.25]
+  assert.equal(floorNudge.ok, true, 'floor near-miss nudges onto an integer cell');
+  assert.ok(Number.isInteger(floorNudge.cell[0]) && Number.isInteger(floorNudge.cell[1]), 'nudged floor is on the 2 m grid');
+  nudgeBase.setGhostType('wall');
+  nudgeBase.setGhostRot(0);
+  const wallNudge = nudgeBase.tryPlaceAt(8, 8); // quarter-cell [3.5, 3.5]
+  assert.equal(wallNudge.ok, true, 'wall near-miss nudges onto a floor edge');
+  assert.ok(Number.isInteger(wallNudge.cell[0] * 2) && Number.isInteger(wallNudge.cell[1] * 2), 'nudged wall is on a half-cell');
+  console.log('PASS placement nudges: floors/roofs land on whole cells, walls/doors on half-cells');
+}
+
+// ---- 5c. Hearth index follows removals and clears when absent on load ------
+{
+  const hb = createBaseSystem({
+    THREE, scene: new THREE.Scene(), sampleGround: () => 0,
+    sitesData, piecesData, siteId: 'test-lot',
+  });
+  assert.equal(await hb.ready, true, 'hearth base ready');
+  hb.enter();
+  assert.equal(hb.tryPlace('campfire', [1, 1], 0).ok, true, 'campfire placed');
+  assert.equal(hb.tryPlace('stash', [3, 1], 0).ok, true, 'stash placed');
+  assert.equal(hb.claimHearth('test-lot', 1).ok, true, 'hearth claimed on stash');
+  hb.selectAt(3, 3);
+  assert.equal(hb.removeSelected().ok, true, 'campfire removed');
+  assert.equal(hb.getHearth().pieceIndex, 0, 'hearth reindexed after an earlier piece is removed');
+  const saved = hb.serialize();
+  assert.equal(hb.load({ version: 2, siteId: 'test-lot', pieces: saved.pieces }).ok, true, 'load without hearth');
+  assert.equal(hb.getHearth(), null, 'load clears a hearth absent from the save');
+  assert.equal(hb.claimHearth('test-lot', 0).ok, true, 'hearth claimed on stash again');
+  hb.selectAt(7, 3);
+  assert.equal(hb.removeSelected().ok, true, 'stash removed');
+  assert.equal(hb.getHearth(), null, 'removing the hearth piece clears the hearth');
+  console.log('PASS hearth index: reindexed on earlier removal, cleared on own removal and absent load');
+}
+
 // ---- 6. House front door: merged GLB leaf extracted and swung --------------
 function mergedBoxMesh(name, boxes) {
   // boxes: [sx, sy, sz, x, y, z]; concatenated non-indexed triangles.

@@ -402,6 +402,7 @@ export function createWeaponSystem(opts = {}) {
   let attackItemId = null;
   let attackKind = 'swing';
   let reloadT = 0;
+  let reloadSlot = null;
   let hitStopT = 0;
   let trauma = 0;
   let lastHit = null;
@@ -501,6 +502,7 @@ export function createWeaponSystem(opts = {}) {
     if (obj.userData && obj.userData.rswSharedModel) return;
     obj.traverse((o) => {
       if (!o || !o.isMesh) return;
+      if (o.userData && (o.userData.rswSharedModel || o.userData.rswSharedGeometry)) return;
       if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of mats) { if (m && typeof m.dispose === 'function') { try { m.dispose(); } catch (e) {} } }
@@ -670,10 +672,23 @@ export function createWeaponSystem(opts = {}) {
   // ---- strip ----
   function markDomDirty() { domDirty = true; }
 
+  function cancelReload() {
+    reloadT = 0;
+    reloadSlot = null;
+  }
+
+  function resolvePendingShot() {
+    if (attackT < 0 || attackHitDone || attackKind !== 'shot') return;
+    attackHitDone = true;
+    performHit();
+  }
+
   function select(index) {
     const i = Math.round(Number(index));
     if (!Number.isFinite(i) || i < 0 || i >= strip.length) return false;
     if (i === activeIndex) return true;
+    resolvePendingShot();
+    cancelReload();
     activeIndex = i;
     attackT = -1;
     attackHitDone = false;
@@ -704,7 +719,7 @@ export function createWeaponSystem(opts = {}) {
         strip[existing].ammo = next;
         markDomDirty();
         if (gained > 0) say('Picked up rounds: ' + next + '/' + def.ammo + '.');
-        else say('Rifle ammo full.');
+        else say(def.label + ' ammo full.');
         return { ok: gained > 0, slot: existing, merged: true, ammo: next };
       }
       say('Already carrying ' + def.label + '.');
@@ -715,6 +730,8 @@ export function createWeaponSystem(opts = {}) {
       const a = o.ammo != null ? Number(o.ammo) : def.ammo;
       slot.ammo = Math.max(0, Math.min(def.ammo, Math.round(Number.isFinite(a) ? a : def.ammo)));
     }
+    resolvePendingShot();
+    cancelReload();
     let replaced = null;
     if (strip.length < MAX_STRIP_SLOTS) {
       strip.push(slot);
@@ -785,7 +802,7 @@ export function createWeaponSystem(opts = {}) {
     const cap = def.mag || def.ammo || 0;
     if (cur >= cap) return false;
     reloadT = Math.max(0.2, Number(def.reloadDur) || 1.2);
-    cooldown = Math.max(cooldown, reloadT);
+    reloadSlot = slot;
     sfx(def.reloadSfx || 'reload');
     say('Reloading ' + def.label + '.');
     markDomDirty();
@@ -874,9 +891,7 @@ export function createWeaponSystem(opts = {}) {
         hitStopT = Math.max(hitStopT, appliedHitStop);
         appliedTrauma = Math.min(HIT_FEEL.maxTraumaAdd, def.shake * impact * multi);
         trauma = Math.min(1, trauma + appliedTrauma);
-        sfx('hit');
       }
-      if (kills) sfx('kill');
     } else if (hits) {
       appliedHitStop = Math.min(HIT_FEEL.maxHitStop, def.hitStop * impact * multi);
       hitStopT = Math.max(hitStopT, appliedHitStop);
@@ -905,20 +920,18 @@ export function createWeaponSystem(opts = {}) {
     if (reloadT > 0) {
       reloadT = Math.max(0, reloadT - actionDt);
       if (reloadT <= 0) {
+        reloadT = 0;
         const def = activeDef();
         const slot = strip[activeIndex];
-        if (def && slot && def.kind === 'gun') {
+        if (reloadSlot && slot === reloadSlot && def && def.kind === 'gun') {
           const cap = def.mag || def.ammo || 0;
-          const reserve = Math.max(0, Math.round(Number(slot.reserve) || 0));
           const cur = Math.max(0, Math.round(Number(slot.ammo) || 0));
-          const need = Math.max(0, cap - cur);
-          const take = Math.min(need, reserve);
-          if (take > 0) {
-            slot.ammo = cur + take;
-            slot.reserve = reserve - take;
+          if (cur < cap) {
+            slot.ammo = cap;
+            markDomDirty();
           }
-          markDomDirty();
         }
+        reloadSlot = null;
       }
     }
     // Decay effects before new hits land so a large frame never eats a fresh shake/flash.
@@ -986,6 +999,7 @@ export function createWeaponSystem(opts = {}) {
     attackHitDone = false;
     attackItemId = null;
     reloadT = 0;
+    reloadSlot = null;
     hitStopT = 0;
     trauma = 0;
     lastHit = null;
@@ -1005,6 +1019,8 @@ export function createWeaponSystem(opts = {}) {
     cooldown = 0;
     attackT = -1;
     attackHitDone = false;
+    reloadT = 0;
+    reloadSlot = null;
     hitStopT = 0;
     trauma = 0;
     if (tracer) tracer.visible = false;

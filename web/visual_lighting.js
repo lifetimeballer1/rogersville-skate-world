@@ -82,6 +82,7 @@ function colorFrom(value, fallback) {
 // real lights added, one small procedural atlas (384x128, no external art).
 const NIGHT_PRESETS = { Dawn: 0.18, Noon: 0, Golden: 0.22, Dusk: 0.68, Night: 1 };
 const LAMP_CARD_CAP = 64;
+const Q0_LAMP_CARD_CAP = 16;
 const LAMP_ATLAS_W = 384;
 const LAMP_ATLAS_H = 128;
 const LAMP_POOL_RADIUS = 4.8;
@@ -259,6 +260,8 @@ function makeCardMaterial(map, tint, gain) {
       '  float a = t.a * uOpacity;',
       '  if (a < 0.003) discard;',
       '  gl_FragColor = vec4(t.rgb * uTint * uGain, a);',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
   });
@@ -417,7 +420,10 @@ function makeRaidCardMaterial(map) {
       '  vec4 t = texture2D(uMap, vUv);',
       '  float a = t.a * vAlpha;',
       '  if (a < 0.003) discard;',
-      '  gl_FragColor = vec4(t.rgb * vColor * a, a);',
+      '  gl_FragColor = vec4(t.rgb * vColor, a);',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
+      '  gl_FragColor.rgb *= a;',
       '}',
     ].join('\n'),
   });
@@ -651,16 +657,30 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     lampAnchors.push({ x: headX, y: headY, z: headZ, h, r, lamp });
   }
   function writeLampCards() {
-    for (let i = 0; i < lampAnchors.length; i++) {
-      const a = lampAnchors[i];
+    let order = null;
+    if (quality === 0) {
+      const focus = cameraRef && cameraRef.position ? cameraRef.position : null;
+      order = lampAnchors.map((_, i) => i);
+      if (focus) {
+        order.sort((i, j) => {
+          const ai = lampAnchors[i], aj = lampAnchors[j];
+          return Math.hypot(ai.x - focus.x, ai.z - focus.z)
+            - Math.hypot(aj.x - focus.x, aj.z - focus.z);
+        });
+      }
+      order = order.slice(0, Q0_LAMP_CARD_CAP);
+    }
+    const count = order ? order.length : lampAnchors.length;
+    for (let slot = 0; slot < count; slot++) {
+      const a = lampAnchors[order ? order[slot] : slot];
       const level = clamp(lampLevel(a.lamp, elapsed, { dread: dreadLevel }), 0, 1.25);
       const k = level < 0.03 ? 0.001 : 0.30 + 0.70 * Math.min(1, level);
       _cardP.set(a.x, a.y, a.z);
       _cardS.set(a.r * k, a.h * (0.45 + 0.55 * k), a.r * k);
       _cardM.compose(_cardP, _cardIdentity, _cardS);
-      lampCards.setMatrixAt(i, _cardM);
+      lampCards.setMatrixAt(slot, _cardM);
     }
-    lampCards.count = lampAnchors.length;
+    lampCards.count = count;
     lampCards.instanceMatrix.needsUpdate = true;
   }
 
@@ -780,9 +800,10 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   }
 
   function applyNight() {
-    const on = quality > 0 && nightAmount > 0.02;
+    const on = nightAmount > 0.02;
     if (lampCards) lampCards.visible = !!(on && lampCards.count > 0);
-    lampMat.uniforms.uOpacity.value = on ? clamp(nightAmount, 0, 1) * 0.98 : 0;
+    lampMat.uniforms.uOpacity.value = on
+      ? clamp(nightAmount, 0, 1) * (quality === 0 ? 0.82 : 0.98) : 0;
     if (flameHalo && !on) flameHalo.visible = false;
     syncPhoneShadow();
   }
@@ -1057,6 +1078,8 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
       envRT = null;
     }
     applyQuality();
+    applyNight();
+    if (nightAmount > 0.02 && lampAnchors.length) writeLampCards();
     return quality;
   }
 
@@ -1089,7 +1112,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     if (flameHalo) {
       const cl = campLightRef;
       const ci = cl ? Number(cl.intensity) || 0 : 0;
-      const on = quality > 0 && nightAmount > 0.02 && ci > 0.05;
+      const on = nightAmount > 0.02 && ci > 0.05;
       flameHalo.visible = on;
       if (on) {
         const flick = 0.93 + 0.055 * Math.sin(elapsed * 11.3) + 0.025 * Math.sin(elapsed * 23.7 + 1.3);
@@ -1103,7 +1126,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
         flameMat.uniforms.uOpacity.value = 0;
       }
     }
-    if (nightAmount > 0.02 && quality > 0 && lampAnchors.length) writeLampCards();
+    if (nightAmount > 0.02 && lampAnchors.length) writeLampCards();
     const px = player && Number.isFinite(player.x) ? player.x : 0;
     const py = player && Number.isFinite(player.y) ? player.y : 0;
     // Map Y is three's -Z, the same convention as the game.

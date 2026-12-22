@@ -259,15 +259,17 @@ const PAINTERS = {
   grass: paintGrass,
 };
 
-export function surfaceTexture(kind, size = 128) {
-  const key = kind + ':' + size;
+export function surfaceTexture(kind, size = 128, repeat = 1) {
+  const rep = Number(repeat);
+  const r = Number.isFinite(rep) && rep > 0 ? rep : 1;
+  const key = kind + ':' + size + ':' + r;
   if (POOL.has(key)) return POOL.get(key);
   const painter = PAINTERS[kind] || paintConcrete;
   const painted = painter(size);
   const rec = {
-    map: toTexture(painted.map, 1),
+    map: toTexture(painted.map, r),
     bump: bumpTexture(painted.bump),
-    kind, size,
+    kind, size, repeat: r,
   };
   POOL.set(key, rec);
   return rec;
@@ -275,9 +277,8 @@ export function surfaceTexture(kind, size = 128) {
 
 export function applySurface(material, kind, { repeat = 4, bumpScale = 0.04, size = 128 } = {}) {
   if (!material) return material;
-  const rec = surfaceTexture(kind, size);
+  const rec = surfaceTexture(kind, size, repeat);
   material.map = rec.map;
-  material.map.repeat.set(repeat, repeat);
   if (material.bumpMap !== undefined) {
     material.bumpMap = rec.bump;
     material.bumpScale = bumpScale;

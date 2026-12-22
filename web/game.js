@@ -61,7 +61,7 @@ import {
   midLateObjective, midLateTarget, failForwardLead, HOME_SITE as MID_HOME_SITE,
   GLIMPSE_SITE, SAM_GATE, SAM_DOOR_SITE, SAM_YARD_SITE, SAM_TRACKS, SAM_DEFENSE_PLAN, SAM_CLUES,
   SHEPHERD_COUNT, SHEPHERD_APPROACH, SHEPHERD_SEARCH_CARD, SHEPHERD_SEARCH_LINE,
-  samOutcome, samPresence, shepherdSearch, midChoiceCard,
+  samOutcome, samPresence, shepherdSearch, midChoiceCard, TOLL_COST,
 } from './mid_late_arcs.js';
 import { createLandmarks } from './landmarks.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
@@ -173,6 +173,7 @@ try { profileStore = window.localStorage; } catch (e) { profileStore = null; }
 const profileLoadResult = loadProfile({ storage: profileStore });
 let survivalProfile = profileLoadResult.profile;
 let profileLoadErrors = Array.isArray(profileLoadResult.errors) ? profileLoadResult.errors.slice() : [];
+if (!profileStore) profileLoadErrors.push({ reason: 'storage', message: 'Saving unavailable — progress will not persist.' });
 let profileMigrated = !!profileLoadResult.migrated;
 // Starter sedan (2026-12-18): one physical car on the 1295 drive, locked
 // until its three parts are found in nearby buildings and installed
@@ -265,7 +266,6 @@ const __bootTimes = (() => {
   mark('rsw:shim');
   return bt;
 })();
-if (window.__rsw) window.__rsw.bootTimes = __bootTimes;
 // Load screen A+C: needle driven by real boot stages (see load_screen.js).
 const loadScreen = initLoadScreen();
 window.__rswLoadScreen = loadScreen;
@@ -384,16 +384,19 @@ const state = {
   health: 100, stamina: 100, hunger: 80, thirst: 80,
   fuel: 60, needWarned: false,
   trickLog: [], trickBuckets: {},
+  repeatTrickLabel: '', repeatTrickCount: 0,
 };
 let ollieWas = false;
 let gasWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
+let brakeHoldT = 0; // skate Down: brake first, enter manual only after a short hold
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let rideGroundWas = NaN; // previous ground sample, for curb-drop coyote
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
 let fpsTimeEma = 0; // EMA of frame time (s); fpsEma = 1/this
 let overSurvival = false; // the over screen is a survival result (again restart uses it)
+let survivalProfileSync = false; // false while starting/restoring so saves don't clobber the clock
 
 const BEST_ERA = 'e3';
 function bestKey(bucket) { return 'rsw.best.' + bucket + '.' + BEST_ERA; }
@@ -418,6 +421,14 @@ function paintBest() {
   if (!titleBest) return;
   titleBest.textContent = '2:00 ' + loadBestBucket('timed').toLocaleString()
     + ' · Free ' + loadBestBucket('free').toLocaleString();
+}
+function surfaceProfileLoadErrors() {
+  if (!profileLoadErrors.length) return;
+  const msg = profileLoadErrors.map((e) => e && e.message).filter(Boolean).slice(0, 2).join(' ');
+  if (!msg) return;
+  const banner = document.getElementById('game-error');
+  if (banner) { banner.hidden = false; banner.textContent = msg; }
+  try { toast(msg, 4); } catch (e) {}
 }
 function saveBest() {
   try {
@@ -603,20 +614,30 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: PHONE_SUSTAINED ? 'default' : 'high-performance',
 });
 let contextLostAt = 0;
+let contextReloadTimer = 0;
+let ctxReloadCleared = false;
+let loseContextExt = null;
+try { loseContextExt = renderer.getContext().getExtension('WEBGL_lose_context'); } catch (err) { loseContextExt = null; }
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault(); // allow the browser to restore instead of a dead canvas
-  contextLostAt = performance.now();
+  const nowLost = performance.now();
+  if (nowLost - contextLostAt < 1000) return; // throttle repeated loss events
+  contextLostAt = nowLost;
   if (window.__rsw) window.__rsw.contextLost = true;
   const el = document.getElementById('toast');
   if (el) { el.textContent = 'Graphics reset — recovering…'; el.style.opacity = '1'; }
   // iOS may never auto-restore: ask explicitly, then one guarded reload.
   setTimeout(() => {
     try {
-      const ext = renderer.getContext().getExtension('WEBGL_lose_context');
-      if (ext && renderer.getContext().isContextLost()) ext.restoreContext();
+      const ctx = renderer.getContext();
+      if (ctx && ctx.isContextLost()) {
+        const ext = loseContextExt || ctx.getExtension('WEBGL_lose_context');
+        if (ext) ext.restoreContext();
+      }
     } catch (err) { /* reload guard below */ }
   }, 800);
-  setTimeout(() => {
+  clearTimeout(contextReloadTimer);
+  contextReloadTimer = setTimeout(() => {
     if (!renderer.getContext().isContextLost()) return;
     try {
       if (sessionStorage.getItem('rsw.ctxReload') === '1') return;
@@ -626,6 +647,8 @@ canvas.addEventListener('webglcontextlost', e => {
   }, 4000);
 });
 canvas.addEventListener('webglcontextrestored', () => {
+  clearTimeout(contextReloadTimer);
+  try { sessionStorage.removeItem('rsw.ctxReload'); } catch (err) { /* storage may be blocked */ }
   if (window.__rsw) { window.__rsw.contextLost = false; window.__rsw.contextRestoredMs = Math.round(performance.now() - contextLostAt); }
   const el = document.getElementById('toast');
   if (el) el.style.opacity = '0';
@@ -649,9 +672,11 @@ scene.background = scene.fog.color;
 // 5.3M-tri town stayed in the frustum down the US-72 sightline and the
 // phone tab crashed skating the highway. Sky dome sits inside this.
 const CAMERA_FAR = 950;
+if (scene.fog.far > CAMERA_FAR) scene.fog.far = CAMERA_FAR;
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera, phoneSustained: PHONE_SUSTAINED, buildStamp };
+window.__rsw.bootTimes = __bootTimes;
 const chunkRadii = radiiForDevice(COARSE_POINTER);
 if (PHONE_SUSTAINED) {
   // Start where the old governor eventually landed, so riding into town
@@ -1043,6 +1068,12 @@ try {
 const gameJuice = createGameJuice({
   reducedMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
 });
+try {
+  const rmq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  const applyReducedMotion = () => { try { gameJuice.setReducedMotion(!!(rmq && rmq.matches)); } catch (e) {} };
+  if (rmq && rmq.addEventListener) rmq.addEventListener('change', applyReducedMotion);
+  else if (rmq && rmq.addListener) rmq.addListener(applyReducedMotion);
+} catch (e) { /* reduced-motion listener is optional */ }
 window.__rsw.gameJuice = () => ({
   cam: gameJuice.sampleCamera(),
   particles: gameJuice.particles.live(),
@@ -1419,6 +1450,7 @@ window.__rsw.visual = { atmosphere, lighting, post, dressing, filmic: () => film
 // (__rsw.weather() -> { rainRate }), else the seeded schedule. Optional like
 // the other visual modules: a failure leaves the shipped look in place.
 let rainHook = null, rainLines = null, rainPosAttr = null, rainShaft = null;
+const _rainCamDir = new THREE.Vector3();
 let atmoRainLook = null, atmoWindBoost = 0;
 try {
   rainHook = createRainHook({ seed: survivalProfile.seed });
@@ -1498,6 +1530,49 @@ let air = null, mist = null, mistRoadGrid = null, teeth = null, dreadCtl = null;
 let splashMesh = null, debrisMesh = null;
 const atmoForce = { progress: null, rain: null, storm: null, variant: null, weather: null, holdQuality: false, quality: null };
 const atmoGradeOut = {};
+const atmoDawnFromOut = {};
+let atmoDawnBlend = 0;
+let atmoPrevProgress = 0.25;
+function mixGradeHex(a, b, t) {
+  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+  return (Math.round(ar + (br - ar) * t) << 16)
+    | (Math.round(ag + (bg - ag) * t) << 8)
+    | Math.round(ab + (bb - ab) * t);
+}
+function blendDawnGrade(target, from, t) {
+  const k = Math.max(0, Math.min(1, t));
+  const mix = (a, b) => a + (b - a) * k;
+  target.fog = mixGradeHex(from.fog, target.fog, k);
+  target.sun = mixGradeHex(from.sun, target.sun, k);
+  target.hemiSky = mixGradeHex(from.hemiSky, target.hemiSky, k);
+  target.hemiGround = mixGradeHex(from.hemiGround, target.hemiGround, k);
+  target.sky = mixGradeHex(from.sky, target.sky, k);
+  for (const key of ['fogNear', 'fogFar', 'exposure', 'sunI', 'hemiI', 'cloudCover', 'fogAmount', 'visibilityM']) {
+    target[key] = mix(from[key], target[key]);
+  }
+  if (Array.isArray(target.sunPos) && Array.isArray(from.sunPos)) {
+    for (let i = 0; i < 3; i++) target.sunPos[i] = mix(from.sunPos[i], target.sunPos[i]);
+  }
+  if (target.post && from.post) {
+    for (const key of ['saturation', 'temperature', 'contrast', 'vignette', 'bloomThreshold', 'bloomStrength', 'grain', 'lift']) {
+      if (Number.isFinite(from.post[key]) && Number.isFinite(target.post[key])) {
+        target.post[key] = mix(from.post[key], target.post[key]);
+      }
+    }
+  }
+  if (target.skyLook && from.skyLook) {
+    for (const key of ['top', 'mid', 'horizon', 'ground', 'cloud']) {
+      target.skyLook[key] = mixGradeHex(from.skyLook[key], target.skyLook[key], k);
+    }
+    for (const key of ['haze', 'farHaze', 'cloudOpacity', 'sunGlow', 'star', 'moon']) {
+      target.skyLook[key] = mix(from.skyLook[key], target.skyLook[key]);
+    }
+    if (Array.isArray(target.skyLook.moonDir) && Array.isArray(from.skyLook.moonDir)) {
+      for (let i = 0; i < 3; i++) target.skyLook.moonDir[i] = mix(from.skyLook.moonDir[i], target.skyLook.moonDir[i]);
+    }
+  }
+}
 let atmoLastLook = null;
 let atmoT = 0, atmoGradeT = 0, atmoInterest = 0, atmoInterestT = 0, atmoCanopy = 0;
 let atmoMistVariant = null, atmoMistFogAmount = 0.1;
@@ -1704,6 +1779,9 @@ function tickAtmosphere(dt) {
     // variantLook path the live clock + weather use, so the capture is real.
     const forcedSample = atmoForce.variant ? variantSample(atmoForce.variant) : null;
     const progress = forcedSample ? forcedSample.progress : atmoProgress();
+    if (!forcedSample && progress < atmoPrevProgress - 0.5) atmoDawnBlend = 5;
+    atmoPrevProgress = progress;
+    if (atmoDawnBlend > 0) atmoDawnBlend = Math.max(0, atmoDawnBlend - step);
     const night01 = Math.max(0, Math.min(1, (progress - 0.62) / 0.30));
     const zone = zoneFor(player.x, player.y);
     // Weather for visuals: forced variant sample, forced weather, or the
@@ -1724,7 +1802,9 @@ function tickAtmosphere(dt) {
             : (forcedSample
               ? ((forcedSample.weather && forcedSample.weather.rainRate) || 0)
               : (atmoForcedWeather() ? atmoForcedWeather().rainRate : (weatherState ? weatherState.rainRate : 0)));
-          rainShaft.update(camera, player.h, rr, sq);
+          camera.getWorldDirection(_rainCamDir);
+          const rainCamYaw = Math.atan2(_rainCamDir.x, -_rainCamDir.z);
+          rainShaft.update(camera, rainCamYaw, rr, sq);
         } catch (e) { /* shaft is optional */ }
       }
     // Dread inputs at 2 Hz for the expensive interest score.
@@ -1833,7 +1913,7 @@ function tickAtmosphere(dt) {
       atmoGradeT = 0.12;
       // Century canopy shade: smoothed real tree density at the player.
       // Noir owns its grade, so the lean is bypassed there entirely.
-      const noirOn = !!(post && post.isNoir && post.isNoir());
+      const noirOn = !!(post && post.activePath && post.activePath() === 'noir');
       const canopyTarget = (!noirOn && overgrowth && overgrowth.canopyAt)
         ? overgrowth.canopyAt(player.x, player.y) : 0;
       atmoCanopy += (canopyTarget - atmoCanopy) * Math.min(1, step * 2.2 + 0.18);
@@ -1841,9 +1921,18 @@ function tickAtmosphere(dt) {
         progress, zone, wet: wetGrade, dread: atmoDreadOut, flash,
         canopy: atmoCanopy, weather: wxLook || null,
       }, atmoGradeOut);
+      if (atmoDawnBlend > 0) {
+        // Dawn wrap: blend the last night look into the new day over ~5 s
+        // instead of hard-cutting fog/sun/sky in one frame.
+        const from = composeGrade({
+          progress: 0.999, zone, wet: wetGrade, dread: atmoDreadOut, flash,
+          canopy: atmoCanopy, weather: wxLook || null,
+        }, atmoDawnFromOut);
+        blendDawnGrade(g, from, 1 - atmoDawnBlend / 5);
+      }
       scene.fog.color.setHex(g.fog);
       scene.fog.near = g.fogNear;
-      scene.fog.far = g.fogFar;
+      scene.fog.far = Math.min(CAMERA_FAR, g.fogFar);
       renderer.toneMappingExposure = g.exposure;
       // S1 variant look writes the light and sky too (one writer per frame):
       // sheet sun/moon path, hemisphere colours, cloud/sky tint.
@@ -1897,7 +1986,7 @@ function tickAtmosphere(dt) {
       };
       // Noir owns its own grade (comic_look STYLES.noir); the filmic
       // patch would crush it (real-screenshot finding).
-      if (post && post.setGrade && !(post.isNoir && post.isNoir())) post.setGrade(g.post);
+      if (post && post.setGrade && !(post.activePath && post.activePath() === 'noir')) post.setGrade(g.post);
       window.__rsw.grade = {
         phase: g.phase, variant: g.variant, zone, fogFar: Math.round(g.fogFar),
         visibilityM: Math.round(g.visibilityM), canopy: +(g.canopy || 0).toFixed(3),
@@ -2680,7 +2769,7 @@ const GLB_RIDER_OFFSET = {
   police: [-0.35, -0.06, -0.35],
   taxi: [-0.35, -0.04, -0.35],
   farm: [-0.38, 0.28, -1.03],
-  trail: [-0.38, 0.28, -0.93],
+  trail: [-0.38, 0.28, -0.35],
   // Longboard deck top y=0.128 in its GLB (skateboard 0.120 at offset 0.095).
   longboard: [0, 0.103, 0],
   // E-bike saddle/cranks match the bicycle GLB (saddle y 0.912-0.972).
@@ -3656,7 +3745,8 @@ function photoTourStampCheck() {
     // lifetime completion banked across runs (§4.6), the stamp toast else.
     if (starJustEarned && !justCompleted) toast('★ Photo Tourist — all 10 spots stamped', 3.5);
     else if (!justCompleted)
-      toast('Photo spot ' + s.n + ' ✓ (' + photoRunVisited.size + '/10) — press C to compare', 3);
+      toast('Photo spot ' + s.n + ' ✓ (' + photoRunVisited.size + '/10) — '
+        + (COARSE_POINTER ? 'open Pause → Compare' : 'press C to compare'), 3);
     break; // one stamp per frame; a neighbouring station stamps next frame
   }
 }
@@ -3783,13 +3873,30 @@ window.__rsw.playActionClip = playActionClip;
 window.__rsw.animActionClip = ACTION_CLIP;
 function playerDodge() {
   if (state.mode !== 'play' || buildMode) return false;
+  if (state.survival && state.stamina < 10) {
+    toast('Too tired to dodge', 1.2);
+    if (survival && survival.hud) survival.hud.toast('Too tired to dodge', 1.2);
+    return false;
+  }
   const now = juiceNow();
   gameJuice.press('dodge', now);
   if (!gameJuice.tryDodge(now)) return false;
   if (!tryDodge(combat)) return false;
+  if (state.survival) state.stamina = Math.max(0, state.stamina - 18);
+  combat.dodgeCd = Math.max(combat.dodgeCd, 0.8);
   const steer = input.steer != null ? input.steer : ((input.right ? 1 : 0) - (input.left ? 1 : 0));
   const off = dodgeOffset(player.h, steer);
-  player.x += off.dx; player.y += off.dy;
+  // Resolve the 2.4 m dodge through the same body collision as movement in
+  // short substeps so it can never tunnel through walls or parked cars.
+  const steps = 8;
+  for (let i = 0; i < steps; i++) {
+    const nx = player.x + off.dx / steps;
+    const ny = player.y + off.dy / steps;
+    const push = collideBodyPush(nx, ny, 0.45);
+    player.x = nx + push[0];
+    player.y = ny + push[1];
+  }
+  player.z = groundHeight(player.x, player.y);
   playActionClip('DodgeStep');
   gameJuice.kick('damage', off.dx, off.dy, 0.55);
   juiceBurstLive('asphalt', player.x, player.y, 0.06, off.dx, off.dy);
@@ -5604,9 +5711,29 @@ function mergeBlenderCollision(rects) {
 // road-drop, or a placement with no matching rect). Give every drawn
 // footprint a solid collider so the player cannot walk through the model.
 function addMissingLayoutColliders() {
-  const corridor = window.__rsw && window.__rsw.layoutCorridor;
-  const placements = corridor && Array.isArray(corridor.placements) ? corridor.placements : [];
+  // Colliders follow the visible scaled GLB extents, never the larger snapped
+  // placement box; if the layout layer did not spawn, add nothing.
+  const entries = layoutVisual && typeof layoutVisual.colliderEntries === 'function'
+    ? layoutVisual.colliderEntries() : null;
+  const placements = Array.isArray(entries) ? entries : [];
   if (!placements.length || !town || !Array.isArray(town.buildings)) return 0;
+  const roads = Array.isArray(town.roads) ? town.roads : [];
+  const footprintHitsRoad = (ax, ay, yaw, hw, hd) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    for (const road of roads) {
+      const pts = road && Array.isArray(road.pts) ? road.pts : null;
+      if (!pts) continue;
+      for (const pt of pts) {
+        if (!Array.isArray(pt)) continue;
+        const dx = Number(pt[0]) - ax, dy = Number(pt[1]) - ay;
+        if (!Number.isFinite(dx) || !Number.isFinite(dy)) continue;
+        const lx = dx * c + dy * s;
+        const ly = -dx * s + dy * c;
+        if (Math.abs(lx) <= hw + 0.5 && Math.abs(ly) <= hd + 0.5) return true;
+      }
+    }
+    return false;
+  };
   const bbs = Array.isArray(town.buildingBB) ? town.buildingBB : [];
   let added = 0;
   for (const p of placements) {
@@ -5617,6 +5744,7 @@ function addMissingLayoutColliders() {
     const yaw = (Number(p.yaw) || 0) * Math.PI / 180;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const hw = fw / 2, hd = fd / 2;
+    if (footprintHitsRoad(ax, ay, yaw, hw, hd)) continue;
     const corners = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
     const pts = corners.map(([lx, ly]) => [ax + lx * c - ly * s, ay + lx * s + ly * c]);
     const samples = pts.concat([[ax, ay]]);
@@ -5679,6 +5807,7 @@ function loadBlenderMap() {
     // the swap itself — fade to black, swap under cover, fade back. On the
     // menu/load screen the opaque noir already covers it; no fade needed.
     let fadeEl = null;
+    try {
     if (typeof state !== 'undefined' && state.mode === 'play') {
       fadeEl = document.createElement('div');
       fadeEl.id = 'map-swap-fade';
@@ -5892,6 +6021,13 @@ function loadBlenderMap() {
       modelPack.warn('map-chunks', String((err && err.message) || err));
     }
     resolve(true);
+    } catch (err) {
+      const msg = String((err && err.message) || err);
+      modelPack.warn('blender-map', msg);
+      hudSpeed.textContent = 'Blender map: ' + msg;
+      if (fadeEl && fadeEl.isConnected) fadeEl.remove();
+      resolve(false);
+    }
   }, ev => {
     if (ev.total) {
       hudSpeed.textContent =
@@ -5899,7 +6035,7 @@ function loadBlenderMap() {
       if (!loadScreen.isReady()) loadScreen.set('world', 0.55 + 0.35 * Math.min(1, ev.loaded / ev.total));
     }
   }, err => {
-    hudSpeed.textContent = 'Blender map: ' + err.message;
+    hudSpeed.textContent = 'Blender map: ' + String((err && err.message) || err);
     resolve(false);
   });
   });
@@ -6017,6 +6153,18 @@ let contactWas = false; // wall contact last frame: impact loss is edge-triggere
 const stuckEscape = createStuckEscape(); // gas+hit+slow for 2s -> nudge out
 const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
                 popBonus: 0, popKind: '' };
+function resetTrickFields() {
+  trick.air = 0;
+  trick.airV = 0;
+  trick.airTime = 0;
+  trick.spin = 0;
+  trick.charge = 0;
+  trick.flip = 0;
+  trick.shove = 0;
+  trick.shoveTarget = 0;
+  trick.popBonus = 0;
+  trick.popKind = '';
+}
 // Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Up/Go) while
 // rolling grounded: pitch is the balance deviation in degrees from the
 // ~25 deg (20 bike) pose; past +/-35 deg is a bail. See update().
@@ -7291,6 +7439,7 @@ function leaveCompare() {
 function compareSpot() {
   if (state.mode === 'loading') return;
   if (buildMode) { toast('Exit build mode for photo spots', 1.7); return; }
+  if (photoMode) setPhotoMode(false);
   // Save the ride pose on FIRST entry only — advancing stations while already
   // comparing must not overwrite it with a station pose.
   if (!compare.active) {
@@ -8681,7 +8830,7 @@ function pushOut(x, y, r) {
 // their convex footprints live in extraColliders and push the player like a
 // building does. Only a few pieces, so a linear test is enough.
 function colliderBB(c) {
-  if (c && c._bb) return c._bb;
+  if (c && c._bb && c._bbPts === c.pts) return c._bb;
   const pts = c && c.pts;
   if (!pts || pts.length < 3) return null;
   let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -8692,7 +8841,7 @@ function colliderBB(c) {
     if (py > maxy) maxy = py;
   }
   const bb = [minx, maxx, miny, maxy];
-  if (c && typeof c === 'object') c._bb = bb;
+  if (c && typeof c === 'object') { c._bb = bb; c._bbPts = pts; }
   return bb;
 }
 
@@ -8795,7 +8944,9 @@ function survivalVehRefuse(type) {
   toast(msg, 2.5);
   if (survival && survival.hud && survival.hud.toast) survival.hud.toast(msg, 2.5);
   document.querySelectorAll('[data-v]').forEach(b => {
-    b.classList.toggle('on', b.dataset.v === player.vehType);
+    const on = b.dataset.v === player.vehType;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
   });
   return true;
 }
@@ -8822,7 +8973,15 @@ function setVeh(type) {
   if (survivalVehRefuse(type)) return false;
   // Switching away from the starter sedan parks it where it stopped
   // (menu, digit keys, G) instead of teleporting the car with the rig.
-  if (starterDriving && type !== 'car') parkStarterCarHere();
+  if (starterDriving && type !== 'car') {
+    if (!canExitStarterCar({ driving: true, speed: player.v })) {
+      const msg = 'Stop the sedan to get out';
+      toast(msg, 1.8);
+      if (survival && survival.hud) survival.hud.toast(msg, 1.8);
+      return false;
+    }
+    parkStarterCarHere();
+  }
   if (type !== 'walk') lastRideType = type; // remember the ride for G toggle
   resetGovernor();
   player.vehType = type;
@@ -8833,8 +8992,8 @@ function setVeh(type) {
   // Mount/dismount starts from a standstill; same-mode refresh and other ride
   // swaps keep momentum.
   if (prevType !== type && (type === 'walk' || prevType === 'walk')) player.v = 0;
-  if (prevType !== type && type === 'walk') playActionClip('SkatePickupBoard');
-  if (prevType === 'walk' && type !== 'walk') playActionClip('SkateDropBoard');
+  if (prevType !== type && type === 'walk' && (prevType === 'skate' || prevType === 'longboard')) playActionClip('SkatePickupBoard');
+  if (prevType === 'walk' && type !== 'walk' && (type === 'skate' || type === 'longboard')) playActionClip('SkateDropBoard');
   else player.v = Math.min(player.v, VEH[type].maxV);
   // Only a board or a bike grinds and hops: switching clears any carry-over.
   if (player.type !== 'skate') grind = null;
@@ -8884,7 +9043,9 @@ function setVeh(type) {
   camera.fov = VEH[type].fov;
   camera.updateProjectionMatrix();
   document.querySelectorAll('[data-v]').forEach(b => {
-    b.classList.toggle('on', b.dataset.v === type);
+    const on = b.dataset.v === type;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
   });
   const walkBtn = document.getElementById('walk-btn');
   if (walkBtn) {
@@ -8895,7 +9056,7 @@ function setVeh(type) {
 }
 
 function toggleOnFoot() {
-  if (state.mode === 'loading') return;
+  if (state.mode !== 'play' && state.mode !== 'paused') return;
   const cur = player.vehType || player.type || 'skate';
   // In survival only foot and skateboard are allowed, so leaving foot must
   // not try to restore a bike/car from an earlier free-skate session.
@@ -8914,7 +9075,24 @@ const KEYS = {
   e: 'use', E: 'use',
 };
 
+function focusedUiBlocksKeys(e) {
+  const tgt = e.target;
+  if (tgt && tgt.isContentEditable) return true;
+  if (tgt && typeof tgt.closest === 'function') {
+    const field = tgt.closest('input,select,textarea');
+    if (field && e.key !== 'Escape') return true;
+    const control = tgt.closest('button,a');
+    if (control && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) return true;
+  }
+  const creditsEl = document.getElementById('credits');
+  if (creditsEl && creditsEl.classList.contains('open')) return true;
+  const ls = window.__rswLoad;
+  if (ls && ls.state && ls.state !== 'dismissed' && ls.state !== 'absent') return true;
+  return false;
+}
 window.addEventListener('keydown', e => {
+  if (focusedUiBlocksKeys(e)) return;
+  if (riskUi && riskUi.isOpen && riskUi.isOpen()) return;
   if (KEYS[e.key]) {
     // Movement/trick keys never tick while paused, over or building.
     if (state.mode === 'paused' || state.mode === 'over' || buildMode || npcDialogueOpen) { e.preventDefault(); return; }
@@ -8926,26 +9104,48 @@ window.addEventListener('keydown', e => {
   if (!npcDialogueOpen) return;
   if (e.key === 'Escape' || e.key === 'Backspace') {
     e.preventDefault();
+    e.__rswDialogueHandled = true;
     closeNpcDialogue();
   }
 });
+// One dispatcher for every context Use action, shared by keyboard E, gamepad
+// X, the #use-btn touch handler, and the phone Use orb (via pressUse).
+function runSurvivalUseAction(act) {
+  if (!act || !act.kind) return false;
+  const k = act.kind;
+  if (!(k === 'bandage' || k === 'eat' || k === 'drink' || k === 'refuel'
+      || k === 'salvage' || k === 'claim' || k === 'blueprint'
+      || k === 'door' || k === 'enter-building' || k === 'drive-car' || k === 'exit-car'
+      || k === 'car-part' || k === 'install-car-part' || k === 'inspect-car'
+      || k === 'stash-deposit' || k === 'stash-withdraw'
+      || k === 'trunk-load' || k === 'trunk-unload' || k === 'trunk-pour'
+      || k === 'pack-upgrade' || k === 'sleep' || k.startsWith('story-'))) return false;
+  if (k === 'salvage') salvageJunkHere();
+  else if (k === 'claim') claimWildSiteHere();
+  else if (k === 'blueprint') takeBlueprintHere(act.blueprintId);
+  else if (act.kind === 'door') toggleNearestDoor();
+  else if (k === 'enter-building') enterOrLeaveBuilding();
+  else if (k === 'drive-car') enterStarterCarHere();
+  else if (k === 'exit-car') exitStarterCarHere();
+  else if (k === 'car-part') takeCarPartHere(act.partId);
+  else if (k === 'install-car-part') installCarPartHere();
+  else if (k === 'inspect-car') inspectStarterCarHere();
+  else if (k.startsWith('stash-') || k.startsWith('trunk-') || k === 'pack-upgrade') storageUseHere(k);
+  else if (k === 'sleep') sleepUntilMorning();
+  else if (k.startsWith('story-')) earlyStoryAction(k.slice(6));
+  else survivalConsume(k);
+  return true;
+}
+
 // Context Use edge (E key / pad X): starter sedan first when its prompt is
 // up (Drive/Park), then the walk-up door prompt wins over loot at the spot.
 function pressUse() {
   if (npcDialogueOpen) return;
+  if (riskUi && riskUi.isOpen && riskUi.isOpen()) return;
   if (state.mode === 'play' && !buildMode && state.survival && survival) {
-    const starterAct = survivalUseAction();
-    if (starterAct && starterAct.kind && starterAct.kind.startsWith('story-')) earlyStoryAction(starterAct.kind.slice(6));
-    else if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
-    else if (starterAct && starterAct.kind === 'exit-car') exitStarterCarHere();
-    else if (starterAct && starterAct.kind === 'car-part') takeCarPartHere(starterAct.partId);
-    else if (starterAct && starterAct.kind === 'install-car-part') installCarPartHere();
-    else if (starterAct && starterAct.kind === 'inspect-car') inspectStarterCarHere();
-    else if (starterAct && starterAct.kind && (starterAct.kind.startsWith('stash-')
-        || starterAct.kind.startsWith('trunk-') || starterAct.kind === 'pack-upgrade')) {
-      storageUseHere(starterAct.kind);
-    }
-    else if (!toggleNearestDoor()
+    const act = survivalUseAction();
+    if (runSurvivalUseAction(act)) return;
+    if (!toggleNearestDoor()
         && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
       survival.loot.tap();
     }
@@ -8954,7 +9154,14 @@ function pressUse() {
     }
   }
 }
+let restartConfirmAt = 0;
 window.addEventListener('keydown', e => {
+  if (focusedUiBlocksKeys(e)) return;
+  if (riskUi && riskUi.isOpen && riskUi.isOpen()) {
+    if (e.key === 'Escape') { e.preventDefault(); riskUi.hide(); }
+    return;
+  }
+  if (npcDialogueOpen || e.__rswDialogueHandled) return;
   if ((e.key === 'q' || e.key === 'Q') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && weapons) {
     e.preventDefault();
@@ -8973,25 +9180,28 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
     playerCycleWeapon(1);
   }
-  if (e.key === '1') setVeh('skate');
-  if (e.key === '2') setVeh('bike');
-  if (e.key === '3') setVeh('car');
-  if (e.key === '4') setVeh('pickup');
-  if (e.key === '5') setVeh('suv');
-  if (e.key === 'g' || e.key === 'G') { toggleOnFoot(); e.preventDefault(); }
+  const canSwitchVeh = state.mode === 'play' || state.mode === 'paused';
+  if (canSwitchVeh) {
+    if (e.key === '1') setVeh('skate');
+    if (e.key === '2') setVeh('bike');
+    if (e.key === '3') setVeh('car');
+    if (e.key === '4') setVeh('pickup');
+    if (e.key === '5') setVeh('suv');
+    if (e.key === 'g' || e.key === 'G') { toggleOnFoot(); e.preventDefault(); }
+    // Extra vehicles on Shift+digits (plain digits 1-5 are base types, 6-0 riders).
+    if (e.shiftKey) {
+      const extraVeh = { Digit1: 'police', Digit2: 'taxi', Digit3: 'farm', Digit4: 'trail',
+                         Digit5: 'longboard', Digit6: 'ebike', Digit7: 'atv' };
+      if (extraVeh[e.code]) setVeh(extraVeh[e.code]);
+    }
+    for (const rk of Object.keys(RIDER_KEYS)) {
+      if (e.key === RIDER_KEYS[rk]) swapRiderVariant(rk);
+    }
+  }
   if ((e.key === 'Shift') && !e.repeat && state.mode === 'play' && !buildMode) { playerDodge(); e.preventDefault(); }
   if (e.key === 'Control') { input.block = true; e.preventDefault(); }
   if ((e.key === 'q' || e.key === 'Q') && state.survival) { /* existing attack path below still runs */ }
-  // Extra vehicles on Shift+digits (plain digits 1-5 are base types, 6-0 riders).
-  if (e.shiftKey) {
-    const extraVeh = { Digit1: 'police', Digit2: 'taxi', Digit3: 'farm', Digit4: 'trail',
-                       Digit5: 'longboard', Digit6: 'ebike', Digit7: 'atv' };
-    if (extraVeh[e.code]) setVeh(extraVeh[e.code]);
-  }
-  for (const rk of Object.keys(RIDER_KEYS)) {
-    if (e.key === RIDER_KEYS[rk]) swapRiderVariant(rk);
-  }
-  if (e.key === 'm' || e.key === 'M') toggleMute();
+  if ((e.key === 'm' || e.key === 'M') && !e.repeat) toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
   if ((e.key === 't' || e.key === 'T') && !state.survival) cycleTimeOfDay();
   if (e.key === 'v' || e.key === 'V') startEmote('EmoteWave');
@@ -9007,7 +9217,20 @@ window.addEventListener('keydown', e => {
       && weapons.activeDef().kind === 'gun' && state.mode === 'play');
     if (gunOut) { e.preventDefault(); playerReload(); }
     else if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') {
-      startRun(state.timed, state.mode === 'over' ? (overSurvival || state.survival) : state.survival);
+      const survivalRestart = state.mode === 'over' ? (overSurvival || state.survival) : state.survival;
+      if (survivalRestart) {
+        const now = performance.now();
+        if (now - restartConfirmAt > 2500) {
+          restartConfirmAt = now;
+          const msg = 'Press R again to restart the survival run';
+          toast(msg, 2);
+          if (survival && survival.hud) survival.hud.toast(msg, 2);
+          return;
+        }
+        restartConfirmAt = 0;
+        if (survivalProfileSync && survival && survivalProfile) saveProfileNow();
+      }
+      startRun(state.timed, survivalRestart);
     }
   }
   if (e.key === 'Enter' && (state.mode === 'title' || state.mode === 'over')) {
@@ -9041,35 +9264,14 @@ const useBtn = document.getElementById('use-btn');
 if (useBtn) {
   const on = e => {
     e.preventDefault();
+    if (riskUi && riskUi.isOpen && riskUi.isOpen()) return;
     // Context Use: a tap that bandages, eats, drinks or refuels resolves at
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
-    if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
-        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
-        || act.kind === 'door' || act.kind === 'enter-building' || act.kind === 'drive-car' || act.kind === 'exit-car'
-        || act.kind === 'car-part' || act.kind === 'install-car-part'
-        || act.kind === 'inspect-car'
-        || act.kind === 'stash-deposit' || act.kind === 'stash-withdraw'
-        || act.kind === 'trunk-load' || act.kind === 'trunk-unload' || act.kind === 'trunk-pour'
-        || act.kind === 'pack-upgrade' || act.kind === 'sleep' || (act.kind && act.kind.startsWith('story-'))) {
+    if (runSurvivalUseAction(act)) {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
-      if (act.kind === 'salvage') salvageJunkHere();
-      else if (act.kind === 'claim') claimWildSiteHere();
-      else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
-      else if (act.kind === 'door') toggleNearestDoor();
-      else if (act.kind === 'enter-building') enterOrLeaveBuilding();
-      else if (act.kind === 'drive-car') enterStarterCarHere();
-      else if (act.kind === 'exit-car') exitStarterCarHere();
-      else if (act.kind === 'car-part') takeCarPartHere(act.partId);
-      else if (act.kind === 'install-car-part') installCarPartHere();
-      else if (act.kind === 'inspect-car') inspectStarterCarHere();
-      else if (act.kind.startsWith('stash-') || act.kind.startsWith('trunk-')
-          || act.kind === 'pack-upgrade') storageUseHere(act.kind);
-      else if (act.kind === 'sleep') sleepUntilMorning();
-      else if (act.kind.startsWith('story-')) earlyStoryAction(act.kind.slice(6));
-      else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
       return;
@@ -9144,10 +9346,12 @@ try {
 // The skate rails and ledges are gameplay extras, not real objects: this switch
 // hides them, so the world can also be seen exactly as the data describes it.
 document.querySelectorAll('[data-extra]').forEach(b => {
+  b.setAttribute('aria-pressed', String(b.classList.contains('on')));
   b.addEventListener('click', () => {
     if (!extrasMesh) return;
     extrasMesh.visible = !extrasMesh.visible;
     b.classList.toggle('on', extrasMesh.visible);
+    b.setAttribute('aria-pressed', String(extrasMesh.visible));
   });
 });
 
@@ -9407,10 +9611,24 @@ if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
 });
-// Leaving the app pauses the run: the clock never runs off screen.
+// Leaving the app pauses the run: the clock never runs off screen, and the
+// current profile (clock, needs, storage, doors) is flushed before the tab goes.
+let profileFlushAt = 0;
+function flushProfileOnExit() {
+  const now = performance.now();
+  if (now - profileFlushAt < 1500) return;
+  profileFlushAt = now;
+  try { if (survivalProfileSync && state.survival && survival && survivalProfile) saveProfileNow(); } catch (e) {}
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state.mode === 'play') pauseGame();
-  else if (!document.hidden && gameAudio) gameAudio.resume();
+  if (document.hidden) {
+    if (state.mode === 'play') pauseGame();
+    flushProfileOnExit();
+  } else if (!document.hidden && gameAudio) gameAudio.resume();
+});
+window.addEventListener('pagehide', flushProfileOnExit);
+window.addEventListener('blur', () => {
+  if (state.mode === 'play') { zeroInput(); pauseGame(); }
 });
 
 // Drag to look round the player, wheel/pinch to zoom (also in photo mode).
@@ -9779,8 +9997,31 @@ function syncStorageCrates() {
   return true;
 }
 function saveProfileNow() {
+  if (!profileStore) {
+    noteSaveOutcome(false);
+    const now = performance.now();
+    if (now - lastProfileFailAt > 2500) {
+      lastProfileFailAt = now;
+      const msg = 'Saving unavailable — progress will not persist';
+      try { toast(msg, 3); } catch (e) {}
+      try { if (survival && survival.hud) survival.hud.toast(msg, 3); } catch (e) {}
+    }
+    return false;
+  }
+  if (survivalProfileSync && state.survival && survival && survivalProfile) {
+    const sv = survivalProfile.survival || (survivalProfile.survival = {});
+    sv.cycle = Math.max(0, Number(survival.cycle) || 0);
+    sv.health = clamp(Number(state.health) || 0, 0, 100);
+    sv.hunger = clamp(Number(state.hunger) || 0, 0, 100);
+    sv.thirst = clamp(Number(state.thirst) || 0, 0, 100);
+    sv.stamina = clamp(Number(state.stamina) || 0, 0, 100);
+  }
   syncBaseToProfile();
   syncLootHaulToProfile();
+  if (doorBook && typeof doorBook.serialize === 'function') {
+    if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+    try { survivalProfile.flags.doors = doorBook.serialize(); } catch (e) { /* keep last doors */ }
+  }
   if (lootDirector && lootDirectorReady) {
     try { survivalProfile.loot = lootDirector.serialize(); } catch (e) { /* keep last loot */ }
   }
@@ -9980,7 +10221,7 @@ function syncHaulToInventory() {
   const cur = loot.inventory();
   const found = loot.takeFound ? loot.takeFound() : null;
   const hadDelta = !!lastHaulSeen && Object.keys(cur).some(k => (cur[k] || 0) !== (lastHaulSeen[k] || 0));
-  if (lastHaulSeen && (hadDelta || (found && found.lockpick))) {
+  if (lastHaulSeen && (hadDelta || found)) {
     const bits = [];
     for (const k of Object.keys(cur)) {
       const d = (cur[k] || 0) - (lastHaulSeen[k] || 0);
@@ -10443,7 +10684,7 @@ function advanceBeacon() {
   const snapshot = riskMap.serialize();
   const r = riskMap.advanceBeacon(st.stage, {
     wallet: stockNow(),
-    hearth: !!(base && base.getSite && base.getSite() && base.getSite().hearth),
+    hearth: !!(base && base.getHearth && base.getHearth()),
   });
   if (!r.ok) return r;
   const paidBeacon = payCost(r.cost || {});
@@ -10969,9 +11210,6 @@ function nearestBuildingDoorHere() {
   const hit = buildingEntry.nearestDoor(player.x, player.y);
   if (!hit) return null;
   const door = doorBook.ensure(hit.index, { kind: 'house' });
-  if (hit.inside && door.open) {
-    return null;
-  }
   return {
     kind: 'enter-building',
     label: doorPromptLabel(door, lockpickTotal()),
@@ -11020,6 +11258,7 @@ function enterOrLeaveBuilding() {
     syncDoorCollision(act.index);
     sound('door-close');
     toast('Door closed', 1.2);
+    saveProfileNow();
     return true;
   }
   if (door.open) {
@@ -11039,6 +11278,7 @@ function enterOrLeaveBuilding() {
     } else {
       toast('Break door (' + Math.max(0, r.hitsNeeded - r.hits) + ')', 1.1);
     }
+    saveProfileNow();
     return true;
   }
   if (door.state === DOOR_LOCKED && !door.unlocked) {
@@ -11075,6 +11315,7 @@ function enterOrLeaveBuilding() {
     syncDoorCollision(act.index);
     sound('door-open');
     toast('Door open — walk in', 1.4);
+    saveProfileNow();
   }
   return true;
 }
@@ -11224,8 +11465,20 @@ function baseRepairAll() {
     noteSaveOutcome(false);
     return false;
   }
-  payCost(info.cost);
-  noteSaveOutcome(saveInventory());
+  const paidRepair = payCost(info.cost);
+  if (!paidRepair.ok || !saveInventory()) {
+    if (paidRepair.ok) paidRepair.restore();
+    base.load(snapshot);
+    base.save();
+    rebuildBaseColliders();
+    refreshPalette();
+    syncBaseStash();
+    toast('Repair all not saved — not charged', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
+    return false;
+  }
+  noteSaveOutcome(true);
   sound('build-repair');
   if (selBefore) {
     const fp = base.footprint(selBefore.type, selBefore.cell, selBefore.rot);
@@ -11273,8 +11526,20 @@ function baseUpgradeSelected() {
     noteSaveOutcome(false);
     return false;
   }
-  payCost(cost);
-  noteSaveOutcome(saveInventory());
+  const paidUpgrade = payCost(cost);
+  if (!paidUpgrade.ok || !saveInventory()) {
+    if (paidUpgrade.ok) paidUpgrade.restore();
+    base.load(snapshot);
+    base.save();
+    rebuildBaseColliders();
+    refreshPalette();
+    syncBaseStash();
+    toast('Upgrade not saved — not charged', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
+    return false;
+  }
+  noteSaveOutcome(true);
   sound('build-place');
   const fp = base.footprint(sel.type, sel.cell, sel.rot);
   if (fp) base.selectAt(fp.cx, fp.cy);
@@ -12059,6 +12324,7 @@ function clearMotionState() {
   rideGroundWas = NaN;
   trick.popKind = '';
   revEngaged = false;
+  brakeHoldT = 0;
   brakeWas = false;
   ollieWas = false;
   zeroInput();
@@ -12476,7 +12742,7 @@ function applyTimeOfDay(name, silent) {
   hemi.intensity = p.hemiI;
   scene.fog.color.set(p.fog);
   scene.fog.near = p.fogNear;
-  scene.fog.far = p.fogFar;
+  scene.fog.far = Math.min(CAMERA_FAR, p.fogFar);
   sky.material.color.set(p.sky);
   renderer.toneMappingExposure = p.exposure;
   if (atmosphere) atmosphere.setPreset(name, p);
@@ -12488,7 +12754,7 @@ function applyTimeOfDay(name, silent) {
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
   if (comicVfx) comicVfx.setPreset(name);
-  if (post) { post.setExposure(null); if (p.post && !(post.isNoir && post.isNoir())) post.setGrade(p.post); }
+  if (post) { post.setExposure(null); if (p.post && !(post.activePath && post.activePath() === 'noir')) post.setGrade(p.post); }
   applyVisualQuality();
   todBtn.textContent = p.icon;
   todBtn.title = 'Time of day: ' + name + ' (T)';
@@ -12506,9 +12772,21 @@ function cycleTimeOfDay() {
 // lighting and dressing presets so the survival morning does not keep the last
 // free-skate time of day. Only called when the phase changes (or on start).
 let survivalVisualPhase = '';
+let survivalTodPrevProg = 0;
+let survivalTodDawnHoldUntil = 0;
 function syncSurvivalVisualTod(force) {
   if (!survival || !survival.night) return;
   const prog = survival.night.getProgress();
+  const nowMs = performance.now();
+  if (force) {
+    survivalTodPrevProg = prog;
+    survivalTodDawnHoldUntil = 0;
+  } else {
+    if (prog < survivalTodPrevProg - 0.5) survivalTodDawnHoldUntil = nowMs + 5000;
+    survivalTodPrevProg = prog;
+    // Let the dawn grade blend finish before swapping presets/PMREM.
+    if (prog < 0.12 && survivalTodDawnHoldUntil > nowMs) return;
+  }
   const name = prog < 0.12 ? 'Dawn' : prog < 0.38 ? 'Noon'
     : prog < 0.62 ? 'Golden' : prog < 0.88 ? 'Dusk' : 'Night';
   if (!force && name === survivalVisualPhase) return;
@@ -12525,7 +12803,11 @@ function syncSurvivalVisualTod(force) {
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
   if (comicVfx) comicVfx.setPreset(name);
-  if (post && GRADE_BY_NAME[name] && !(post.isNoir && post.isNoir())) post.setGrade(GRADE_BY_NAME[name].post);
+  if (post) {
+    post.setExposure(null);
+    if (GRADE_BY_NAME[name] && !(post.activePath && post.activePath() === 'noir')) post.setGrade(GRADE_BY_NAME[name].post);
+  }
+  applyVisualQuality();
 }
 
 function setPhotoMode(on) {
@@ -12612,9 +12894,9 @@ function comboMult() {
   return Math.min(8, 1 + Math.floor(state.combo / 2));
 }
 
-function scoreTick(points, bucket) {
+function scoreTick(points, bucket, flat) {
   if (state.survival) return;
-  const pts = points * comboMult();
+  const pts = flat ? points : points * comboMult();
   state.score += pts;
   if (bucket && !state.survival) {
     const b = state.trickBuckets[bucket] || (state.trickBuckets[bucket] = { pts: 0, count: 0 });
@@ -12625,12 +12907,22 @@ function scoreTick(points, bucket) {
 function award(points, label) {
   if (state.survival) return;
   const mult = comboMult();
-  const total = Math.round(points * mult);
+  // Repeating the same trick back-to-back decays its pay; mixing tricks keeps
+  // full value. The count resets when the combo drops or a new trick lands.
+  if (state.repeatTrickLabel === label) {
+    state.repeatTrickCount = Math.min(4, state.repeatTrickCount + 1);
+  } else {
+    state.repeatTrickLabel = label;
+    state.repeatTrickCount = 0;
+  }
+  const repeatFactor = Math.max(0.25, 1 - 0.25 * state.repeatTrickCount);
+  const total = Math.round(points * mult * repeatFactor);
   state.score += total;
   if (!state.survival) state.trickLog.push({ label, pts: total });
   state.combo += 1;
   state.comboTimer = 4.0;
-  toast(label + '  +' + total + (mult > 1 ? '  x' + mult : ''));
+  toast(label + '  +' + total + (mult > 1 ? '  x' + mult : '')
+    + (repeatFactor < 1 ? '  repeat x' + repeatFactor.toFixed(2) : ''));
   sound('point');
 }
 
@@ -12644,6 +12936,8 @@ function bail() {
   manual = null;
   state.combo = 0;
   state.comboTimer = 0;
+  state.repeatTrickLabel = '';
+  state.repeatTrickCount = 0;
   state.score = Math.max(0, state.score - 25);
   if (state.survival) {
     state.health = Math.max(0, state.health - 8);
@@ -12651,6 +12945,8 @@ function bail() {
     if (comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y) + 0.7, -player.y, 0.9);
   }
   grind = null;
+  resetTrickFields();
+  brakeHoldT = 0;
   player.v = 0;
   player.lift = 0;
   vfxBailFx();
@@ -12704,6 +13000,10 @@ function landTrick() {
   vfxLandingFx(fallV);
   juiceImpactLive('land', { impact: Math.min(1.3, 0.6 + fallV / 8), dirX: Math.sin(player.h), dirY: Math.cos(player.h) });
   if (vfx && !comicVfx && vfx.asphaltDust) vfx.asphaltDust(vfxPoint(player.x, player.y, 0.05), { kind: 'land' });
+  if (player.type !== 'skate' && player.type !== 'bike') {
+    sound('land', { scale: clamp(fallV / 7, 0.15, 1) });
+    return;
+  }
   const spins = Math.round(spin / 180) * 180; // scoring keeps the rounded value
   // Labels stay honest to the ACTUAL yaw (spin, degrees): 180 only at >=165,
   // 360 only at >=330 — the old rounding labelled anything past 90 deg a 180.
@@ -12714,9 +13014,9 @@ function landTrick() {
     pts += 120 * flipTurns;
     name = 'Kickflip! ' + name;
   }
-  if (shoveSteps % 2 === 1) { // landed at 180 (540 counts its two 180 landings)
-    pts += 80 * Math.ceil(shoveSteps / 2);
-    name = 'Shove-it! ' + name;
+  if (shoveSteps >= 1) {
+    pts += 80 * shoveSteps;
+    name = (shoveSteps >= 2 ? (shoveSteps * 180) + ' shove-it! ' : 'Shove-it! ') + name;
   }
   if (popBonus > 1) {
     pts *= popBonus;
@@ -13229,9 +13529,14 @@ function ensureEarlyWorld(){
 // base claim. No money, no council flag, no permission item.
 function claim1205Home(){
  try{
-  if(!base||!baseReady||!base.claimSite)return;
+  if(!base||!baseReady)return;
   if(claimedBaseId()===HOME_1205_SITE_ID)return;
-  base.claimSite({ siteId: HOME_1205_SITE_ID });
+  const site=allBaseSites().find(s=>s&&s.id===HOME_1205_SITE_ID);
+  if(baseBuildUi&&typeof baseBuildUi.claimLot==='function'&&site){
+   baseBuildUi.claimLot(site);
+   return;
+  }
+  if(base.claimSite) base.claimSite({ siteId: HOME_1205_SITE_ID });
  }catch(e){}
 }
 function hunterLostByAction(action){
@@ -13305,8 +13610,8 @@ function earlyUseAction(){
  // dead, hostile or absent, the world fallback (repair notes, chalkboard,
  // board notice, cut wires) carries the same lead.
  const st3=storyState.early;
- if((st3==='week'||st3==='nathan')&&nearSite(NATHAN_SITE,6)){
-   if(st3==='week'&&!npcGone('npc-nathan'))return{kind:'story-meet-nathan',label:'Talk to Nathan — give letter'};
+ if(st3==='week'&&nearSite(NATHAN_SITE,6)){
+   if(!npcGone('npc-nathan'))return{kind:'story-meet-nathan',label:'Talk to Nathan — give letter'};
    return{kind:'story-read-transmitter',label:'Read the transmitter notes'};
  }
  if((st3==='week'||st3==='nathan')&&nearSite(DELLA_SITE,6)){
@@ -13527,6 +13832,7 @@ function earlyStoryAction(action){
 function tickEarlyStory(dt=0.016){
  if(!state.survival||!survival)return;
  ensureEarlyWorld();
+ if(storyState.early==='defend'&&!hallowFight.length)spawnHallowFight();
  retryStoryCastUpgrade();
  const stage=storyState.early;
  // Hunter movement: walks into snare, then follows Eli on escort, then stands in town.
@@ -13604,7 +13910,7 @@ function tickEarlyStory(dt=0.016){
      else if(!h.lunge){h.lunge=true;h.telegraphT=HALLOW_TELEGRAPH;}
      if(h.lunge && h.telegraphT<=0 && d<1.7){
        const hit=incomingDamage(combat, 8);
-       if(hit.damage>0){ state.health=Math.max(0,state.health-hit.damage); if(survival.hud) survival.hud.toast(hit.blocked?'Blocked the Hallow.':'Hallow hit you.',1.2); }
+       if(hit.damage>0){ state.health=Math.max(0,state.health-hit.damage); sound('hurt'); if(comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y)+0.9, -player.y, 1.05); if(survival.hud) survival.hud.toast(hit.blocked?'Blocked the Hallow.':'Hallow hit you.',1.2); }
        h.lunge=false; h.telegraphT=1.1;
        if(state.health<=0) finishRun('death');
      }
@@ -13763,6 +14069,13 @@ function ensureSamWorld(){
  for(const s of [-1,1]){ const h=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.02,0.24),new THREE.MeshBasicMaterial({color:0x2a1c14})); h.position.set(s*0.08,0.075,-0.04); h.rotation.y=s*0.5; horn.add(h); }
  placeEarly(horn,SAM_YARD_SITE.x-0.8,SAM_YARD_SITE.y-0.9); horn.visible=false; samProps.add(horn); samWorld.horn=horn;
 }
+// Late arc: checkpoint toll paid in chits once the choice resolves.
+function payLateToll(r){
+  if(r&&r.event&&r.state&&r.state.tollPaid){
+    inventory.chits=Math.max(0,(inventory.chits||0)-TOLL_COST);
+    saveInventory();
+  }
+}
 // M2: place real base pieces from the existing base set on the 1205 lot.
 // Picking fences = fence pieces in the ditch; picking torches = campfire
 // pieces (the base set has no torch type). Failures are reported, not faked.
@@ -13806,6 +14119,7 @@ function openMidChoiceCard(){
    closeNpcDialogue();
    const ctxMid=midLateWorldCtx({ anywhere:true });
    const r=midLateArcs.choose(c.id,ctxMid);
+   if(c.id==='pay') payLateToll(r);
    if(c.id==='fences'||c.id==='torches'){
     const pieceType=c.id==='fences'?SAM_DEFENSE_PLAN.fencePiece:SAM_DEFENSE_PLAN.torchPiece;
     const slots=c.id==='fences'?SAM_DEFENSE_PLAN.fences:SAM_DEFENSE_PLAN.torches;
@@ -13977,14 +14291,18 @@ function midLateUseAction() {
     return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
   }
   if (!nearT) return null;
+  const lateCard = midChoiceCard(st);
+  if (lateCard) {
+    const labels = { checkpoints: 'Toll checkpoint — choose', pike: 'Vernon Pike — choose', resolve: 'Finish the Tollmen beat' };
+    return { kind: 'story-midlate', label: labels[lateCard.id] || 'Choose' };
+  }
   const lead = failForwardLead(st, midLateWorldCtx());
   return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
 }
 function applyMidLateUse() {
   const st = midLateArcs.getState();
-  const midStage = !!(st.mid && st.mid !== 'none' && st.mid !== 'glimpse' && st.mid !== 'sneak' && st.mid !== 'mid-done' && st.late === 'none');
   // Slice 4: Sam and Shepherd beats open a short choice card. No cutscene.
-  if (midStage && midChoiceCard(st)) return openMidChoiceCard();
+  if (midChoiceCard(st)) return openMidChoiceCard();
   const ctx = midLateWorldCtx({ anywhere: true });
   let action = 'see-evidence';
   if (st.mid === 'hide') action = 'hide-sam';
@@ -14022,6 +14340,7 @@ function tickWantedHud() {
   if (wanted >= 4 && survival && survival.hud) survival.hud.toast('Bounty hunters will ride.', 2.6);
   if (bountyHunterActive(reputationWanted.getState()) && wanted >= 5) {
     reputationWanted.hostile('npc-curtis-hale');
+    persistStory();
   }
 }
 function grantLiveFirearm(kind) {
@@ -14250,6 +14569,7 @@ function storageUseHere(kind) {
   if (!state.survival || !survival) return false;
   const siteId = storageSiteId();
   let line = '';
+  let packRollback = null;
   if (kind === 'stash-deposit' || kind === 'stash-withdraw') {
     syncStorageCrates();
     const r = kind === 'stash-deposit'
@@ -14285,14 +14605,32 @@ function storageUseHere(kind) {
       return false;
     }
     const paid = payCost(upgrade.cost);
+    if (!paid.ok) {
+      line = upgrade.label + ' needs ' + missingCost(upgrade.cost);
+      toast(line, 2.4); if (survival.hud) survival.hud.toast(line, 2.4);
+      sound('build-error');
+      return false;
+    }
     const r = applyPackUpgrade(storageState);
     if (!r.ok) { paid.restore(); return false; }
     storageState = r.state;
+    packRollback = paid;
     line = 'Pack upgraded: ' + upgrade.label;
     sound('build-place');
   } else return false;
   mirrorBackpackToLoot();
-  noteSaveOutcome(saveProfileNow());
+  const savedStorage = saveProfileNow();
+  noteSaveOutcome(savedStorage);
+  if (!savedStorage && packRollback) {
+    packRollback.restore();
+    mirrorBackpackToLoot();
+    refreshPalette();
+    syncUseButton();
+    toast('Pack upgrade not saved — not charged', 2.5);
+    if (survival.hud) survival.hud.toast('Pack upgrade not saved — not charged', 2.5);
+    sound('build-error');
+    return false;
+  }
   refreshPalette();
   toast(line, 2.6);
   if (survival.hud) survival.hud.toast(line, 2.6);
@@ -14580,7 +14918,15 @@ function updateSurvivalHud() {
   else if (helpObjectiveHold) objText = helpObjectiveHold;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
-  else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
+  else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
+  else if (!night && storyState.early === 'early-done') {
+    const stMid = midLateArcs.getState();
+    const midText = midLateObjective(stMid, midLateWorldCtx({ earlyDone: true }));
+    if (midText) {
+      const t = midLateWorldTarget(stMid);
+      objText = midText + (t ? ' · ' + Math.round(Math.hypot(player.x - t.x, player.y - t.y)) + ' m' : '');
+    }
+  }
   else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
   else if (!night && storyObjective(storyState, starterCar.unlocked, raidDayNow())) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow());
   else if (guideOwns) objText = night ? nightObjectiveText(swarm)
@@ -14813,9 +15159,10 @@ function sound(kind, opt) {
 
 function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
+  try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
   if (buildMode) exitBuildMode();
   clearTransientOverlays();
-  if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
+  survivalProfileSync = false;
   const isSurvival = survivalMode === true && !!survival;
   // Do not bank a survival result as a free-skate best, and do not bank a run
   // that is restarting in survival. overSurvival is read before it is cleared.
@@ -14836,6 +15183,8 @@ function startRun(timed, survivalMode) {
   state.score = 0;
   state.combo = 0;
   state.comboTimer = 0;
+  state.repeatTrickLabel = '';
+  state.repeatTrickCount = 0;
   state.spots = new Set();
   state.messageTimer = 0;
   state.trickLog = [];
@@ -14857,6 +15206,14 @@ function startRun(timed, survivalMode) {
   state.launchBoost = 0;
   gasWas = false;
   clearMotionState();
+  camLook.yaw = 0;
+  camLook.pitch = 0.18;
+  camLook.zoom = 1;
+  gameJuice.reset();
+  state.frames = 0;
+  useTapKeep = 0;
+  usePointerDown = false;
+  useConsumed = false;
   for (const k of Object.keys(rigs)) resetRigTimers(rigs[k]);
   if (social) social.clear(); // drop old bubbles/holds before the new run
   grind = null;
@@ -14890,7 +15247,7 @@ function startRun(timed, survivalMode) {
     ? (curVeh === 'walk' ? 'walk' : 'skate')
     : isSurvival
       ? ((curVeh === 'walk' || !survivalVehBlock(curVeh)) ? curVeh : 'skate')
-      : curVeh);
+      : (state.timed ? 'skate' : curVeh));
   if (isSurvival) { startSurvivalMode(deathRespawn); syncSurvivalVisualTod(true); }
   else {
     // Capture the chosen free-skate time before stopping survival. Pass false
@@ -14899,9 +15256,13 @@ function startRun(timed, survivalMode) {
     const wantedTod = TOD_ORDER[todIdx] || 'Noon';
     stopSurvivalMode(false);
     survivalVisualPhase = '';
+    survivalTodPrevProg = 0;
+    survivalTodDawnHoldUntil = 0;
     // Leaving survival: restore the chosen free-skate time of day.
     applyTimeOfDay(wantedTod, true);
   }
+  atmoDawnBlend = 0;
+  atmoPrevProgress = atmoProgress();
   updateHud();
   if (titleBest) paintBest();
   if (hint) {
@@ -14926,9 +15287,24 @@ function startSurvivalMode(deathRespawn = null) {
   setPedestriansHidden(true);
   survival.lastObjective = -1;
   lastGoalKey = '';
-  // Slice 5: a death re-enter keeps the clock where death found it; only a
-  // fresh survival entry starts at dawn.
-  survival.cycle = deathRespawn ? deathRespawn.cycleSeconds : 0;
+  // Slice 5: a death re-enter keeps the clock where death found it; a normal
+  // reload/quit resumes the saved day clock and needs instead of resetting to
+  // dawn with full bars.
+  const savedSv = survivalProfile.survival || {};
+  if (deathRespawn) {
+    survival.cycle = deathRespawn.cycleSeconds;
+  } else {
+    const savedCycle = Number(savedSv.cycle);
+    survival.cycle = Number.isFinite(savedCycle) ? Math.max(0, savedCycle) : 0;
+    const savedHealth = Number(savedSv.health);
+    const savedHunger = Number(savedSv.hunger);
+    const savedThirst = Number(savedSv.thirst);
+    const savedStamina = Number(savedSv.stamina);
+    state.health = Number.isFinite(savedHealth) ? clamp(savedHealth, 1, 100) : 100;
+    state.hunger = Number.isFinite(savedHunger) ? clamp(savedHunger, 0, 100) : 80;
+    state.thirst = Number.isFinite(savedThirst) ? clamp(savedThirst, 0, 100) : 80;
+    state.stamina = Number.isFinite(savedStamina) ? clamp(savedStamina, 0, 100) : 100;
+  }
   survival.banked = 0;
   if (survival.swarm) survival.swarm.clear();
   if (survival.nightRaid) survival.nightRaid.clear();
@@ -14944,6 +15320,10 @@ function startSurvivalMode(deathRespawn = null) {
   }
   if (survival.loot.refreshGround) survival.loot.refreshGround(); // seat on the final ground/road surface
   doorBook = createDoorBook(survivalProfile.seed);
+  try {
+    const savedDoors = survivalProfile.flags && survivalProfile.flags.doors;
+    if (Array.isArray(savedDoors) && savedDoors.length) doorBook.load(savedDoors);
+  } catch (e) { /* keep seeded doors */ }
   setLockpickTotal((survivalProfile.flags && survivalProfile.flags.lockpicks) || 0);
   hideLockpickHud();
   try { reseatInteriorLoot(); } catch (e) { /* doors/loot reseat is best effort */ }
@@ -15092,9 +15472,11 @@ function startSurvivalMode(deathRespawn = null) {
       seconds: 5,
     });
   }
+  survivalProfileSync = true;
 }
 
 function stopSurvivalMode(applyNoon = true) {
+  survivalProfileSync = false;
   if (starterDriving) parkStarterCarHere();
   hideRaidBanner();
   setRaidWarningUi(false);
@@ -15118,6 +15500,8 @@ function stopSurvivalMode(applyNoon = true) {
   syncVehButtons(); // state.survival already false here: clears survival dimming
   setPedestriansHidden(false);
   survivalVisualPhase = '';
+  survivalTodPrevProg = 0;
+  survivalTodDawnHoldUntil = 0;
   if (applyNoon !== false) applyTimeOfDay('Noon', true);
 }
 
@@ -15148,6 +15532,7 @@ function pauseGame() {
 
 function resumeGame() {
   if (state.mode !== 'paused') return;
+  try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
   initAudio();
   govLastT = 0; // do not count paused/photo time toward the low-fps window
   // Bug-sweep F3: exiting compare entered from title/over returns there
@@ -15403,6 +15788,25 @@ function update(dt, clockDt) {
     zeroInput();
     return;
   }
+  // Risk map is modal: hold the rider, needs, day clock, hazards and raids
+  // while it is open. Its own 250 ms data refresh stays alive.
+  if (riskUi && riskUi.isOpen && riskUi.isOpen()) {
+    player.v = 0;
+    zeroInput();
+    const nowMap = performance.now();
+    if (nowMap - lastRiskUiUpdate > 250) {
+      lastRiskUiUpdate = nowMap;
+      try {
+        riskUi.update({
+          player: { x: player.x, y: player.y },
+          vehicle: player.vehType || player.type || 'skate',
+          wallet: inventory,
+          day: survivalDay,
+        });
+      } catch (e) {}
+    }
+    return;
+  }
   // Dialogue holds Eli still so a choice tap cannot also skate or ollie.
   // Story figures still tick below so they can turn toward him while talking.
   if (state.survival && (dialogueBlocksPlay(npcDialogueOpen) || dialogueInputLocked(performance.now(), dialogueUnlockAt))) {
@@ -15415,7 +15819,11 @@ function update(dt, clockDt) {
 
   if (state.comboTimer > 0) {
     state.comboTimer -= dt;
-    if (state.comboTimer <= 0) state.combo = 0;
+    if (state.comboTimer <= 0) {
+      state.combo = 0;
+      state.repeatTrickLabel = '';
+      state.repeatTrickCount = 0;
+    }
   }
   if (state.timed) {
     // The timed skate run uses real elapsed time, capped against tab-switch
@@ -15483,10 +15891,12 @@ function update(dt, clockDt) {
   const behind = groundHeight(player.x - fx0 * 2.0, player.y - fy0 * 2.0);
   const grade = (ahead - behind) / 4.0;
 
-  // Manual key held rolling-and-grounded: skate Down would brake the manual
-  // to a stop, so the brake is suppressed while it engages (coast instead).
+  // Manual key held rolling-and-grounded: skate Down brakes first and only
+  // enters a manual after a short hold, so the brake stays reachable at speed.
+  if (player.type === 'skate' && input.brake && trick.air <= 0.0001 && !grind && player.v > 2) brakeHoldT += dt;
+  else brakeHoldT = 0;
   const manualWanted = trick.air <= 0.0001 && !grind && player.v > 2 &&
-    ((player.type === 'skate' && input.brake) || (player.type === 'bike' && input.gas));
+    ((player.type === 'skate' && input.brake && brakeHoldT > 0.22) || (player.type === 'bike' && input.gas));
   // Reverse shares the brake (car/bike categories only; the skateboard's
   // brake stays brake/manual): holding brake near standstill latches reverse
   // with hysteresis (engage below 0.4 m/s, drop out above 0.8) and ramps
@@ -15527,10 +15937,10 @@ function update(dt, clockDt) {
     const distM = Math.abs(player.v) * dt;
     const beforeFuel = state.fuel;
     state.fuel = burnFuel(state.fuel, distM);
-    if (starterDriving) {
-      starterCar.fuel = state.fuel;
-      starterCar.odometerM += distM;
-    }
+    // Every survival motor shares the starter sedan tank; keep it in the
+    // persisted car record even when a menu vehicle (pickup/SUV/etc.) burns it.
+    starterCar.fuel = state.fuel;
+    if (starterDriving) starterCar.odometerM += distM;
     if (state.fuel > LOW_FUEL + 5) starterLowWarned = false;
     if (beforeFuel > LOW_FUEL && state.fuel <= LOW_FUEL && !starterLowWarned) {
       starterLowWarned = true;
@@ -15539,11 +15949,13 @@ function update(dt, clockDt) {
       toast(line, 3.5);
       if (survival && survival.hud) survival.hud.toast(line, 3.5);
       if (starterDriving) { syncStarterCarFromPlayer(); persistStarterCar(); }
+      else persistStarterCar();
     }
     if (state.fuel <= 0) {
       toast('Out of fuel — find a fuel can', 2.5);
       if (survival && survival.hud) survival.hud.toast('Out of fuel — find a fuel can', 2.5);
       if (starterDriving) { syncStarterCarFromPlayer(); persistStarterCar(); }
+      else persistStarterCar();
     }
   }
 
@@ -15656,6 +16068,7 @@ function update(dt, clockDt) {
   const nowJuice = juiceNow();
   gameJuice.setGrounded(feelGrounded, nowJuice);
   if (held && !ollieWas) gameJuice.press(player.type === 'walk' ? 'jump' : 'ollie', nowJuice);
+  if (released) gameJuice.press(player.type === 'walk' ? 'jump' : 'ollie', nowJuice);
   ollieWas = held;
   const canOllie = player.type === 'skate' || player.type === 'bike';
   const coyoteGround = gameJuice.coyote.canAct(nowJuice);
@@ -15665,11 +16078,11 @@ function update(dt, clockDt) {
   const bufferedOllie = released || gameJuice.jump.pending(nowJuice);
   const popCharge = ollieChargeForPop(trick.charge, bufferedOllie);
   if (bufferedOllie && canStartOllie(trick.airTime, coyoteGround) && !grind && canOllie
-      && popCharge > 0 && player.v > 0.3
-      && gameJuice.tryJump(nowJuice, coyoteGround)) {
+      && popCharge > 0
+      && gameJuice.tryJump(nowJuice, feelGrounded)) {
     trick.airV = ollieAirSpeed(popCharge);
     trick.air = 0.001;
-    trick.airTime = 0;
+    trick.airTime = 0.0002;
     trick.spin = 0;
     trick.flip = 0;
     trick.shove = 0;
@@ -15685,10 +16098,10 @@ function update(dt, clockDt) {
     juiceBurstLive('push', player.x, player.y, 0.05, Math.sin(player.h), Math.cos(player.h));
   }
   if (player.type === 'walk' && bufferedOllie && canStartOllie(trick.airTime, coyoteGround)
-      && gameJuice.tryJump(nowJuice, coyoteGround)) {
+      && gameJuice.tryJump(nowJuice, feelGrounded)) {
     trick.airV = 3.2;
     trick.air = 0.001;
-    trick.airTime = 0;
+    trick.airTime = 0.0002;
     playActionClip('Jump');
     gameJuice.kick('ollie', Math.sin(player.h), Math.cos(player.h), 0.55);
     juiceBurstLive('push', player.x, player.y, 0.05, Math.sin(player.h), Math.cos(player.h));
@@ -15782,7 +16195,7 @@ function update(dt, clockDt) {
     const drivingNow = player.type === 'car' || player.type === 'pickup'
       || player.type === 'suv' || player.type === 'atv';
     if (drivingNow && player.v > 3.2) sound('car-crash');
-    if (!grind && player.v > 4.2) bail();
+    if (!grind && !drivingNow && player.v > 4.2) bail();
     player.v *= 0.5;
   }
   // Slide along the wall: deflect heading toward the wall tangent and
@@ -15809,6 +16222,9 @@ function update(dt, clockDt) {
   // death leaves the car where it actually stopped.
   if (starterDriving) {
     syncStarterCarFromPlayer();
+    starterSaveT += dt;
+    if (starterSaveT >= 5) { starterSaveT = 0; persistStarterCar(); }
+  } else if (state.survival && motorCat) {
     starterSaveT += dt;
     if (starterSaveT >= 5) { starterSaveT = 0; persistStarterCar(); }
   }
@@ -15883,10 +16299,11 @@ function update(dt, clockDt) {
     player.lift = easeGrindLift(player.lift, 0, dt, false);
   }
 
-  // Clean riding pays a steady flow score. A straight 2:00 skate ride earns
-  // about 2,400; one rail or ledge pushes a new player past the 2,500 target.
+  // Clean riding pays a steady flow score, never multiplied by the combo:
+  // a straight 2:00 skate ride earns about 2,280; one rail or ledge pushes a
+  // new player past the 2,500 target.
   if (!state.survival && player.type === 'skate' && grounded && !grind && !manual && player.v > 2.0) {
-    scoreTick(21 * dt);
+    scoreTick(19 * dt, null, true);
   }
 
   if (state.survival && survival) {
@@ -15921,13 +16338,18 @@ function update(dt, clockDt) {
     if (goalStrip) {
       try {
         if (state.survival && state.mode === 'play' && !photoMode) {
-          const g = (survival.guide && survival.guide.ownsObjective && survival.guide.ownsObjective())
-            ? { id: 'guide', text: survival.guide.currentText ? survival.guide.currentText() : '' }
-            : (() => { const o = survival.objectives.current(); return o ? { id: 'obj-' + survival.objectives.stepIndex(), text: o.text } : null; })();
+          if (survival.guide && survival.guide.ownsObjective && survival.guide.ownsObjective()) {
+            // The guided start already owns the single objective line; the
+            // goal strip would duplicate it and cover the guide's confirmation.
+            if (goalStrip.getState && goalStrip.getState().visible) goalStrip.hide();
+            lastGoalKey = '';
+          } else {
+          const g = (() => { const o = survival.objectives.current(); return o ? { id: 'obj-' + survival.objectives.stepIndex(), text: o.text } : null; })();
           const key = g ? g.id + '|' + g.text : '';
           if (key && key !== lastGoalKey) {
             lastGoalKey = key;
             goalStrip.update({ survival: true, timed: false, mode: state.mode, goal: g });
+          }
           }
         } else {
           lastGoalKey = '';
@@ -16065,12 +16487,24 @@ function update(dt, clockDt) {
           try {
             const y = dawnYield(base && base.listPieces ? base.listPieces() : []);
             if (y.food || y.water) {
-              inventory.food = (inventory.food || 0) + y.food;
-              inventory.water = (inventory.water || 0) + y.water;
-              if (saveInventory()) yieldLine = y.line;
-              else {
-                inventory.food = Math.max(0, (inventory.food || 0) - y.food);
-                inventory.water = Math.max(0, (inventory.water || 0) - y.water);
+              const prevStorage = storageState;
+              const prevWallet = { ...inventory };
+              const banked = addLoot(storageState, { food: y.food, water: y.water }, null);
+              storageState = banked.state;
+              const leftFood = banked.leftover.food || 0;
+              const leftWater = banked.leftover.water || 0;
+              if (leftFood || leftWater) {
+                inventory.food = (inventory.food || 0) + leftFood;
+                inventory.water = (inventory.water || 0) + leftWater;
+              }
+              mirrorBackpackToLoot();
+              if (saveInventory()) {
+                yieldLine = y.line + ((leftFood || leftWater) ? ' (pack full — overflow in wallet)' : '');
+              } else {
+                storageState = prevStorage;
+                inventory.food = prevWallet.food || 0;
+                inventory.water = prevWallet.water || 0;
+                mirrorBackpackToLoot();
               }
             }
           } catch (e) { yieldLine = ''; }
@@ -16131,6 +16565,9 @@ function update(dt, clockDt) {
       }
       if (buildMode) {
         if (day01 >= SWARM_NIGHT_AT) exitBuildMode();
+        // Sun/sky drift with the player even while building; only the raid
+        // and survival combat systems freeze in build mode.
+        survival.night.update(dt, player.x, player.y);
       } else {
         if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
           raidAutoResolved = true;
@@ -17494,6 +17931,16 @@ function handleSurvivalEvent(type, payload = {}) {
   if (type === 'trap:triggered') {
     const idx = Number(data.index);
     flashTrap(idx);
+    try {
+      const raid = survival && survival.nightRaid;
+      const tg = trapVisuals.get(idx);
+      if (raid && typeof raid.applyTrapEffect === 'function' && tg) {
+        raid.applyTrapEffect(data.effect, tg.position.x, -tg.position.z, {
+          amount: data.amount, seconds: data.seconds, speedMult: data.speedMult,
+          alertRadius: data.alertRadius,
+        });
+      }
+    } catch (e) { /* trap effect is best-effort */ }
     try { if (buildSfx) buildSfx.play('trap-fire'); } catch (e) {}
     const label = data.trapType === 'spike' ? 'Spike strip' : data.trapType === 'alarm' ? 'Tin alarm' : 'Snare';
     const line = label + ' fired!' + (data.effect === 'slow' ? ' Raiders slowed.' : data.effect === 'damage' ? ' Raiders hurt.' : ' Alert raised.');
@@ -17540,7 +17987,7 @@ function handleSurvivalEvent(type, payload = {}) {
     }
   }
   if (type === 'key:found' || type === 'poi:discovered' || type === 'poi:cleared'
-      || type === 'loot:searched' || type === 'loot:found' || type === 'loot:refill') {
+      || type === 'loot:found' || type === 'loot:refill') {
     saveProfileNow();
   }
 }
@@ -17869,6 +18316,8 @@ function initSurvival(poisData, siteData) {
       'chit-sell': 'pickup', 'chit-buy': 'pickup', beacon: 'pickup',
       'goal-pop': 'pickup', 'raid-warn': 'hollow-aggro', 'trap-fire': 'build-place',
       'roof-lift': 'build-place', 'build-error': 'build-error',
+      'build-select': 'build-select', 'build-gate': 'build-gate',
+      'build-upgrade': 'build-upgrade',
       'build-place': 'build-place', 'build-repair': 'build-repair',
     };
     buildSfx = {
@@ -17921,6 +18370,8 @@ function initSurvival(poisData, siteData) {
       }
       state.health = Math.max(0, state.health - res.damage);
       if (survival && survival.hud) survival.hud.toast(res.blocked ? 'Blocked the raider.' : 'Raider hit you.', 1.2);
+      sound('hurt');
+      if (comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y) + 0.9, -player.y, 1.05);
       if (state.health <= 0) finishRun('death');
     },
     actorModel: (index) => {
@@ -18259,6 +18710,10 @@ function frame(t) {
     // Sky horizon reads the live fog colour after grade + weather + flash.
     if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
     if (post) post.render(); else renderer.render(scene, camera);
+    if (!ctxReloadCleared) {
+      ctxReloadCleared = true;
+      try { sessionStorage.removeItem('rsw.ctxReload'); } catch (e) { /* storage may be blocked */ }
+    }
     if (window.__rsw && renderer.info && renderer.info.render) {
       window.__rsw.worldCalls = window.__rsw.sceneCalls ?? renderer.info.render.calls;
       window.__rsw.worldTris = window.__rsw.sceneTris ?? renderer.info.render.triangles;
@@ -18266,11 +18721,13 @@ function frame(t) {
   } catch (err) {
     // One bad frame must not kill the loop: rethrowing here skipped the
     // requestAnimationFrame below and froze the game permanently.
-    hudVeh.textContent = 'Game error: ' + err.message;
-    if (window.__rsw) window.__rsw.lastFrameError = String(err && err.message || err);
+    const msg = String(err && err.message || err);
+    hudVeh.textContent = 'Game error: ' + msg;
+    if (window.__rsw) window.__rsw.lastFrameError = msg;
+  } finally {
+    if (PERF_STRIP) { try { updatePerfStrip(t); } catch (e) {} }
+    requestAnimationFrame(frame);
   }
-  if (PERF_STRIP) updatePerfStrip(t);
-  requestAnimationFrame(frame);
 }
 
 hudVeh.textContent = 'Building the town…';
@@ -18604,6 +19061,7 @@ fetch('town.json')
       && o.name !== 'chunk-architecture'
       && o.name !== 'layout-foundation-skirts'
       && o.name !== 'layout-lod-shells'
+      && o.name !== 'road-infrastructure-v2'
       && o.name !== 'procedural-town'
       && o.name !== 'procedural-ground');
     // Phone keeps the procedural town as the shipped map. Merge leftover
@@ -18660,7 +19118,7 @@ fetch('town.json')
           window.__rsw.roadInfrastructure.dispose();
         }
         window.__rsw.roadInfrastructure = createRoadInfrastructure({
-          scene, town: data, modelPack,
+          scene, town: data, modelPack, groundAuthority,
           groundHeight: (x, y) => groundHeight(x, y),
           clearOfBuildings: (x, y, pad) => buildingClearGrid
             ? clearOfBuildings(buildingClearGrid, x, y, pad) : true,
@@ -18703,6 +19161,7 @@ fetch('town.json')
     state.best = loadBest();
     state.mode = 'title';
     if (titleBest) paintBest();
+    surfaceProfileLoadErrors();
     updateHud();
     if (window.__rswMark) window.__rswMark('rsw:title');
     loadScreen.complete('items'); loadScreen.complete('layout');
@@ -18738,7 +19197,7 @@ fetch('town.json')
           if (parkedCarsGroup) parkedCarsGroup.visible = false;
           if (parkedPadsMesh) parkedPadsMesh.visible = false;
         }
-      } catch (err) { hudSpeed.textContent = 'Cars: ' + err.message; }
+      } catch (err) { hudSpeed.textContent = 'Cars: ' + String((err && err.message) || err); }
       loadScreen.set('world', 0.4);
       try { await initPlayerVehicles(); } catch (e) {}
       loadScreen.set('world', 0.55);
@@ -18789,11 +19248,16 @@ fetch('town.json')
       }
       startBootTrickle();
       if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
-    })();
+    })().catch(err => {
+      const msg = String((err && err.message) || err);
+      loadScreen.fail('Could not start the town: ' + msg);
+      hudVeh.textContent = 'Could not start the town: ' + msg;
+    });
   })
   .catch(err => {
-    loadScreen.fail('Could not load the town map: ' + err.message);
-    hudVeh.textContent = 'Could not load the town map: ' + err.message + ' ';
+    const msg = String((err && err.message) || err);
+    loadScreen.fail('Could not load the town map: ' + msg);
+    hudVeh.textContent = 'Could not load the town map: ' + msg + ' ';
     // A dead end needs a way out: name the failure and offer a 44 px retry.
     const retry = document.createElement('button');
     retry.textContent = 'Tap to retry';
