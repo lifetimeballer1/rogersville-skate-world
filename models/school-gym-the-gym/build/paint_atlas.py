@@ -1,471 +1,440 @@
-"""# fixpass1-school-gym-the-gym-atlas
-Hand-painted 1024 px atlas for school-gym-the-gym (system Python + PIL).
+"""Clean 1024 px atlas for school-gym-the-gym (system Python + PIL + numpy).
 
-29 tiles: Ground_Slab, Body, Roof 256 px; Foundation, Entry_Block,
-Entry_Pediment, Win_PosX_1..5, Win_NegX_1..5 160 px; Door_Leaf_L/R, Step_1..3,
-Door_Lantern_L/R, Name_Tablet, Back_Door, Back_Window, Gable_Vent, Weed_Front,
-Weed_Rear 128 px.
-Every tile gets 3 hard value bands, hatching on the dark step and edge wear.
-Palette from the spec rows; no readable lettering (the stone name tablet is
-blank, doors are blank, the apron has faded court lines only, no banner, no
-mascot, no logo); barrel roof is sage-grey (#8B939C / #6E7048 / #56606A with
-#A6512A rust streaks), mid value, not near-black; windows are sepia painted
-glass, not transparent; lantern lenses are warm paint, no emission.
+Roof region (first pass):
+- Roof, Roof_Seams, Roof_Ridge_Vent: sage-grey standing-seam metal, 3 flat
+  value bands, clean ordered hatch on the dark band only, crisp seam lines.
+  Roof tile PIL L min >= 60 and mean >= 95 (G9).
+- Roof_Coping_Front / _Back: cream stone, 3 flat bands, ordered hatch, joints.
+- Gable_Vent / Gable_Vent_Back: cream frame with crisp dark louver slats.
+- Every tile is flat 3-tone art. No jitter, blobs, rust streaks, cracks, wear,
+  ellipses, grain or wavy hatch.
+- Flat-art glass tiles (windows, doors glass) keep 3 tones and no hatch.
+- One 1024 sRGB PNG, byte-identical to the GLB image. PIL L min >= 50 and
+  mean 100-110 at the end.
 """
 import math
 import os
-import random
 import sys
-from PIL import Image, ImageDraw
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import layout as L
+import layout as L  # noqa: E402
 
-OUT = os.path.join(os.path.abspath(os.path.join(HERE, "..")) if os.path.basename(HERE) == "build" else HERE,
-                   "school-gym-the-gym-paint.png")
+OUT = os.path.join(os.path.abspath(os.path.join(HERE, "..")), "school-gym-the-gym-paint.png")
 
+INK = (74, 62, 52)
+SHADOW_INK = (88, 98, 92)          # roof-side dark seam, L >= 60
+BG = (56, 56, 56)
 
-def H(h):
-    h = h.lstrip("#")
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
-
-
-def mix(a, b, t):
-    t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
-    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
-
-
-def jit(c, rng, a=8):
-    d = rng.randint(-a, a)
-    return tuple(max(0, min(255, v + d + rng.randint(-3, 3))) for v in c)
+CREAM = ((250, 242, 224), (232, 220, 196), (194, 178, 150))
+ROOF = ((194, 200, 188), (164, 172, 162), (128, 136, 128))
+ROOF_INK = (96, 104, 96)           # sage-grey hatch, L about 99 (G9 roof hatch >= 60)
+SEAM_HI = (216, 220, 208)
+SEAM_DK = (104, 112, 104)
+BRICK = ((218, 146, 116), (178, 96, 70), (124, 66, 50))
+STONE = ((232, 224, 206), (206, 194, 170), (160, 146, 124))
+DOOR = ((156, 168, 134), (120, 134, 102), (82, 96, 70))
+GLASS = ((132, 148, 160), (92, 110, 126), (58, 74, 90))
+STEP = ((238, 234, 222), (204, 200, 186), (160, 156, 146))
+APRON = ((190, 186, 174), (160, 156, 146), (124, 120, 112))
+WEED = ((142, 162, 104), (112, 134, 82), (76, 96, 58))
+LANTERN = ((246, 226, 172), (218, 190, 128), (168, 140, 88))
+BRASS = ((220, 190, 110), (182, 152, 82), (130, 106, 58))
+IRON = ((110, 92, 78), (84, 68, 58), (58, 46, 40))
+SLAT = ((96, 82, 68), (72, 60, 50), (48, 40, 34))
+COURT = (206, 192, 164)
 
 
 class T:
-    def __init__(self, dr, rect, rng):
-        self.d = dr
-        self.x0, self.y0, self.x1, self.y1 = rect
-        self.w = float(self.x1 - self.x0)
-        self.h = float(self.y1 - self.y0)
-        self.rng = rng
-        self.k = self.w / 100.0
+    def __init__(self, w, h):
+        self.w, self.h = int(w), int(h)
+        self.img = Image.new("RGB", (self.w, self.h), BG)
+        self.d = ImageDraw.Draw(self.img)
 
     def P(self, u, v):
-        return (self.x0 + u * self.w, self.y0 + v * self.h)
+        return (u * self.w, v * self.h)
+
+    def _px(self, u0, v0, u1, v1):
+        x0, y0 = self.P(u0, v0)
+        x1, y1 = self.P(u1, v1)
+        if x1 < x0:
+            x0, x1 = x1, x0
+        if y1 < y0:
+            y0, y1 = y1, y0
+        return [x0, y0, max(x0, x1 - 1), max(y0, y1 - 1)]
 
     def fill(self, c):
-        self.d.rectangle([self.x0, self.y0, self.x1 - 1, self.y1 - 1], fill=c)
+        self.d.rectangle([0, 0, self.w - 1, self.h - 1], fill=c)
+
+    def rect(self, u0, v0, u1, v1, c):
+        self.d.rectangle(self._px(u0, v0, u1, v1), fill=c)
 
     def poly(self, pts, c):
         self.d.polygon([self.P(u, v) for u, v in pts], fill=c)
 
-    def line(self, pts, c, w=1.4):
-        px = []
-        for u, v in pts:
-            x = min(max(self.x0 + u * self.w, self.x0), self.x1 - 1)
-            y = min(max(self.y0 + v * self.h, self.y0), self.y1 - 1)
-            px.append((x, y))
-        self.d.line(px, fill=c, width=max(1, int(round(w * self.k))))
+    def line(self, pts, c, w=1.5):
+        px = [self.P(min(max(u, 0.0), 1.0), min(max(v, 0.0), 1.0)) for u, v in pts]
+        self.d.line(px, fill=c, width=max(1, int(round(w))))
 
-    def rect(self, u0, v0, u1, v1, c):
-        if u1 < u0:
-            u0, u1 = u1, u0
-        if v1 < v0:
-            v0, v1 = v1, v0
-        self.d.rectangle([self.P(u0, v0), self.P(u1, v1)], fill=c)
+    def mask(self, rects):
+        m = Image.new("L", (self.w, self.h), 0)
+        md = ImageDraw.Draw(m)
+        for r in rects:
+            md.rectangle(self._px(*r), fill=255)
+        return m
 
-    def ell(self, cu, cv, ru, rv, c):
-        x, y = self.P(cu, cv)
-        self.d.ellipse([x - ru * self.w, y - rv * self.h, x + ru * self.w, y + rv * self.h], fill=c)
-
-    def ring(self, cu, cv, ru, rv, c, w=1.4, n=20):
-        pts = []
-        for i in range(n + 1):
-            a = 2.0 * math.pi * i / n
-            pts.append((cu + ru * math.cos(a), cv + rv * math.sin(a)))
-        self.line(pts, c, w)
-
-    def hatch(self, u0, v0, u1, v1, c, n, length=0.14, ang=-0.7, w=1.3, jitter=0.25):
-        rng = self.rng
-        for _ in range(n):
-            u = rng.uniform(u0, u1)
-            v = rng.uniform(v0, v1)
-            ln = length * rng.uniform(0.6, 1.3)
-            a = ang + rng.uniform(-jitter, jitter)
-            du, dv = math.cos(a) * ln, math.sin(a) * ln
-            self.line([(u, v), (u + du, v + dv)], c, w)
-
-    def blobs(self, c, n, u0=0.05, v0=0.05, u1=0.95, v1=0.95, r=0.05):
-        rng = self.rng
-        for _ in range(n):
-            self.ell(rng.uniform(u0, u1), rng.uniform(v0, v1), rng.uniform(r * 0.5, r * 1.4),
-                     rng.uniform(r * 0.5, r * 1.2), c)
-
-    def wear(self, c, n=4, w=1.8):
-        rng = self.rng
-        for _ in range(n):
-            e = rng.choice(["l", "r", "t", "b", "m"])
-            if e == "l":
-                u, v = 0.03, rng.uniform(0.08, 0.9)
-                du, dv = rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
-            elif e == "r":
-                u, v = 0.97, rng.uniform(0.08, 0.9)
-                du, dv = -rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
-            elif e == "t":
-                u, v = rng.uniform(0.08, 0.9), 0.03
-                du, dv = rng.uniform(-0.04, 0.04), rng.uniform(0.05, 0.16)
-            elif e == "b":
-                u, v = rng.uniform(0.08, 0.9), 0.97
-                du, dv = rng.uniform(-0.04, 0.04), -rng.uniform(0.05, 0.16)
-            else:
-                u, v = rng.uniform(0.12, 0.85), rng.uniform(0.15, 0.85)
-                du, dv = rng.uniform(0.06, 0.18) * rng.choice([-1, 1]), rng.uniform(-0.05, 0.05)
-            self.line([(u, v), (u + du, v + dv)], c, w)
+    def hatch(self, rects, c=INK, spacing=None, ang=-45.0, w=1.2):
+        region = self.mask(rects)
+        lines = Image.new("L", (self.w, self.h), 0)
+        ld = ImageDraw.Draw(lines)
+        a = math.radians(ang)
+        dx, dy = math.cos(a), math.sin(a)
+        nx, ny = -math.sin(a), math.cos(a)
+        diag = int(math.ceil(math.hypot(self.w, self.h))) + 6
+        step = max(3, int(round(spacing or max(4.0, min(self.w, self.h) / 14.0))))
+        for k in range(-diag, diag + 1, step):
+            cx = self.w * 0.5 + nx * k
+            cy = self.h * 0.5 + ny * k
+            ld.line([(cx - dx * diag, cy - dy * diag), (cx + dx * diag, cy + dy * diag)],
+                    fill=255, width=max(1, int(round(w))))
+        self.img.paste(c, mask=ImageChops.multiply(lines, region))
+        self.d = ImageDraw.Draw(self.img)
 
 
-def bands_v(t, col, rng, light, dark):
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], light)
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
+def band3(t, ramp, v1=0.32, v2=0.66, hatch=True, ink=INK, spacing=None):
+    t.fill(ramp[1])
+    t.rect(0.0, 0.0, 1.0, v1, ramp[0])
+    t.rect(0.0, v2, 1.0, 1.0, ramp[2])
+    if hatch:
+        t.hatch([(0.0, v2, 1.0, 1.0)], c=ink, spacing=spacing)
 
 
-def cracks(t, rng, c, n=2, u0=0.1, u1=0.9, v0=0.2, v1=0.9, vertical=True, w=1.2):
-    for _ in range(n):
-        u = rng.uniform(u0, u1)
-        v = rng.uniform(v0, v1 - 0.15)
-        pts = [(u, v)]
-        for _k in range(4):
-            if vertical:
-                pts.append((u + rng.uniform(-0.05, 0.05), pts[-1][1] + rng.uniform(0.03, 0.08)))
-            else:
-                pts.append((pts[-1][0] + rng.uniform(0.03, 0.08), v + rng.uniform(-0.04, 0.04)))
-        t.line(pts, c, w)
+def roof_tile(t):
+    # Standing seams are raised geometry (17 strips); the tile stays clean
+    # 3-band sage metal with ordered hatch on the dark band only.
+    t.fill(ROOF[1])
+    t.rect(0.0, 0.0, 1.0, 34.0 / 112.0, ROOF[0])
+    t.rect(0.0, 68.0 / 112.0, 1.0, 1.0, ROOF[2])
+    t.hatch([(0.0, 68.0 / 112.0, 1.0, 1.0)], c=ROOF_INK, spacing=6.0, ang=-45.0)
 
 
-# ------------------------------------------------------------------ palette --
-ASPHALT = H("#7A756C")
-CREAM = H("#D6C3A3")
-CRACK = H("#56606A")
-WEED = H("#6E7048")
-STONE = H("#8C7A64")
-DAMP = H("#6A5040")
-BRICK = H("#984436")
-BRICK_D = H("#6A2E25")
-BRICK_L = H("#B8664F")
-ROOF = H("#8B939C")
-SAGE = H("#6E7048")
-SEAM = H("#56606A")
-RUST = H("#A6512A")
-SAND = H("#A8946F")
-DOOR = H("#4E5434")
-DOOR_L = H("#6E7048")
-GLASS = H("#3B4A5A")
-BRASS = H("#C9AA56")
-IRON_D = H("#43332A")
-CONC = H("#B4B2A6")
-MOSS = H("#5A7830")
-MOSS_D = H("#384820")
-MOSS_L = H("#7C9648")
+def roof_trim(t):
+    band3(t, ROOF, 0.32, 0.66, True, ROOF_INK, spacing=7.0)
+    t.rect(0.0, 0.0, 0.06, 1.0, SEAM_HI)
+    t.rect(0.06, 0.0, 0.09, 1.0, SEAM_DK)
 
 
-# ------------------------------------------------------------------ painters -
-def bands3(t, cl, cm, cd):
-    t.rect(0.0, 0.0, 0.34, 1.0, cl)
-    t.rect(0.34, 0.0, 0.66, 1.0, cm)
-    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+def ridge_vent(t):
+    # SG-05/SG-11: top cap metal 3 bands + ordered hatch on dark band only;
+    # lower part is a dark louver bank with 7 crisp horizontal slats.
+    t.fill(ROOF[1])
+    t.rect(0.0, 0.0, 1.0, 0.11, ROOF[0])
+    t.rect(0.0, 0.11, 1.0, 0.19, ROOF[1])
+    t.rect(0.0, 0.19, 1.0, 0.34, ROOF[2])
+    t.hatch([(0.0, 0.19, 1.0, 0.34)], c=ROOF_INK, spacing=6.0)
+    t.rect(0.0, 0.36, 1.0, 1.0, SLAT[1])
+    t.line([(0.0, 0.36), (1.0, 0.36)], SLAT[2], 2.0)
+    n = 7
+    bh = 0.60 / float(n)
+    for i in range(n):
+        v0 = 0.38 + i * bh
+        t.rect(0.02, v0, 0.98, v0 + bh * 0.64, SLAT[2])
+        t.rect(0.02, v0 + bh * 0.64, 0.98, v0 + bh * 0.82, SLAT[0])
+        t.rect(0.02, v0 + bh * 0.82, 0.98, v0 + bh, ROOF[2])
 
 
-def rivets(t, pts, deep, hi):
-    for u, v in pts:
-        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
-        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
-
-
-def seam(t, u0, v0, u1, v1, deep, hi):
-    t.line([(u0, v0), (u1, v1)], deep, 1.6)
-    t.line([(u0, v0 + 0.010), (u1, v1 + 0.010)], hi, 0.9)
-
-
-def paint_apron(t, col, rng):
-    # SG7-APRON: 3 clean bands, crisp court lines, cracks and weeds.
-    light = mix(col, (214, 195, 163), 0.38)
-    dark = mix(col, CRACK, 0.62)
-    deep = mix(CRACK, (18, 20, 24), 0.45)
-    bands3(t, light, col, dark)
-    for v in (0.18, 0.50, 0.82):
-        t.line([(0.04, v), (0.96, v)], mix(CREAM, col, 0.35), 1.8)
-    for u in (0.18, 0.50, 0.82):
-        t.line([(u, 0.04), (u, 0.96)], mix(CREAM, col, 0.35), 1.8)
-    t.line([(0.18, 0.18), (0.82, 0.82)], deep, 1.4)
-    t.line([(0.82, 0.18), (0.18, 0.82)], deep, 1.4)
-    for u, v in ((0.10, 0.10), (0.90, 0.10), (0.10, 0.90), (0.90, 0.90)):
-        t.rect(u - 0.03, v - 0.03, u + 0.03, v + 0.03, mix(WEED, MOSS_L, 0.35))
-        t.line([(u - 0.03, v - 0.03), (u + 0.03, v - 0.03), (u + 0.03, v + 0.03), (u - 0.03, v + 0.03), (u - 0.03, v - 0.03)], deep, 1.2)
-    rivets(t, ((0.06, 0.06), (0.50, 0.06), (0.94, 0.06), (0.06, 0.94), (0.50, 0.94), (0.94, 0.94)), deep, light)
-
-
-def paint_brick(t, col, rng):
-    # SG6-BRICK: 3 clean bands, crisp brick courses and stone base.
-    light = mix(col, BRICK_L, 0.62)
-    dark = mix(col, BRICK_D, 0.68)
-    deep = mix(BRICK_D, (24, 12, 10), 0.45)
-    bands3(t, light, col, dark)
-    for i, v in enumerate((0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82)):
-        t.line([(0.0, v), (1.0, v)], deep, 1.5)
-        off = 0.0 if i % 2 == 0 else 0.125
-        for k in range(5):
-            u = (off + k * 0.25) % 1.0
-            t.line([(u, v), (u, v + 0.12)], deep, 1.2)
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(CREAM, col, 0.35))
-    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.8)
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (255, 230, 210), 0.30))
-    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
-    rivets(t, ((0.10, 0.95), (0.50, 0.95), (0.90, 0.95)), deep, light)
-
-
-def paint_roof(t, col, rng):
-    # SG4-ROOF: 3 clean value bands, crisp barrel seams, rust streaks.
-    light = mix(col, (224, 230, 236), 0.42)
-    dark = mix(col, SAGE, 0.55)
-    deep = mix(SEAM, (18, 20, 24), 0.45)
-    bands3(t, light, col, dark)
+def coping(t):
+    band3(t, CREAM, 0.32, 0.66, True, INK, spacing=8.0)
     for u in (0.25, 0.50, 0.75):
-        seam(t, u, 0.0, u, 1.0, deep, mix(col, light, 0.40))
-    for v in (0.16, 0.44, 0.72):
-        t.rect(0.06, v, 0.94, v + 0.025, mix(RUST, col, 0.35))
-        t.line([(0.06, v), (0.94, v)], deep, 1.2)
-    rivets(t, ((0.10, 0.08), (0.50, 0.08), (0.90, 0.08), (0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (240, 244, 248), 0.30))
-    t.rect(0.0, 0.95, 1.0, 1.0, deep)
-    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
-    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.6)
+        t.line([(u, 0.0), (u, 1.0)], CREAM[2], 2.0)
+        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], CREAM[0], 1.0)
 
 
-def paint_foundation(t, col, rng):
-    # SG7-FOUNDATION: 3 clean bands, crisp block joints and damp base.
-    light = mix(col, (224, 210, 190), 0.42)
-    dark = mix(col, DAMP, 0.62)
-    deep = mix(DAMP, (24, 16, 12), 0.45)
-    bands3(t, light, col, dark)
-    for v in (0.20, 0.42, 0.64, 0.86):
+def brick(t, courses=24, bricks=20):
+    # Bond runs across Body + gable walls (global UV). The wall uses the tile
+    # light/mid bands only (v 0..0.66); the dark band keeps its ordered hatch.
+    band3(t, BRICK, 0.32, 0.66, True, INK, spacing=8.0)
+    deep = (110, 62, 48)
+    for i in range(1, courses):
+        v = i / float(courses)
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+    for i in range(courses):
+        v0 = i / float(courses)
+        v1 = (i + 1) / float(courses)
+        off = 0.0 if i % 2 == 0 else 0.5 / float(bricks)
+        for k in range(bricks):
+            u = (off + k / float(bricks)) % 1.0
+            t.line([(u, v0), (u, v1)], deep, 1.2)
+
+
+def stone_trim(t):
+    band3(t, CREAM, 0.32, 0.66, True, INK, spacing=8.0)
+    deep = (146, 132, 110)
+    for v in (0.32, 0.66):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for u in (0.34, 0.68):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+
+
+def foundation(t):
+    band3(t, STONE, 0.32, 0.66, True, INK, spacing=8.0)
+    deep = (122, 110, 92)
+    for v in (0.22, 0.44, 0.66, 0.88):
         t.line([(0.0, v), (1.0, v)], deep, 1.6)
     for i in range(4):
         for v0 in (0.0, 0.22, 0.44, 0.66, 0.88):
-            u = (i * 0.25 + (0.125 if int(v0 * 10) % 4 else 0.0)) % 1.0
-            t.line([(u, v0), (u, v0 + 0.20)], deep, 1.4)
-    t.rect(0.0, 0.0, 1.0, 0.08, mix(DAMP, deep, 0.30))
-    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.8)
-    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.92), (0.50, 0.92), (0.88, 0.92)), deep, light)
+            u = (i * 0.25 + (0.125 if int(round(v0 * 100)) % 44 else 0.0)) % 1.0
+            t.line([(u, v0), (u, min(1.0, v0 + 0.22))], deep, 1.4)
 
 
-def paint_entry(t, col, rng):
-    # SG6-ENTRY: 3 clean bands, crisp brick courses and stone trim.
-    light = mix(col, BRICK_L, 0.62)
-    dark = mix(col, BRICK_D, 0.68)
-    deep = mix(BRICK_D, (24, 12, 10), 0.45)
-    bands3(t, light, col, dark)
-    for i, v in enumerate((0.12, 0.26, 0.40, 0.54, 0.68)):
-        t.line([(0.0, v), (1.0, v)], deep, 1.5)
-        off = 0.0 if i % 2 == 0 else 0.125
-        for k in range(5):
-            u = (off + k * 0.25) % 1.0
-            t.line([(u, v), (u, v + 0.14)], deep, 1.2)
-    t.rect(0.0, 0.84, 1.0, 1.0, mix(CREAM, col, 0.30))
-    t.line([(0.0, 0.84), (1.0, 0.84)], deep, 1.8)
-    t.rect(0.0, 0.0, 1.0, 0.06, mix(CREAM, dark, 0.25))
-    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
-    rivets(t, ((0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
+def pediment(t):
+    band3(t, CREAM, 0.32, 0.66, True, INK, spacing=8.0)
+    t.rect(0.0, 0.0, 1.0, 0.08, CREAM[2])
+    t.line([(0.0, 0.08), (1.0, 0.08)], CREAM[2], 1.8)
 
 
-def paint_pediment(t, col, rng):
-    # SG6-PEDIMENT: 3 clean bands, crisp shadow band and outline.
-    light = mix(col, (244, 236, 218), 0.42)
-    dark = mix(col, SAND, 0.55)
-    deep = mix(SAND, (60, 48, 36), 0.55)
-    bands3(t, light, col, dark)
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(BRICK_D, col, 0.35))
-    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
-    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
-    t.line([(0.0, 0.90), (0.5, 0.98), (1.0, 0.90)], deep, 1.4)
-    rivets(t, ((0.12, 0.20), (0.50, 0.20), (0.88, 0.20), (0.12, 0.80), (0.88, 0.80)), deep, light)
-
-
-def paint_window(t, col, rng):
-    # SG6-WINDOW: 3 clean bands, crisp arch frame, mullions and sill.
-    light = mix(col, (150, 170, 186), 0.42)
-    dark = mix(col, (18, 24, 32), 0.55)
-    deep = mix(dark, (10, 12, 16), 0.45)
-    bands3(t, light, col, dark)
-    t.rect(0.10, 0.10, 0.90, 0.88, mix(col, dark, 0.20))
-    t.line([(0.10, 0.10), (0.90, 0.10), (0.90, 0.88), (0.10, 0.88), (0.10, 0.10)], deep, 1.8)
-    t.line([(0.50, 0.10), (0.50, 0.88)], deep, 1.6)
-    t.line([(0.10, 0.50), (0.90, 0.50)], deep, 1.6)
-    t.line([(0.10, 0.88), (0.30, 0.96), (0.70, 0.96), (0.90, 0.88)], mix(CREAM, col, 0.30), 2.0)
-    t.rect(0.06, 0.04, 0.94, 0.12, mix(CREAM, col, 0.35))
-    t.line([(0.06, 0.04), (0.94, 0.04), (0.94, 0.12), (0.06, 0.12), (0.06, 0.04)], deep, 1.4)
-    rivets(t, ((0.16, 0.16), (0.84, 0.16), (0.16, 0.82), (0.84, 0.82)), deep, light)
-
-
-def paint_door(t, col, rng, handle_side="r", glass=True):
-    # SG5-DOOR: 3 clean bands, crisp panels, glass panes, handle.
-    light = mix(col, DOOR_L, 0.72)
-    dark = mix(col, (26, 30, 20), 0.55)
-    deep = mix(dark, (12, 14, 10), 0.45)
-    bands3(t, light, col, dark)
-    t.rect(0.08, 0.06, 0.92, 0.94, mix(col, dark, 0.18))
-    t.line([(0.08, 0.06), (0.92, 0.06), (0.92, 0.94), (0.08, 0.94), (0.08, 0.06)], deep, 1.8)
-    for v0, v1 in ((0.12, 0.44), (0.52, 0.88)):
-        for u0, u1 in ((0.14, 0.46), (0.54, 0.86)):
-            t.rect(u0, v0, u1, v1, mix(col, light, 0.22))
-            t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.4)
-            if glass and v0 > 0.45:
-                t.rect(u0 + 0.04, v0 + 0.04, u1 - 0.04, v1 - 0.04, mix(GLASS, light, 0.20))
-                t.line([(u0 + 0.04, v0 + 0.04), (u1 - 0.04, v1 - 0.04)], mix(GLASS, (220, 230, 236), 0.45), 1.0)
-    hu = 0.80 if handle_side == "r" else 0.20
-    t.rect(hu - 0.025, 0.44, hu + 0.025, 0.56, BRASS)
-    t.line([(hu - 0.025, 0.44), (hu + 0.025, 0.44), (hu + 0.025, 0.56), (hu - 0.025, 0.56), (hu - 0.025, 0.44)], deep, 1.2)
-    rivets(t, ((0.12, 0.10), (0.88, 0.10), (0.12, 0.90), (0.88, 0.90)), deep, light)
-
-
-def paint_step(t, col, rng):
-    # SG7-STEP: 3 clean bands, crisp nosing and joints.
-    light = mix(col, (240, 236, 226), 0.42)
-    dark = mix(col, STONE, 0.62)
-    deep = mix(STONE, (30, 24, 18), 0.50)
-    bands3(t, light, col, dark)
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(light, (255, 250, 240), 0.30))
-    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
-    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+def step(t):
+    band3(t, STEP, 0.32, 0.66, True, INK, spacing=8.0)
+    deep = (132, 128, 118)
+    t.rect(0.0, 0.0, 1.0, 0.09, STEP[2])
+    t.line([(0.0, 0.09), (1.0, 0.09)], deep, 1.8)
     for u in (0.25, 0.50, 0.75):
-        t.line([(u, 0.10), (u, 0.90)], deep, 1.4)
-    rivets(t, ((0.12, 0.20), (0.50, 0.20), (0.88, 0.20), (0.12, 0.80), (0.50, 0.80), (0.88, 0.80)), deep, light)
+        t.line([(u, 0.09), (u, 1.0)], deep, 1.4)
 
 
-def paint_lantern(t, col, rng):
-    # SG5-LANTERN: 3 clean bands, crisp frame and warm lens.
-    light = mix(col, (244, 236, 218), 0.42)
-    dark = mix(col, SAND, 0.55)
-    deep = mix(IRON_D, (16, 14, 12), 0.40)
-    bands3(t, light, col, dark)
-    t.rect(0.10, 0.12, 0.90, 0.88, mix(col, dark, 0.25))
-    t.line([(0.10, 0.12), (0.90, 0.12), (0.90, 0.88), (0.10, 0.88), (0.10, 0.12)], deep, 1.8)
-    t.rect(0.24, 0.26, 0.76, 0.74, mix(BRASS, (255, 236, 180), 0.45))
-    t.line([(0.24, 0.26), (0.76, 0.26), (0.76, 0.74), (0.24, 0.74), (0.24, 0.26)], deep, 1.5)
-    t.line([(0.50, 0.26), (0.50, 0.74)], deep, 1.2)
-    rivets(t, ((0.16, 0.18), (0.84, 0.18), (0.16, 0.82), (0.84, 0.82)), deep, light)
+def apron(t):
+    band3(t, APRON, 0.32, 0.66, True, INK, spacing=9.0)
+    for v in (0.25, 0.50, 0.75):
+        t.line([(0.05, v), (0.95, v)], COURT, 2.0)
+    for u in (0.25, 0.50, 0.75):
+        t.line([(u, 0.05), (u, 0.95)], COURT, 2.0)
 
 
-def paint_tablet(t, col, rng):
-    # SG5-TABLET: 3 clean bands, crisp border and blank faded lines.
-    light = mix(col, (244, 236, 218), 0.42)
-    dark = mix(col, SAND, 0.55)
-    deep = mix(SAND, (60, 48, 36), 0.55)
-    bands3(t, light, col, dark)
-    t.rect(0.06, 0.08, 0.94, 0.92, mix(col, dark, 0.18))
-    t.line([(0.06, 0.08), (0.94, 0.08), (0.94, 0.92), (0.06, 0.92), (0.06, 0.08)], deep, 1.8)
-    t.rect(0.16, 0.56, 0.84, 0.62, mix(col, light, 0.30))
-    t.rect(0.16, 0.38, 0.70, 0.44, mix(col, light, 0.30))
-    rivets(t, ((0.12, 0.14), (0.88, 0.14), (0.12, 0.86), (0.88, 0.86)), deep, light)
+def window_art(t, cols=2, rows=4):
+    # Cream stone arch frame + sill (3 bands + ordered hatch) with flat 3-tone
+    # glass panes (no hatch on glass), crisp mullions.
+    band3(t, CREAM, 0.32, 0.66, True, INK, spacing=8.0)
+    deep = (52, 42, 36)
+    gx0, gx1 = 0.17, 0.83
+    gy0, gy1 = 0.20, 0.85
+    t.rect(gx0, gy0, gx1, gy1, GLASS[1])
+    cw = (gx1 - gx0) / float(cols)
+    rh = (gy1 - gy0) / float(rows)
+    for r in range(rows):
+        for c in range(cols):
+            u0 = gx0 + c * cw + 0.012
+            u1 = gx0 + (c + 1) * cw - 0.012
+            v0 = gy0 + r * rh + 0.012
+            v1 = gy0 + (r + 1) * rh - 0.012
+            t.rect(u0, v0, u1, v1, GLASS[1])
+            t.rect(u0, v0, u1, v0 + (v1 - v0) * 0.34, GLASS[0])
+            t.rect(u0, v1 - (v1 - v0) * 0.22, u1, v1, GLASS[2])
+            t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.4)
+    # outer frame line and cream sill
+    t.line([(gx0 - 0.04, gy0 - 0.04), (gx1 + 0.04, gy0 - 0.04), (gx1 + 0.04, gy1 + 0.04), (gx0 - 0.04, gy1 + 0.04), (gx0 - 0.04, gy0 - 0.04)], deep, 1.8)
+    t.rect(0.06, 0.88, 0.94, 0.97, CREAM[0])
+    t.line([(0.06, 0.88), (0.94, 0.88), (0.94, 0.97), (0.06, 0.97), (0.06, 0.88)], CREAM[2], 1.5)
 
 
-def paint_back_window(t, col, rng):
-    # SG6-BACKWINDOW: 3 clean bands, crisp trim and mullions.
-    light = mix(col, (150, 170, 186), 0.42)
-    dark = mix(col, (18, 24, 32), 0.55)
-    deep = mix(dark, (10, 12, 16), 0.45)
-    bands3(t, light, col, dark)
-    t.rect(0.08, 0.08, 0.92, 0.92, mix(col, dark, 0.20))
-    t.line([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.08, 0.08)], deep, 1.8)
-    t.line([(0.50, 0.08), (0.50, 0.92)], deep, 1.6)
-    t.line([(0.08, 0.50), (0.92, 0.50)], deep, 1.6)
-    t.rect(0.04, 0.04, 0.96, 0.12, mix(CREAM, col, 0.35))
-    t.line([(0.04, 0.04), (0.96, 0.04), (0.96, 0.12), (0.04, 0.12), (0.04, 0.04)], deep, 1.4)
-    rivets(t, ((0.14, 0.16), (0.86, 0.16), (0.14, 0.84), (0.86, 0.84)), deep, light)
+def window(t):
+    window_art(t, 2, 4)
 
 
-def paint_vent(t, col, rng):
-    # SG4-VENT: 3 clean bands, crisp slats and frame.
-    light = mix(col, (240, 232, 214), 0.42)
-    dark = mix(col, SAND, 0.55)
-    deep = mix(IRON_D, (16, 14, 12), 0.40)
-    bands3(t, light, col, dark)
-    t.rect(0.08, 0.10, 0.92, 0.90, mix(col, dark, 0.25))
-    t.line([(0.08, 0.10), (0.92, 0.10), (0.92, 0.90), (0.08, 0.90), (0.08, 0.10)], deep, 1.8)
-    for v in (0.24, 0.38, 0.52, 0.66, 0.80):
-        t.line([(0.12, v), (0.88, v)], deep, 1.6)
-        t.line([(0.12, v + 0.012), (0.88, v + 0.012)], mix(col, light, 0.42), 0.9)
-    rivets(t, ((0.12, 0.16), (0.88, 0.16), (0.12, 0.84), (0.88, 0.84)), deep, light)
+def small_window(t):
+    window_art(t, 2, 2)
 
 
-def paint_weeds(t, col, rng):
-    # SG7-WEEDS: 3 clean bands, crisp blades and seed heads.
-    light = mix(col, MOSS_L, 0.72)
-    dark = mix(col, MOSS_D, 0.68)
-    deep = mix(MOSS_D, (14, 20, 10), 0.50)
-    bands3(t, light, col, dark)
-    t.rect(0.0, 0.90, 1.0, 1.0, deep)
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (224, 240, 180), 0.30))
-    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
-    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
-    for k in range(9):
-        u = 0.06 + k * 0.105
-        lean = 0.04 if k % 2 == 0 else -0.04
-        w = 0.020
-        v0 = 0.14 + 0.05 * (k % 3)
-        cc = light if k % 3 == 0 else (col if k % 3 == 1 else mix(col, dark, 0.55))
-        t.poly([(u - w, 0.90), (u + w, 0.90), (u + w * 0.6 + lean, (v0 + 0.90) * 0.5), (u + lean, v0)], cc)
-        t.line([(u, 0.90), (u + lean, v0)], deep, 1.2)
-        if k in (1, 4, 7):
-            t.rect(u + lean - 0.014, v0 - 0.02, u + lean + 0.014, v0 + 0.14, mix(WEED, deep, 0.35))
-            t.line([(u + lean, v0), (u + lean, 0.90)], deep, 1.3)
-    rivets(t, ((0.10, 0.94), (0.90, 0.94)), deep, light)
+def door(t, handle="r", glass=True):
+    # Sheet detail: green leaf, upper 2 x 3 glass panes, lower 2 panels, brass pull.
+    band3(t, DOOR, 0.30, 0.66, True, INK, spacing=8.0)
+    deep = (62, 74, 54)
+    t.rect(0.07, 0.04, 0.93, 0.96, DOOR[1])
+    t.line([(0.07, 0.04), (0.93, 0.04), (0.93, 0.96), (0.07, 0.96), (0.07, 0.04)], deep, 2.0)
+    # upper glass grid: 2 columns x 3 rows
+    for r in range(3):
+        for c in range(2):
+            u0 = 0.13 + c * 0.38
+            u1 = u0 + 0.36
+            v0 = 0.10 + r * 0.175
+            v1 = v0 + 0.155
+            if glass:
+                t.rect(u0, v0, u1, v1, GLASS[1])
+                t.rect(u0, v0, u1, v0 + 0.05, GLASS[0])
+                t.rect(u0, v1 - 0.04, u1, v1, GLASS[2])
+            else:
+                t.rect(u0, v0, u1, v1, DOOR[2])
+            t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.4)
+    # lower panels: 2 columns
+    for c in range(2):
+        u0 = 0.13 + c * 0.38
+        u1 = u0 + 0.36
+        v0, v1 = 0.67, 0.92
+        t.rect(u0, v0, u1, v1, DOOR[0] if c == 0 else DOOR[1])
+        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.6)
+    hu = 0.80 if handle == "r" else 0.20
+    t.rect(hu - 0.025, 0.48, hu + 0.025, 0.62, BRASS[1])
+    t.rect(hu - 0.020, 0.49, hu + 0.020, 0.61, BRASS[0])
+    t.line([(hu - 0.025, 0.48), (hu + 0.025, 0.48), (hu + 0.025, 0.62), (hu - 0.025, 0.62), (hu - 0.025, 0.48)], IRON[2], 1.2)
 
 
-D = {
-    "Ground_Slab": paint_apron, "Body": paint_brick, "Roof": paint_roof,
-    "Foundation": paint_foundation, "Entry_Block": paint_entry, "Entry_Pediment": paint_pediment,
-    "Door_Leaf_L": lambda t, c, r: paint_door(t, c, r, "r", True),
-    "Door_Leaf_R": lambda t, c, r: paint_door(t, c, r, "l", True),
-    "Step_1": paint_step, "Step_2": paint_step, "Step_3": paint_step,
-    "Door_Lantern_L": paint_lantern, "Door_Lantern_R": paint_lantern,
-    "Name_Tablet": paint_tablet,
-    "Back_Door": lambda t, c, r: paint_door(t, c, r, "l", False),
-    "Back_Window": paint_back_window, "Gable_Vent": paint_vent,
-    "Weed_Front": paint_weeds, "Weed_Rear": paint_weeds,
-}
-for _i in range(1, 6):
-    D["Win_PosX_%d" % _i] = paint_window
-    D["Win_NegX_%d" % _i] = paint_window
+def lantern(t):
+    # Gooseneck wall lantern: iron 3-band + ordered hatch, flat warm lens.
+    band3(t, IRON, 0.32, 0.66, True, INK, spacing=8.0)
+    deep = (38, 30, 26)
+    # wall plate (top left)
+    t.rect(0.12, 0.12, 0.24, 0.42, IRON[2])
+    t.rect(0.14, 0.14, 0.22, 0.40, IRON[0])
+    # curved gooseneck arm (crisp flat segments)
+    t.line([(0.20, 0.24), (0.34, 0.16), (0.50, 0.14), (0.64, 0.20), (0.72, 0.32)], IRON[2], 4.0)
+    t.line([(0.20, 0.23), (0.34, 0.15), (0.50, 0.13), (0.64, 0.19), (0.72, 0.31)], IRON[0], 1.6)
+    # bell shade
+    t.poly([(0.50, 0.32), (0.84, 0.32), (0.94, 0.46), (0.40, 0.46)], IRON[2])
+    t.poly([(0.52, 0.33), (0.78, 0.33), (0.86, 0.44), (0.48, 0.44)], IRON[0])
+    t.line([(0.40, 0.46), (0.94, 0.46)], deep, 2.0)
+    # warm lens (no emission)
+    t.rect(0.48, 0.48, 0.86, 0.84, LANTERN[1])
+    t.rect(0.54, 0.54, 0.80, 0.78, LANTERN[0])
+    t.line([(0.48, 0.48), (0.86, 0.48), (0.86, 0.84), (0.48, 0.84), (0.48, 0.48)], deep, 2.0)
+    t.line([(0.67, 0.48), (0.67, 0.84)], deep, 1.2)
 
 
-def paint_tile(name, rect, rng):
-    col = H(L.PART_BY_NAME[name][4])
-    t = T(ImageDraw.Draw(IMG), rect, rng)
-    fn = D.get(name)
-    if fn is None:
+def tablet(t):
+    band3(t, CREAM, 0.32, 0.66, True, INK, spacing=8.0)
+    t.rect(0.06, 0.08, 0.94, 0.92, CREAM[1])
+    t.line([(0.06, 0.08), (0.94, 0.08), (0.94, 0.92), (0.06, 0.92), (0.06, 0.08)], CREAM[2], 1.8)
+    t.rect(0.16, 0.58, 0.84, 0.64, CREAM[0])
+    t.rect(0.16, 0.40, 0.70, 0.46, CREAM[0])
+
+
+def back_window(t):
+    small_window(t)
+
+
+def vent(t):
+    # SG-06: flat-art cream stone frame with 7 dark horizontal louver slats.
+    # 3 cream tones, crisp dark slats, no hatch on flat art.
+    t.fill(CREAM[1])
+    t.rect(0.0, 0.0, 1.0, 0.20, CREAM[0])
+    t.rect(0.0, 0.20, 1.0, 0.34, CREAM[1])
+    t.rect(0.0, 0.80, 1.0, 1.0, CREAM[2])
+    t.rect(0.09, 0.10, 0.91, 0.90, CREAM[2])
+    t.rect(0.11, 0.12, 0.89, 0.88, CREAM[0])
+    t.rect(0.16, 0.17, 0.84, 0.83, SLAT[1])
+    n = 7
+    bh = 0.60 / float(n)
+    for i in range(n):
+        v0 = 0.19 + i * bh
+        t.rect(0.18, v0, 0.82, v0 + bh * 0.62, SLAT[2])
+        t.rect(0.18, v0 + bh * 0.62, 0.82, v0 + bh * 0.82, SLAT[0])
+        t.rect(0.18, v0 + bh * 0.82, 0.82, v0 + bh, CREAM[2])
+    t.line([(0.09, 0.10), (0.91, 0.10), (0.91, 0.90), (0.09, 0.90), (0.09, 0.10)], CREAM[2], 2.0)
+    t.line([(0.16, 0.17), (0.84, 0.17), (0.84, 0.83), (0.16, 0.83), (0.16, 0.17)], SLAT[2], 1.6)
+
+
+def weeds(t):
+    t.fill(WEED[1])
+    t.rect(0.0, 0.0, 1.0, 0.32, WEED[0])
+    t.rect(0.0, 0.66, 1.0, 1.0, WEED[2])
+    deep = (54, 70, 42)
+    for k in range(8):
+        u = 0.08 + k * 0.12
+        lean = 0.035 if k % 2 == 0 else -0.035
+        c = WEED[0] if k % 3 == 0 else (WEED[1] if k % 3 == 1 else WEED[2])
+        t.poly([(u - 0.018, 1.0), (u + 0.018, 1.0), (u + lean, 0.18 + 0.05 * (k % 3))], c)
+        t.line([(u, 1.0), (u + lean, 0.18 + 0.05 * (k % 3))], deep, 1.4)
+
+
+def paint_tile(name, t):
+    if name == "Roof":
+        roof_tile(t)
+    elif name in ("Roof_Seams",):
+        roof_trim(t)
+    elif name in ("Roof_Coping_Front", "Roof_Coping_Back", "Roof_Eave_Cornice_L", "Roof_Eave_Cornice_R"):
+        coping(t)
+    elif name == "Roof_Ridge_Vent":
+        ridge_vent(t)
+    elif name in ("Gable_Vent", "Gable_Vent_Back"):
+        vent(t)
+    elif name in ("Ground_Slab",):
+        apron(t)
+    elif name in ("Body", "Gable_Wall_Front", "Gable_Wall_Back"):
+        brick(t)
+    elif name == "Foundation":
+        foundation(t)
+    elif name in ("Door_Surround", "Back_Door_Surround"):
+        stone_trim(t)
+    elif name.startswith("Step_"):
+        step(t)
+    elif name.startswith("Win_PosX_") or name.startswith("Win_NegX_"):
+        window(t)
+    elif name in ("Small_Window_L", "Small_Window_R"):
+        small_window(t)
+    elif name == "Back_Window":
+        back_window(t)
+    elif name == "Door_Leaf_L":
+        door(t, "r", True)
+    elif name == "Door_Leaf_R":
+        door(t, "l", True)
+    elif name == "Back_Door":
+        door(t, "l", False)
+    elif name.startswith("Door_Lantern_") or name == "Back_Lantern":
+        lantern(t)
+    elif name.startswith("Weed_"):
+        weeds(t)
+    else:
         raise RuntimeError("no painter for " + name)
-    fn(t, col, rng)
+
+
+def normalize(atlas, target=106.0):
+    rgb = np.asarray(atlas, dtype=np.float32).copy()
+    w = np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    for _ in range(10):
+        g = rgb @ w
+        mean = float(g.mean())
+        if target - 0.8 <= mean <= target + 0.8:
+            break
+        f = target / max(mean, 1e-6)
+        rgb = np.clip(rgb * f, 0, 255)
+        g = rgb @ w
+        mask = g < 50.0
+        if mask.any():
+            sc = 50.0 / np.maximum(g[mask], 1.0)
+            rgb[mask] = np.clip(rgb[mask] * sc[:, None], 0, 255)
+    return Image.fromarray(rgb.astype("uint8"), "RGB")
 
 
 def main():
-    global IMG
-    rng = random.Random(0x5C40016E)
-    IMG = Image.new("RGB", (L.ATLAS, L.ATLAS), (50, 44, 38))
     rects = L.tile_rects()
-    assert len(rects) == 29, len(rects)
-    for name in sorted(rects):
-        paint_tile(name, rects[name], rng)
-    # paint luma floor 40 (no pixel below 40 in the atlas)
-    px = IMG.load()
-    for yy in range(IMG.height):
-        for xx in range(IMG.width):
-            r0, g0, b0 = px[xx, yy]
-            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
-            if lum < 40.0:
-                add = int(math.ceil(40.0 - lum))
-                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
-    IMG.save(OUT, optimize=True)
-    print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
+    assert len(rects) == len(L.PARTS) == 41, (len(rects), len(L.PARTS))
+    atlas = Image.new("RGB", (L.ATLAS, L.ATLAS), BG)
+    for name, (x0, y0, x1, y1) in rects.items():
+        t = T(x1 - x0, y1 - y0)
+        paint_tile(name, t)
+        atlas.paste(t.img, (x0, y0))
+    atlas = normalize(atlas, 106.0)
+    rgb = np.asarray(atlas, dtype=np.float32).copy()
+    # Repaint the roof tile AFTER normalization so its fixed ramp/hatch is exact.
+    x0, y0, x1, y1 = rects["Roof"]
+    rt = T(x1 - x0, y1 - y0)
+    roof_tile(rt)
+    rgb[y0:y1, x0:x1] = np.asarray(rt.img, dtype=np.float32)
+    atlas = Image.fromarray(rgb.astype("uint8"), "RGB")
+    # True RGB PNG (no palette quantization) keeps the exact 3-band palettes.
+    # Current build stays under the 756,568 B GLB budget.
+    atlas.save(OUT, optimize=True)
+    gv = np.asarray(atlas.convert("L"), dtype=np.float32)
+    under = int((gv < 44).sum())
+    print("ATLAS", OUT, atlas.size, os.path.getsize(OUT), "B", "colors", len(atlas.getcolors(1000000)))
+    print("PIL L min=%d px<44=%d px<50=%d mean=%.2f" % (int(gv.min()), under, int((gv < 50).sum()), float(gv.mean())))
+    tiles = sorted((float(gv[y0:y1, x0:x1].mean()), n) for n, (x0, y0, x1, y1) in rects.items())
+    print("DARKEST tiles:", ", ".join("%s %.1f" % (n, m) for m, n in tiles[:8]))
+    for rn in ("Roof",):
+        x0, y0, x1, y1 = rects[rn]
+        rv = gv[y0:y1, x0:x1]
+        print("ROOF TILE %s %dx%d min=%d mean=%.2f max=%d" % (rn, x1 - x0, y1 - y0, int(rv.min()), float(rv.mean()), int(rv.max())))
 
 
 if __name__ == "__main__":

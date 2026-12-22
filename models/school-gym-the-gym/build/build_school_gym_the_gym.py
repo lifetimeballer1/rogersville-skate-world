@@ -52,13 +52,14 @@ N_PARTS = len(L.PARTS)
 PAINT_TRIS = L.HULL_TRIS
 
 STAGES = {
-    1: ["Ground_Slab", "Foundation", "Body"],
-    2: ["Roof", "Entry_Block", "Entry_Pediment"],
-    3: ["Door_Leaf_L", "Door_Leaf_R", "Step_1", "Step_2", "Step_3"],
-    4: ["Door_Lantern_L", "Door_Lantern_R", "Name_Tablet", "Gable_Vent"],
+    1: ["Roof", "Roof_Seams", "Roof_Ridge_Vent", "Roof_Coping_Front", "Roof_Coping_Back",
+        "Roof_Eave_Cornice_L", "Roof_Eave_Cornice_R", "Gable_Vent", "Gable_Vent_Back"],
+    2: ["Ground_Slab", "Foundation", "Body", "Gable_Wall_Front", "Gable_Wall_Back"],
+    3: ["Door_Leaf_L", "Door_Leaf_R", "Door_Surround", "Step_1", "Step_2", "Step_3"],
+    4: ["Small_Window_L", "Small_Window_R", "Door_Lantern_L", "Door_Lantern_R", "Door_Lantern_C"],
     5: ["Win_PosX_1", "Win_PosX_2", "Win_PosX_3", "Win_PosX_4", "Win_PosX_5"],
     6: ["Win_NegX_1", "Win_NegX_2", "Win_NegX_3", "Win_NegX_4", "Win_NegX_5"],
-    7: ["Back_Door", "Back_Window", "Weed_Front", "Weed_Rear"],
+    7: ["Back_Door", "Back_Door_Surround", "Back_Lantern", "Back_Window", "Weed_Front", "Weed_Rear"],
 }
 
 
@@ -192,8 +193,8 @@ def to_bl(v):
 
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
-    if kind == "prism":
-        return L.gen_prism(prm, pos, size)
+    if kind in ("prism", "custom"):
+        return L.gen_part_geom(p)
     raise RuntimeError("unknown kind " + kind)
 
 
@@ -215,7 +216,221 @@ def box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax):
     return clamp01(u), clamp01(v)
 
 
+def roof_arc_v(sx, sy):
+    prof = [(L.ROOF_HX * ux, L.ROOF_CY + L.ROOF_SKIN_HY * uy)
+            for ux, uy in reversed(L.BARREL_BASE)]
+    seglen = []
+    cum = [0.0]
+    for i in range(len(prof) - 1):
+        ln = math.hypot(prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1])
+        seglen.append(ln)
+        cum.append(cum[-1] + ln)
+    total = cum[-1]
+    best = (1e18, 0.0)
+    for i in range(len(prof) - 1):
+        ax, ay = prof[i]
+        bx, by = prof[i + 1]
+        dx, dy = bx - ax, by - ay
+        l2 = dx * dx + dy * dy
+        t = ((sx - ax) * dx + (sy - ay) * dy) / l2 if l2 > 1e-12 else 0.0
+        t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
+        px, py = ax + dx * t, ay + dy * t
+        d = (sx - px) ** 2 + (sy - py) ** 2
+        if d < best[0]:
+            best = (d, (cum[i] + seglen[i] * t) / total)
+    return best[1]
+
+
+def _new_uv(obj):
+    me = obj.data
+    for layer in list(me.uv_layers):
+        me.uv_layers.remove(layer)
+    uv = me.uv_layers.new(name="UVMap")
+    me.uv_layers.active = uv
+    uv.active_render = True
+    return me, uv
+
+
+def assign_seams_uv(obj, rect):
+    me, uv = _new_uv(obj)
+    x0, y0, x1, y1 = rect
+    vs = me.vertices
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = vs[me.loops[li].vertex_index].co
+            sx, sy, sz = co.x, co.z, -co.y
+            zc = min(L._SEAM_ZS, key=lambda z: abs(z - sz))
+            w = min(max((sz - zc) / 0.09 + 0.5, 0.0), 1.0)
+            u = 0.15 + 0.80 * roof_arc_v(sx, sy)
+            q = 0.24 + 0.16 * w
+            px = x0 + u * (x1 - x0)
+            py = y0 + q * (y1 - y0)
+            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+
+def assign_ridge_uv(obj, rect):
+    """SG-05/SG-11 ridge vent: top cap (ny 1.0) uses the clean 3-band metal
+    strip of the tile; both long sloped side banks (ny 0.72) and the closed
+    end faces (nz +-1) use the dark 7-slat louver bank under the ink edge."""
+    me, uv = _new_uv(obj)
+    x0, y0, x1, y1 = rect
+    vs = me.vertices
+    for poly in me.polygons:
+        nb = poly.normal
+        nx, ny, nz = nb.x, nb.z, -nb.y
+        for li in poly.loop_indices:
+            co = vs[me.loops[li].vertex_index].co
+            sx, sy, sz = co.x, co.z, -co.y
+            u = clamp01((sz - L.RIDGE_Z0) / L.RIDGE_LEN)
+            if ny > 0.98:
+                vv = clamp01((sy - L.RIDGE_Y0) / (L.RIDGE_Y1 - L.RIDGE_Y0))
+                q = 0.04 + 0.26 * vv
+                uu = 0.04 + 0.92 * clamp01((sx + 0.75) / 1.50)
+            else:
+                vv = clamp01((sy - L.RIDGE_Y0) / (L.RIDGE_Y1 - L.RIDGE_Y0))
+                q = 0.40 + 0.56 * vv
+                uu = 0.04 + 0.92 * u
+            px = x0 + uu * (x1 - x0)
+            py = y0 + q * (y1 - y0)
+            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+
+def assign_roof_uv(obj, rect):
+    """Cylindrical unwrap for the barrel roof skin: u along length, v across the arch.
+    Front/back cap fans map to the clean light/mid band area (no streaks)."""
+    me, uv = _new_uv(obj)
+    arc_v = roof_arc_v
+    x0, y0, x1, y1 = rect
+    vs = me.vertices
+    for poly in me.polygons:
+        nb = poly.normal
+        spec_nz = -nb.y
+        cap = abs(spec_nz) > 0.5
+        for li in poly.loop_indices:
+            co = vs[me.loops[li].vertex_index].co
+            sx, sy, sz = co.x, co.z, -co.y
+            if cap:
+                u = min(max((sx + L.ROOF_HX) / (2.0 * L.ROOF_HX), 0.0), 1.0)
+                v = 0.04 + 0.52 * min(max((sy - L.EAVE) / (2.0 * L.ROOF_SKIN_HY), 0.0), 1.0)
+                px = x0 + (0.04 + 0.92 * u) * (x1 - x0)
+                py = y0 + v * (y1 - y0)
+            else:
+                u = min(max((sz - L.ROOF_Z0) / L.ROOF_D, 0.0), 1.0)
+                v = arc_v(sx, sy)
+                q = 0.18 + 0.64 * v
+                px = x0 + (0.02 + 0.96 * u) * (x1 - x0)
+                py = y0 + q * (y1 - y0)
+            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+
+def assign_brick_uv(obj, rect):
+    """Global brick bond for Body + gable walls: same course/brick scale across
+    the y=6.86 seam so the gable is in bond with the field brick."""
+    me, uv = _new_uv(obj)
+    x0, y0, x1, y1 = rect
+    vs = me.vertices
+    for poly in me.polygons:
+        nb = poly.normal
+        nx, ny, nz = nb.x, nb.z, -nb.y
+        for li in poly.loop_indices:
+            co = vs[me.loops[li].vertex_index].co
+            sx, sy, sz = co.x, co.z, -co.y
+            if abs(nz) >= abs(nx) and abs(nz) >= abs(ny):
+                u = (sx + 4.265) / 8.53
+                v = (8.534 - sy) / 8.534 * 0.66
+            elif abs(nx) >= abs(ny):
+                u = (sz + 9.554) / 19.507
+                v = (8.534 - sy) / 8.534 * 0.66
+            else:
+                u = (sx + 4.265) / 8.53
+                v = (sz + 9.554) / 19.507
+            u = clamp01(u); v = clamp01(v)
+            px = x0 + u * (x1 - x0)
+            py = y0 + v * (y1 - y0)
+            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+
+def assign_local_uv(obj, rect):
+    """Planar full-tile UV from the object's own bbox (vent fan caps stay
+    seamless across all fan triangles)."""
+    me, uv = _new_uv(obj)
+    x0, y0, x1, y1 = rect
+    vs = me.vertices
+    sxs = [v.co.x for v in vs]; sys_ = [v.co.z for v in vs]; szs = [-v.co.y for v in vs]
+    xmin, xmax, ymin, ymax, zmin, zmax = min(sxs), max(sxs), min(sys_), max(sys_), min(szs), max(szs)
+    for poly in me.polygons:
+        nb = poly.normal
+        nx, ny, nz = nb.x, nb.z, -nb.y
+        for li in poly.loop_indices:
+            co = vs[me.loops[li].vertex_index].co
+            sx, sy, sz = co.x, co.z, -co.y
+            if abs(nz) >= abs(nx) and abs(nz) >= abs(ny):
+                u = (sx - xmin) / max(xmax - xmin, 1e-9)
+                v = (ymax - sy) / max(ymax - ymin, 1e-9)
+            elif abs(nx) >= abs(ny):
+                u = (sz - zmin) / max(zmax - zmin, 1e-9)
+                v = (ymax - sy) / max(ymax - ymin, 1e-9)
+            else:
+                u = (sx - xmin) / max(xmax - xmin, 1e-9)
+                v = (sz - zmin) / max(zmax - zmin, 1e-9)
+            u = clamp01(u); v = clamp01(v)
+            px = x0 + u * (x1 - x0)
+            py = y0 + v * (y1 - y0)
+            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+
+def assign_face_uv(obj, rect):
+    """Map each face's own bbox to the full tile (flat-art doors, windows,
+    lanterns, stone surrounds). Keeps art upright and unstretched by aspect."""
+    me, uv = _new_uv(obj)
+    x0, y0, x1, y1 = rect
+    vs = me.vertices
+    for poly in me.polygons:
+        nb = poly.normal
+        nx, ny, nz = nb.x, nb.z, -nb.y
+        coords = [vs[me.loops[li].vertex_index].co for li in poly.loop_indices]
+        xlo = min(c.x for c in coords); xhi = max(c.x for c in coords)
+        ylo = min(c.z for c in coords); yhi = max(c.z for c in coords)
+        zlo = min(-c.y for c in coords); zhi = max(-c.y for c in coords)
+        for li, c in zip(poly.loop_indices, coords):
+            if abs(nz) >= abs(nx) and abs(nz) >= abs(ny):
+                u = (c.x - xlo) / max(xhi - xlo, 1e-9)
+                v = (yhi - c.z) / max(yhi - ylo, 1e-9)
+            elif abs(nx) >= abs(ny):
+                u = ((-c.y) - zlo) / max(zhi - zlo, 1e-9)
+                v = (yhi - c.z) / max(yhi - ylo, 1e-9)
+            else:
+                u = (c.x - xlo) / max(xhi - xlo, 1e-9)
+                v = ((-c.y) - zlo) / max(zhi - zlo, 1e-9)
+            u = clamp01(u); v = clamp01(v)
+            px = x0 + u * (x1 - x0)
+            py = y0 + v * (y1 - y0)
+            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+
 def assign_uv(obj, p, rect):
+    if p[0] == "Roof":
+        assign_roof_uv(obj, rect)
+        return
+    if p[0] == "Roof_Seams":
+        assign_seams_uv(obj, rect)
+        return
+    if p[0] == "Roof_Ridge_Vent":
+        assign_ridge_uv(obj, rect)
+        return
+    if p[0] in ("Body", "Gable_Wall_Front", "Gable_Wall_Back"):
+        assign_brick_uv(obj, rect)
+        return
+    if p[0] in ("Gable_Vent", "Gable_Vent_Back", "Roof_Coping_Front", "Roof_Coping_Back",
+                "Roof_Eave_Cornice_L", "Roof_Eave_Cornice_R"):
+        assign_local_uv(obj, rect)
+        return
+    if (p[0] in ("Door_Leaf_L", "Door_Leaf_R", "Door_Surround", "Small_Window_L", "Small_Window_R",
+                 "Door_Lantern_L", "Door_Lantern_R", "Door_Lantern_C", "Back_Door", "Back_Door_Surround",
+                 "Back_Lantern", "Back_Window")
+            or p[0].startswith("Win_PosX_") or p[0].startswith("Win_NegX_")):
+        assign_local_uv(obj, rect)
+        return
     me = obj.data
     for layer in list(me.uv_layers):
         me.uv_layers.remove(layer)
@@ -292,7 +507,8 @@ def build_one(name, painted_mat):
     got = sum(len(f) - 2 for f in fs)
     assert got == tris, "%s tris %d != %d" % (name, got, tris)
     vol = L.signed_volume(vs, fs)
-    assert vol > 0.0, "%s negative volume %.6f" % (name, vol)
+    if not (kind == "custom" and prm.get("open")):
+        assert vol > 0.0, "%s negative volume %.6f" % (name, vol)
     for k in range(3):
         lo = min(v[k] for v in vs); hi = max(v[k] for v in vs)
         want_lo = pos[k] - size[k] * 0.5; want_hi = pos[k] + size[k] * 0.5
@@ -356,7 +572,7 @@ def finalize(painted_mat, ink_mat):
         allz = [-v.co.y for o in part_objs.values() for v in o.data.vertices]
         log("PAINT bounds x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
             min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
-        for _k, (_vals, _lo, _hi) in enumerate(((allx, -4.5, 4.5), (ally, 0.0, 8.55), (allz, -10.6, 10.6))):
+        for _k, (_vals, _lo, _hi) in enumerate(((allx, -4.5, 4.5), (ally, 0.0, 8.70), (allz, -10.6, 10.6))):
             assert abs(min(_vals) - _lo) < 1e-4 and abs(max(_vals) - _hi) < 1e-4, ("bounds", _k, min(_vals), max(_vals))
         root = bpy.data.objects.new(L.ROOT_NAME, None)
         root.empty_display_size = 0.5
@@ -372,6 +588,17 @@ def finalize(painted_mat, ink_mat):
             e.matrix_parent_inverse = Matrix.Identity(4)
             e.location = (p[3][0], -p[3][2], p[3][1])
             records.append([nm, p[3][0], p[3][1], p[3][2]])
+        # G14: 3 old-only names kept as empties at old bbox centres, no geometry
+        assert len(L.EXTRA_EMPTIES) == 3
+        for nm, ex, ey, ez in L.EXTRA_EMPTIES:
+            e = bpy.data.objects.new(nm, None)
+            e.empty_display_size = 0.35
+            coll.objects.link(e)
+            e.parent = root
+            e.matrix_parent_inverse = Matrix.Identity(4)
+            e.location = (ex, -ez, ey)
+            records.append([nm, ex, ey, ez])
+        log("EXTRA_EMPTIES", [x[0] for x in L.EXTRA_EMPTIES])
         for o in part_objs.values():
             o.parent = root
             o.matrix_parent_inverse = Matrix.Identity(4)
@@ -414,7 +641,7 @@ def finalize(painted_mat, ink_mat):
         ime = ink.data
         if len(ime.vertices) != 2 * src_verts:
             raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
-        cap = 1.5 * L.INK_T
+        cap = 0.035  # G3 2-band growth <= 0.035 m (nominal Solidify 0.030 m)
         maxdisp = 0.0
         clamped = 0
         grounded = 0
@@ -431,8 +658,8 @@ def finalize(painted_mat, ink_mat):
             if o0.z >= 0.0 and ime.vertices[src_verts + i].co.z < 0.0:
                 ime.vertices[src_verts + i].co.z = 0.0
                 grounded += 1
-            if ime.vertices[src_verts + i].co.z > 8.580:
-                ime.vertices[src_verts + i].co.z = 8.580
+            if ime.vertices[src_verts + i].co.z > 8.735:
+                ime.vertices[src_verts + i].co.z = 8.735
         ime.update()
         bm = bmesh.new()
         bm.from_mesh(ime)
@@ -472,16 +699,16 @@ def finalize(painted_mat, ink_mat):
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = N_PARTS
         root["source_tris"] = PAINT_TRIS
-        root["source_bounds"] = [-4.5, 0.0, -10.6, 4.5, 8.55, 10.6]
+        root["source_bounds"] = [-4.5, 0.0, -10.6, 4.5, 8.70, 10.6]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
         root["dropped_parts"] = "[]"
         root["preserved_nodes"] = json.dumps(records)
         root["ink_thickness"] = L.INK_T
         scn["audit_class"] = L.CLASS
-        scn["audit_size_m"] = "9.0,21.2,8.55"
+        scn["audit_size_m"] = "9.0,21.2,8.70"
         scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
-        save_blend("editable, 29 parts + ink + 29 empties")
+        save_blend("editable, %d parts + ink + %d empties" % (N_PARTS, N_PARTS))
         # merge the paint mesh (one draw)
         paint = join_objects([part_objs[p[0]] for p in L.PARTS])
         paint.name = L.NODE_NAME["Paint"]
@@ -538,7 +765,7 @@ def finalize(painted_mat, ink_mat):
     _glb_bytes = os.path.getsize(GLB)
     log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, _glb_bytes, _glb_bytes / 1024.0,
         hashlib.sha256(open(GLB, "rb").read()).hexdigest()))
-    assert _glb_bytes < 1536 * 1024, _glb_bytes
+    assert _glb_bytes < 1200 * 1024, _glb_bytes
     import re as _re
     _mp = os.path.join(REPO, "models", "manifest.json")
     with open(_mp, "r", encoding="utf-8", newline="") as _fh:
@@ -552,12 +779,17 @@ def finalize(painted_mat, ink_mat):
     _rp = os.path.join(REPO, "models", "README.md")
     with open(_rp, "r", encoding="utf-8", newline="") as _fh:
         _rt = _fh.read()
-    _rt2 = _re.sub(r"GLB [\d,]+ B \([\d.]+ KB\)",
-                   lambda m: "GLB %s B (%.1f KB)" % (format(_glb_bytes, ","), _glb_bytes / 1024.0), _rt, count=1)
-    if _rt2 != _rt:
-        with open(_rp, "w", encoding="utf-8", newline="") as _fh:
-            _fh.write(_rt2)
-        log("README school-gym-the-gym GLB bytes", _glb_bytes)
+    _head = "### School-Gym-The-Gym build"
+    _hi = _rt.find(_head)
+    if _hi >= 0:
+        _pre, _tail = _rt[:_hi], _rt[_hi:]
+        _tail2 = _re.sub(r"GLB [\d,]+ B \([\d.]+ KB\)",
+                         lambda m: "GLB %s B (%.1f KB)" % (format(_glb_bytes, ","), _glb_bytes / 1024.0), _tail, count=1)
+        if _tail2 != _tail:
+            _rt2 = _pre + _tail2
+            with open(_rp, "w", encoding="utf-8", newline="") as _fh:
+                _fh.write(_rt2)
+            log("README school-gym-the-gym GLB bytes", _glb_bytes)
     log("BUILD_DONE")
 
 
