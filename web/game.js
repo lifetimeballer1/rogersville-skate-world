@@ -25,7 +25,7 @@ import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { parseBuildStamp, summarizeFrameTimes, resolveTWorld, QA_TIME, qaTimeProgress, rescaleCycleForDay } from './phone_harness.js';
 import { createPhonePostProbe, parsePhonePostForce } from './phone_post_probe.js';
-import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
+import { GRADE_BY_NAME, composeGrade, progressForPhase, blendHex } from './visual_grade.js';
 import { VARIANT_IDS, variantSample, rainLookFor } from './atmosphere_variants.js';
 import { createAmbientAir } from './ambient_air.js';
 import { createAtmosphereMist, mistFogFarCap } from './atmosphere_mist.js';
@@ -606,6 +606,12 @@ const IOS_DEVICE = /iPhone|iPad|iPod/i.test(navigator.userAgent || '')
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const PHONE_SUSTAINED = IOS_DEVICE || (COARSE_POINTER && (window.devicePixelRatio || 1) >= 2.5);
 const PHONE_PIXEL_CAP = PHONE_SUSTAINED ? 1.25 : (COARSE_POINTER ? 1.5 : 2);
+// Wave E phone readability: the procedural town ends at 240 m (Layout A view
+// radius) with ground tiles to 340 m, so the desktop fog far (700-3200 m)
+// exposed the world edge. Phones pull the fog into a 52-330 m band (the
+// 320 m readability floor stays the hard minimum).
+const PHONE_FOG_NEAR_MAX = 52;
+const PHONE_FOG_FAR_MAX = 330;
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -722,6 +728,7 @@ const PHONE_POST_FORCE = parsePhonePostForce(
 const phonePostProbe = createPhonePostProbe({ forced: PHONE_POST_FORCE });
 window.__rsw.phonePostProbe = phonePostProbe;
 const BOOT_SPAWN = [26, -630]; // 1295 Turner Lindsey
+const DOWNTOWN_BOOT = [2279, -3050]; // downtown strip anchor (qa.downtown)
 const bootNear = (anchor, radiusM) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= radiusM;
 const anchorNear = (anchor, x, y, radiusM) => Array.isArray(anchor)
@@ -1936,6 +1943,21 @@ function tickAtmosphere(dt) {
           canopy: atmoCanopy, weather: wxLook || null,
         }, atmoDawnFromOut);
         blendDawnGrade(g, from, 1 - atmoDawnBlend / 5);
+      }
+      // Wave E phone readability: pull the fog into the 52-330 m band so the
+      // 240 m Layout A edge and 340 m ground tiles fade out, and lift the
+      // night exposure/hemisphere while easing the vignette so the raid reads.
+      if (PHONE_SUSTAINED) {
+        g.fogNear = Math.min(g.fogNear, PHONE_FOG_NEAR_MAX);
+        g.fogFar = Math.min(g.fogFar, PHONE_FOG_FAR_MAX);
+        const nightK = Math.max(0, Math.min(1, (g.progress - 0.72) / 0.28));
+        if (nightK > 0) {
+          g.fog = blendHex(g.fog, 0x3a4e62, 0.28 * nightK);
+          g.exposure *= 1 + 0.08 * nightK;
+          g.hemiI *= 1 + 0.08 * nightK;
+          g.post.vignette *= 1 - 0.26 * nightK;
+          g.post.lift = Math.min(0.08, g.post.lift + 0.010 * nightK);
+        }
       }
       scene.fog.color.setHex(g.fog);
       scene.fog.near = g.fogNear;
@@ -6165,7 +6187,7 @@ if (document.body) document.body.appendChild(lockpickHud);
 // building collision, and the player rigs / skate extras stay untouched.
 let townMeshes = [];
 let groundTiles = [];
-const GROUND_TILE_VIEW_M = PHONE_SUSTAINED ? 280 : 780;
+const GROUND_TILE_VIEW_M = PHONE_SUSTAINED ? 340 : 780;
 let groundTileFocusX = Infinity, groundTileFocusY = Infinity;
 function updateGroundTiles() {
   if (Math.hypot(player.x - groundTileFocusX, player.y - groundTileFocusY) < 12) return;
@@ -6309,6 +6331,14 @@ const P = (x, y, h) => [x, h, -y];
 const paintMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide,
 });
+// Night factor for the road lift: the same 0..1 night amount visual_lighting
+// uses (Noon 0, Dusk 0.68, Night 1). Shared uniform so every road material
+// reads one value; set again whenever the time-of-day preset or survival day
+// clock changes.
+let rswRoadNightU = null;
+function rswSetRoadNight(v) {
+  if (rswRoadNightU) rswRoadNightU.value = Math.max(0, Math.min(1, Number(v) || 0));
+}
 const roadMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.90, metalness: 0.0, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -6321,6 +6351,32 @@ const sidewalkMat = new THREE.MeshStandardMaterial({
 });
 try { applySurface(sidewalkMat, 'concrete', { size: 256, repeat: 1, bumpScale: 0.03 }); } catch (e) { /* boot without canvas */ }
 sidewalkMat.vertexColors = true;
+// Wave E phone road readability: the procedural ribbon multiplied its vertex
+// palette by the asphalt/concrete map (avg ~0.43 linear), which crushed the
+// road to near-black in shade. Use the map as a luminance wash only (same
+// rule as the desktop road-paint terrain shader) and add the desktop ambient
+// lift as emissive, driven by the same night uniform (rswSetRoadNight).
+if (!rswRoadNightU) rswRoadNightU = { value: 0 };
+function hookRoadSurfaceLift(mat, liftK, mapLo, mapHi) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uRoadNight = rswRoadNightU;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uRoadNight;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        #ifdef USE_MAP
+          float rswMapLum = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        #endif`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        #if defined(USE_COLOR) && defined(USE_MAP)
+          diffuseColor.rgb = vColor * (${mapLo.toFixed(2)} + ${mapHi.toFixed(2)} * clamp(rswMapLum * 2.2, 0.0, 1.0));
+        #endif`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * ${liftK.toFixed(2)} * (1.0 - 0.62 * uRoadNight);`);
+  };
+  mat.customProgramCacheKey = () => 'rsw-road-lift-' + liftK + '-' + mapLo + '-' + mapHi;
+  mat.needsUpdate = true;
+}
+hookRoadSurfaceLift(roadMat, 1.05, 0.72, 0.30);
 const waterMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.14, metalness: 0.4, side: THREE.DoubleSide,
 });
@@ -6347,7 +6403,7 @@ function ribbon(paint, rawPts, width, colour, height, opts = {}) {
     // instead of one flat pale strip (no texture preload needed).
     let col = colour;
     if (opts.vary && colour && colour.isColor) {
-      col = colour.clone().offsetHSL(0, 0, (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.014);
+      col = colour.clone().offsetHSL(0, 0, (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.007);
     }
     target.quad(P(left[i][0], left[i][1], height), P(right[i][0], right[i][1], height),
                P(right[i + 1][0], right[i + 1][1], height), P(left[i + 1][0], left[i + 1][1], height),
@@ -6367,11 +6423,11 @@ function ribbon(paint, rawPts, width, colour, height, opts = {}) {
 // the ribbon is built as across-columns so the asphalt edge can carry a
 // dark/cream wear band and the gravel shoulder a rust-brown outer tint.
 const WEAR_COL = {
-  dark: new THREE.Color('#2b2723'),
-  cream: new THREE.Color('#b3a689'),
-  rustA: new THREE.Color('#8a5a3a'),
-  rustB: new THREE.Color('#6e4630'),
-  dirtRust: new THREE.Color('#7d5238'),
+  dark: new THREE.Color('#3a342e'),
+  cream: new THREE.Color('#c4b79a'),
+  rustA: new THREE.Color('#9a6a48'),
+  rustB: new THREE.Color('#7a5238'),
+  dirtRust: new THREE.Color('#8a6044'),
   tmp: new THREE.Color(),
 };
 function wearHash(a, b, c) {
@@ -6422,7 +6478,7 @@ function wearRibbon(paint, rawPts, width, height, baseCol, cols, opts = {}) {
   for (let i = 0; i < pts.length - 1; i++) {
     const mid = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2];
     const target = resolve(mid[0], mid[1]);
-    const vary = opts.vary ? (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.014 : 0;
+    const vary = opts.vary ? (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.007 : 0;
     for (const col of cols) {
       const L = edge.get(col.u0), R = edge.get(col.u1);
       const cL0 = wearColour(col.kind, col, col.u0, i, vary, baseCol);
@@ -7063,15 +7119,6 @@ function paintTerrainVertexColors(terrainMeshes) {
     minY: +minY.toFixed(1), maxY: +maxY.toFixed(1),
     ms: Math.round(performance.now() - started),
   };
-}
-
-// Night factor for the road lift: the same 0..1 night amount visual_lighting
-// uses (Noon 0, Dusk 0.68, Night 1). Shared uniform so every road material
-// reads one value; set again whenever the time-of-day preset or survival day
-// clock changes.
-let rswRoadNightU = null;
-function rswSetRoadNight(v) {
-  if (rswRoadNightU) rswRoadNightU.value = Math.max(0, Math.min(1, Number(v) || 0));
 }
 
 function applyRoadPaintToTerrain(terrainMeshes, net) {
@@ -8268,14 +8315,16 @@ function buildWorld(data, rects) {
     return paint;
   };
   // Warm weathered Alabama Ink-and-Watercolor road & sidewalk palette
-  const asphaltCol = new THREE.Color('#53504c');
-  const asphaltWideCol = new THREE.Color('#4a4743');
-  const gravelCol = new THREE.Color('#b6a587');
-  const dirtCol = new THREE.Color('#8e7c5f');
-  const edgeCol = new THREE.Color('#f2ebdc');
-  const dashYellow = new THREE.Color('#e6b338');
-  const sidewalkCol = new THREE.Color('#e2dacb');
-  const curbCol = new THREE.Color('#c8bfb0');
+  // (Wave E: the road sheet base colours, so the ribbon matches the desktop
+  // road-paint shader instead of reading near-black in shade).
+  const asphaltCol = new THREE.Color('#6d635b');
+  const asphaltWideCol = new THREE.Color('#5d544e');
+  const gravelCol = new THREE.Color('#c8b8a2');
+  const dirtCol = new THREE.Color('#9a8a6c');
+  const edgeCol = new THREE.Color('#efe8d8');
+  const dashYellow = new THREE.Color('#e2b64a');
+  const sidewalkCol = new THREE.Color('#d8cfc0');
+  const curbCol = new THREE.Color('#cfc6b6');
   const curbInkCol = new THREE.Color('#28221e');
   const drawCrosswalk = (pts, idxA, idxB, width) => {
     const a = pts[idxA], b = pts[idxB];
@@ -8315,16 +8364,21 @@ function buildWorld(data, rects) {
     const style = roadStyleFor(r.highway, width);
     roadSegments += Math.max(0, r.pts.length - 1);
     // Phone budget: full markings/skirt within 1.6 km of spawn (1295,
-    // 1205, the curve, route into town); farther roads still build
-    // finished dark asphalt + shoulder in the gate, just without paint
-    // geometry — nothing loads in later either way. Full treatment
-    // town-wide measured 520k tris / heap spike in replay.
+    // 1205, the curve, route into town) and inside the downtown core
+    // (Wave E: the strip view needs its edge lines, double-yellow, wear
+    // bands and crosswalks); farther roads still build finished dark
+    // asphalt + shoulder in the gate, just without paint geometry —
+    // nothing loads in later either way. Full treatment town-wide
+    // measured 520k tris / heap spike in replay.
     let minSpawnDist = Infinity;
+    let minDowntownDist = Infinity;
     for (const pt of r.pts) {
       const dd = Math.hypot(pt[0] - BOOT_SPAWN[0], pt[1] - BOOT_SPAWN[1]);
       if (dd < minSpawnDist) minSpawnDist = dd;
+      const dt = Math.hypot(pt[0] - DOWNTOWN_BOOT[0], pt[1] - DOWNTOWN_BOOT[1]);
+      if (dt < minDowntownDist) minDowntownDist = dt;
     }
-    const fullDetail = minSpawnDist < 1600;
+    const fullDetail = minSpawnDist < 1600 || minDowntownDist < 260;
     const step = fullDetail ? 6 : 12;
     if (style.surface === 'gravel') {
       ribbon(roadPaintFor, r.pts, width, dirtCol, ROAD_LAYER_H.gravel,
@@ -12817,8 +12871,8 @@ function applyTimeOfDay(name, silent) {
   hemi.groundColor.set(p.hemiGround);
   hemi.intensity = p.hemiI;
   scene.fog.color.set(p.fog);
-  scene.fog.near = p.fogNear;
-  scene.fog.far = Math.min(CAMERA_FAR, p.fogFar);
+  scene.fog.near = PHONE_SUSTAINED ? Math.min(p.fogNear, PHONE_FOG_NEAR_MAX) : p.fogNear;
+  scene.fog.far = Math.min(CAMERA_FAR, PHONE_SUSTAINED ? Math.min(p.fogFar, PHONE_FOG_FAR_MAX) : p.fogFar);
   sky.material.color.set(p.sky);
   renderer.toneMappingExposure = p.exposure;
   if (atmosphere) atmosphere.setPreset(name, p);
@@ -18837,7 +18891,13 @@ function syncAirLamps() {
 function applyLoadedNatureModels() {
   try { if (worldDressing && worldDressing.applyNatureModels) worldDressing.applyNatureModels(modelPack); } catch (e) {}
   try { if (dressing && dressing.applyNatureModels) dressing.applyNatureModels(modelPack); } catch (e) {}
-  try { if (overgrowth && overgrowth.applyNatureModels) overgrowth.applyNatureModels(modelPack); } catch (e) {}
+  // Wave E phone budget: the overgrowth nature GLB swap costs ~1.8M tris at
+  // the 320 m collect radius (matureA/B body+ink 453k+399k, brush 863k, log
+  // 100k) and pushed the downtown frame to 2.4M tris. Phones keep the
+  // procedural 64-tri canopies; desktop keeps the GLB swap.
+  if (!PHONE_SUSTAINED) {
+    try { if (overgrowth && overgrowth.applyNatureModels) overgrowth.applyNatureModels(modelPack); } catch (e) {}
+  }
 }
 
 let natureModelsQueued = false;
@@ -18967,7 +19027,7 @@ const layoutVisualReady = fetchJsonShared('data/game/layout_corridor.json')
     // 1205 corridor) parse before first frame; the rest trickle in and the
     // consumer is rebuilt whole, so nothing near spawn pops in late and
     // far buildings simply arrive with the rebuild.
-    const downtownBoot = [2279, -3050];
+    const downtownBoot = DOWNTOWN_BOOT;
     const nearDowntown = (anchor) => Array.isArray(anchor)
       && Math.hypot(anchor[0] - downtownBoot[0], anchor[1] - downtownBoot[1]) <= 500;
     const gateIds = PHONE_BOOT

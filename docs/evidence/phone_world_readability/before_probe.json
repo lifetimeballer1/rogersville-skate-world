@@ -1,0 +1,5270 @@
+{
+  "root": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAFR0C8242M95010AG7T67QD\\rogersville-skate-world",
+  "stamp": "53675c5@2026-12-22T21:00:00Z",
+  "label": "before",
+  "startedAt": "2026-12-22T21:58:15.489Z",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 3,
+    "mobile": true
+  },
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+  "stages": {
+    "ready": {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "phoneSustained": true,
+      "coarse": true,
+      "mode": "title",
+      "survivalMode": false,
+      "loadState": "ready",
+      "visualQuality": 1,
+      "timeOfDay": "Noon",
+      "survivalDay": 1,
+      "forceRaidNight": false,
+      "player": {
+        "x": 26,
+        "y": -630,
+        "h": 1.86,
+        "v": 0,
+        "type": "skate",
+        "vehType": "skate"
+      },
+      "townSpawn": {
+        "x": 2279,
+        "y": -3050.1,
+        "h": 0.07
+      },
+      "survival": {
+        "day": 1,
+        "cycle": 0,
+        "nightProgress": 0.25,
+        "raidActive": false,
+        "raidLine": ""
+      },
+      "governor": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": false,
+        "locked30": false
+      },
+      "phonePost": {
+        "boot": true,
+        "forced": true,
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "visualQuality": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null
+        }
+      },
+      "probe": {
+        "phase": "done",
+        "forced": true,
+        "windowMs": 1500,
+        "minFrames": 12,
+        "floorFps": 50,
+        "maxP95Ms": 34,
+        "samples": 0,
+        "result": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        }
+      },
+      "probeResult": {
+        "pass": true,
+        "reason": "forced-pass",
+        "samples": 0,
+        "fps": null,
+        "p50_ms": null,
+        "p95_ms": null,
+        "max_ms": null
+      },
+      "filmic": {
+        "quality": 1,
+        "phonePost": true,
+        "passes": [
+          "scene-hdr",
+          "composite-phone"
+        ],
+        "msaa": 0,
+        "hdr": true,
+        "fbFallback": null,
+        "width": 487,
+        "height": 1055,
+        "bandCount": 4,
+        "bandSoftness": 0.75,
+        "vignetteMax": 0.36,
+        "grainActive": 0,
+        "depthActive": false,
+        "inkFrom": "luma"
+      },
+      "post": {
+        "activePath": "filmic",
+        "governorQuality": 1,
+        "effectiveQuality": 1,
+        "noir": false,
+        "shed": false
+      },
+      "renderer": {
+        "calls": 1,
+        "tris": 2,
+        "programs": 39,
+        "sceneCalls": 187,
+        "sceneTris": 346157,
+        "worldCalls": 187,
+        "worldTris": 346157,
+        "pixelRatio": 1.25,
+        "size": [
+          487,
+          1055
+        ]
+      },
+      "fog": {
+        "color": "#bab6a7",
+        "near": 140,
+        "far": 950
+      },
+      "lights": [
+        {
+          "type": "HemisphereLight",
+          "name": null,
+          "color": "#a9b0b4",
+          "ground": "#746c5c",
+          "intensity": 0.62,
+          "visible": true
+        },
+        {
+          "type": "DirectionalLight",
+          "name": null,
+          "color": "#ffd2a0",
+          "ground": null,
+          "intensity": 2.6,
+          "visible": true
+        },
+        {
+          "type": "DirectionalLight",
+          "name": "rsw_visual_sky_fill",
+          "color": "#a7b1b2",
+          "ground": null,
+          "intensity": 0.15,
+          "visible": true
+        },
+        {
+          "type": "HemisphereLight",
+          "name": "rsw_visual_ground_bounce",
+          "color": "#000000",
+          "ground": "#a48259",
+          "intensity": 0.14,
+          "visible": true
+        },
+        {
+          "type": "PointLight",
+          "name": "camp-light",
+          "color": "#ff9a3c",
+          "ground": null,
+          "intensity": 0,
+          "visible": true
+        }
+      ],
+      "exposure": 0.96,
+      "sky": "#bab6a7",
+      "grade": {
+        "phase": "Noon",
+        "variant": "gathering",
+        "zone": "homestead",
+        "fogFar": 1900,
+        "visibilityM": 6000,
+        "canopy": 0,
+        "exposure": 0.96,
+        "saturation": 0.66,
+        "vignette": 0.18
+      },
+      "atmosphere": {
+        "id": "gathering",
+        "name": "Gathering Rain Clouds",
+        "phase": "Noon",
+        "forced": false,
+        "progress": 0.25,
+        "fog": "#bab6a7",
+        "fogNear": 140,
+        "fogFar": 950,
+        "cloudCover": 0.75,
+        "visibilityM": 6000,
+        "fogAmount": 0.2,
+        "exposure": 0.96,
+        "sun": "#ffd2a0",
+        "sunI": 2.6,
+        "sunPos": [
+          10,
+          130,
+          62
+        ],
+        "hemiSky": "#a9b0b4",
+        "hemiGround": "#746c5c",
+        "hemiI": 0.62,
+        "cloudNature": "cumulusCongestus",
+        "layers": [
+          "L1",
+          "L2"
+        ],
+        "weights": {
+          "mist": 0,
+          "gather": 1,
+          "storm": 0
+        }
+      },
+      "mist": {
+        "variant": "gathering",
+        "quality": 1,
+        "activeLayers": [
+          "L2"
+        ],
+        "count": 4,
+        "cap": 12,
+        "alphaMax": 0.16,
+        "fogFarCap": null,
+        "fogFar": 950
+      },
+      "clouds": {
+        "variant": "gathering",
+        "quality": 1,
+        "cover": 0.75,
+        "count": 1,
+        "cap": 8,
+        "quads": 2
+      },
+      "lighting": {
+        "quality": 1,
+        "preset": "Noon",
+        "envReady": true,
+        "envIntensity": 0.24,
+        "fill": {
+          "visible": true,
+          "intensity": 0.153,
+          "color": "#a7b1b2"
+        },
+        "bounce": {
+          "visible": true,
+          "intensity": 0.137,
+          "groundColor": "#a48259"
+        },
+        "night": 0,
+        "wet": 0,
+        "lightCards": {
+          "lamps": 64,
+          "lampVisible": false,
+          "lampOpacity": 0,
+          "flameVisible": false,
+          "flameOpacity": 0,
+          "drawCalls": 0,
+          "atlas": "384x128"
+        },
+        "raidCards": {
+          "total": 0,
+          "flood": 0,
+          "beams": 0,
+          "gaps": 0,
+          "maxAlpha": 0,
+          "night": 0,
+          "visible": false,
+          "drawCalls": 0,
+          "atlas": "768x128",
+          "cells": 6
+        },
+        "phoneShadowOff": false
+      },
+      "dressing": {
+        "quality": 1,
+        "night": 0,
+        "viewRadiusM": 320,
+        "trees": {
+          "total": 2035,
+          "byKind": {
+            "gnarl-oak": 487,
+            "oak": 752,
+            "tall-pine": 438,
+            "cluster-pine": 358
+          }
+        },
+        "lamps": {
+          "total": 1854,
+          "lit": 7,
+          "dead": 1847,
+          "strip": 447,
+          "outer": 1407
+        },
+        "cellsTotal": 2386,
+        "cellsVisible": 29,
+        "visibleInstances": 47,
+        "visibleTriangles": 15369,
+        "grass": {
+          "tall": 600,
+          "dry": 176,
+          "flowers": 90,
+          "caps": {
+            "tall": 600,
+            "dry": 180
+          },
+          "radiusM": 150,
+          "tilesCached": 43,
+          "tilesCachedMax": 43,
+          "rebuildEveryM": 26,
+          "focus": {
+            "x": 26,
+            "y": -630
+          }
+        },
+        "drawCalls": 36
+      },
+      "overgrowth": {
+        "quality": 1,
+        "counts": {
+          "mature": 527,
+          "sapling": 623,
+          "brush": 760,
+          "vine": 305,
+          "log": 115,
+          "snag": 95,
+          "moss": 416,
+          "roof": 122,
+          "grass": 606,
+          "litter": 205,
+          "debris": 83,
+          "rubble": 90,
+          "shade": 260
+        },
+        "tris": 143068,
+        "drawCalls": 11
+      },
+      "raidLight": {
+        "night": 0,
+        "flicker": 1.0063,
+        "flood": 0,
+        "beams": 0,
+        "gaps": 0,
+        "road": 0,
+        "sky": 0,
+        "total": 0,
+        "maxAlpha": 0,
+        "gate": [
+          154.6,
+          -683
+        ],
+        "posts": 2,
+        "raidActive": false,
+        "visible": false,
+        "drawCalls": 1
+      },
+      "layout": {
+        "active": 2214,
+        "placements": 2536,
+        "rejected": 0,
+        "skipped": 322,
+        "byModel": {
+          "garage-shed": 622,
+          "apartment-block": 176,
+          "deli-mile": 166,
+          "self-storage": 157,
+          "commercial-storefront": 172,
+          "ranch-house": 348,
+          "metal-barn": 352,
+          "mobile-home": 221
+        },
+        "byZone": {
+          "farm-belt": 395,
+          "strip-downtown": 671,
+          "lake-shallows": 432,
+          "homestead": 72,
+          "north-woods": 644
+        },
+        "instancedMeshes": 11,
+        "visibleInstances": 17,
+        "visibleCells": 13,
+        "inkHiddenCells": 4,
+        "distanceVisibleTriangles": 60876,
+        "viewRadiusM": 200,
+        "inkRadiusM": 110,
+        "lodLowCells": 7,
+        "frustumCulledCells": 6
+      },
+      "scatter": {
+        "total": 900,
+        "active": 5,
+        "rejected": 0
+      },
+      "roadInfra": {
+        "quality": 1,
+        "loaded": [
+          "road-streetlight",
+          "road-guardrail",
+          "road-utility-pole",
+          "road-stop-sign",
+          "road-speed-sign",
+          "road-fire-hydrant",
+          "road-mailbox",
+          "road-skate-ledge"
+        ],
+        "planned": {
+          "utilityPole": 38,
+          "streetlight": 34,
+          "guardrail": 28,
+          "stopSign": 20,
+          "speedSign": 16,
+          "fireHydrant": 22,
+          "mailbox": 32,
+          "skateLedge": 10
+        }
+      },
+      "graphicBlack": {
+        "quality": 1,
+        "vignette": false,
+        "shafts": 3
+      },
+      "sceneInventory": {
+        "visibleMeshes": 470,
+        "visibleInstanced": 59,
+        "top": [
+          [
+            "unnamed",
+            68
+          ],
+          [
+            "road-utility-pole",
+            24
+          ],
+          [
+            "road-utility-pole_ink",
+            24
+          ],
+          [
+            "road-streetlight",
+            22
+          ],
+          [
+            "road-streetlight_ink",
+            22
+          ],
+          [
+            "road-mailbox",
+            20
+          ],
+          [
+            "road-mailbox_ink",
+            20
+          ],
+          [
+            "road-guardrail",
+            18
+          ],
+          [
+            "road-guardrail_ink",
+            18
+          ],
+          [
+            "road-stop-sign",
+            14
+          ],
+          [
+            "road-stop-sign_graphics",
+            14
+          ],
+          [
+            "road-stop-sign_ink",
+            14
+          ],
+          [
+            "road-fire-hydrant",
+            14
+          ],
+          [
+            "road-fire-hydrant_ink",
+            14
+          ],
+          [
+            "road-speed-sign",
+            10
+          ],
+          [
+            "road-speed-sign_graphics",
+            10
+          ],
+          [
+            "road-speed-sign_ink",
+            10
+          ],
+          [
+            "world-dressing-tree-oak",
+            9
+          ],
+          [
+            "world-dressing-lamp-body",
+            9
+          ],
+          [
+            "RiderASlate_Body",
+            9
+          ],
+          [
+            "RiderASlate_ink",
+            9
+          ],
+          [
+            "rsw-contact-shadow",
+            8
+          ],
+          [
+            "loot-toolbox",
+            7
+          ],
+          [
+            "loot-toolbox_ink",
+            7
+          ]
+        ]
+      },
+      "camera": {
+        "x": 19.3,
+        "y": 7.3,
+        "z": 628.6,
+        "fov": 76.5634519049812,
+        "far": 950
+      },
+      "diag": {
+        "build": {
+          "sha": "53675c5",
+          "built_at": "2026-12-22T21:00:00Z",
+          "source": "meta"
+        },
+        "fps_ema": 7.6,
+        "fps_window": 1.2,
+        "frame_ms": {
+          "p50": 33.3,
+          "p95": 6683.4,
+          "max": 6683.4,
+          "samples": 8
+        },
+        "pixelRatio": 1.25,
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 39
+        },
+        "diagErrors": {
+          "count": 0,
+          "items": []
+        }
+      },
+      "visualError": null,
+      "lastFrameError": null,
+      "hudVeh": "Skateboard"
+    },
+    "spawn": {
+      "snap": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "visualQuality": 1,
+        "timeOfDay": "Dawn",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 1.8,
+          "nightProgress": 0.003,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 56,
+          "sceneCalls": 261,
+          "sceneTris": 390458,
+          "worldCalls": 261,
+          "worldTris": 390458,
+          "pixelRatio": 1.25,
+          "size": [
+            487,
+            1055
+          ]
+        },
+        "fog": {
+          "color": "#deccb5",
+          "near": 218.6,
+          "far": 950
+        },
+        "lights": [
+          {
+            "type": "HemisphereLight",
+            "name": null,
+            "color": "#9fb0b8",
+            "ground": "#756a58",
+            "intensity": 0.91,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": null,
+            "color": "#ffa971",
+            "ground": null,
+            "intensity": 2.9,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": "rsw_visual_sky_fill",
+            "color": "#9babb2",
+            "ground": null,
+            "intensity": 0.19,
+            "visible": true
+          },
+          {
+            "type": "HemisphereLight",
+            "name": "rsw_visual_ground_bounce",
+            "color": "#000000",
+            "ground": "#a78359",
+            "intensity": 0.13,
+            "visible": true
+          },
+          {
+            "type": "PointLight",
+            "name": "camp-light",
+            "color": "#ff9a3c",
+            "ground": null,
+            "intensity": 0,
+            "visible": true
+          }
+        ],
+        "exposure": 0.999,
+        "sky": "#deccb5",
+        "grade": {
+          "phase": "Dawn",
+          "variant": "clearDawn",
+          "zone": "homestead",
+          "fogFar": 3170,
+          "visibilityM": 10000,
+          "canopy": 0,
+          "exposure": 0.999,
+          "saturation": 0.7,
+          "vignette": 0.169
+        },
+        "atmosphere": {
+          "id": "clearDawn",
+          "name": "Clear Dawn",
+          "phase": "Dawn",
+          "forced": false,
+          "progress": 0.003,
+          "fog": "#deccb5",
+          "fogNear": 219,
+          "fogFar": 950,
+          "cloudCover": 0.25,
+          "visibilityM": 10000,
+          "fogAmount": 0.1,
+          "exposure": 0.999,
+          "sun": "#ffa971",
+          "sunI": 2.9,
+          "sunPos": [
+            138,
+            27,
+            46
+          ],
+          "hemiSky": "#9fb0b8",
+          "hemiGround": "#756a58",
+          "hemiI": 0.91,
+          "cloudNature": "cumulusHumilis",
+          "layers": [
+            "L1"
+          ],
+          "weights": {
+            "mist": 0,
+            "gather": 0,
+            "storm": 0
+          }
+        },
+        "mist": {
+          "variant": "none",
+          "quality": 1,
+          "activeLayers": [],
+          "count": 0,
+          "cap": 12,
+          "alphaMax": 0,
+          "fogFarCap": null,
+          "fogFar": 950
+        },
+        "clouds": {
+          "variant": "clearDawn",
+          "quality": 1,
+          "cover": 0.249,
+          "count": 5,
+          "cap": 8,
+          "quads": 5
+        },
+        "lighting": {
+          "quality": 1,
+          "preset": "Dawn",
+          "envReady": true,
+          "envIntensity": 0.24,
+          "fill": {
+            "visible": true,
+            "intensity": 0.186,
+            "color": "#9babb2"
+          },
+          "bounce": {
+            "visible": true,
+            "intensity": 0.132,
+            "groundColor": "#a78359"
+          },
+          "night": 0,
+          "wet": 0,
+          "lightCards": {
+            "lamps": 64,
+            "lampVisible": false,
+            "lampOpacity": 0,
+            "flameVisible": false,
+            "flameOpacity": 0,
+            "drawCalls": 0,
+            "atlas": "384x128"
+          },
+          "raidCards": {
+            "total": 0,
+            "flood": 0,
+            "beams": 0,
+            "gaps": 0,
+            "maxAlpha": 0,
+            "night": 0,
+            "visible": false,
+            "drawCalls": 0,
+            "atlas": "768x128",
+            "cells": 6
+          },
+          "phoneShadowOff": false
+        },
+        "dressing": {
+          "quality": 1,
+          "night": 0.003,
+          "viewRadiusM": 320,
+          "trees": {
+            "total": 2035,
+            "byKind": {
+              "gnarl-oak": 487,
+              "oak": 752,
+              "tall-pine": 438,
+              "cluster-pine": 358
+            }
+          },
+          "lamps": {
+            "total": 1854,
+            "lit": 7,
+            "dead": 1847,
+            "strip": 447,
+            "outer": 1407
+          },
+          "cellsTotal": 2386,
+          "cellsVisible": 36,
+          "visibleInstances": 54,
+          "visibleTriangles": 16051,
+          "grass": {
+            "tall": 600,
+            "dry": 176,
+            "flowers": 90,
+            "caps": {
+              "tall": 600,
+              "dry": 180
+            },
+            "radiusM": 150,
+            "tilesCached": 43,
+            "tilesCachedMax": 43,
+            "rebuildEveryM": 26,
+            "focus": {
+              "x": 26,
+              "y": -630
+            }
+          },
+          "drawCalls": 43
+        },
+        "overgrowth": {
+          "quality": 1,
+          "counts": {
+            "mature": 527,
+            "sapling": 623,
+            "brush": 760,
+            "vine": 305,
+            "log": 115,
+            "snag": 95,
+            "moss": 416,
+            "roof": 122,
+            "grass": 606,
+            "litter": 205,
+            "debris": 83,
+            "rubble": 90,
+            "shade": 260
+          },
+          "tris": 143068,
+          "drawCalls": 11
+        },
+        "raidLight": {
+          "night": 0,
+          "flicker": 0.9624,
+          "flood": 0,
+          "beams": 0,
+          "gaps": 0,
+          "road": 0,
+          "sky": 0,
+          "total": 0,
+          "maxAlpha": 0,
+          "gate": [
+            154.6,
+            -683
+          ],
+          "posts": 2,
+          "raidActive": false,
+          "visible": false,
+          "drawCalls": 1
+        },
+        "layout": {
+          "active": 2536,
+          "placements": 2536,
+          "rejected": 0,
+          "skipped": 0,
+          "byModel": {
+            "garage-shed": 622,
+            "country-church": 1,
+            "apartment-block": 176,
+            "deli-mile": 166,
+            "self-storage": 157,
+            "commercial-storefront": 172,
+            "lakeside-cabin": 208,
+            "ranch-house": 348,
+            "orchard-coop-stand": 113,
+            "metal-barn": 352,
+            "mobile-home": 221
+          },
+          "byZone": {
+            "farm-belt": 508,
+            "homestead": 73,
+            "strip-downtown": 671,
+            "lake-shallows": 640,
+            "north-woods": 644
+          },
+          "instancedMeshes": 11,
+          "visibleInstances": 18,
+          "visibleCells": 14,
+          "inkHiddenCells": 3,
+          "distanceVisibleTriangles": 60876,
+          "viewRadiusM": 240,
+          "inkRadiusM": 140,
+          "lodLowCells": 8,
+          "frustumCulledCells": 6
+        },
+        "scatter": {
+          "total": 900,
+          "active": 5,
+          "rejected": 0
+        },
+        "roadInfra": {
+          "quality": 1,
+          "loaded": [
+            "road-streetlight",
+            "road-guardrail",
+            "road-utility-pole",
+            "road-stop-sign",
+            "road-speed-sign",
+            "road-fire-hydrant",
+            "road-mailbox",
+            "road-skate-ledge"
+          ],
+          "planned": {
+            "utilityPole": 38,
+            "streetlight": 34,
+            "guardrail": 28,
+            "stopSign": 20,
+            "speedSign": 16,
+            "fireHydrant": 22,
+            "mailbox": 32,
+            "skateLedge": 10
+          }
+        },
+        "graphicBlack": {
+          "quality": 1,
+          "vignette": false,
+          "shafts": 3
+        },
+        "sceneInventory": {
+          "visibleMeshes": 579,
+          "visibleInstanced": 84,
+          "top": [
+            [
+              "unnamed",
+              32
+            ],
+            [
+              "loot-toolbox",
+              30
+            ],
+            [
+              "loot-toolbox_ink",
+              30
+            ],
+            [
+              "loot-crate",
+              25
+            ],
+            [
+              "loot-crate_ink",
+              25
+            ],
+            [
+              "road-utility-pole",
+              24
+            ],
+            [
+              "road-utility-pole_ink",
+              24
+            ],
+            [
+              "road-streetlight",
+              22
+            ],
+            [
+              "road-streetlight_ink",
+              22
+            ],
+            [
+              "road-mailbox",
+              20
+            ],
+            [
+              "road-mailbox_ink",
+              20
+            ],
+            [
+              "road-guardrail",
+              18
+            ],
+            [
+              "road-guardrail_ink",
+              18
+            ],
+            [
+              "road-stop-sign",
+              14
+            ],
+            [
+              "road-stop-sign_graphics",
+              14
+            ],
+            [
+              "road-stop-sign_ink",
+              14
+            ],
+            [
+              "road-fire-hydrant",
+              14
+            ],
+            [
+              "road-fire-hydrant_ink",
+              14
+            ],
+            [
+              "loot-duffel",
+              12
+            ],
+            [
+              "loot-duffel_ink",
+              12
+            ],
+            [
+              "road-speed-sign",
+              10
+            ],
+            [
+              "road-speed-sign_graphics",
+              10
+            ],
+            [
+              "road-speed-sign_ink",
+              10
+            ],
+            [
+              "world-dressing-lamp-body",
+              10
+            ]
+          ]
+        },
+        "camera": {
+          "x": 20,
+          "y": 7,
+          "z": 628.8,
+          "fov": 81.63548681514088,
+          "far": 950
+        },
+        "diag": {
+          "build": {
+            "sha": "53675c5",
+            "built_at": "2026-12-22T21:00:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 21.4,
+          "fps_window": 7.8,
+          "frame_ms": {
+            "p50": 33.3,
+            "p95": 100,
+            "max": 6683.4,
+            "samples": 90
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 56
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "frame": {
+        "calls": 262,
+        "tris": 390460,
+        "sceneCalls": 261,
+        "sceneTris": 390458,
+        "worldCalls": 261,
+        "worldTris": 390458,
+        "compositeCalls": 1
+      },
+      "fps": {
+        "frames": 45,
+        "p50_ms": 33.4,
+        "p95_ms": 233.3,
+        "max_ms": 467,
+        "mean_ms": 62.2,
+        "fps_p50": 29.9,
+        "fps_p95": 4.3,
+        "fps_mean": 16.1
+      },
+      "shot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAFR0C8242M95010AG7T67QD\\rogersville-skate-world\\docs\\evidence\\phone_world_readability\\spawn_1295_before_390x844_dpr3.png",
+        "bytes": 2157569,
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    "downtown": {
+      "snap": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "visualQuality": 1,
+        "timeOfDay": "Dawn",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 5.5,
+          "nightProgress": 0.009,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 73,
+          "sceneCalls": 233,
+          "sceneTris": 2395714,
+          "worldCalls": 233,
+          "worldTris": 2395714,
+          "pixelRatio": 1.25,
+          "size": [
+            487,
+            1055
+          ]
+        },
+        "fog": {
+          "color": "#d6c8b4",
+          "near": 215.9,
+          "far": 950
+        },
+        "lights": [
+          {
+            "type": "HemisphereLight",
+            "name": null,
+            "color": "#a0b0b8",
+            "ground": "#756a58",
+            "intensity": 0.9,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": null,
+            "color": "#ffaa72",
+            "ground": null,
+            "intensity": 2.91,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": "rsw_visual_sky_fill",
+            "color": "#9babb2",
+            "ground": null,
+            "intensity": 0.19,
+            "visible": true
+          },
+          {
+            "type": "HemisphereLight",
+            "name": "rsw_visual_ground_bounce",
+            "color": "#000000",
+            "ground": "#a78359",
+            "intensity": 0.13,
+            "visible": true
+          },
+          {
+            "type": "PointLight",
+            "name": "camp-light",
+            "color": "#ff9a3c",
+            "ground": null,
+            "intensity": 0,
+            "visible": true
+          }
+        ],
+        "exposure": 0.998,
+        "sky": "#d6c8b4",
+        "grade": {
+          "phase": "Dawn",
+          "variant": "clearDawn",
+          "zone": "strip-downtown",
+          "fogFar": 3109,
+          "visibilityM": 10000,
+          "canopy": 0.003,
+          "exposure": 0.998,
+          "saturation": 0.601,
+          "vignette": 0.228
+        },
+        "atmosphere": {
+          "id": "clearDawn",
+          "name": "Clear Dawn",
+          "phase": "Dawn",
+          "forced": false,
+          "progress": 0.009,
+          "fog": "#d6c8b4",
+          "fogNear": 216,
+          "fogFar": 950,
+          "cloudCover": 0.25,
+          "visibilityM": 10000,
+          "fogAmount": 0.1,
+          "exposure": 0.998,
+          "sun": "#ffaa72",
+          "sunI": 2.91,
+          "sunPos": [
+            135,
+            30,
+            47
+          ],
+          "hemiSky": "#a0b0b8",
+          "hemiGround": "#756a58",
+          "hemiI": 0.9,
+          "cloudNature": "cumulusHumilis",
+          "layers": [
+            "L1"
+          ],
+          "weights": {
+            "mist": 0,
+            "gather": 0,
+            "storm": 0
+          }
+        },
+        "mist": {
+          "variant": "none",
+          "quality": 1,
+          "activeLayers": [],
+          "count": 0,
+          "cap": 12,
+          "alphaMax": 0,
+          "fogFarCap": null,
+          "fogFar": 950
+        },
+        "clouds": {
+          "variant": "clearDawn",
+          "quality": 1,
+          "cover": 0.248,
+          "count": 5,
+          "cap": 8,
+          "quads": 5
+        },
+        "lighting": {
+          "quality": 1,
+          "preset": "Dawn",
+          "envReady": true,
+          "envIntensity": 0.24,
+          "fill": {
+            "visible": true,
+            "intensity": 0.186,
+            "color": "#9babb2"
+          },
+          "bounce": {
+            "visible": true,
+            "intensity": 0.132,
+            "groundColor": "#a78359"
+          },
+          "night": 0,
+          "wet": 0,
+          "lightCards": {
+            "lamps": 64,
+            "lampVisible": false,
+            "lampOpacity": 0,
+            "flameVisible": false,
+            "flameOpacity": 0,
+            "drawCalls": 0,
+            "atlas": "384x128"
+          },
+          "raidCards": {
+            "total": 0,
+            "flood": 0,
+            "beams": 0,
+            "gaps": 0,
+            "maxAlpha": 0,
+            "night": 0,
+            "visible": false,
+            "drawCalls": 0,
+            "atlas": "768x128",
+            "cells": 6
+          },
+          "phoneShadowOff": false
+        },
+        "dressing": {
+          "quality": 1,
+          "night": 0.009,
+          "viewRadiusM": 320,
+          "trees": {
+            "total": 2035,
+            "byKind": {
+              "gnarl-oak": 487,
+              "oak": 752,
+              "tall-pine": 438,
+              "cluster-pine": 358
+            }
+          },
+          "lamps": {
+            "total": 1854,
+            "lit": 7,
+            "dead": 1847,
+            "strip": 447,
+            "outer": 1407
+          },
+          "cellsTotal": 2386,
+          "cellsVisible": 4,
+          "visibleInstances": 6,
+          "visibleTriangles": 3800,
+          "grass": {
+            "tall": 514,
+            "dry": 180,
+            "flowers": 129,
+            "caps": {
+              "tall": 600,
+              "dry": 180
+            },
+            "radiusM": 150,
+            "tilesCached": 45,
+            "tilesCachedMax": 88,
+            "rebuildEveryM": 26,
+            "focus": {
+              "x": 2279,
+              "y": -3050.1
+            }
+          },
+          "drawCalls": 13
+        },
+        "overgrowth": {
+          "quality": 1,
+          "counts": {
+            "mature": 527,
+            "sapling": 623,
+            "brush": 760,
+            "vine": 305,
+            "log": 115,
+            "snag": 95,
+            "moss": 416,
+            "roof": 248,
+            "grass": 775,
+            "litter": 205,
+            "debris": 83,
+            "rubble": 111,
+            "shade": 260
+          },
+          "tris": 1969870,
+          "drawCalls": 15
+        },
+        "raidLight": {
+          "night": 0,
+          "flicker": 0.9748,
+          "flood": 0,
+          "beams": 0,
+          "gaps": 0,
+          "road": 0,
+          "sky": 0,
+          "total": 0,
+          "maxAlpha": 0,
+          "gate": [
+            154.6,
+            -683
+          ],
+          "posts": 2,
+          "raidActive": false,
+          "visible": false,
+          "drawCalls": 1
+        },
+        "layout": {
+          "active": 2536,
+          "placements": 2536,
+          "rejected": 0,
+          "skipped": 0,
+          "byModel": {
+            "garage-shed": 622,
+            "country-church": 1,
+            "apartment-block": 176,
+            "deli-mile": 166,
+            "self-storage": 157,
+            "commercial-storefront": 172,
+            "lakeside-cabin": 208,
+            "ranch-house": 348,
+            "orchard-coop-stand": 113,
+            "metal-barn": 352,
+            "mobile-home": 221
+          },
+          "byZone": {
+            "farm-belt": 508,
+            "homestead": 73,
+            "strip-downtown": 671,
+            "lake-shallows": 640,
+            "north-woods": 644
+          },
+          "instancedMeshes": 12,
+          "visibleInstances": 87,
+          "visibleCells": 33,
+          "inkHiddenCells": 17,
+          "distanceVisibleTriangles": 202600,
+          "viewRadiusM": 240,
+          "inkRadiusM": 140,
+          "lodLowCells": 27,
+          "frustumCulledCells": 21
+        },
+        "scatter": {
+          "total": 900,
+          "active": 0,
+          "rejected": 0
+        },
+        "roadInfra": {
+          "quality": 1,
+          "loaded": [
+            "road-streetlight",
+            "road-guardrail",
+            "road-utility-pole",
+            "road-stop-sign",
+            "road-speed-sign",
+            "road-fire-hydrant",
+            "road-mailbox",
+            "road-skate-ledge"
+          ],
+          "planned": {
+            "utilityPole": 38,
+            "streetlight": 34,
+            "guardrail": 28,
+            "stopSign": 20,
+            "speedSign": 16,
+            "fireHydrant": 22,
+            "mailbox": 32,
+            "skateLedge": 10
+          }
+        },
+        "graphicBlack": {
+          "quality": 1,
+          "vignette": false,
+          "shafts": 3
+        },
+        "sceneInventory": {
+          "visibleMeshes": 588,
+          "visibleInstanced": 63,
+          "top": [
+            [
+              "unnamed",
+              26
+            ],
+            [
+              "loot-crate",
+              25
+            ],
+            [
+              "loot-crate_ink",
+              25
+            ],
+            [
+              "loot-toolbox",
+              24
+            ],
+            [
+              "loot-toolbox_ink",
+              24
+            ],
+            [
+              "road-utility-pole",
+              24
+            ],
+            [
+              "road-utility-pole_ink",
+              24
+            ],
+            [
+              "road-streetlight",
+              22
+            ],
+            [
+              "road-streetlight_ink",
+              22
+            ],
+            [
+              "road-mailbox",
+              20
+            ],
+            [
+              "road-mailbox_ink",
+              20
+            ],
+            [
+              "road-guardrail",
+              18
+            ],
+            [
+              "road-guardrail_ink",
+              18
+            ],
+            [
+              "road-stop-sign",
+              14
+            ],
+            [
+              "road-stop-sign_graphics",
+              14
+            ],
+            [
+              "road-stop-sign_ink",
+              14
+            ],
+            [
+              "road-fire-hydrant",
+              14
+            ],
+            [
+              "road-fire-hydrant_ink",
+              14
+            ],
+            [
+              "loot-duffel",
+              12
+            ],
+            [
+              "loot-duffel_ink",
+              12
+            ],
+            [
+              "road-speed-sign",
+              10
+            ],
+            [
+              "road-speed-sign_graphics",
+              10
+            ],
+            [
+              "road-speed-sign_ink",
+              10
+            ],
+            [
+              "loot-fuelcan",
+              9
+            ]
+          ]
+        },
+        "camera": {
+          "x": 2279.1,
+          "y": -14.6,
+          "z": 3056.2,
+          "fov": 81.63548681514088,
+          "far": 950
+        },
+        "diag": {
+          "build": {
+            "sha": "53675c5",
+            "built_at": "2026-12-22T21:00:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 14,
+          "fps_window": 12.9,
+          "frame_ms": {
+            "p50": 33.4,
+            "p95": 300,
+            "max": 1033.2,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 73
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "frame": {
+        "calls": 234,
+        "tris": 2395716,
+        "sceneCalls": 233,
+        "sceneTris": 2395714,
+        "worldCalls": 233,
+        "worldTris": 2395714,
+        "compositeCalls": 1
+      },
+      "fps": {
+        "frames": 45,
+        "p50_ms": 33.4,
+        "p95_ms": 33.6,
+        "max_ms": 66.5,
+        "mean_ms": 34.1,
+        "fps_p50": 29.9,
+        "fps_p95": 29.8,
+        "fps_mean": 29.3
+      },
+      "shot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAFR0C8242M95010AG7T67QD\\rogersville-skate-world\\docs\\evidence\\phone_world_readability\\downtown_before_390x844_dpr3.png",
+        "bytes": 2086296,
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    "downtownNoon": {
+      "snap": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "visualQuality": 1,
+        "timeOfDay": "Noon",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 151.5,
+          "nightProgress": 0.253,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 80,
+          "sceneCalls": 236,
+          "sceneTris": 2397656,
+          "worldCalls": 236,
+          "worldTris": 2397656,
+          "pixelRatio": 1.25,
+          "size": [
+            487,
+            1055
+          ]
+        },
+        "fog": {
+          "color": "#bfb7a2",
+          "near": 105.6,
+          "far": 705.2
+        },
+        "lights": [
+          {
+            "type": "HemisphereLight",
+            "name": null,
+            "color": "#aeb8b8",
+            "ground": "#6f6758",
+            "intensity": 0.47,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": null,
+            "color": "#ffd29f",
+            "ground": null,
+            "intensity": 3.25,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": "rsw_visual_sky_fill",
+            "color": "#a7b1b2",
+            "ground": null,
+            "intensity": 0.15,
+            "visible": true
+          },
+          {
+            "type": "HemisphereLight",
+            "name": "rsw_visual_ground_bounce",
+            "color": "#000000",
+            "ground": "#a48259",
+            "intensity": 0.14,
+            "visible": true
+          },
+          {
+            "type": "PointLight",
+            "name": "camp-light",
+            "color": "#ff9a3c",
+            "ground": null,
+            "intensity": 0,
+            "visible": true
+          }
+        ],
+        "exposure": 0.93,
+        "sky": "#bfb7a2",
+        "grade": {
+          "phase": "Noon",
+          "variant": "clearDawn",
+          "zone": "strip-downtown",
+          "fogFar": 705,
+          "visibilityM": 9984,
+          "canopy": 0.184,
+          "exposure": 0.93,
+          "saturation": 0.627,
+          "vignette": 0.184
+        },
+        "atmosphere": {
+          "id": "clearDawn",
+          "name": "Clear Dawn",
+          "phase": "Noon",
+          "forced": false,
+          "progress": 0.252,
+          "fog": "#bfb7a2",
+          "fogNear": 106,
+          "fogFar": 705,
+          "cloudCover": 0.2,
+          "visibilityM": 9984,
+          "fogAmount": 0.1,
+          "exposure": 0.93,
+          "sun": "#ffd29f",
+          "sunI": 3.25,
+          "sunPos": [
+            9,
+            129,
+            62
+          ],
+          "hemiSky": "#aeb8b8",
+          "hemiGround": "#6f6758",
+          "hemiI": 0.47,
+          "cloudNature": "cumulusHumilis",
+          "layers": [
+            "L1"
+          ],
+          "weights": {
+            "mist": 0,
+            "gather": 0,
+            "storm": 0
+          }
+        },
+        "mist": {
+          "variant": "none",
+          "quality": 1,
+          "activeLayers": [],
+          "count": 0,
+          "cap": 12,
+          "alphaMax": 0,
+          "fogFarCap": null,
+          "fogFar": 705
+        },
+        "clouds": {
+          "variant": "clearDawn",
+          "quality": 1,
+          "cover": 0.201,
+          "count": 5,
+          "cap": 8,
+          "quads": 5
+        },
+        "lighting": {
+          "quality": 1,
+          "preset": "Noon",
+          "envReady": true,
+          "envIntensity": 0.24,
+          "fill": {
+            "visible": true,
+            "intensity": 0.153,
+            "color": "#a7b1b2"
+          },
+          "bounce": {
+            "visible": true,
+            "intensity": 0.137,
+            "groundColor": "#a48259"
+          },
+          "night": 0,
+          "wet": 0,
+          "lightCards": {
+            "lamps": 64,
+            "lampVisible": false,
+            "lampOpacity": 0,
+            "flameVisible": false,
+            "flameOpacity": 0,
+            "drawCalls": 0,
+            "atlas": "384x128"
+          },
+          "raidCards": {
+            "total": 0,
+            "flood": 0,
+            "beams": 0,
+            "gaps": 0,
+            "maxAlpha": 0,
+            "night": 0,
+            "visible": false,
+            "drawCalls": 0,
+            "atlas": "768x128",
+            "cells": 6
+          },
+          "phoneShadowOff": false
+        },
+        "dressing": {
+          "quality": 1,
+          "night": 0.253,
+          "viewRadiusM": 320,
+          "trees": {
+            "total": 2035,
+            "byKind": {
+              "gnarl-oak": 487,
+              "oak": 752,
+              "tall-pine": 438,
+              "cluster-pine": 358
+            }
+          },
+          "lamps": {
+            "total": 1854,
+            "lit": 7,
+            "dead": 1847,
+            "strip": 447,
+            "outer": 1407
+          },
+          "cellsTotal": 2386,
+          "cellsVisible": 3,
+          "visibleInstances": 5,
+          "visibleTriangles": 2082,
+          "grass": {
+            "tall": 514,
+            "dry": 180,
+            "flowers": 129,
+            "caps": {
+              "tall": 600,
+              "dry": 180
+            },
+            "radiusM": 150,
+            "tilesCached": 45,
+            "tilesCachedMax": 88,
+            "rebuildEveryM": 26,
+            "focus": {
+              "x": 2279,
+              "y": -3050.1
+            }
+          },
+          "drawCalls": 13
+        },
+        "overgrowth": {
+          "quality": 1,
+          "counts": {
+            "mature": 527,
+            "sapling": 623,
+            "brush": 760,
+            "vine": 305,
+            "log": 115,
+            "snag": 95,
+            "moss": 416,
+            "roof": 248,
+            "grass": 775,
+            "litter": 205,
+            "debris": 83,
+            "rubble": 111,
+            "shade": 260
+          },
+          "tris": 1969870,
+          "drawCalls": 15
+        },
+        "raidLight": {
+          "night": 0,
+          "flicker": 1.0204,
+          "flood": 0,
+          "beams": 0,
+          "gaps": 0,
+          "road": 0,
+          "sky": 0,
+          "total": 0,
+          "maxAlpha": 0,
+          "gate": [
+            154.6,
+            -683
+          ],
+          "posts": 2,
+          "raidActive": false,
+          "visible": false,
+          "drawCalls": 1
+        },
+        "layout": {
+          "active": 2536,
+          "placements": 2536,
+          "rejected": 0,
+          "skipped": 0,
+          "byModel": {
+            "garage-shed": 622,
+            "country-church": 1,
+            "apartment-block": 176,
+            "deli-mile": 166,
+            "self-storage": 157,
+            "commercial-storefront": 172,
+            "lakeside-cabin": 208,
+            "ranch-house": 348,
+            "orchard-coop-stand": 113,
+            "metal-barn": 352,
+            "mobile-home": 221
+          },
+          "byZone": {
+            "farm-belt": 508,
+            "homestead": 73,
+            "strip-downtown": 671,
+            "lake-shallows": 640,
+            "north-woods": 644
+          },
+          "instancedMeshes": 12,
+          "visibleInstances": 87,
+          "visibleCells": 33,
+          "inkHiddenCells": 17,
+          "distanceVisibleTriangles": 202600,
+          "viewRadiusM": 240,
+          "inkRadiusM": 140,
+          "lodLowCells": 27,
+          "frustumCulledCells": 21
+        },
+        "scatter": {
+          "total": 900,
+          "active": 0,
+          "rejected": 0
+        },
+        "roadInfra": {
+          "quality": 1,
+          "loaded": [
+            "road-streetlight",
+            "road-guardrail",
+            "road-utility-pole",
+            "road-stop-sign",
+            "road-speed-sign",
+            "road-fire-hydrant",
+            "road-mailbox",
+            "road-skate-ledge"
+          ],
+          "planned": {
+            "utilityPole": 38,
+            "streetlight": 34,
+            "guardrail": 28,
+            "stopSign": 20,
+            "speedSign": 16,
+            "fireHydrant": 22,
+            "mailbox": 32,
+            "skateLedge": 10
+          }
+        },
+        "graphicBlack": {
+          "quality": 1,
+          "vignette": false,
+          "shafts": 3
+        },
+        "sceneInventory": {
+          "visibleMeshes": 587,
+          "visibleInstanced": 63,
+          "top": [
+            [
+              "unnamed",
+              26
+            ],
+            [
+              "loot-crate",
+              25
+            ],
+            [
+              "loot-crate_ink",
+              25
+            ],
+            [
+              "loot-toolbox",
+              24
+            ],
+            [
+              "loot-toolbox_ink",
+              24
+            ],
+            [
+              "road-utility-pole",
+              24
+            ],
+            [
+              "road-utility-pole_ink",
+              24
+            ],
+            [
+              "road-streetlight",
+              22
+            ],
+            [
+              "road-streetlight_ink",
+              22
+            ],
+            [
+              "road-mailbox",
+              20
+            ],
+            [
+              "road-mailbox_ink",
+              20
+            ],
+            [
+              "road-guardrail",
+              18
+            ],
+            [
+              "road-guardrail_ink",
+              18
+            ],
+            [
+              "road-stop-sign",
+              14
+            ],
+            [
+              "road-stop-sign_graphics",
+              14
+            ],
+            [
+              "road-stop-sign_ink",
+              14
+            ],
+            [
+              "road-fire-hydrant",
+              14
+            ],
+            [
+              "road-fire-hydrant_ink",
+              14
+            ],
+            [
+              "loot-duffel",
+              12
+            ],
+            [
+              "loot-duffel_ink",
+              12
+            ],
+            [
+              "road-speed-sign",
+              10
+            ],
+            [
+              "road-speed-sign_graphics",
+              10
+            ],
+            [
+              "road-speed-sign_ink",
+              10
+            ],
+            [
+              "loot-fuelcan",
+              9
+            ]
+          ]
+        },
+        "camera": {
+          "x": 2279.1,
+          "y": -14.6,
+          "z": 3056.2,
+          "fov": 81.63548681514088,
+          "far": 950
+        },
+        "diag": {
+          "build": {
+            "sha": "53675c5",
+            "built_at": "2026-12-22T21:00:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 29.7,
+          "fps_window": 22.5,
+          "frame_ms": {
+            "p50": 33.4,
+            "p95": 66.5,
+            "max": 900.1,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 80
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "frame": {
+        "calls": 237,
+        "tris": 2397658,
+        "sceneCalls": 236,
+        "sceneTris": 2397656,
+        "worldCalls": 236,
+        "worldTris": 2397656,
+        "compositeCalls": 1
+      },
+      "fps": {
+        "frames": 45,
+        "p50_ms": 33.3,
+        "p95_ms": 33.6,
+        "max_ms": 66.7,
+        "mean_ms": 34.8,
+        "fps_p50": 30,
+        "fps_p95": 29.8,
+        "fps_mean": 28.7
+      },
+      "shot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAFR0C8242M95010AG7T67QD\\rogersville-skate-world\\docs\\evidence\\phone_world_readability\\downtown_noon_before_390x844_dpr3.png",
+        "bytes": 2240417,
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    "raidNight": {
+      "snap": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "visualQuality": 1,
+        "timeOfDay": "Night",
+        "survivalDay": 4,
+        "forceRaidNight": true,
+        "player": {
+          "x": 154,
+          "y": -683,
+          "h": 0,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07
+        },
+        "survival": {
+          "day": 4,
+          "cycle": 702.5,
+          "nightProgress": 0.901,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 83,
+          "sceneCalls": 133,
+          "sceneTris": 2120150,
+          "worldCalls": 133,
+          "worldTris": 2120150,
+          "pixelRatio": 1.25,
+          "size": [
+            487,
+            1055
+          ]
+        },
+        "fog": {
+          "color": "#57626e",
+          "near": 66.8,
+          "far": 565.3
+        },
+        "lights": [
+          {
+            "type": "HemisphereLight",
+            "name": null,
+            "color": "#77889c",
+            "ground": "#575e5c",
+            "intensity": 1.21,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": null,
+            "color": "#c3aea9",
+            "ground": null,
+            "intensity": 1.78,
+            "visible": true
+          },
+          {
+            "type": "DirectionalLight",
+            "name": "rsw_visual_sky_fill",
+            "color": "#77879a",
+            "ground": null,
+            "intensity": 0.08,
+            "visible": true
+          },
+          {
+            "type": "HemisphereLight",
+            "name": "rsw_visual_ground_bounce",
+            "color": "#000000",
+            "ground": "#987a5d",
+            "intensity": 0.07,
+            "visible": true
+          },
+          {
+            "type": "PointLight",
+            "name": "camp-light",
+            "color": "#ff9a3c",
+            "ground": null,
+            "intensity": 0,
+            "visible": true
+          }
+        ],
+        "exposure": 0.961,
+        "sky": "#57626e",
+        "grade": {
+          "phase": "Night",
+          "variant": "moonlitNight",
+          "zone": "homestead",
+          "fogFar": 565,
+          "visibilityM": 2396,
+          "canopy": 0.006,
+          "exposure": 0.961,
+          "saturation": 0.533,
+          "vignette": 0.268
+        },
+        "atmosphere": {
+          "id": "moonlitNight",
+          "name": "Moonlit Night",
+          "phase": "Night",
+          "forced": false,
+          "progress": 0.901,
+          "fog": "#57626e",
+          "fogNear": 67,
+          "fogFar": 565,
+          "cloudCover": 0.33,
+          "visibilityM": 2396,
+          "fogAmount": 0.24,
+          "exposure": 0.961,
+          "sun": "#c3aea9",
+          "sunI": 1.78,
+          "sunPos": [
+            -90,
+            71,
+            -45
+          ],
+          "hemiSky": "#77889c",
+          "hemiGround": "#575e5c",
+          "hemiI": 1.21,
+          "cloudNature": "stratocumulus",
+          "layers": [
+            "L1",
+            "L2"
+          ],
+          "weights": {
+            "mist": 0,
+            "gather": 0,
+            "storm": 0
+          }
+        },
+        "mist": {
+          "variant": "moonlitNight",
+          "quality": 1,
+          "activeLayers": [
+            "L2"
+          ],
+          "count": 4,
+          "cap": 12,
+          "alphaMax": 0.22,
+          "fogFarCap": null,
+          "fogFar": 565
+        },
+        "clouds": {
+          "variant": "moonlitNight",
+          "quality": 1,
+          "cover": 0.33,
+          "count": 5,
+          "cap": 8,
+          "quads": 5
+        },
+        "lighting": {
+          "quality": 1,
+          "preset": "Night",
+          "envReady": true,
+          "envIntensity": 0.24,
+          "fill": {
+            "visible": true,
+            "intensity": 0.084,
+            "color": "#77879a"
+          },
+          "bounce": {
+            "visible": true,
+            "intensity": 0.069,
+            "groundColor": "#987a5d"
+          },
+          "night": 1,
+          "wet": 0,
+          "lightCards": {
+            "lamps": 64,
+            "lampVisible": true,
+            "lampOpacity": 0.98,
+            "flameVisible": false,
+            "flameOpacity": 0,
+            "drawCalls": 1,
+            "atlas": "384x128"
+          },
+          "raidCards": {
+            "total": 6,
+            "flood": 4,
+            "beams": 1,
+            "gaps": 0,
+            "maxAlpha": 0.45,
+            "night": 1,
+            "visible": true,
+            "drawCalls": 1,
+            "atlas": "768x128",
+            "cells": 6
+          },
+          "phoneShadowOff": false
+        },
+        "dressing": {
+          "quality": 1,
+          "night": 0.901,
+          "viewRadiusM": 320,
+          "trees": {
+            "total": 2035,
+            "byKind": {
+              "gnarl-oak": 487,
+              "oak": 752,
+              "tall-pine": 438,
+              "cluster-pine": 358
+            }
+          },
+          "lamps": {
+            "total": 1854,
+            "lit": 7,
+            "dead": 1847,
+            "strip": 447,
+            "outer": 1407
+          },
+          "cellsTotal": 2386,
+          "cellsVisible": 26,
+          "visibleInstances": 43,
+          "visibleTriangles": 39188,
+          "grass": {
+            "tall": 600,
+            "dry": 148,
+            "flowers": 74,
+            "caps": {
+              "tall": 600,
+              "dry": 180
+            },
+            "radiusM": 150,
+            "tilesCached": 43,
+            "tilesCachedMax": 88,
+            "rebuildEveryM": 26,
+            "focus": {
+              "x": 154,
+              "y": -683
+            }
+          },
+          "drawCalls": 53
+        },
+        "overgrowth": {
+          "quality": 1,
+          "counts": {
+            "mature": 527,
+            "sapling": 623,
+            "brush": 760,
+            "vine": 305,
+            "log": 115,
+            "snag": 95,
+            "moss": 416,
+            "roof": 157,
+            "grass": 709,
+            "litter": 205,
+            "debris": 83,
+            "rubble": 87,
+            "shade": 260
+          },
+          "tris": 1965982,
+          "drawCalls": 15
+        },
+        "raidLight": {
+          "night": 0.933,
+          "flicker": 0.9641,
+          "flood": 3,
+          "beams": 1,
+          "gaps": 0,
+          "road": 2,
+          "sky": 0,
+          "total": 6,
+          "maxAlpha": 0.45,
+          "gate": [
+            154.6,
+            -683
+          ],
+          "posts": 2,
+          "raidActive": true,
+          "visible": true,
+          "drawCalls": 1
+        },
+        "layout": {
+          "active": 2536,
+          "placements": 2536,
+          "rejected": 0,
+          "skipped": 0,
+          "byModel": {
+            "garage-shed": 622,
+            "country-church": 1,
+            "apartment-block": 176,
+            "deli-mile": 166,
+            "self-storage": 157,
+            "commercial-storefront": 172,
+            "lakeside-cabin": 208,
+            "ranch-house": 348,
+            "orchard-coop-stand": 113,
+            "metal-barn": 352,
+            "mobile-home": 221
+          },
+          "byZone": {
+            "farm-belt": 508,
+            "homestead": 73,
+            "strip-downtown": 671,
+            "lake-shallows": 640,
+            "north-woods": 644
+          },
+          "instancedMeshes": 8,
+          "visibleInstances": 20,
+          "visibleCells": 15,
+          "inkHiddenCells": 6,
+          "distanceVisibleTriangles": 46892,
+          "viewRadiusM": 240,
+          "inkRadiusM": 140,
+          "lodLowCells": 10,
+          "frustumCulledCells": 5
+        },
+        "scatter": {
+          "total": 900,
+          "active": 7,
+          "rejected": 0
+        },
+        "roadInfra": {
+          "quality": 1,
+          "loaded": [
+            "road-streetlight",
+            "road-guardrail",
+            "road-utility-pole",
+            "road-stop-sign",
+            "road-speed-sign",
+            "road-fire-hydrant",
+            "road-mailbox",
+            "road-skate-ledge"
+          ],
+          "planned": {
+            "utilityPole": 38,
+            "streetlight": 34,
+            "guardrail": 28,
+            "stopSign": 20,
+            "speedSign": 16,
+            "fireHydrant": 22,
+            "mailbox": 32,
+            "skateLedge": 10
+          }
+        },
+        "graphicBlack": {
+          "quality": 1,
+          "vignette": false,
+          "shafts": 3
+        },
+        "sceneInventory": {
+          "visibleMeshes": 615,
+          "visibleInstanced": 104,
+          "top": [
+            [
+              "unnamed",
+              34
+            ],
+            [
+              "loot-toolbox",
+              30
+            ],
+            [
+              "loot-toolbox_ink",
+              30
+            ],
+            [
+              "loot-crate",
+              27
+            ],
+            [
+              "loot-crate_ink",
+              27
+            ],
+            [
+              "road-utility-pole",
+              24
+            ],
+            [
+              "road-utility-pole_ink",
+              24
+            ],
+            [
+              "road-streetlight",
+              22
+            ],
+            [
+              "road-streetlight_ink",
+              22
+            ],
+            [
+              "road-mailbox",
+              20
+            ],
+            [
+              "road-mailbox_ink",
+              20
+            ],
+            [
+              "road-guardrail",
+              18
+            ],
+            [
+              "road-guardrail_ink",
+              18
+            ],
+            [
+              "road-stop-sign",
+              14
+            ],
+            [
+              "road-stop-sign_graphics",
+              14
+            ],
+            [
+              "road-stop-sign_ink",
+              14
+            ],
+            [
+              "road-fire-hydrant",
+              14
+            ],
+            [
+              "road-fire-hydrant_ink",
+              14
+            ],
+            [
+              "loot-duffel",
+              12
+            ],
+            [
+              "loot-duffel_ink",
+              12
+            ],
+            [
+              "road-speed-sign",
+              10
+            ],
+            [
+              "road-speed-sign_graphics",
+              10
+            ],
+            [
+              "road-speed-sign_ink",
+              10
+            ],
+            [
+              "loot-fuelcan",
+              9
+            ]
+          ]
+        },
+        "camera": {
+          "x": 155.5,
+          "y": 2.2,
+          "z": 685.4,
+          "fov": 81.63548681514088,
+          "far": 950
+        },
+        "diag": {
+          "build": {
+            "sha": "53675c5",
+            "built_at": "2026-12-22T21:00:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 2.7,
+          "fps_window": 5.1,
+          "frame_ms": {
+            "p50": 33.4,
+            "p95": 1033.3,
+            "max": 3333,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 83
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "frame": {
+        "calls": 134,
+        "tris": 2120162,
+        "sceneCalls": 133,
+        "sceneTris": 2120160,
+        "worldCalls": 133,
+        "worldTris": 2120160,
+        "compositeCalls": 1
+      },
+      "fps": {
+        "frames": 45,
+        "p50_ms": 3133.3,
+        "p95_ms": 3300.1,
+        "max_ms": 4700,
+        "mean_ms": 3140,
+        "fps_p50": 0.3,
+        "fps_p95": 0.3,
+        "fps_mean": 0.3
+      },
+      "shot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAFR0C8242M95010AG7T67QD\\rogersville-skate-world\\docs\\evidence\\phone_world_readability\\raid_night_before_390x844_dpr3.png",
+        "bytes": 2065833,
+        "width": 1170,
+        "height": 2532
+      }
+    }
+  },
+  "console": [
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] ambient traffic: 22057 nodes, 22110 edges, 12 cars"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] pedestrians: 8 (8 A), downtown paths 42/419, social ready"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] phone post probe: kept Q1 (forced-pass)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    }
+  ],
+  "pageErrors": [],
+  "logEntries": [
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:61259/web/game_audio.js?v=audio5"
+    }
+  ],
+  "httpErrors": [],
+  "netFailed": [],
+  "checks": [
+    {
+      "name": "ready reached",
+      "pass": true,
+      "detail": "ready"
+    },
+    {
+      "name": "phone sustained + coarse",
+      "pass": true,
+      "detail": {
+        "phoneSustained": true,
+        "coarse": true
+      }
+    },
+    {
+      "name": "visualQuality 1 + phonePost true at boot",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        }
+      }
+    },
+    {
+      "name": "governor flags clean at boot",
+      "pass": true,
+      "detail": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": false,
+        "locked30": false
+      }
+    },
+    {
+      "name": "forced-pass probe result",
+      "pass": true,
+      "detail": {
+        "phase": "done",
+        "forced": true,
+        "windowMs": 1500,
+        "minFrames": 12,
+        "floorFps": 50,
+        "maxP95Ms": 34,
+        "samples": 0,
+        "result": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        }
+      }
+    },
+    {
+      "name": "spawn: captured",
+      "pass": true,
+      "detail": {
+        "frame": {
+          "calls": 262,
+          "tris": 390460,
+          "sceneCalls": 261,
+          "sceneTris": 390458,
+          "worldCalls": 261,
+          "worldTris": 390458,
+          "compositeCalls": 1
+        },
+        "fps": {
+          "frames": 45,
+          "p50_ms": 33.4,
+          "p95_ms": 233.3,
+          "max_ms": 467,
+          "mean_ms": 62.2,
+          "fps_p50": 29.9,
+          "fps_p95": 4.3,
+          "fps_mean": 16.1
+        },
+        "shot": {
+          "file": "spawn_1295_before_390x844_dpr3.png",
+          "size": [
+            1170,
+            2532
+          ],
+          "bytes": 2157569
+        }
+      }
+    },
+    {
+      "name": "spawn: Q1 composite intact",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "compositeCalls": 1
+      }
+    },
+    {
+      "name": "spawn: governor flags clean",
+      "pass": true,
+      "detail": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": false,
+        "locked30": false
+      }
+    },
+    {
+      "name": "spawn: screenshot 1170x2532 (390x844 DPR3)",
+      "pass": true,
+      "detail": [
+        1170,
+        2532
+      ]
+    },
+    {
+      "name": "spawn: within phone budget (calls <= 320, tris <= 650k)",
+      "pass": true,
+      "detail": {
+        "calls": 262,
+        "tris": 390460
+      }
+    },
+    {
+      "name": "downtown: captured",
+      "pass": true,
+      "detail": {
+        "frame": {
+          "calls": 234,
+          "tris": 2395716,
+          "sceneCalls": 233,
+          "sceneTris": 2395714,
+          "worldCalls": 233,
+          "worldTris": 2395714,
+          "compositeCalls": 1
+        },
+        "fps": {
+          "frames": 45,
+          "p50_ms": 33.4,
+          "p95_ms": 33.6,
+          "max_ms": 66.5,
+          "mean_ms": 34.1,
+          "fps_p50": 29.9,
+          "fps_p95": 29.8,
+          "fps_mean": 29.3
+        },
+        "shot": {
+          "file": "downtown_before_390x844_dpr3.png",
+          "size": [
+            1170,
+            2532
+          ],
+          "bytes": 2086296
+        }
+      }
+    },
+    {
+      "name": "downtown: Q1 composite intact",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "compositeCalls": 1
+      }
+    },
+    {
+      "name": "downtown: governor flags clean",
+      "pass": true,
+      "detail": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": false,
+        "locked30": false
+      }
+    },
+    {
+      "name": "downtown: screenshot 1170x2532 (390x844 DPR3)",
+      "pass": true,
+      "detail": [
+        1170,
+        2532
+      ]
+    },
+    {
+      "name": "downtown: within phone budget (calls <= 320, tris <= 650k)",
+      "pass": false,
+      "detail": {
+        "calls": 234,
+        "tris": 2395716
+      }
+    },
+    {
+      "name": "downtownNoon: captured",
+      "pass": true,
+      "detail": {
+        "frame": {
+          "calls": 237,
+          "tris": 2397658,
+          "sceneCalls": 236,
+          "sceneTris": 2397656,
+          "worldCalls": 236,
+          "worldTris": 2397656,
+          "compositeCalls": 1
+        },
+        "fps": {
+          "frames": 45,
+          "p50_ms": 33.3,
+          "p95_ms": 33.6,
+          "max_ms": 66.7,
+          "mean_ms": 34.8,
+          "fps_p50": 30,
+          "fps_p95": 29.8,
+          "fps_mean": 28.7
+        },
+        "shot": {
+          "file": "downtown_noon_before_390x844_dpr3.png",
+          "size": [
+            1170,
+            2532
+          ],
+          "bytes": 2240417
+        }
+      }
+    },
+    {
+      "name": "downtownNoon: Q1 composite intact",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "compositeCalls": 1
+      }
+    },
+    {
+      "name": "downtownNoon: governor flags clean",
+      "pass": true,
+      "detail": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": false,
+        "locked30": false
+      }
+    },
+    {
+      "name": "downtownNoon: screenshot 1170x2532 (390x844 DPR3)",
+      "pass": true,
+      "detail": [
+        1170,
+        2532
+      ]
+    },
+    {
+      "name": "downtownNoon: within phone budget (calls <= 320, tris <= 650k)",
+      "pass": false,
+      "detail": {
+        "calls": 237,
+        "tris": 2397658
+      }
+    },
+    {
+      "name": "raidNight: captured",
+      "pass": true,
+      "detail": {
+        "frame": {
+          "calls": 134,
+          "tris": 2120162,
+          "sceneCalls": 133,
+          "sceneTris": 2120160,
+          "worldCalls": 133,
+          "worldTris": 2120160,
+          "compositeCalls": 1
+        },
+        "fps": {
+          "frames": 45,
+          "p50_ms": 3133.3,
+          "p95_ms": 3300.1,
+          "max_ms": 4700,
+          "mean_ms": 3140,
+          "fps_p50": 0.3,
+          "fps_p95": 0.3,
+          "fps_mean": 0.3
+        },
+        "shot": {
+          "file": "raid_night_before_390x844_dpr3.png",
+          "size": [
+            1170,
+            2532
+          ],
+          "bytes": 2065833
+        }
+      }
+    },
+    {
+      "name": "raidNight: Q1 composite intact",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "compositeCalls": 1
+      }
+    },
+    {
+      "name": "raidNight: governor flags clean",
+      "pass": true,
+      "detail": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": false,
+        "locked30": false
+      }
+    },
+    {
+      "name": "raidNight: screenshot 1170x2532 (390x844 DPR3)",
+      "pass": true,
+      "detail": [
+        1170,
+        2532
+      ]
+    },
+    {
+      "name": "raidNight: within phone budget (calls <= 320, tris <= 650k)",
+      "pass": false,
+      "detail": {
+        "calls": 134,
+        "tris": 2120162
+      }
+    },
+    {
+      "name": "0 console errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 page errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 log errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 HTTP errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no frame/visual errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no error thrown by probe",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "wallMs": 225502,
+  "finishedAt": "2026-12-22T22:07:04.472Z",
+  "stderrTail": "",
+  "errors": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "logErrors": [],
+    "httpErrors": [],
+    "netFailed": []
+  },
+  "passed": 28,
+  "failed": 3
+}

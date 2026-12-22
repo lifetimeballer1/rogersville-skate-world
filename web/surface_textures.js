@@ -238,12 +238,14 @@ function paintBark(size) {
 }
 
 function paintGrass(size) {
+  // Wave E: muted sage/olive lawn (sheet sage/moss family) instead of the
+  // saturated green that fought the sage grass clumps on the phone pass.
   const c = canvas(size), g = c.getContext('2d');
-  g.fillStyle = '#5d7840';
+  g.fillStyle = '#6f7a5a';
   g.fillRect(0, 0, size, size);
   for (let i = 0; i < size * 18; i++) {
     const t = hash(i, 7, 2);
-    g.fillStyle = t < 0.4 ? '#516c34' : (t < 0.75 ? '#67843e' : '#7a8a48');
+    g.fillStyle = t < 0.4 ? '#5e6a4c' : (t < 0.75 ? '#7c8660' : '#8f9068');
     g.fillRect(hash(i, 1, 9) * size, hash(i, 2, 9) * size, 1.6, 2.4);
   }
   return { map: c, bump: c };
