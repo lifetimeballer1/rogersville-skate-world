@@ -22,7 +22,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', dims: [0.21, 0.80, 0.12], size: [0.21, 0.12, 0.80],
     grip: [0, 0.09, -0.10], colors: [0x8a9a84, 0xc05a32],
     damage: 22, range: 2.3, arc: 1.05, knockback: 4.2, maxTargets: 3,
-    cooldown: 0.55, swingDur: 0.34, hitTime: 0.14, hitStop: 0.04, shake: 0.3,
+    cooldown: 0.55, swingDur: 0.34, hitTime: 0.14, hitStop: 0.065, shake: 0.36,
     carryTilt: 0.45, hand: [0.30, 1.00, 0.32],
   }),
   crowbar: Object.freeze({
@@ -30,7 +30,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', dims: [0.10, 0.60, 0.04], size: [0.10, 0.04, 0.60],
     grip: [0, 0.03, 0.18], colors: [0x6e3320, 0x56606a],
     damage: 26, range: 2.4, arc: 0.95, knockback: 4.8, maxTargets: 3,
-    cooldown: 0.58, swingDur: 0.36, hitTime: 0.16, hitStop: 0.05, shake: 0.34,
+    cooldown: 0.58, swingDur: 0.36, hitTime: 0.16, hitStop: 0.075, shake: 0.4,
     carryTilt: 0.35, hand: [0.30, 1.00, 0.32],
   }),
   'hammer-claw': Object.freeze({
@@ -38,7 +38,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', dims: [0.15, 0.33, 0.05], size: [0.15, 0.05, 0.33],
     grip: [0, 0.025, 0.09], colors: [0x8b6e4e, 0x56606a],
     damage: 30, range: 2.3, arc: 0.9, knockback: 5.5, maxTargets: 3,
-    cooldown: 0.68, swingDur: 0.42, hitTime: 0.20, hitStop: 0.06, shake: 0.4,
+    cooldown: 0.68, swingDur: 0.42, hitTime: 0.20, hitStop: 0.09, shake: 0.46,
     carryTilt: 0.32, hand: [0.30, 1.00, 0.32],
   }),
   hatchet: Object.freeze({
@@ -46,7 +46,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', dims: [0.14, 0.45, 0.04], size: [0.14, 0.04, 0.45],
     grip: [0, 0.025, 0.02], colors: [0xb98854, 0x56606a],
     damage: 36, range: 2.2, arc: 0.9, knockback: 4.6, maxTargets: 3,
-    cooldown: 0.70, swingDur: 0.42, hitTime: 0.20, hitStop: 0.06, shake: 0.42,
+    cooldown: 0.70, swingDur: 0.42, hitTime: 0.20, hitStop: 0.09, shake: 0.48,
     carryTilt: 0.30, hand: [0.30, 1.00, 0.32],
   }),
   knife: Object.freeze({
@@ -54,7 +54,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', dims: [0.045, 0.26, 0.02], size: [0.045, 0.02, 0.26],
     grip: [0, 0.012, 0.075], colors: [0x2e2e2c, 0xb4b2a6],
     damage: 16, range: 2.0, arc: 0.8, knockback: 2.0, maxTargets: 2,
-    cooldown: 0.32, swingDur: 0.22, hitTime: 0.08, hitStop: 0.028, shake: 0.18,
+    cooldown: 0.32, swingDur: 0.22, hitTime: 0.08, hitStop: 0.045, shake: 0.22,
     carryTilt: 0.25, hand: [0.30, 1.00, 0.32],
   }),
   bat: Object.freeze({
@@ -62,7 +62,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', dims: [0.07, 0.78, 0.07], size: [0.07, 0.07, 0.78],
     grip: [0, 0.033, 0.22], colors: [0xb98854, 0x2e2e2c],
     damage: 34, range: 2.6, arc: 1.1, knockback: 6.0, maxTargets: 3,
-    cooldown: 0.62, swingDur: 0.38, hitTime: 0.18, hitStop: 0.06, shake: 0.44,
+    cooldown: 0.62, swingDur: 0.38, hitTime: 0.18, hitStop: 0.095, shake: 0.52,
     carryTilt: 0.42, hand: [0.30, 1.00, 0.32],
   }),
   rifle: Object.freeze({
@@ -103,7 +103,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', tool: true, dims: [0.07, 0.20, 0.02], size: [0.07, 0.02, 0.20],
     grip: [0, 0.012, 0.04], colors: [0x8c949c, 0x56606a],
     damage: 14, range: 2.0, arc: 0.85, knockback: 3.0, maxTargets: 2,
-    cooldown: 0.52, swingDur: 0.32, hitTime: 0.14, hitStop: 0.03, shake: 0.22,
+    cooldown: 0.52, swingDur: 0.32, hitTime: 0.14, hitStop: 0.05, shake: 0.26,
     carryTilt: 0.28, hand: [0.30, 1.00, 0.32],
   }),
   flashlight: Object.freeze({
@@ -111,7 +111,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', tool: true, dims: [0.05, 0.15, 0.05], size: [0.05, 0.05, 0.15],
     grip: [0, 0.025, 0.03], colors: [0x5a5e3c, 0xd6c3a3],
     damage: 10, range: 1.9, arc: 0.8, knockback: 2.0, maxTargets: 2,
-    cooldown: 0.45, swingDur: 0.28, hitTime: 0.12, hitStop: 0.025, shake: 0.18,
+    cooldown: 0.45, swingDur: 0.28, hitTime: 0.12, hitStop: 0.04, shake: 0.21,
     carryTilt: 0.2, hand: [0.30, 1.00, 0.32],
   }),
   'multi-tool': Object.freeze({
@@ -119,7 +119,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', tool: true, dims: [0.04, 0.11, 0.024], size: [0.04, 0.024, 0.11],
     grip: [0, 0.012, 0.02], colors: [0x2e2e2c, 0x8c949c],
     damage: 12, range: 1.8, arc: 0.75, knockback: 1.5, maxTargets: 2,
-    cooldown: 0.40, swingDur: 0.26, hitTime: 0.10, hitStop: 0.022, shake: 0.16,
+    cooldown: 0.40, swingDur: 0.26, hitTime: 0.10, hitStop: 0.035, shake: 0.19,
     carryTilt: 0.2, hand: [0.30, 1.00, 0.32],
   }),
   'duct-tape': Object.freeze({
@@ -127,7 +127,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', tool: true, dims: [0.11, 0.11, 0.055], size: [0.11, 0.055, 0.11],
     grip: [0, 0.03, -0.045], colors: [0x7c8480, 0x3b3f3d],
     damage: 8, range: 1.8, arc: 0.7, knockback: 1.2, maxTargets: 1,
-    cooldown: 0.50, swingDur: 0.30, hitTime: 0.12, hitStop: 0.02, shake: 0.14,
+    cooldown: 0.50, swingDur: 0.30, hitTime: 0.12, hitStop: 0.03, shake: 0.16,
     carryTilt: 0.15, hand: [0.30, 1.00, 0.32],
   }),
   rope: Object.freeze({
@@ -135,7 +135,7 @@ export const WEAPON_DEFS = Object.freeze({
     kind: 'melee', tool: true, dims: [0.22, 0.22, 0.07], size: [0.22, 0.07, 0.22],
     grip: [0, 0.04, 0], colors: [0xb59e78, 0x8b7452],
     damage: 7, range: 1.8, arc: 0.65, knockback: 1.0, maxTargets: 1,
-    cooldown: 0.50, swingDur: 0.30, hitTime: 0.12, hitStop: 0.02, shake: 0.14,
+    cooldown: 0.50, swingDur: 0.30, hitTime: 0.12, hitStop: 0.03, shake: 0.16,
     carryTilt: 0.15, hand: [0.30, 1.00, 0.32],
   }),
 });
@@ -185,15 +185,16 @@ export function findHandR(rig) {
 }
 
 // Game-feel numbers: a hit is sized by the fraction of the target's HP it takes
-// (light tool swipe ~0.8, heavy bat/bullet ~1.1-1.35). Hit stop stays 20-80 ms,
-// trauma stays small (<= 0.62 added per hit), and knockback scales in m/s.
+// (light tool swipe ~0.8, heavy bat/bullet ~1.1-1.35). F4a retuned only the
+// feel numbers for a 390x844 phone: melee hit stop now 30-95 ms (cap 110 ms),
+// trauma <= 0.72 added per hit; gun numbers are unchanged. Knockback scales in m/s.
 export const HIT_FEEL = Object.freeze({
   minImpact: 0.70,
   maxImpact: 1.35,
   impactBase: 0.70,
   impactScale: 0.60,
-  maxHitStop: 0.08,
-  maxTraumaAdd: 0.62,
+  maxHitStop: 0.11,
+  maxTraumaAdd: 0.72,
   bodyRadiusM: 0.45,
   bodyStepM: 0.18,
   maxBodySubsteps: 16,
@@ -425,6 +426,10 @@ export function createWeaponSystem(opts = {}) {
 
   let tracer = null;
   let flash = null;
+  // F4a swing arc cue: one short cream arc line in front of the player.
+  let swingArc = null;
+  let swingArcState = { visible: false, t01: 0, fade: 0 };
+  const ARC_POINTS = 12;
 
   // ---- visuals (soft-fail GLB clone, else spec-sized stand-in) ----
   function templateFor(def) {
@@ -776,6 +781,57 @@ export function createWeaponSystem(opts = {}) {
     scene.add(flash);
   }
 
+  function ensureArc() {
+    if (swingArc) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC_POINTS * 3), 3));
+    const mat = new THREE.LineBasicMaterial({ color: 0xede3cc, transparent: true, opacity: 0.8 });
+    swingArc = new THREE.Line(geo, mat);
+    swingArc.name = 'rsw-swing-arc';
+    swingArc.frustumCulled = false;
+    swingArc.visible = false;
+    scene.add(swingArc);
+  }
+
+  // Short eased swing arc: progress 0..1 over the hit frame and a short tail.
+  function swingArcCue(t, dur, hitTime) {
+    const d = Math.max(0.05, Number(dur) || 0.3);
+    const h = Math.max(0, Number(hitTime) || 0);
+    const tt = Number(t);
+    if (!(tt >= 0)) return { visible: false, t01: 0, fade: 0 };
+    const end = Math.min(d, h + 0.14);
+    if (tt > end) return { visible: false, t01: 1, fade: 0 };
+    const t01 = Math.max(0, Math.min(1, tt / d));
+    const fade = Math.max(0, 1 - Math.max(0, tt - h) / Math.max(0.04, end - h));
+    return { visible: true, t01, fade };
+  }
+
+  function updateSwingArc() {
+    const def = attackItemId ? WEAPON_DEFS[attackItemId] : null;
+    const pl = getPlayer();
+    const active = attackT >= 0 && attackKind === 'swing' && def && def.kind !== 'gun';
+    const cue = active ? swingArcCue(attackT, def.swingDur, def.hitTime) : { visible: false, t01: 1, fade: 0 };
+    swingArcState = cue;
+    if (!cue.visible || !pl || !Number.isFinite(Number(pl.x))) {
+      if (swingArc && swingArc.visible) swingArc.visible = false;
+      return;
+    }
+    ensureArc();
+    const half = Math.max(0.1, Number(def.arc) || 0.9);
+    const r = Math.max(0.8, (Number(def.range) || 2.2) * 0.9);
+    const yaw = Number(pl.h) || 0;
+    const sweep = 1 - Math.pow(1 - Math.max(0, Math.min(1, cue.t01 * 1.6)), 2);
+    const gy = groundAt(pl.x, pl.y) + 0.95;
+    const pos = swingArc.geometry.attributes.position;
+    for (let i = 0; i < ARC_POINTS; i++) {
+      const a = yaw + (-half + 2 * half * (i / (ARC_POINTS - 1)) * sweep);
+      pos.setXYZ(i, pl.x + Math.sin(a) * r, gy, -(pl.y + Math.cos(a) * r));
+    }
+    pos.needsUpdate = true;
+    swingArc.material.opacity = 0.85 * cue.fade;
+    swingArc.visible = true;
+  }
+
   function reload() {
     const def = activeDef();
     const slot = strip[activeIndex];
@@ -960,6 +1016,7 @@ export function createWeaponSystem(opts = {}) {
       }
     }
 
+    updateSwingArc();
     updateHeld();
     renderDom(false);
   }
@@ -991,6 +1048,8 @@ export function createWeaponSystem(opts = {}) {
     lastHit = null;
     if (tracer) tracer.visible = false;
     if (flash) flash.visible = false;
+    if (swingArc) swingArc.visible = false;
+    swingArcState = { visible: false, t01: 0, fade: 0 };
     tracerT = 0; flashT = 0;
     heldItem = null;
     markDomDirty();
@@ -1008,6 +1067,8 @@ export function createWeaponSystem(opts = {}) {
     hitStopT = 0;
     trauma = 0;
     if (tracer) tracer.visible = false;
+    if (swingArc) swingArc.visible = false;
+    swingArcState = { visible: false, t01: 0, fade: 0 };
     if (flash) flash.visible = false;
     tracerT = 0; flashT = 0;
     if (heldRoot) heldRoot.visible = false;
@@ -1179,8 +1240,11 @@ body.build-mode #rsw-weapon-hud { display: none !important; }
     cycle,
     addItem,
     isHitStopping: () => hitStopT > 0,
+    isReloading: () => reloadT > 0,
     trauma: () => trauma,
     lastHit: () => (lastHit ? { ...lastHit } : null),
+    swingArc: () => ({ ...swingArcState }),
+    swingArcCue,
     activeDef: () => activeDef(),
     activeIndex: () => activeIndex,
     activeItem: () => (strip[activeIndex] ? strip[activeIndex].item : null),

@@ -1,0 +1,1067 @@
+{
+ "meta": {
+  "date": "2026-12-22",
+  "tester": "Buffy (Freebuff cloud browser)",
+  "branch": "f4-combat-feel off f3-early-arc (173405c9); PR base f3-early-arc",
+  "viewport": "390x844 iframe wrapper (/_f4_probe/wrap.html: copy of index.html + symlinks, probe-only patches, deleted after the run)",
+  "probe": "matchMedia('(pointer: coarse)') forced true; the desktop @media (pointer:fine) hide rule for the touch rig removed; free camera third-person; survival slice on the touch layout; fights staged with __rsw.f4.start(kind,count,dist) (drill actors, real combat code); pistol held via __rsw.grantLiveFirearm('pistol')",
+  "hooks": [
+   "__rsw.f4.start",
+   "__rsw.f4.clear",
+   "__rsw.f4.state",
+   "__rsw.f4.hurt",
+   "__rsw.playerSwing",
+   "__rsw.grantLiveFirearm",
+   "__rsw.setSurvivalNeeds",
+   "survival.hud.closeCards",
+   "survival.hud.setDown"
+  ],
+  "skills": {
+   "game-feel": "retuned melee hitStop/shake at phone scale, wind-up hold, knockback/stagger/fall, down freeze",
+   "game-ui-ux": "reticle + aim lock, empty-fire reload, reload orb label, edge flash, health number, DOWN readout",
+   "pstack-agent-direction": "plan, split, evidence, report"
+  }
+ },
+ "fights": {
+  "1_hallow": {
+   "fight": "1 Hallow",
+   "weapon": "Skateboard (melee)",
+   "spawn": {
+    "kind": "hallow",
+    "count": 1,
+    "dist": 2.6
+   },
+   "windup": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 3,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.4,
+      "hitting": false,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.75,
+      "y": -630.52
+     }
+    ],
+    "lastHit": null,
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": false,
+     "t01": 1,
+     "fade": 0
+    },
+    "health": 52
+   },
+   "hit": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 2,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.92,
+      "y": -630.57
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 1,
+     "kills": 0,
+     "impact": 0.9,
+     "knockback": 5.04,
+     "hitStop": 0.0585,
+     "trauma": 0.324
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": true,
+     "t01": 0.735,
+     "fade": 0.214
+    },
+    "health": 52
+   },
+   "down": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 0,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": true,
+      "alive": true,
+      "x": 28.42,
+      "y": -630.72
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 1,
+     "kills": 1,
+     "impact": 0.9,
+     "knockback": 5.04,
+     "hitStop": 0.0585,
+     "trauma": 0.3726
+    },
+    "arc": {
+     "visible": true,
+     "t01": 0.735,
+     "fade": 0.214
+    },
+    "health": 52
+   }
+  },
+  "2_hallow": {
+   "fight": "2 Hallows",
+   "weapon": "Skateboard (melee)",
+   "spawn": {
+    "kind": "hallow",
+    "count": 2,
+    "dist": 3
+   },
+   "windup": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 3,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.4,
+      "hitting": false,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.86,
+      "y": -630.03
+     },
+     {
+      "kind": "hallow",
+      "hp": 3,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.4,
+      "hitting": false,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.57,
+      "y": -631
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 1,
+     "kills": 1,
+     "impact": 0.8999999999999999,
+     "knockback": 5.04,
+     "hitStop": 0.058499999999999996,
+     "trauma": 0.37259999999999993
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": false,
+     "t01": 1,
+     "fade": 0
+    },
+    "health": 100
+   },
+   "hit": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 2,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 28.03,
+      "y": -630.03
+     },
+     {
+      "kind": "hallow",
+      "hp": 2,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.71,
+      "y": -631.09
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 2,
+     "kills": 0,
+     "impact": 0.8999999999999999,
+     "knockback": 5.04,
+     "hitStop": 0.06201,
+     "trauma": 0.34343999999999997
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": true,
+     "t01": 0.7352941176470588,
+     "fade": 0.2142857142857144
+    },
+    "health": 100
+   },
+   "down": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 0,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": true,
+      "alive": true,
+      "x": 28.34,
+      "y": -630.03
+     },
+     {
+      "kind": "hallow",
+      "hp": 0,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": true,
+      "alive": true,
+      "x": 27.97,
+      "y": -631.26
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 2,
+     "kills": 2,
+     "impact": 0.8999999999999999,
+     "knockback": 5.04,
+     "hitStop": 0.06201,
+     "trauma": 0.3949559999999999
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": true,
+     "t01": 0.7352941176470588,
+     "fade": 0.2142857142857144
+    },
+    "health": 100
+   },
+   "healthAfter": 100
+  },
+  "3_hallow": {
+   "fight": "3 Hallows",
+   "weapon": "Skateboard (melee)",
+   "spawn": {
+    "kind": "hallow",
+    "count": 3,
+    "dist": 3.2
+   },
+   "windup": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 3,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.45,
+      "hitting": false,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.88,
+      "y": -630.06
+     },
+     {
+      "kind": "hallow",
+      "hp": 3,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.4,
+      "hitting": false,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.59,
+      "y": -631.01
+     },
+     {
+      "kind": "hallow",
+      "hp": 3,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.45,
+      "hitting": false,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 26.85,
+      "y": -631.68
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 2,
+     "kills": 2,
+     "impact": 0.8999999999999999,
+     "knockback": 5.04,
+     "hitStop": 0.06201,
+     "trauma": 0.3949559999999999
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": false,
+     "t01": 1,
+     "fade": 0
+    },
+    "health": 100
+   },
+   "hit": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 2,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 28.06,
+      "y": -630.06
+     },
+     {
+      "kind": "hallow",
+      "hp": 2,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 27.73,
+      "y": -631.11
+     },
+     {
+      "kind": "hallow",
+      "hp": 2,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": false,
+      "alive": true,
+      "x": 26.93,
+      "y": -631.84
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 3,
+     "kills": 0,
+     "impact": 0.8999999999999999,
+     "knockback": 5.04,
+     "hitStop": 0.06552000000000001,
+     "trauma": 0.36288
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": true,
+     "t01": 0.7352941176470588,
+     "fade": 0.2142857142857144
+    },
+    "health": 100
+   },
+   "down": {
+    "units": [
+     {
+      "kind": "hallow",
+      "hp": 0,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": true,
+      "alive": true,
+      "x": 28.13,
+      "y": -630.07
+     },
+     {
+      "kind": "hallow",
+      "hp": 0,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": true,
+      "alive": true,
+      "x": 27.8,
+      "y": -631.15
+     },
+     {
+      "kind": "hallow",
+      "hp": 0,
+      "maxHp": 3,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "down": true,
+      "alive": true,
+      "x": 26.96,
+      "y": -631.9
+     }
+    ],
+    "lastHit": {
+     "item": "skateboard",
+     "kind": "melee",
+     "hits": 3,
+     "kills": 3,
+     "impact": 0.8999999999999999,
+     "knockback": 5.04,
+     "hitStop": 0.06552000000000001,
+     "trauma": 0.41731199999999996
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": true,
+     "t01": 0.7352941176470588,
+     "fade": 0.2142857142857144
+    },
+    "health": 100
+   },
+   "healthAfter": 100
+  }
+ },
+ "gun_run": {
+  "carried": {
+   "grant": "pistol (__rsw.grantLiveFirearm, debug hook; loot table untouched)",
+   "unit": "raider at 8.5 m",
+   "lock": {
+    "x": 33.17,
+    "y": -634.57,
+    "dist": 8.5,
+    "angleDeg": 0,
+    "kind": "raider",
+    "source": "drill"
+   },
+   "reticle": {
+    "on": true,
+    "locked": true,
+    "x": 196,
+    "y": 381
+   },
+   "ammo": {
+    "cur": 8,
+    "max": 8
+   },
+   "reload": {
+    "visible": true,
+    "label": "Reload",
+    "reloading": false,
+    "progress": 0,
+    "ready": false,
+    "empty": false
+   },
+   "reloadBtn": {
+    "display": "flex",
+    "label": "Reload",
+    "empty": false,
+    "x": 220,
+    "y": 606,
+    "w": 44,
+    "h": 44
+   },
+   "health": 100
+  },
+  "reloadBtn_when_gun_out": {
+   "x": 242,
+   "y": 628,
+   "d": "flex",
+   "label": "Reload"
+  },
+  "raider": {
+   "windup": {
+    "units": [
+     {
+      "index": 0,
+      "id": 1,
+      "kind": "raider",
+      "x": 34.143157536848136,
+      "y": -632.4370033504435,
+      "hp": 2,
+      "maxHp": 2,
+      "down": false,
+      "windup": true,
+      "windupT": 0.4,
+      "hitting": false,
+      "staggerT": 0,
+      "alive": true
+     }
+    ],
+    "lastHit": null,
+    "lock": {
+     "x": 34.14,
+     "y": -632.44,
+     "dist": 8.5,
+     "angleDeg": 0,
+     "kind": "raider",
+     "source": "drill"
+    },
+    "reticle": {
+     "on": true,
+     "locked": true,
+     "x": 196,
+     "y": 378
+    },
+    "ammo": {
+     "cur": 8,
+     "max": 8
+    },
+    "health": 100,
+    "reload": {
+     "visible": true,
+     "label": "Reload",
+     "reloading": false,
+     "progress": 0,
+     "ready": false,
+     "empty": false
+    },
+    "reloadBtn": {
+     "display": "flex",
+     "label": "Reload",
+     "empty": false,
+     "x": 220,
+     "y": 606,
+     "w": 44,
+     "h": 44
+    }
+   },
+   "hit": {
+    "units": [
+     {
+      "index": 0,
+      "id": 1,
+      "kind": "raider",
+      "x": 34.28111220570768,
+      "y": -632.4782890542629,
+      "hp": 1,
+      "maxHp": 2,
+      "down": false,
+      "windup": true,
+      "windupT": 0.45,
+      "hitting": true,
+      "staggerT": 0,
+      "alive": true
+     }
+    ],
+    "lastHit": {
+     "item": "pistol",
+     "kind": "gun",
+     "hits": 1,
+     "kills": 0,
+     "impact": 1,
+     "knockback": 2.88,
+     "hitStop": 0.035,
+     "trauma": 0.32
+    },
+    "lock": {
+     "x": 34.28,
+     "y": -632.48,
+     "dist": 8.64,
+     "angleDeg": 0,
+     "kind": "raider",
+     "source": "drill"
+    },
+    "reticle": {
+     "on": true,
+     "locked": true,
+     "x": 197,
+     "y": 377
+    },
+    "ammo": {
+     "cur": 7,
+     "max": 8
+    },
+    "health": 100,
+    "reload": {
+     "visible": true,
+     "label": "Reload",
+     "reloading": false,
+     "progress": 0,
+     "ready": true,
+     "empty": false
+    },
+    "reloadBtn": {
+     "display": "flex",
+     "label": "Reload",
+     "empty": false,
+     "x": 220,
+     "y": 606,
+     "w": 44,
+     "h": 44
+    }
+   },
+   "down": {
+    "units": [
+     {
+      "index": 0,
+      "id": 1,
+      "kind": "raider",
+      "x": 34.667082896581114,
+      "y": -632.5937985310935,
+      "hp": 0,
+      "maxHp": 2,
+      "down": true,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "alive": true
+     }
+    ],
+    "lastHit": {
+     "item": "pistol",
+     "kind": "gun",
+     "hits": 1,
+     "kills": 1,
+     "impact": 1,
+     "knockback": 2.88,
+     "hitStop": 0.035,
+     "trauma": 0.32
+    },
+    "lock": null,
+    "reticle": {
+     "on": true,
+     "locked": false,
+     "x": 195,
+     "y": 371
+    },
+    "ammo": {
+     "cur": 6,
+     "max": 8
+    },
+    "health": 100,
+    "reload": {
+     "visible": true,
+     "label": "Reload",
+     "reloading": false,
+     "progress": 0,
+     "ready": true,
+     "empty": false
+    },
+    "reloadBtn": {
+     "display": "flex",
+     "label": "Reload",
+     "empty": false,
+     "x": 220,
+     "y": 606,
+     "w": 44,
+     "h": 44
+    }
+   },
+   "afterDown": {
+    "units": [
+     {
+      "index": 0,
+      "id": 1,
+      "kind": "raider",
+      "x": 34.87367053262707,
+      "y": -632.6556240280124,
+      "hp": 0,
+      "maxHp": 2,
+      "down": true,
+      "windup": false,
+      "windupT": 0,
+      "hitting": true,
+      "staggerT": 0,
+      "alive": true
+     }
+    ],
+    "lastHit": {
+     "item": "pistol",
+     "kind": "gun",
+     "hits": 1,
+     "kills": 1,
+     "impact": 1,
+     "knockback": 2.88,
+     "hitStop": 0.035,
+     "trauma": 0.32
+    },
+    "lock": null,
+    "ammo": {
+     "cur": 6,
+     "max": 8
+    },
+    "health": 100
+   }
+  },
+  "reload_on_touch": {
+   "saw": {
+    "ammo": {
+     "cur": 6,
+     "max": 8
+    },
+    "label": "\u2026",
+    "reloading": true,
+    "ms": 0
+   },
+   "done": {
+    "ammo": {
+     "cur": 6,
+     "max": 8
+    },
+    "label": "Reload",
+    "reloading": false
+   },
+   "ms": 2242
+  },
+  "note": "first raider attempt: the down screenshot was taken before the second shot's hit resolved (state showed hp 1); the run was redone (raider.redo) and f4_raider_down.png overwritten with the real down frame (hp 0, down true, kills 1)"
+ },
+ "shepherd_fight": {
+  "first_run": {
+   "spawn": {
+    "kind": "shepherd",
+    "count": 1,
+    "dist": 9
+   },
+   "windup": {
+    "units": [
+     {
+      "kind": "shepherd",
+      "hp": 3,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.4,
+      "hitting": false,
+      "down": false,
+      "alive": true,
+      "x": 33.59,
+      "y": -634.84
+     }
+    ],
+    "lastHit": {
+     "item": "pistol",
+     "kind": "gun",
+     "hits": 1,
+     "kills": 1,
+     "impact": 1,
+     "knockback": 2.88,
+     "hitStop": 0.035,
+     "trauma": 0.32
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": false,
+     "t01": 1,
+     "fade": 0
+    },
+    "health": 91,
+    "lock": {
+     "x": 33.59,
+     "y": -634.84,
+     "dist": 9,
+     "angleDeg": 0,
+     "kind": "shepherd",
+     "source": "drill"
+    },
+    "reticle": {
+     "on": true,
+     "locked": true,
+     "x": 197,
+     "y": 379
+    },
+    "ammo": {
+     "cur": 6,
+     "max": 8
+    },
+    "reload": {
+     "visible": true,
+     "label": "Reload",
+     "reloading": false,
+     "progress": 0,
+     "ready": true,
+     "empty": false
+    },
+    "reloadBtn": {
+     "display": "flex",
+     "label": "Reload",
+     "empty": false,
+     "x": 220,
+     "y": 606,
+     "w": 44,
+     "h": 44
+    }
+   },
+   "hit": {
+    "units": [
+     {
+      "kind": "shepherd",
+      "hp": 2,
+      "maxHp": 3,
+      "windup": true,
+      "windupT": 0.45,
+      "hitting": true,
+      "down": false,
+      "alive": true,
+      "x": 33.71,
+      "y": -634.92
+     }
+    ],
+    "lastHit": {
+     "item": "pistol",
+     "kind": "gun",
+     "hits": 1,
+     "kills": 0,
+     "impact": 0.8999999999999999,
+     "knockback": 2.88,
+     "hitStop": 0.0315,
+     "trauma": 0.288
+    },
+    "hitStop": false,
+    "trauma": 0,
+    "arc": {
+     "visible": false,
+     "t01": 1,
+     "fade": 0
+    },
+    "health": 91,
+    "lock": {
+     "x": 33.71,
+     "y": -634.92,
+     "dist": 9.14,
+     "angleDeg": 0,
+     "kind": "shepherd",
+     "source": "drill"
+    },
+    "reticle": {
+     "on": true,
+     "locked": true,
+     "x": 197,
+     "y": 378
+    },
+    "ammo": {
+     "cur": 5,
+     "max": 8
+    },
+    "reload": {
+     "visible": true,
+     "label": "Reload",
+     "reloading": false,
+     "progress": 0,
+     "ready": true,
+     "empty": false
+    },
+    "reloadBtn": {
+     "display": "flex",
+     "label": "Reload",
+     "empty": false,
+     "x": 220,
+     "y": 606,
+     "w": 44,
+     "h": 44
+    }
+   },
+   "note": "fast poll loop ended before shots 2 and 3 resolved; run redone below"
+  },
+  "redo": {
+   "note": "second Shepherd run, pistol, 3 shots, saved from the in-page log (every shot hit; ammo 3 -> 0)",
+   "windup": {
+    "units": [
+     {
+      "kind": "shepherd",
+      "hp": 3,
+      "maxHp": 3,
+      "down": false,
+      "windup": true,
+      "windupT": 0.4,
+      "hitting": false,
+      "staggerT": 0,
+      "alive": true
+     }
+    ],
+    "lock": {
+     "x": 33.59,
+     "y": -634.84,
+     "dist": 9,
+     "angleDeg": 0,
+     "kind": "shepherd",
+     "source": "drill"
+    },
+    "ammo": {
+     "cur": 3,
+     "max": 8
+    },
+    "health": 91
+   },
+   "shots": [
+    {
+     "shot": 1,
+     "hp": [
+      2
+     ],
+     "down": false,
+     "lastHit": {
+      "item": "pistol",
+      "kind": "gun",
+      "hits": 1,
+      "kills": 0,
+      "impact": 0.9,
+      "knockback": 2.88,
+      "hitStop": 0.0315,
+      "trauma": 0.288
+     },
+     "lock": {
+      "x": 33.71,
+      "y": -634.92,
+      "dist": 9.14,
+      "angleDeg": 0,
+      "kind": "shepherd",
+      "source": "drill"
+     },
+     "ammo": {
+      "cur": 2,
+      "max": 8
+     }
+    },
+    {
+     "shot": 2,
+     "hp": [
+      1
+     ],
+     "down": false,
+     "lastHit": {
+      "item": "pistol",
+      "kind": "gun",
+      "hits": 1,
+      "kills": 0,
+      "impact": 0.9,
+      "knockback": 2.88,
+      "hitStop": 0.0315,
+      "trauma": 0.288
+     },
+     "lock": {
+      "x": 33.98,
+      "y": -635.09,
+      "dist": 9.46,
+      "angleDeg": 0,
+      "kind": "shepherd",
+      "source": "drill"
+     },
+     "ammo": {
+      "cur": 1,
+      "max": 8
+     }
+    },
+    {
+     "shot": 3,
+     "hp": [
+      0
+     ],
+     "down": true,
+     "lastHit": {
+      "item": "pistol",
+      "kind": "gun",
+      "hits": 1,
+      "kills": 1,
+      "impact": 0.9,
+      "knockback": 2.88,
+      "hitStop": 0.0315,
+      "trauma": 0.288
+     },
+     "lock": null,
+     "ammo": {
+      "cur": 0,
+      "max": 8
+     }
+    }
+   ]
+  }
+ },
+ "damage_feedback": {
+  "edgeFlash": {
+   "health": 92,
+   "edge": {
+    "deg": 90,
+    "side": "left",
+    "bearingDeg": -90,
+    "ms": 420
+   },
+   "hudOn": true,
+   "cssOpacityAtCapture": 0.544,
+   "css": "linear-gradient(90deg, rgba(179, 92, 62, 0.62) 0%, rgba(179, 92, 62, 0.3) 20%, rgba(179, 92, 62, 0) 56%)"
+  },
+  "downState": {
+   "downT": 0,
+   "downFired": true,
+   "health": 0,
+   "text": "",
+   "on": false,
+   "edge": {
+    "deg": 180,
+    "side": "front",
+    "bearingDeg": 0,
+    "ms": 420,
+    "at": 62.71919999999995
+   }
+  },
+  "deathCard": {
+   "downT": 0,
+   "downOn": false,
+   "downText": "",
+   "cardOpen": true,
+   "card": " Day 1 \u2014 you went down Your pack was empty \u2014 not"
+  },
+  "downReadoutStaged": {
+   "note": "f4_down_readout.png is a staged readout: survival.hud.setDown({text:'DOWN 2.0'}) while in play mode, because Page.captureScreenshot on the cloud browser takes ~2 s and missed the real 2 s countdown. The real countdown was read from the DOM: downState {downT: 2, downFired: true, text: 'DOWN 2.0', on: true}."
+  }
+ },
+ "not_proven_here": [
+  "audio cues (enemy wind-up/act, kindCue, swing arc) are proven by tests only; the cloud browser has no sound",
+  "stagger, downStay, noise stop, raider keep-distance and Shepherd patrol movement are proven by tests + state, not by a timed browser capture",
+  "aim lock turning (aimTurnRate) is proven by test",
+  "edge flash timing (420 ms) is proven by DOM state + CSS at capture, not by a video"
+ ]
+}

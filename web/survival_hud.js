@@ -424,6 +424,31 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 }
   #rsw-survival-hud .sh-week.sh-week-up { border-color: #8c3a22; }
   #rsw-survival-hud.sh-radio-on .sh-week { display: none; }
+  /* F4a: a health number a phone can read at arm's length. */
+  #rsw-survival-hud .sh-need[data-need="health"] .sh-nv { font-size: 15px; font-weight: 800; color: #f7f1e4; line-height: 1; }
+  #rsw-survival-hud .sh-need[data-need="health"] .sh-nk { color: #f7f1e4; }
+  #rsw-survival-hud .sh-need[data-need="health"].sh-low .sh-nv,
+  #rsw-survival-hud .sh-need[data-need="health"].sh-low .sh-nk { color: #ff8a72; }
+  /* F4a: red edge flash from the hit direction; muted rust, never pure red. */
+  #rsw-hit-edge { position: fixed; inset: 0; pointer-events: none; z-index: 64; opacity: 0; }
+  #rsw-hit-edge.sh-on { animation: rsw-hit-edge-fade 420ms ease-out forwards; }
+  @keyframes rsw-hit-edge-fade { 0% { opacity: 1; } 100% { opacity: 0; } }
+  /* F4a: two-second down readout before the death card. */
+  #rsw-down { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 72; display: none;
+    padding: 10px 18px; border-radius: 12px; background: rgba(46, 43, 38, .88); border: 2px solid #B35C3E;
+    color: #EDE3CC; font-family: 'Special Elite', 'Courier New', monospace; font-size: 22px; font-weight: 700;
+    letter-spacing: .08em; text-align: center; }
+  #rsw-down.sh-on { display: block; }
+  /* F4a: reticle for a held gun; the soft aim lock turns it rust. */
+  #rsw-reticle { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 63;
+    pointer-events: none; display: none; }
+  #rsw-reticle.sh-on { display: block; }
+  #rsw-reticle::before { content: ''; position: absolute; inset: 7px; border: 2px solid rgba(237, 227, 204, .9); border-radius: 50%;
+    box-shadow: 0 0 0 1.5px rgba(46, 43, 38, .55); }
+  #rsw-reticle::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%;
+    background: #EDE3CC; box-shadow: 0 0 0 1.5px rgba(46, 43, 38, .6); }
+  #rsw-reticle.sh-lock::before { border-color: #B35C3E; inset: 4px; }
+  #rsw-reticle.sh-lock::after { background: #B35C3E; }
   /* F3 (E7): hollow counter and townsfolk health, muted warm ink panel. */
   #rsw-survival-hud .sh-hollow {
     display: none; align-items: center; justify-content: center; gap: 6px;
@@ -575,6 +600,7 @@ export function createSurvivalHud() {
     arrival() {}, closeArrival() {}, letter() {}, closeLetter() {},
     radioCall() {}, closeRadioCall() {}, closeCards() {}, isCardOpen() { return false; },
     missionCard() {}, closeMissionCard() {}, isMissionCardOpen() { return false; }, isRadioCardOpen() { return false; },
+    setHollow() {}, setDown() {}, hitEdge() {}, setReticle() {}, hideReticle() {},
   };
 
   if (typeof document === 'undefined') {
@@ -674,6 +700,7 @@ export function createSurvivalHud() {
       const value = make('span', 'sh-nv', '100');
       bar.appendChild(fill);
       const nic=make('span','sh-nic'); nic.innerHTML=ICONS[key]||''; row.append(nic,label,bar,value);
+      row.setAttribute('data-need', key);
       needs.appendChild(row);
       needRows[key] = { fill, value, el: row };
     }
@@ -844,6 +871,18 @@ export function createSurvivalHud() {
     weekEl.setAttribute('aria-label', 'One-week deadline');
     root.append(clock, haul, objective, goalEl, raidEl, weekEl, hollowEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, mission, errorEl);
     document.body.appendChild(root);
+    // F4a: hit edge flash, down readout and gun reticle ride on body (fixed).
+    const edgeEl = make('div', '');
+    edgeEl.id = 'rsw-hit-edge';
+    edgeEl.setAttribute('aria-hidden', 'true');
+    const downEl = make('div', '');
+    downEl.id = 'rsw-down';
+    downEl.setAttribute('role', 'status');
+    downEl.setAttribute('aria-live', 'assertive');
+    const reticleEl = make('div', '');
+    reticleEl.id = 'rsw-reticle';
+    reticleEl.setAttribute('aria-hidden', 'true');
+    document.body.append(edgeEl, downEl, reticleEl);
     mounted = true;
 
     // Idle fade: panels recede after a stretch with no meaningful change.
@@ -1023,6 +1062,42 @@ export function createSurvivalHud() {
       if (!text) { hollowEl.classList.remove('sh-on'); return; }
       if (hollowEl.textContent !== text) hollowEl.textContent = text;
       hollowEl.classList.add('sh-on');
+    };
+
+    // F4a: red edge flash from the direction of the hit (deg = CSS gradient angle).
+    api.hitEdge = function hitEdge(info) {
+      if (!mounted) return;
+      const deg = Math.round(Number(info && info.deg) || 0);
+      edgeEl.style.background = 'linear-gradient(' + deg + 'deg, rgba(179, 92, 62, .62) 0%, rgba(179, 92, 62, .30) 20%, rgba(179, 92, 62, 0) 56%)';
+      edgeEl.setAttribute('data-side', (info && info.side) || 'front');
+      edgeEl.classList.remove('sh-on');
+      void edgeEl.offsetWidth;
+      edgeEl.classList.add('sh-on');
+    };
+
+    // F4a: two-second down readout. Pass null to clear it.
+    api.setDown = function setDown(info) {
+      if (!mounted) return;
+      const text = info && info.text ? String(info.text) : '';
+      if (!text) { downEl.classList.remove('sh-on'); downEl.textContent = ''; return; }
+      if (downEl.textContent !== text) downEl.textContent = text;
+      downEl.classList.add('sh-on');
+    };
+
+    // F4a: reticle follows the soft-locked target (or sits mid-screen).
+    api.setReticle = function setReticle(pos) {
+      if (!mounted) return;
+      if (!pos || !Number.isFinite(Number(pos.x)) || !Number.isFinite(Number(pos.y))) {
+        reticleEl.classList.remove('sh-on', 'sh-lock');
+        return;
+      }
+      reticleEl.style.transform = 'translate(' + Math.round(pos.x) + 'px,' + Math.round(pos.y) + 'px)';
+      reticleEl.classList.toggle('sh-lock', !!pos.locked);
+      reticleEl.classList.add('sh-on');
+    };
+    api.hideReticle = function hideReticle() {
+      if (!mounted) return;
+      reticleEl.classList.remove('sh-on', 'sh-lock');
     };
 
     api.prompt = function prompt(text) {
@@ -1331,6 +1406,7 @@ export function createSurvivalHud() {
       mounted = false;
       root.remove();
       root = null;
+      try { edgeEl.remove(); downEl.remove(); reticleEl.remove(); } catch (e) { /* ignore */ }
       if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
       styleEl = null;
       errorEl = null;

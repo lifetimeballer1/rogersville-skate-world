@@ -121,6 +121,10 @@ import {
   HALLOW_LUNGE_RANGE, HALLOW_TELEGRAPH,
 } from './combat_feel.js';
 import {
+  PHONE_FEEL, ENEMY_KINDS, createDrillFight, aimLock, aimTurn, edgeFlash, downState,
+  windupTell, reloadButton, kindCue,
+} from './combat_f4.js';
+import {
   loadAnimPack, bindAnimPack, peekAnimPack, animPackReport,
 } from './anim_pack.js';
 import {
@@ -3589,8 +3593,35 @@ function playActionClip(name, opts = {}) {
 }
 window.__rsw.playActionClip = playActionClip;
 window.__rsw.animActionClip = ACTION_CLIP;
+// F4a: one damage path for a hit on Eli. Applies dodge i-frames / block via
+// combat_feel, flashes the screen edge from the hit direction, and starts the
+// two-second down state instead of a sudden death card.
+function hitEdgeFlash(sx, sy) {
+  if (!Number.isFinite(Number(sx)) || !Number.isFinite(Number(sy))) return null;
+  const f = edgeFlash(Number(sx), Number(sy), player.x, player.y, player.h);
+  lastHitEdge = { ...f, at: performance.now() / 1000 };
+  if (survival && survival.hud && survival.hud.hitEdge) survival.hud.hitEdge(f);
+  return f;
+}
+function hurtPlayer(amount, sx, sy) {
+  if (state.mode !== 'play') return { damage: 0, dodged: false, blocked: false };
+  if (playerDownT > 0) return { damage: 0, dodged: false, blocked: false, down: true };
+  const res = incomingDamage(combat, amount);
+  if (res.damage > 0) {
+    state.health = Math.max(0, state.health - res.damage);
+    if (Number.isFinite(Number(sx)) && Number.isFinite(Number(sy))) hitEdgeFlash(sx, sy);
+    lastHurt = { amount: res.damage, x: Number(sx), y: Number(sy), at: performance.now() / 1000 };
+    if (state.health <= 0 && !playerDownFired) {
+      playerDownT = PHONE_FEEL.downSec;
+      playerDownFired = true;
+      if (survival && survival.hud && survival.hud.setDown) survival.hud.setDown(downState(playerDownT));
+      sound('hurt');
+    }
+  }
+  return res;
+}
 function playerDodge() {
-  if (state.mode !== 'play' || buildMode) return false;
+  if (state.mode !== 'play' || buildMode || playerDownT > 0) return false;
   const now = juiceNow();
   gameJuice.press('dodge', now);
   if (!gameJuice.tryDodge(now)) return false;
@@ -3604,18 +3635,23 @@ function playerDodge() {
   return true;
 }
 function playerReload() {
-  if (state.mode !== 'play' || !state.survival || !weapons) return false;
+  if (state.mode !== 'play' || !state.survival || !weapons || playerDownT > 0) return false;
   return !!weapons.reload();
 }
 function playerCycleWeapon(dir = 1) {
-  if (state.mode !== 'play' || !state.survival || !weapons) return false;
+  if (state.mode !== 'play' || !state.survival || !weapons || playerDownT > 0) return false;
   return !!weapons.cycle(dir);
 }
 function playerSwing() {
-  if (state.mode !== 'play' || !state.survival) return false;
+  if (state.mode !== 'play' || !state.survival || playerDownT > 0) return false;
   const now = juiceNow();
   const def = weapons && weapons.activeDef ? weapons.activeDef() : null;
   const gun = !!(def && def.kind === 'gun');
+  // F4a: a fire tap on an empty gun reloads it on touch (no digging for the orb).
+  if (gun && weapons && typeof weapons.activeAmmo === 'function') {
+    const am = weapons.activeAmmo();
+    if (am && am.cur <= 0 && typeof weapons.reload === 'function' && weapons.reload()) return true;
+  }
   if (!gun) {
     gameJuice.press('melee', now);
     const swinging = !!(weapons && weapons.isHitStopping && weapons.isHitStopping());
@@ -5744,6 +5780,9 @@ window.__rsw.playerShadow = playerShadow;
 const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false,
                 steer: null, crouch: false, dodge: false, block: false, swing: false };
 const combat = createCombatState();
+// F4a: player down state (2 s hold before the death card), last hit direction
+// (red edge flash) and the gun aim lock.
+let playerDownT = 0, playerDownFired = false, lastHitEdge = null, lastHurt = null;
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 // Filled by buildWorld so post-town dressing (Wave 6 street furniture) can
 // keep the same merged footprint guard the road painter uses.
@@ -13531,10 +13570,9 @@ function tickEarlyStory(dt=0.016){
      if(d>HALLOW_LUNGE_RANGE){h.x+=dx/d*2.8*dt;h.y+=dy/d*2.8*dt;h.walk+=dt*7;h.lunge=false;}
      else if(!h.lunge){h.lunge=true;h.telegraphT=HALLOW_TELEGRAPH;}
      if(h.lunge && h.telegraphT<=0 && d<1.7){
-       const hit=incomingDamage(combat, 8);
-       if(hit.damage>0){ state.health=Math.max(0,state.health-hit.damage); if(survival.hud) survival.hud.toast(hit.blocked?'Blocked the Hallow.':'Hallow hit you.',1.2); }
+       const hit=hurtPlayer(8,h.x,h.y);
+       if(hit.damage>0&&survival.hud) survival.hud.toast(hit.blocked?'Blocked the Hallow.':'Hallow hit you.',1.2);
        h.lunge=false; h.telegraphT=1.1;
-       if(state.health<=0) finishRun('death');
      }
      h.hitT=Math.max(0,h.hitT-dt);h.fig.visible=true;
      const hallowStand=placeEarly(h.fig,h.x,h.y,player.x,player.y,Math.abs(Math.sin(h.walk))*.07);
@@ -14116,6 +14154,7 @@ function weaponNearestTarget(req) {
   };
   if (survival && survival.swarm) consider(survival.swarm.listActors ? survival.swarm.listActors() : [], 'swarm');
   if (survival && survival.nightRaid) consider(survival.nightRaid.listActors ? survival.nightRaid.listActors() : [], 'raid');
+  if (f4Drill) consider(f4Drill.listActors(), 'drill');
   return best ? { x: Number(best.x), y: Number(best.y), source } : null;
 }
 function weaponMeleeStrike(req) {
@@ -14138,6 +14177,16 @@ function weaponMeleeStrike(req) {
   const raid = survival.nightRaid;
   const raids = raid && typeof raid.isActive === 'function' && raid.isActive();
   if (raids && typeof raid.hurtAt === 'function') take(raid.hurtAt(req));
+  // F4a: staged drill enemies (one hit of weight, stagger, knockback, down).
+  let drillLabel = null;
+  if (f4Drill && f4Drill.units.length) {
+    const dres = f4Drill.hurtAt(req);
+    take(dres);
+    if (dres && dres.kills) {
+      const du = f4Drill.units.find((u) => u.down && u.hitT > 0);
+      drillLabel = du && ENEMY_KINDS[du.kind] ? ENEMY_KINDS[du.kind].label : 'Target';
+    }
+  }
   if (hits > 0 && hitX !== null) {
     vfxHitFx(hitX, hitY);
     juiceImpactLive(raids ? 'melee' : 'hallow', {
@@ -14145,16 +14194,25 @@ function weaponMeleeStrike(req) {
       dirX: hitX - player.x, dirY: hitY - player.y, lift: 0.9,
     });
   }
-  if (kills > 0 && survival.hud) survival.hud.toast(raids ? 'Raider down.' : 'Hallow down.', 1.4);
+  if (kills > 0 && survival.hud) survival.hud.toast(drillLabel ? drillLabel + ' down.' : (raids ? 'Raider down.' : 'Hallow down.'), 1.4);
   return { hits, kills, hitX, hitY, impact, knockback };
 }
 function weaponGunShot(req) {
   if (!survival || !state.survival) return { hits: 0, kills: 0 };
-  const target = weaponNearestTarget(req);
+  // F4a: the soft aim lock picks the target when it is on; otherwise the cone does.
+  const target = (f4Lock && f4Lock.source)
+    ? { x: f4Lock.x, y: f4Lock.y, source: f4Lock.source }
+    : weaponNearestTarget(req);
   if (!target) return { hits: 0, kills: 0 };
-  const src = target.source === 'raid' ? survival.nightRaid : survival.swarm;
+  const src = target.source === 'raid' ? survival.nightRaid : target.source === 'drill' ? f4Drill : survival.swarm;
   let res = null;
-  try { res = src && typeof src.hurtAt === 'function' ? src.hurtAt(req) : null; } catch (e) { res = null; }
+  try {
+    if (target.source === 'drill') {
+      const ryaw = Math.atan2(target.x - req.x, target.y - req.y);
+      const rdist = Math.hypot(target.x - req.x, target.y - req.y);
+      res = f4Drill.hurtAt({ ...req, facing: ryaw, arc: 0.06, range: rdist + 0.5, maxTargets: 1 });
+    } else res = src && typeof src.hurtAt === 'function' ? src.hurtAt(req) : null;
+  } catch (e) { res = null; }
   const hits = res && Number(res.hits) > 0 ? Number(res.hits) : 0;
   const kills = res && Number(res.kills) > 0 ? Number(res.kills) : 0;
   const impact = res && Number.isFinite(Number(res.impact)) ? Number(res.impact) : 0;
@@ -14166,7 +14224,7 @@ function weaponGunShot(req) {
       dirX: target.x - player.x, dirY: target.y - player.y, lift: 0.95,
     });
   }
-  if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hallow down.', 1.4);
+  if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : target.source === 'drill' ? 'Target down.' : 'Hallow down.', 1.4);
   return { hits, kills, hitX: target.x, hitY: target.y, impact, knockback };
 }
 function takeBlueprintHere(id) {
@@ -14963,6 +15021,9 @@ function startRun(timed, survivalMode) {
   // day-checked, so a stale record from another day cannot apply.
   const deathRespawn = isSurvival ? peekDeathRespawn() : null;
   state.health = deathRespawn ? deathRespawn.needs.health : 100;
+  // F4a: a new run always starts up, not down.
+  playerDownT = 0; playerDownFired = false; lastHitEdge = null; lastHurt = null;
+  if (survival && survival.hud && survival.hud.setDown) survival.hud.setDown(null);
   if (graphicBlack && graphicBlack.setDead) graphicBlack.setDead(false);
   state.stamina = deathRespawn ? deathRespawn.needs.stamina : 100;
   state.hunger = deathRespawn ? deathRespawn.needs.hunger : 80;
@@ -15313,6 +15374,9 @@ function quitToTitle() {
 
 function finishRun(reason) {
   if (state.mode === 'over') return;
+  // F4a: the down readout belongs to the play state only; clear it before the card.
+  playerDownT = 0;
+  if (survival && survival.hud && survival.hud.setDown) survival.hud.setDown(null);
   clearTransientOverlays();
   state.mode = 'over';
   grind = null;
@@ -17266,6 +17330,250 @@ function placePlayer() {
 // Night swarm: simple Hollow actors that spawn around the player after dusk,
 // chase on foot, and hit at contact range. E swings at the nearest one. They
 // use the same pushOut as the player, so a closed gate or fence stops them.
+// ---- F4a: combat feel drill, aim lock and reticle -------------------------
+// A small staged fight of 1-3 enemies (Hallow, raider, Shepherd) built from
+// the repo's existing models (hollow-swarm, raider-night, npc-shepherd) with a
+// box-figure fallback. It reuses the real swing / gun / dodge / reload paths
+// and never touches the mission, reward or journal code.
+let f4Drill = null, f4DrillGroup = null, f4ModelsRequested = false;
+const f4Figures = new Map();
+let f4Lock = null, f4ReticleOn = false, f4Vec = null;
+
+function f4GunOut() {
+  const def = weapons && weapons.activeDef ? weapons.activeDef() : null;
+  return !!(state.mode === 'play' && state.survival && !buildMode && playerDownT <= 0 && def && def.kind === 'gun');
+}
+
+function f4GunTargets() {
+  const out = [];
+  const add = (list, source) => {
+    if (!Array.isArray(list)) return;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (!a || !Number.isFinite(Number(a.x)) || !Number.isFinite(Number(a.y))) continue;
+      if (Number.isFinite(Number(a.hp)) && Number(a.hp) <= 0) continue;
+      out.push({ x: Number(a.x), y: Number(a.y), hp: a.hp, kind: a.kind || source, source });
+    }
+  };
+  if (survival && survival.swarm && typeof survival.swarm.listActors === 'function') add(survival.swarm.listActors(), 'swarm');
+  if (survival && survival.nightRaid && typeof survival.nightRaid.isActive === 'function' && survival.nightRaid.isActive()
+      && typeof survival.nightRaid.listActors === 'function') add(survival.nightRaid.listActors(), 'raid');
+  if (f4Drill) add(f4Drill.listActors(), 'drill');
+  return out;
+}
+
+// Reticle + soft aim lock: nearest target in a 25 degree cone within 14 m.
+// When locked, the player turns gently toward it and the shot goes to it.
+function tickF4Gun(dt) {
+  const hud = survival && survival.hud;
+  if (!f4GunOut()) {
+    f4Lock = null;
+    if (f4ReticleOn) { if (hud && hud.setReticle) hud.setReticle(null); f4ReticleOn = false; }
+    return;
+  }
+  const targets = f4GunTargets();
+  const lock = aimLock(player.h, player.x, player.y, targets);
+  if (lock) {
+    const tgt = targets[lock.index];
+    f4Lock = { ...lock, source: tgt ? tgt.source : null };
+    player.h = aimTurn(player.h, lock.bearing, dt);
+  } else f4Lock = null;
+  if (!hud || typeof hud.setReticle !== 'function') return;
+  const w = typeof window !== 'undefined' ? window.innerWidth : 390;
+  const h = typeof window !== 'undefined' ? window.innerHeight : 844;
+  let sx = w / 2, sy = h * 0.44;
+  if (f4Lock) {
+    if (!f4Vec) f4Vec = new THREE.Vector3();
+    const gz = groundHeight(f4Lock.x, f4Lock.y);
+    f4Vec.set(f4Lock.x, (Number.isFinite(gz) ? gz : 0) + 1.15, -f4Lock.y).project(camera);
+    if (f4Vec.z < 1 && Number.isFinite(f4Vec.x) && Number.isFinite(f4Vec.y)) {
+      sx = (f4Vec.x * 0.5 + 0.5) * w;
+      sy = (-f4Vec.y * 0.5 + 0.5) * h;
+    }
+  }
+  hud.setReticle({ x: sx, y: sy, locked: !!f4Lock });
+  f4ReticleOn = true;
+}
+
+function f4MakeFigure(kind) {
+  const k = ENEMY_KINDS[kind] || ENEMY_KINDS.hallow;
+  const fig = makeFigure(k.fallbackColor, k.fallbackEye);
+  fig.userData.f4Kind = kind;
+  const tpl = storyModelTemplate(k.modelId);
+  if (tpl) upgradeStoryFigure(fig, k.modelId, false);
+  else if (!f4ModelsRequested) {
+    f4ModelsRequested = true;
+    try {
+      modelPack.ensure([k.modelId]).then(() => {
+        for (const e of f4Figures.values()) {
+          const kk = ENEMY_KINDS[e.kind];
+          if (kk) upgradeStoryFigure(e.fig, kk.modelId, false);
+          // upgradeStoryFigure clears children: put the tell ring back.
+          if (e.ring && e.ring.parent !== e.fig) e.fig.add(e.ring);
+        }
+      }).catch(() => {});
+    } catch (e) { /* fallback figure stays */ }
+  }
+  // Wind-up tell: a muted rust ring at the feet that fills with the hold.
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 0.78, 20),
+    new THREE.MeshBasicMaterial({ color: 0xb35c3e, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.05;
+  ring.name = 'f4-telegraph';
+  ring.visible = false;
+  fig.add(ring);
+  return { fig, ring };
+}
+
+function ensureF4Drill() {
+  if (f4Drill) return f4Drill;
+  f4DrillGroup = new THREE.Group();
+  f4DrillGroup.name = 'f4-drill';
+  scene.add(f4DrillGroup);
+  f4Drill = createDrillFight({
+    collide: (x, y, r) => collideBodyPush(x, y, r),
+    onCue: (kind, phase) => { const c = kindCue(kind, phase); if (c) sound(c); },
+    onPlayerHit: (kind, dmg, x, y) => {
+      const res = hurtPlayer(dmg, x, y);
+      if (!survival || !survival.hud) return;
+      const label = ENEMY_KINDS[kind] ? ENEMY_KINDS[kind].label : 'Enemy';
+      if (res.damage <= 0) survival.hud.toast(res.dodged ? 'Dodged the ' + label + '.' : 'Missed.', 1.1);
+      else survival.hud.toast(res.blocked ? 'Blocked the ' + label + '.' : label + ' hit you.', 1.2);
+    },
+  });
+  return f4Drill;
+}
+
+// Stage a fight: 1-3 enemies in front of the player. `dist` defaults to the
+// kind's fighting distance (Hallow 2.6 m, raider 8 m, Shepherd 8 m).
+function f4Spawn(kind, count, dist) {
+  const k = ENEMY_KINDS[kind];
+  if (!k) return 0;
+  ensureF4Drill();
+  if (!f4DrillGroup) return 0;
+  const n = Math.max(1, Math.min(6, Math.round(Number(count) || 1)));
+  const d = Math.max(1.4, Number(dist) || (kind === 'hallow' ? 2.6 : 8));
+  const first = f4Drill.listActors().length;
+  for (let i = 0; i < n; i++) {
+    const spread = (i - (n - 1) / 2) * 0.32;
+    const a = player.h + spread;
+    let x = player.x + Math.sin(a) * d, y = player.y + Math.cos(a) * d;
+    if (kind === 'hallow' && n > 1) {
+      // fan the Hallows out so all three read as separate silhouettes
+      x += Math.cos(a) * spread * 2.2;
+      y -= Math.sin(a) * spread * 2.2;
+    }
+    const u = f4Drill.spawn(kind, x, y, { facing: player.h + Math.PI });
+    if (!u) continue;
+    const made = f4MakeFigure(kind);
+    f4DrillGroup.add(made.fig);
+    f4Figures.set(u.id, { fig: made.fig, ring: made.ring, kind, u, walk: 0 });
+  }
+  // Face the nearest enemy so one tap swings at it.
+  const units = f4Drill.listActors().slice(first).filter((u) => u.alive);
+  if (units.length) {
+    const near = units.reduce((a, b) => Math.hypot(a.x - player.x, a.y - player.y) <= Math.hypot(b.x - player.x, b.y - player.y) ? a : b);
+    player.h = Math.atan2(near.x - player.x, near.y - player.y);
+    f4Lock = null;
+  }
+  return units.length;
+}
+
+function f4Clear() {
+  if (f4Drill) f4Drill.clear();
+  for (const e of f4Figures.values()) { if (f4DrillGroup && e.fig.parent === f4DrillGroup) f4DrillGroup.remove(e.fig); }
+  f4Figures.clear();
+  f4Lock = null;
+}
+
+function tickF4Drill(dt) {
+  if (!f4Drill || !f4Figures.size) return;
+  const noiseAge = (performance.now() / 1000) - swingNoiseAt;
+  f4Drill.tick(dt || 0, { px: player.x, py: player.y, noiseAge });
+  for (const [id, e] of f4Figures) {
+    const u = e.u, k = ENEMY_KINDS[u.kind] || ENEMY_KINDS.hallow;
+    if (!u.alive) {
+      if (f4DrillGroup && e.fig.parent === f4DrillGroup) f4DrillGroup.remove(e.fig);
+      f4Figures.delete(id);
+      continue;
+    }
+    // Ease the facing toward the target heading.
+    let dy = u.targetFacing - u.facing;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    u.facing += dy * Math.min(1, Math.max(0, dt || 0) * 10);
+    const gz = groundHeight(u.x, u.y);
+    if (Number.isFinite(gz)) e.fig.position.set(u.x, gz + 0.02 + Math.sin(performance.now() * 0.006 + id) * 0.03, -u.y);
+    e.fig.rotation.y = u.facing;
+    // Wind-up tell: rust ring fills with the hold; the body leans in.
+    const tell = windupTell(u.kind, u.windupT, k.windupSec);
+    if (u.windup) {
+      e.ring.visible = true;
+      e.ring.material.opacity = tell.ringOpacity;
+      e.ring.scale.set(tell.ringScale, tell.ringScale, tell.ringScale);
+      e.fig.rotation.z = tell.lean;
+    } else {
+      e.ring.visible = false;
+      e.fig.rotation.z = u.hitT > 0 ? Math.sin(u.hitT * 22) * 0.22 : 0;
+    }
+    // Hit flinch / down fall.
+    if (u.down) e.fig.rotation.x = -u.fall * (Math.PI / 2);
+    else e.fig.rotation.x = u.hitT > 0 ? -0.22 * Math.sin(Math.min(1, u.hitT / 0.22) * Math.PI) : 0;
+    e.walk += (u.moving ? 1 : 0) * (dt || 0) * 7;
+    e.fig.userData.walkPhase = e.walk;
+    try {
+      tickStoryFigure(e.fig, dt || 0, !!u.moving && !u.down, u.hitT > 0 ? 'HitReact' : (u.down ? 'Death' : null));
+    } catch (err) { /* animation is optional */ }
+  }
+}
+
+// Probe / QA state: everything the F4 evidence walk records.
+function f4State() {
+  const def = weapons && weapons.activeDef ? weapons.activeDef() : null;
+  const gunOut = !!(def && def.kind === 'gun');
+  const am = gunOut && weapons.activeAmmo ? weapons.activeAmmo() : null;
+  const reloading = !!(weapons && weapons.isReloading && weapons.isReloading());
+  const rl = reloadButton({ gunOut, ammo: am ? am.cur : 0, cap: am ? am.max : 0,
+    reloadT: reloading ? 0.4 : 0, reloadDur: def && def.reloadDur ? def.reloadDur : 1 });
+  const rb = document.getElementById('rsw-reload');
+  const rt = document.getElementById('rsw-reticle');
+  const rbr = rb ? rb.getBoundingClientRect() : null;
+  const rtr = rt ? rt.getBoundingClientRect() : null;
+  return {
+    player: { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, h: Math.round(player.h * 100) / 100, health: state.health },
+    downT: Math.round(playerDownT * 100) / 100, downFired: playerDownFired,
+    edge: lastHitEdge ? { ...lastHitEdge } : null, hurt: lastHurt ? { ...lastHurt } : null,
+    units: f4Drill ? f4Drill.listActors() : [],
+    figures: f4Figures.size,
+    lock: f4Lock ? { x: Math.round(f4Lock.x * 100) / 100, y: Math.round(f4Lock.y * 100) / 100, dist: Math.round(f4Lock.dist * 100) / 100, angleDeg: Math.round(f4Lock.angleDeg * 10) / 10, kind: f4Lock.kind, source: f4Lock.source } : null,
+    gunOut, ammo: am ? { cur: am.cur, max: am.max } : null, reload: rl,
+    reloadBtn: rb ? { display: getComputedStyle(rb).display, label: rb.textContent, empty: rb.classList.contains('rsw-empty'),
+      x: rbr ? Math.round(rbr.x) : null, y: rbr ? Math.round(rbr.y) : null, w: rbr ? Math.round(rbr.width) : null, h: rbr ? Math.round(rbr.height) : null } : null,
+    reticle: rt ? { on: rt.classList.contains('sh-on'), locked: rt.classList.contains('sh-lock'),
+      x: rtr ? Math.round(rtr.x + rtr.width / 2) : null, y: rtr ? Math.round(rtr.y + rtr.height / 2) : null } : null,
+    swingArc: weapons && weapons.swingArc ? weapons.swingArc() : null,
+    lastHit: weapons && weapons.lastHit ? weapons.lastHit() : null,
+    hitStop: !!(weapons && weapons.isHitStopping && weapons.isHitStopping()),
+    trauma: weapons && weapons.trauma ? Math.round(weapons.trauma() * 100) / 100 : 0,
+    iframes: Math.round(combat.iframeT * 100) / 100, dodgeT: Math.round(combat.dodgeT * 100) / 100,
+  };
+}
+
+// Take a hit from a screen side ('front' | 'left' | 'right' | 'back') for QA.
+function f4HurtFrom(amount, side) {
+  const a = player.h + (side === 'left' ? -Math.PI / 2 : side === 'right' ? Math.PI / 2 : side === 'back' ? Math.PI : 0);
+  return hurtPlayer(amount, player.x + Math.sin(a) * 2, player.y + Math.cos(a) * 2);
+}
+
+if (window.__rsw) {
+  window.__rsw.f4 = {
+    start: f4Spawn, clear: f4Clear, state: f4State,
+    hurt: (amount, side) => { const r = f4HurtFrom(amount, side || 'front'); return r; },
+  };
+}
+
 function createSwarm() {
   const group = new THREE.Group();
   group.name = 'hollow-swarm';
@@ -17422,16 +17730,14 @@ function createSwarm() {
       e.hitCd = Math.max(0, e.hitCd - dt);
       if (d < 1.35 && e.hitCd <= 0) {
         e.hitCd = hollowHitInterval;
-        const hit = incomingDamage(combat, hollowDamage);
+        const hit = hurtPlayer(hollowDamage, e.x, e.y);
         if (hit.damage <= 0) {
           if (survival && survival.hud) survival.hud.toast(hit.dodged ? 'Dodged the Hallow.' : 'Hallow hit you.', 1.1);
           continue;
         }
-        state.health = Math.max(0, state.health - hit.damage);
         if (survival && survival.hud) survival.hud.toast(hit.blocked ? 'Blocked the Hallow.' : 'Hallow hit you.', 1.2);
         sound('hurt');
         if (comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y) + 0.9, -player.y, 1.05);
-        if (state.health <= 0) { finishRun('death'); return; } // swarm death = B+ death path (merge resolution)
       }
     }
   }
@@ -18051,14 +18357,12 @@ function initSurvival(poisData, siteData) {
     collideBody: (x, y, r) => collideBodyPush(x, y, r),
     getPlayer: () => ({ x: player.x, y: player.y, crouch: !!(input.crouch || combat.crouch) }),
     onPlayerHit: (hit) => {
-      const res = incomingDamage(combat, hit && hit.damage);
+      const res = hurtPlayer(hit && hit.damage, hit && hit.x, hit && hit.y);
       if (res.damage <= 0) {
         if (survival && survival.hud) survival.hud.toast(res.dodged ? 'Dodged the raider.' : 'Raider missed.', 1.1);
         return;
       }
-      state.health = Math.max(0, state.health - res.damage);
       if (survival && survival.hud) survival.hud.toast(res.blocked ? 'Blocked the raider.' : 'Raider hit you.', 1.2);
-      if (state.health <= 0) finishRun('death');
     },
     actorModel: (index) => {
       const keys = ['night', 'nightB', 'nightC'];
@@ -18293,14 +18597,24 @@ function frame(t) {
     // F1: reading an arrival or letter card is not punished. While a modal
     // story card is open the simulation (day clock, needs, story timer) holds.
     const cardHold = storyCardOpen();
-    const simDt = (hitStopping || cardHold) ? 0 : dt;
-    const simClockDt = (hitStopping || cardHold) ? 0 : clockDt;
+    // F4a: a downed player: the sim holds for two seconds, the readout counts
+    // down in real time, then the death card opens.
+    if (state.mode === 'play' && playerDownT > 0) {
+      playerDownT = Math.max(0, playerDownT - rawDt);
+      if (survival && survival.hud && survival.hud.setDown) survival.hud.setDown(downState(playerDownT));
+      if (playerDownT <= 0) finishRun('death');
+    }
+    const downHold = playerDownT > 0;
+    const simDt = (hitStopping || cardHold || downHold) ? 0 : dt;
+    const simClockDt = (hitStopping || cardHold || downHold) ? 0 : clockDt;
     if (!(PHONE_SUSTAINED && state.mode === 'play' && fpsEma && fpsEma < (govLocked30 ? 28 : 52))) tickShaderWarm();
     pollGamepad(dt);
     update(simDt, simClockDt);
     // A released Use tap stays true for the one update() that reads it above.
     if (useTapKeep > 0 && --useTapKeep === 0 && !usePointerDown) input.use = false;
     if (weapons) weapons.update(state.mode === 'play' ? rawDt : 0);
+    // F4a: drill enemies tick on sim time; reticle + soft aim lock on real time.
+    try { tickF4Drill(simDt); tickF4Gun(rawDt); } catch (e) { /* combat feel is optional */ }
     if (weapons && weapons.heldRoot && weapons.activeDef && weapons.activeDef()
         && weapons.activeDef().kind === 'gun') {
       const rig = rigs[player.vehType || player.type];
