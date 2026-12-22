@@ -95,16 +95,19 @@ export const SHEPHERD_SEARCH_CARD = Object.freeze({
 });
 export const HIGHWAY_72_WEST = Object.freeze({ x: -224, y: -1718 });
 export const HIGHWAY_72_EAST = Object.freeze({ x: 2232, y: -2482 });
-export const TOLL_CHECKPOINT = Object.freeze({ x: 2255, y: -2680 }); // Redrock Fuel / US-72
-export const PIKE_SITE = Object.freeze({ x: 2180, y: -2650 }); // Strip roadside stop
-export const RELAY_SITE = Object.freeze({ x: 1065, y: -1091 }); // First Light, Red's drop
-export const BOUNTY_SITE = Object.freeze({ x: 2312, y: -2568 }); // town hall board
-export const LEDGER_SITE = Object.freeze({ x: 2352, y: -2518 }); // Cypress Vault ledger
+// F8: every story site sits outside every hazard radius (data/game/pois.json).
+// Redrock Fuel edge: outside the fire (r 9) and toxin (r 7) radii at 2255,-2680.
+export const TOLL_CHECKPOINT = Object.freeze({ x: 2276, y: -2690 }); // Redrock Fuel edge / US-72
+export const PIKE_SITE = Object.freeze({ x: 2190, y: -2666 }); // Strip storefront edge, outside the fire (r 10) and noise (r 12) radii
+export const RELAY_SITE = Object.freeze({ x: 1075, y: -1103 }); // First Light edge, outside the cold radius (r 14)
+// Town Hall board edge: outside the ledger fire radius (r 8) and the footprint.
+export const BOUNTY_SITE = Object.freeze({ x: 2306, y: -2589 }); // town hall board
+export const LEDGER_SITE = Object.freeze({ x: 2362, y: -2532 }); // Cypress Vault edge, outside the electric radius (r 6)
 // Slice 5 marker pads: clear ground outside every building footprint. The
 // town hall board and vault sites sit inside footprints, so markers and Use
 // pads use these nearby clear points (each within 16 m of its site).
-export const BOUNTY_MARKER = Object.freeze({ x: 2304, y: -2575 });
-export const LEDGER_MARKER = Object.freeze({ x: 2352, y: -2524 });
+export const BOUNTY_MARKER = Object.freeze({ x: 2306, y: -2589 });
+export const LEDGER_MARKER = Object.freeze({ x: 2361, y: -2531 });
 // L1: the same toll seal is painted at every Highway 72 approach.
 export const TOLL_SEALS = Object.freeze([
   Object.freeze({ id: 'seal-west', site: HIGHWAY_72_WEST, label: 'Highway 72 west approach' }),
@@ -1012,7 +1015,8 @@ export function advanceMidLateStory(state, ctx = {}) {
   }
 
   if (s.late === 'checkpoints') {
-    const at = near(ctx, TOLL_CHECKPOINT, 22) || nearAny(ctx, [HIGHWAY_72_EAST, HIGHWAY_72_WEST], 28) || ctx.anywhere;
+    // F8: a real choice needs the player at the checkpoint or a 72 approach. No ctx.anywhere.
+    const at = near(ctx, TOLL_CHECKPOINT, 22) || nearAny(ctx, [HIGHWAY_72_EAST, HIGHWAY_72_WEST], 28);
     const tollCost = tollCostFor(ctx.wanted);
     if (at && action === 'pay-toll') {
       if (chitsOf(ctx) < tollCost) {
@@ -1065,7 +1069,8 @@ export function advanceMidLateStory(state, ctx = {}) {
   }
 
   if (s.late === 'pike') {
-    const at = near(ctx, PIKE_SITE, 22) || near(ctx, TOLL_CHECKPOINT, 22) || ctx.anywhere;
+    // F8: Pike's card needs the player at the stop or the checkpoint. No ctx.anywhere.
+    const at = near(ctx, PIKE_SITE, 22) || near(ctx, TOLL_CHECKPOINT, 22);
     if (at && (action === 'pike-contradict' || action === 'pike-play-along' || action === 'pike-leave'
       || action === 'read-sign' || action === 'read-note' || action === 'hear-radio'
       || action === 'see-evidence')) {
@@ -1096,8 +1101,9 @@ export function advanceMidLateStory(state, ctx = {}) {
   }
 
   if (s.late === 'resolve') {
-    const at = near(ctx, PIKE_SITE, 22) || near(ctx, LEDGER_SITE, 16) || near(ctx, TOLL_CHECKPOINT, 22)
-      || ctx.anywhere;
+    // F8: the ledger, the tell-Nathan scene and the resolve need the player at
+    // the stop, the vault or the checkpoint. No ctx.anywhere.
+    const at = near(ctx, PIKE_SITE, 22) || near(ctx, LEDGER_SITE, 18) || near(ctx, TOLL_CHECKPOINT, 22);
     const finish = (choice, extra = {}) => {
       // L5/L6 in real play (ledgerBeat): read the ledger and make the
       // tell-Nathan choice before the four resolve lines. Old callers that do
@@ -1184,7 +1190,12 @@ export function applyMidLateChoice(state, choiceId, ctx = {}) {
     'tell-nathan': 'tell-nathan',
     'keep-silent': 'keep-silent',
   };
-  const action = map[choiceId] || choiceId;
+  // The resolve card offers 'leave' ("Leave the road"); at the pike beat the
+  // same word means "read the toll signs and move on" (pike-leave). Pick the
+  // action by the stage so the card id always lands, and keep the old ids too.
+  const before = normalizeMidLateState(state);
+  const effective = choiceId === 'leave' && before.late === 'resolve' ? 'leave-pike' : choiceId;
+  const action = map[effective] || effective;
   return advanceMidLateStory(state, { ...ctx, action });
 }
 
@@ -1486,7 +1497,7 @@ export function walkFullStoryEverythingGone(opts = {}) {
     story = r.state;
     return r;
   };
-  pushEarly('help1', { day: 1, progress: 0.5 });
+  pushEarly('help1', { day: 1, progress: 0.5, barricaded: true });
   pushEarly('ride-help', { day: 1, progress: 0.6, x: HELP_SITE.x, y: HELP_SITE.y });
   pushEarly('investigate', { day: 1, x: HELP_SITE.x, y: HELP_SITE.y });
   pushEarly('set-trap', { day: 1, x: HELP_SITE.x, y: HELP_SITE.y, action: 'set-trap' });

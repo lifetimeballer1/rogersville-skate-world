@@ -365,7 +365,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 }
 #rsw-survival-hud .sh-radio-actions { display: flex; gap: 8px; position: sticky; bottom: -10px; z-index: 1;
   padding: 6px 0 10px; margin-bottom: -10px; background: #efe2c2; border-radius: 0 0 8px 8px; }
-#rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 44px; padding: 8px 10px; font-size: 18px; border-radius: 10px; }
+#rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 46px; padding: 8px 10px; font-size: 18px; border-radius: 10px; }
 /* F2 completion card: modal like the letter card. The panel never grows past
    the viewport; the body scrolls; the reward row, capability, the next ask and
    the two buttons stay readable at 390x844. Muted palette: cream, rust, sage,
@@ -1332,9 +1332,11 @@ export function createSurvivalHud() {
       wake();
       radioTimer = later(() => {
         radioTimer = null;
+        const cb = radioCbs.onDismiss;
         radioCard.classList.remove('sh-on');
         root.classList.remove('sh-radio-on');
         radioCbs = {};
+        if (cb) safeCall(cb);
       }, Math.max(0.5, Number(seconds) || 9) * 1000);
     };
 

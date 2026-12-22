@@ -9298,7 +9298,7 @@ onClick('story-btn', () => {
   }
 });
 if (window.__rsw) {
-  window.__rsw.lateWorld = () => ({ late: midLateArcs.getState().late, sealsVisible: lateWorld.seals.filter(g => g.visible).length, roadblock: !!(lateWorld.roadblock && lateWorld.roadblock.visible), notice: !!(lateWorld.notice && lateWorld.notice.visible), posters: lateWorld.posters.filter(g => g.visible).length, signs: lateWorld.signs.filter(g => g.visible).length, ledger: !!(lateWorld.ledger && lateWorld.ledger.visible), pikeVisible: !!(earlyPike && earlyPike.visible) }); window.__rsw.lateChoiceCard = () => lateChoiceCard(midLateArcs.getState(), midLateWorldCtx({ anywhere: true })); window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.samWorld = () => ({ mid: midLateArcs.getState().mid, outcome: samOutcome(midLateArcs.getState()), presence: samPresence(midLateArcs.getState()), search: shepherdSearch(midLateArcs.getState()), shepherdsVisible: earlyShepherds.filter(f => f.visible).length, samVisible: !!(earlySam && earlySam.visible), tracks: !!(samWorld.tracks && samWorld.tracks.visible), gate: SAM_GATE, defense: samWorld.lastDefense, clues: SAM_CLUES, searchT: samWorld.searchT }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible),watcher:!!(earlyWatcher&&earlyWatcher.visible),power:!!storyState.powerRestored,council:earlyCouncil.filter(f=>f.visible).length});
+  window.__rsw.lateWorld = () => ({ late: midLateArcs.getState().late, sealsVisible: lateWorld.seals.filter(g => g.visible).length, roadblock: !!(lateWorld.roadblock && lateWorld.roadblock.visible), notice: !!(lateWorld.notice && lateWorld.notice.visible), posters: lateWorld.posters.filter(g => g.visible).length, signs: lateWorld.signs.filter(g => g.visible).length, ledger: !!(lateWorld.ledger && lateWorld.ledger.visible), pikeVisible: !!(earlyPike && earlyPike.visible) }); window.__rsw.lateChoiceCard = () => lateChoiceCard(midLateArcs.getState(), midLateWorldCtx()); window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.samWorld = () => ({ mid: midLateArcs.getState().mid, outcome: samOutcome(midLateArcs.getState()), presence: samPresence(midLateArcs.getState()), search: shepherdSearch(midLateArcs.getState()), shepherdsVisible: earlyShepherds.filter(f => f.visible).length, samVisible: !!(earlySam && earlySam.visible), tracks: !!(samWorld.tracks && samWorld.tracks.visible), gate: SAM_GATE, defense: samWorld.lastDefense, clues: SAM_CLUES, searchT: samWorld.searchT }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible),watcher:!!(earlyWatcher&&earlyWatcher.visible),power:!!storyState.powerRestored,council:earlyCouncil.filter(f=>f.visible).length});
   window.__rsw.openStoryPanel = () => {
     // Slice 1: on the phone HUD the Radio button opens the in-game letter
     // sheet (full Ruth letter + replay of the first "help" call).
@@ -13936,8 +13936,8 @@ function openMidChoiceCard(){
   const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.midChoice=c.id;
   bindDialogueTap(b,()=>{
    closeNpcDialogue();
-   const ctxMid=midLateWorldCtx({ anywhere:true });
-   const r=midLateArcs.choose(c.id,ctxMid);
+   const ctxMid=midLateWorldCtx();
+   const r=midLateChoose(c.id,ctxMid);
    if(c.id==='fences'||c.id==='torches'){
     const pieceType=c.id==='fences'?SAM_DEFENSE_PLAN.fencePiece:SAM_DEFENSE_PLAN.torchPiece;
     const slots=c.id==='fences'?SAM_DEFENSE_PLAN.fences:SAM_DEFENSE_PLAN.torches;
@@ -14177,6 +14177,20 @@ function applyMidLateEvent(r) {
   if (r.event === 'late-done' && survival && survival.hud && survival.hud.radioCall) {
     survival.hud.radioCall({ title: LATE_DONE_CARD.title, line: LATE_DONE_CARD.line, body: LATE_DONE_CARD.body, objective: LATE_DONE_CARD.objective, seconds: 14, dismissLabel: 'Keep riding' });
   }
+  // F8: the ledger read opens the Ruth reveal; telling Nathan is a scene of its own.
+  if (r.event === 'ledger' && survival && survival.hud && survival.hud.radioCall) {
+    const st = midLateArcs.getState();
+    survival.hud.radioCall({ title: LEDGER_CARD.title, line: LEDGER_CARD.line, body: LEDGER_CARD.prompt + (st.ledgerFound ? ' ' + RUTH_DEATH.name + ' is in the ledger.' : ''), objective: 'Read the Tollmen ledger at Cypress Vault', seconds: 12, dismissLabel: 'Close the ledger', onDismiss: () => { openLateCardAfterReveal(); } });
+  }
+  if (r.event === 'ledger-choice' && survival && survival.hud) {
+    const st = midLateArcs.getState();
+    if (st.toldNathanRuth && survival.hud.radioCall) {
+      survival.hud.radioCall({ title: 'NATHAN · RUTH', line: LEDGER_CARD.line, body: r.line || 'Eli tells Nathan about Ruth.', objective: 'The ledger stays open — finish the Tollmen beat', seconds: 10, dismissLabel: 'Go on', onDismiss: () => { openLateCardAfterReveal(); } });
+    } else {
+      survival.hud.toast(r.line || 'Eli says nothing about Ruth.', 4.5);
+    }
+    raidSay(r.line || '', 4);
+  }
   samWorld.lastStage = r.event;
   syncUseButton();
   return true;
@@ -14204,7 +14218,7 @@ function tickMidLateStory(dt) {
       tickAction = 'sam-dies';
     }
   }
-  const r = midLateArcs.advance(midLateWorldCtx(tickAction ? { action: tickAction } : {}));
+  const r = midLateAdvance(midLateWorldCtx(tickAction ? { action: tickAction } : {}));
   if (tickAction === 'run-roadblock' && r.event) {
     reputationWanted.crime({ kind: 'toll-run', witnessed: true }, { day: raidDayNow(), witnessed: true });
     persistStory();
@@ -14264,23 +14278,68 @@ function midLateUseAction() {
 }
 // Slice 5: one short choice card per late beat, reusing the #npc-dialogue
 // card (18 px text, 48-50 px tap targets, fits 390 px). No cutscene.
-function openLateChoiceCard(){
+// F8: mid/late mission completion on the F2 framework (ask, signal,
+// fail-forward, reward, next). The plate is still missionHudNow().
+function completeArcMission(arc, prevStage, curStage, r) {
+ if (!prevStage || prevStage === curStage) return null;
+ let mission = null;
+ try { mission = missionForStage(missionSet, arc, prevStage); } catch (e) { mission = null; }
+ if (!mission) return null;
+ if (Array.isArray(mission.stages) && mission.stages.includes(curStage)) return null;
+ let ledger = null;
+ try {
+  const goneEntry = (mission.failForward || []).find((f) => f.ledger && f.contact && npcGone(f.contact));
+  if (goneEntry) ledger = goneEntry.ledger;
+ } catch (e) {}
+ if (!ledger && r && r.line) ledger = r.line;
+ const res = missionComplete(mission, null, ledger);
+ // L6 covers the finished stage itself: complete it once when the story ends.
+ if (arc === 'late' && curStage === 'late-done') {
+  try { const l6 = missionForStage(missionSet, 'late', 'late-done'); if (l6) missionComplete(l6, null, ledger); } catch (e) {}
+ }
+ return res;
+}
+function missionOnLateTransition(prev, r) {
+ if (!missionSet.length || !r || !r.state || !prev) return;
+ const next = r.state;
+ if (prev.mid !== next.mid) completeArcMission('mid', prev.mid, next.mid, r);
+ if (prev.late !== next.late) completeArcMission('late', prev.late, next.late, r);
+}
+function midLateAdvance(ctx) {
+ const prev = midLateArcs.getState();
+ const r = midLateArcs.advance(ctx);
+ missionOnLateTransition(prev, r);
+ return r;
+}
+function midLateChoose(choiceId, ctx) {
+ const prev = midLateArcs.getState();
+ const r = midLateArcs.choose(choiceId, ctx);
+ missionOnLateTransition(prev, r);
+ return r;
+}
+// After a late-story reveal radio card closes (dismiss or timeout), open the
+// next choice card so the player always gets the next step of L5/L6.
+function openLateCardAfterReveal(){
+ if(midLateArcs.complete()||npcDialogueOpen) return false;
+ return openLateChoiceCard({keepRadio:true});
+}
+function openLateChoiceCard(opts={}){
  if(npcDialogueOpen) return false;
  const st=midLateArcs.getState();
- const ctx=midLateWorldCtx({ anywhere: true });
+ const ctx=midLateWorldCtx();
  const card=lateChoiceCard(st, ctx);
  const box=document.getElementById('npc-dialogue');
  if(!card||!box) return false;
  if(buildMode) exitBuildMode();
- if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall();
+ if(survival&&survival.hud&&survival.hud.closeRadioCall&&!opts.keepRadio) survival.hud.closeRadioCall();
  npcDialogueOpen=true; box.className='open late-card'; box.textContent='';
  const h=document.createElement('h2'); h.textContent=card.name; box.appendChild(h);
  const p=document.createElement('p'); p.textContent=card.prompt; box.appendChild(p);
  card.choices.forEach((c,i)=>{
   const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.lateChoice=c.id;
   b.addEventListener('click',()=>{
-   const cctx=midLateWorldCtx({ anywhere:true });
-   const r=midLateArcs.choose(c.id,cctx);
+   const cctx=midLateWorldCtx();
+   const r=midLateChoose(c.id,cctx);
    if(!r.event){
     const msg=r.message||r.line||'Not now.';
     if(survival&&survival.hud) survival.hud.toast(msg,3.2); else raidSay(msg,3.2);
@@ -14309,9 +14368,13 @@ function openLateChoiceCard(){
     if(survival&&survival.hud) survival.hud.toast('Fought the Tollmen. Wanted rises.',3.2);
    }
    applyMidLateEvent(r);
-   // L5 -> L6: the tell-Nathan choice leads straight into the resolve card.
+   // L5 -> L6: the Ruth reveal / NATHAN-RUTH scene plays as a radio card first.
+   // The next choice card opens when that card is dismissed (Got it) or times
+   // out; if no radio card is up (say-nothing), the next card opens now.
    if(r.event==='ledger'||r.event==='ledger-choice'){
-    if(!midLateArcs.complete()) openLateChoiceCard();
+    const rc=document.getElementById('sh-radio-card');
+    const radioOn=!!(rc&&rc.classList.contains('sh-on'));
+    if(!radioOn&&!midLateArcs.complete()) openLateChoiceCard({keepRadio:true});
    }
    syncUseButton();
   });
@@ -14329,9 +14392,11 @@ function applyMidLateUse() {
   const midStage = !!(st.mid && st.mid !== 'none' && st.mid !== 'glimpse' && st.mid !== 'sneak' && st.mid !== 'mid-done' && st.late === 'none');
   // Slice 4: Sam and Shepherd beats open a short choice card. No cutscene.
   if (midStage && midChoiceCard(st)) return openMidChoiceCard();
-  // Slice 5: late beats open a short choice card. The seal auto-opens on sight.
+  // F8: every late Use is a real choice at the site. No { anywhere: true }
+  // and no picked action: the seal opens from standing at a seal site, and
+  // every other late beat opens its choice card for the player to tap.
   if (st.late === 'seals' || st.late === 'none') {
-    const r = midLateArcs.advance(midLateWorldCtx({ anywhere: true, action: 'see-seal' }));
+    const r = midLateAdvance(midLateWorldCtx()); // observation at the seal site only
     if (!r.event) {
       const lead = midLateArcs.lead(midLateWorldCtx());
       if (lead && lead.text && survival && survival.hud) survival.hud.toast(lead.text, 3.2);
@@ -14339,26 +14404,14 @@ function applyMidLateUse() {
     applyMidLateEvent(r);
     return !!r.event;
   }
-  if (st.late === 'resolve' && !st.ledgerFound) {
-    // L5: Use at Cypress Vault opens the ledger card (real logic reads it).
-    const r = midLateArcs.advance(midLateWorldCtx({ anywhere: true, action: 'read-ledger' }));
-    applyMidLateEvent(r);
-    if (r.event) openLateChoiceCard();
-    return !!r.event;
-  }
   if (['checkpoints','council','pike','bounty','resolve'].includes(st.late)) {
+    // The ledger card, the tell-Nathan scene and the resolve card all open here;
+    // the choice button does the advance at the player's site.
     return openLateChoiceCard();
   }
-  // Mid non-card stages: existing direct Use path.
-  const ctx = midLateWorldCtx({ anywhere: true });
-  let action = 'see-evidence';
-  if (st.mid === 'hide') action = 'hide-sam';
-  else if (st.mid === 'defend') action = st.defenseChoice === 'unset' ? 'skip-defense' : 'defend-sam';
-  else if (st.mid === 'search') action = 'defend-sam';
-  else if (st.mid === 'kinship') action = 'learn-kinship';
-  else if (st.mid === 'brothers') action = 'work-together';
-  else if (st.mid === 'secret') action = 'sam-keeps-secret';
-  const r = midLateArcs.advance({ ...ctx, action });
+  // Mid non-card stages: observation at the target only (no picked action).
+  const ctx = midLateWorldCtx();
+  const r = midLateAdvance(ctx);
   if (!r.event) {
     const lead = midLateArcs.lead(ctx);
     if (lead && lead.text && survival && survival.hud) survival.hud.toast(lead.text, 3.2);
@@ -18883,6 +18936,15 @@ function initSurvival(poisData, siteData) {
     window.__rsw.grantLiveFirearm = grantLiveFirearm;
     window.__rsw.reputation = () => reputationWanted.getState();
     window.__rsw.midLate = () => midLateArcs.getState();
+    // F8 probe: stage the late story for the phone rig (sets save state only;
+    // every beat is then played through the real Use + card path at the site).
+    window.__rsw.stageLate = (late = 'seals', extra = {}, flags = {}) => {
+      storyState = { ...storyState, early: 'early-done', ...flags };
+      midLateArcs.load({ ...midLateArcs.getState(), mid: 'mid-done', late, ...extra });
+      persistStory();
+      try { if (typeof syncUseButton === 'function') syncUseButton(); } catch (e) {}
+      return midLateArcs.getState();
+    };
     window.__rsw.townSchedules = () => townSchedules.all(scheduleCtxNow());
     window.__rsw.commitCrime = (crime, ctx) => {
       const r = reputationWanted.crime(crime, ctx || { day: raidDayNow() });

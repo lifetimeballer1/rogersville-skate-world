@@ -72,8 +72,10 @@ const inPoly = (px, py, poly) => {
   return inside;
 };
 const insideAnyBuilding = (x, y) => buildings.some((b) => b.geom && b.geom.length && inPoly(x, y, b.geom));
-ok(insideAnyBuilding(BOUNTY_SITE.x, BOUNTY_SITE.y), 'BOUNTY_SITE sits on the Town Hall footprint (why a clear marker pad is needed)');
-ok(insideAnyBuilding(LEDGER_SITE.x, LEDGER_SITE.y), 'LEDGER_SITE sits on the Cypress Vault footprint (why a clear marker pad is needed)');
+// F8: the board and vault sites moved to the clear edge outside the hazard
+// radii and outside the footprints; the marker pads stay clear and within 16 m.
+ok(!insideAnyBuilding(BOUNTY_SITE.x, BOUNTY_SITE.y), 'BOUNTY_SITE is clear of every building footprint');
+ok(!insideAnyBuilding(LEDGER_SITE.x, LEDGER_SITE.y), 'LEDGER_SITE is clear of every building footprint');
 ok(!insideAnyBuilding(BOUNTY_MARKER.x, BOUNTY_MARKER.y), 'BOUNTY_MARKER is outside every building footprint');
 ok(!insideAnyBuilding(LEDGER_MARKER.x, LEDGER_MARKER.y), 'LEDGER_MARKER is outside every building footprint');
 ok(Math.hypot(BOUNTY_MARKER.x - BOUNTY_SITE.x, BOUNTY_MARKER.y - BOUNTY_SITE.y) <= 16, 'BOUNTY_MARKER is inside the 16 m Use radius of the board');
@@ -415,7 +417,9 @@ ok(/#npc-dialogue button \{[^}]*font-size:18px/.test(html), 'choice buttons are 
 ok(/#npc-dialogue \{ width: calc\(100vw - 20px/.test(html), 'choice card fits 390 px wide with no horizontal scroll');
 ok(/#npc-dialogue button \{ min-height: 50px; font-size: 18px; \}/.test(html), 'phone choice buttons are 50 px tall');
 ok(html.includes('#npc-dialogue button:focus-visible'), 'choice buttons keep a visible focus ring');
-ok(html.includes('#npc-dialogue.late-card { max-height: min(52vh, 440px); }'), 'late card height fits checkpoint, ledger and resolve choices at 390x844');
+// F8: the late-card cap rule now outranks the survival phone rule (56vh / 480px)
+// so a five-button checkpoint card fits 390x844 without scrolling.
+ok(html.includes('body.survival-mode #npc-dialogue.late-card { max-height: min(56vh, 480px); }'), 'late card height fits checkpoint, ledger and resolve choices at 390x844');
 ok(gameSrc.includes("box.className='open late-card'"), 'late cards use the tall phone card class');
 // Every late card prompt is short and every choice label fits a 390 px card.
 for (const late of ['checkpoints', 'council', 'pike', 'bounty']) {
@@ -435,7 +439,7 @@ ok(ledgerCardAll.prompt.length <= 300, 'ledger card fits 390x844 with short prom
 // Building is blocked while any story card is open (late cards use #npc-dialogue).
 const buildBlock = gameSrc.slice(gameSrc.indexOf('function enterBuildMode()'), gameSrc.indexOf('function exitBuildMode()'));
 ok(buildBlock.includes('storyCardOpen() || npcDialogueOpen || hudCard'), 'building is blocked while a late story card is open');
-ok(/function openLateChoiceCard\(\)\{[\s\S]{0,500}if\(buildMode\) exitBuildMode\(\);/.test(gameSrc), 'opening a late card closes build mode');
+ok(/function openLateChoiceCard\([^)]*\)\{[\s\S]{0,500}if\(buildMode\) exitBuildMode\(\);/.test(gameSrc), 'opening a late card closes build mode');
 ok(gameSrc.includes("document.getElementById('npc-dialogue')") && gameSrc.includes("b.dataset.lateChoice=c.id"), 'late cards reuse the phone dialogue card');
 // Long objective does not clip: HUD objective CSS still single short line + safe area.
 ok(/body\.survival-mode #guide-hud,body\.survival-mode #rsw-survival-hud \.sh-objective\{[^}]*width:min\(56vw,218px,calc\(100vw - 182px\)\)/.test(html), 'objective plate stays within the 390 px safe width');

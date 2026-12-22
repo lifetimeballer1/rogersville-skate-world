@@ -1099,8 +1099,8 @@
           ],
           "ask": "Toll checkpoint at Redrock — pay, run, or choose a side",
           "target": {
-            "x": 2255,
-            "y": -2680
+            "x": 2276,
+            "y": -2690
           },
           "radius": 20,
           "contact": "npc-della"
@@ -1112,8 +1112,8 @@
           ],
           "ask": "Read the council notice about the seals",
           "target": {
-            "x": 2312,
-            "y": -2568
+            "x": 2306,
+            "y": -2589
           },
           "radius": 10,
           "contact": "npc-may-doss"
@@ -1170,8 +1170,8 @@
           "id": "pike",
           "ask": "Vernon Pike at the Strip — contradict, play along, or leave",
           "target": {
-            "x": 2180,
-            "y": -2650
+            "x": 2190,
+            "y": -2666
           },
           "radius": 14,
           "contact": "npc-vernon-pike"
@@ -1221,8 +1221,8 @@
           "id": "posters",
           "ask": "Read the Waterloo bounty posters — the brand is the mark",
           "target": {
-            "x": 2312,
-            "y": -2568
+            "x": 2306,
+            "y": -2589
           },
           "radius": 10
         }
@@ -1271,8 +1271,8 @@
           "id": "resolve",
           "ask": "Finish the Tollmen beat: confront, tell the families, take a cut, or leave",
           "target": {
-            "x": 2180,
-            "y": -2650
+            "x": 2190,
+            "y": -2666
           },
           "radius": 14
         }

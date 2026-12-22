@@ -16,8 +16,11 @@ import { dirname, join } from 'node:path';
 import { createGuidedStart } from '../../web/guided_start.js';
 import { HOME_SITE, defaultStoryState } from '../../web/story_state.js';
 import {
-  defaultMidLateState, advanceMidLateStory,
+  defaultMidLateState, advanceMidLateStory, lateChoiceCard, PIKE_SITE, TOLL_CHECKPOINT, BOUNTY_SITE, LEDGER_SITE,
 } from '../../web/mid_late_arcs.js';
+import {
+  STORY_SITES, hazardsFromPois, sitesInsideHazards, nearestHazard,
+} from '../../web/f8_tollmen.js';
 import { normalizeMissions, missionHud, completeMission } from '../../web/missions.js';
 import { createDrillFight, PHONE_FEEL } from '../../web/combat_f4.js';
 import { createCombatState, tryDodge, incomingDamage } from '../../web/combat_feel.js';
@@ -62,6 +65,7 @@ function loadFiles() {
     livePagesPath: 'docs/evidence/fun_audit/live_pages.json',
     livePages: existsSync(join(ROOT, 'docs/evidence/fun_audit/live_pages.json'))
       ? JSON.parse(read('docs/evidence/fun_audit/live_pages.json')) : null,
+    pois: JSON.parse(read('data/game/pois.json')),
   };
 }
 
@@ -1040,7 +1044,92 @@ const CHECKS = [
   { id: 'f7-homestead-day10', finding: 'F7', kind: 'module+source', run: (f) => checkF7HomesteadDay10(f) },
   { id: 'f7-day-lengths', finding: 'F7', kind: 'behaviour+docs', run: (f) => checkF7DayLengths(f) },
   { id: 'f7-barricade-stops', finding: 'F7', kind: 'behaviour', run: (f) => checkF7BarricadeStops(f) },
+  { id: 'f8-no-anywhere-autopick', finding: 'F8', kind: 'behaviour+source', run: (f) => checkF8NoAnywhereAutopick(f) },
+  { id: 'f8-pike-off-hazard', finding: 'F8', kind: 'module+data', run: (f) => checkF8PikeOffHazard(f) },
+  { id: 'f8-no-site-in-hazard', finding: 'F8', kind: 'module+data', run: (f) => checkF8NoSiteInHazard(f) },
+  { id: 'f8-late-cards-fit', finding: 'F8', kind: 'css+module', run: (f) => checkF8LateCardsFit(f) },
 ];
+
+// F8: no anywhere auto-pick — every late Use is a real choice at the site.
+function checkF8NoAnywhereAutopick(files) {
+  const live = files.game.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l));
+  const bad = live.filter((l) => /anywhere\s*:\s*true/.test(l));
+  if (bad.length) return { ok: false, detail: 'game.js still has { anywhere: true }: ' + bad[0].trim().slice(0, 80) };
+  const a = files.game.indexOf('function applyMidLateUse()');
+  const b = files.game.indexOf('function tickWantedHud()', a);
+  const body = (a > 0 && b > a ? files.game.slice(a, b) : '').replace(/\/\/[^\n]*/g, '');
+  if (!body) return { ok: false, detail: 'applyMidLateUse not found' };
+  if (/'pay-toll'|'pike-play-along'|'tell-families'/.test(body)) return { ok: false, detail: 'applyMidLateUse still has pay-toll / pike-play-along / tell-families defaults' };
+  if (!body.includes('return openLateChoiceCard();')) return { ok: false, detail: 'late Use does not open the choice card' };
+  for (const [name, what] of [['checkpoints', 'pay-toll'], ['pike', 'pike-play-along'], ['resolve', 'tell-families']]) {
+    const st = { ...defaultMidLateState(), mid: 'mid-done', late: name, ledgerFound: name === 'resolve', nathanChoice: 'silent' };
+    const r = advanceMidLateStory(st, { chits: 9, letterTaken: true, deadContacts: [], hostileContacts: [], contacts: {}, ledgerBeat: true, anywhere: true, action: what });
+    if (r.event) return { ok: false, detail: `mid_late_arcs still accepts ctx.anywhere for ${what}` };
+    const site = name === 'checkpoints' ? TOLL_CHECKPOINT : PIKE_SITE;
+    const okAt = advanceMidLateStory(st, { chits: 9, letterTaken: true, deadContacts: [], hostileContacts: [], contacts: {}, ledgerBeat: true, x: site.x, y: site.y, action: what });
+    if (!okAt.event) return { ok: false, detail: `${what} at the site no longer advances` };
+  }
+  if (/const at = [^\n]*ctx\.anywhere/.test(files.midLateArcs.replace(/\/\/[^\n]*/g, ''))) return { ok: false, detail: 'a late at-guard still accepts ctx.anywhere' };
+  return { ok: true, detail: 'no { anywhere: true } in game.js; late guards need the player at the site; anywhere alone cannot pay, play along with Pike or resolve' };
+}
+
+// F8: the Pike scene is off the Strip hazards.
+function checkF8PikeOffHazard(files) {
+  const haz = hazardsFromPois(files.pois);
+  const strip = haz.filter((h) => h.poiId === 'strip');
+  if (!strip.some((h) => h.id === 'h_strip_1' && h.radius === 10) || !strip.some((h) => h.id === 'h_strip_2' && h.radius === 12)) return { ok: false, detail: 'Strip fire/noise hazards missing from pois.json' };
+  const n = nearestHazard(PIKE_SITE.x, PIKE_SITE.y, haz);
+  if (!(n && n.clear > 0)) return { ok: false, detail: `PIKE_SITE (${PIKE_SITE.x}, ${PIKE_SITE.y}) is inside hazard ${n && n.hazard} (dist ${n && n.dist}, r ${n && n.radius})` };
+  const dStrip = Math.hypot(PIKE_SITE.x - 2180, PIKE_SITE.y - (-2650));
+  if (!(dStrip > 12 && dStrip <= 28)) return { ok: false, detail: `PIKE_SITE is ${dStrip.toFixed(1)} m from the Strip centre (must be > 12 and <= 28)` };
+  return { ok: true, detail: `PIKE_SITE (${PIKE_SITE.x}, ${PIKE_SITE.y}) is ${dStrip.toFixed(1)} m from the Strip centre, clear of nearest hazard ${n.hazard} by ${n.clear} m` };
+}
+
+// F8: no story site sits inside any hazard radius.
+function checkF8NoSiteInHazard(files) {
+  const haz = hazardsFromPois(files.pois);
+  if (haz.length < 20) return { ok: false, detail: 'hazard list too short: ' + haz.length };
+  const inside = sitesInsideHazards(STORY_SITES, haz);
+  if (inside.length) return { ok: false, detail: 'sites inside hazards: ' + inside.map((x) => `${x.site} in ${x.hazard} (${x.dist}/${x.radius})`).join(', ') };
+  return { ok: true, detail: `${STORY_SITES.length} story sites checked against ${haz.length} hazard radii: none inside` };
+}
+
+// F8: late choice cards fit 390x844 without scrolling and every button is tappable.
+function checkF8LateCardsFit(files) {
+  if (!files.html.includes('body.survival-mode #npc-dialogue.late-card { max-height: min(56vh, 480px); }')) return { ok: false, detail: 'late-card cap rule missing' };
+  if (!files.html.includes('#npc-dialogue button { min-height: 50px; font-size: 18px; }')) return { ok: false, detail: 'late card buttons are under 50 px on phones' };
+  const radioBtn = files.survivalHud.match(/#rsw-survival-hud \.sh-radio-card button \{[^}]*min-height:\s*(\d+)px/);
+  if (!radioBtn || Number(radioBtn[1]) < 46) return { ok: false, detail: 'radio card dismiss buttons are ' + (radioBtn ? radioBtn[1] : 'missing') + ' px, under 46 px' };
+  const CARD_MAX = Math.min(Math.round(VIEW.h * 0.56), 480);
+  const INNER = (VIEW.w - 20) - 24;
+  const glyph = (ch, px) => (ch === ' ' ? 0.28 : /[ilI1.,:;'\u2019!|]/.test(ch) ? 0.30 : /[mwMW]/.test(ch) ? 0.80 : /[A-Z]/.test(ch) ? 0.66 : /[\u2014\u2013\u201c\u201d]/.test(ch) ? 0.9 : 0.53) * px;
+  const linesOf = (s, width, px) => { let lines = 1, cur = 0; for (const w of String(s).split(/\s+/)) { const ww = [...w].reduce((n, ch) => n + glyph(ch, px), 0) + glyph(' ', px); if (cur + ww > width && cur > 0) { lines += 1; cur = ww; } else cur += ww; } return lines; };
+  const hOf = (card) => {
+    const h2 = linesOf(card.name, INNER, 18 * 1.06) * 18 * 1.2 + 6;
+    const p = linesOf(card.prompt, INNER, 18) * 18 * 1.42 + 10;
+    let b = 0;
+    card.choices.forEach((c, i) => { const l = linesOf((i + 1) + '. ' + c.label, INNER - 24, 18); b += Math.max(50, 24 + l * 18 * 1.2) + 8; });
+    b += Math.max(50, 24 + 18 * 1.2) + 8;
+    return Math.round(24 + h2 + p + b);
+  };
+  const live = { deadContacts: [], hostileContacts: [], contacts: {}, letterTaken: true, ledgerBeat: true, wanted: 0 };
+  const dead = { deadContacts: ['npc-nathan', 'npc-vernon-pike'], hostileContacts: [], contacts: { 'npc-nathan': 'dead', 'npc-vernon-pike': 'dead' }, letterTaken: false, ledgerBeat: true, wanted: 4 };
+  const states = [
+    { late: 'checkpoints' }, { late: 'council' }, { late: 'pike' }, { late: 'bounty' },
+    { late: 'resolve' }, { late: 'resolve', ledgerFound: true, nathanChoice: 'unset' }, { late: 'resolve', ledgerFound: true, nathanChoice: 'silent' },
+  ];
+  let worst = 0, worstName = '';
+  for (const ctx of [live, dead]) {
+    for (const s of states) {
+      const card = lateChoiceCard({ ...defaultMidLateState(), mid: 'mid-done', ...s }, ctx);
+      if (!card) return { ok: false, detail: 'late card missing for ' + JSON.stringify(s) };
+      const h = hOf(card);
+      if (h > worst) { worst = h; worstName = card.id + ' (' + card.choices.length + ' choices)'; }
+    }
+  }
+  if (worst > CARD_MAX) return { ok: false, detail: `tallest late card ${worst} px (${worstName}) is over the ${CARD_MAX} px cap` };
+  return { ok: true, detail: `late cards fit 390x844: tallest ${worst} px (${worstName}) under the ${CARD_MAX} px cap; buttons 50 px, radio dismiss buttons ${radioBtn[1]} px, Walk away in the same card` };
+}
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --
 function fixedFixtures(files) {

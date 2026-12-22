@@ -1,0 +1,8 @@
+{
+  "probe": "390x844 coarse-pointer iframe, fresh profile, real Use + card taps only",
+  "ruth_reveal": { "radioOn": true, "dialogueOpen": false, "line": "Ruth Bell died 3 October — before Eli arrived.", "dismiss": "Close the ledger", "dismissHeight": 46 },
+  "ledger_choice_card": { "buttons": ["tell-nathan|1. Tell Nathan about Ruth", "keep-silent|2. Say nothing", "Walk away"], "buttonHeight": 50 },
+  "nathan_ruth_scene": { "radioOn": true, "dialogueOpen": false, "title": "NATHAN · RUTH", "body": "Eli tells Nathan about Ruth. The ledger stays in his bag.", "dismiss": "Go on", "dismissHeight": 46 },
+  "resolve_card": { "title": "THE ROAD · RESOLVE", "buttons": ["confront|1. Confront Pike", "families|2. Tell the families", "cut|3. Take a cut", "leave|4. Leave the road", "Walk away"], "buttonHeight": 50 },
+  "resolve_leave": { "endingCard": "MAIN STORY COMPLETE · FREE ROAM / The road is yours. / Keep riding", "late": "late-done", "mission": "L6", "stage": "late-done", "pikeVisible": false, "dialogOpen": false }
+}
