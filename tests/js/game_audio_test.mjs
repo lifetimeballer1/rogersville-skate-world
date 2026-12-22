@@ -443,7 +443,7 @@ ok(game.includes('visibilitychange') && game.includes('gameAudio.resume()'), 're
 // ---- audio audit regressions: single bed, slices, static, music URLs, gesture play ----
 class MockAudio {
   constructor() {
-    this.src = '';
+    this._src = '';
     this.paused = true;
     this.loop = false;
     this.preload = '';
@@ -453,6 +453,8 @@ class MockAudio {
     this._listeners = {};
     MockAudio.last = this;
   }
+  get src() { return this._src; }
+  set src(v) { this._src = v; this.paused = true; }
   addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); }
   emit(type) { for (const fn of this._listeners[type] || []) fn(); }
   play() {
@@ -547,5 +549,34 @@ class MockAudio {
   ok(el.paused === true, 'leaving play pauses music');
   audio.unlock();
   ok(el.playCalls === pausedCalls, 'gesture unlock does not wake music while paused');
+}
+
+// ---- cold load: async track import still primes inside the first gesture ----
+{
+  const ctx = new MockCtx();
+  ctx.state = 'running';
+  let resolveTrack;
+  const trackPromise = new Promise((r) => { resolveTrack = r; });
+  let loads = 0;
+  const audio = createGameAudio({
+    ctx, storage: memStore(), seed: 23, buffers: allBuffers(), Audio: MockAudio,
+    loadTrackUrl: async () => { loads += 1; return trackPromise; },
+  });
+  audio.unlock();
+  const el = MockAudio.last;
+  ok(el && el.src.startsWith('data:audio/wav'), 'cold load primes a silent element inside the gesture');
+  ok(el.playCalls === 1 && el.paused === false, 'silent prime plays synchronously during unlock');
+  ok(el.loop === true, 'silent placeholder loops so it cannot fire ended');
+  el.emit('ended');
+  await new Promise((r) => setTimeout(r, 0));
+  ok(loads === 1, 'silent placeholder ended event does not advance the track');
+  resolveTrack('blob:cold-1');
+  await new Promise((r) => setTimeout(r, 0));
+  ok(el.src === 'blob:cold-1', 'lazy track swaps into the primed element when it lands');
+  ok(el.loop === false, 'real track clears the placeholder loop');
+  ok(audio.graphState().musicReady === true, 'graph reports the real track ready');
+  audio.update(0.016, { playing: true, survival: true, progress: 0.3 });
+  await new Promise((r) => setTimeout(r, 0));
+  ok(el.playCalls >= 2 && el.paused === false, 'real track plays once it lands in play');
 }
 console.log(`game_audio_test: ${n} checks passed`);
