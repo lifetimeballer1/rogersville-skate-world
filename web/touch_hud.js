@@ -275,7 +275,10 @@ body.rsw-touch.survival-mode #rsw-dodge { right: calc(126px + env(safe-area-inse
 body.rsw-touch.survival-mode #rsw-crouch { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
 body.rsw-touch.survival-mode #rsw-radio { right: calc(70px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
 body.rsw-touch.survival-mode #rsw-cycle { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 10px; }
-body.rsw-touch.survival-mode #rsw-reload { display: none; right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 10px; }
+/* F4a: Reload is reachable on touch. It sits in the free rail slot and shows
+   only while a gun is held (touch_hud.js sets display in tick()). */
+body.rsw-touch.survival-mode #rsw-reload { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 10px; }
+body.rsw-touch.survival-mode #rsw-reload.rsw-empty { border-color: #B35C3E; box-shadow: 0 0 0 2px rgba(179, 92, 62, .45); }
 body.rsw-touch.survival-mode #rsw-attack-btn { display: none !important; }
 
 /* Walk is the small mode switch above the two action orbs; it lights when
@@ -615,7 +618,15 @@ export function createTouchHud({ input, status } = {}) {
       swingBtn.textContent = gun ? 'Fire' : 'Swing';
       swingBtn.setAttribute('aria-label', gun ? 'Fire firearm' : 'Swing');
     }
-    if (reloadBtn) reloadBtn.style.display = gun ? 'flex' : 'none';
+    if (reloadBtn) {
+      reloadBtn.style.display = gun ? 'flex' : 'none';
+      const reloading = !!(weapons && typeof weapons.isReloading === 'function' && weapons.isReloading());
+      const am = gun && typeof weapons.activeAmmo === 'function' ? weapons.activeAmmo() : null;
+      const empty = !!(am && am.cur <= 0);
+      const label = reloading ? '…' : 'Reload';
+      if (reloadBtn.textContent !== label) reloadBtn.textContent = label;
+      reloadBtn.classList.toggle('rsw-empty', empty && !reloading);
+    }
   }
 
   const tickId = setInterval(tick, 125);

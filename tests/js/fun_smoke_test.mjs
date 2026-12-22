@@ -19,6 +19,8 @@ import {
   defaultMidLateState, advanceMidLateStory,
 } from '../../web/mid_late_arcs.js';
 import { normalizeMissions, missionHud, completeMission } from '../../web/missions.js';
+import { createDrillFight, PHONE_FEEL } from '../../web/combat_f4.js';
+import { createCombatState, tryDodge, incomingDamage } from '../../web/combat_feel.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VIEW = Object.freeze({ w: 390, h: 844 });
@@ -35,6 +37,7 @@ function loadFiles() {
     baseBuild: read('web/base_build.js'),
     touchHud: read('web/touch_hud.js'),
     missions: normalizeMissions(JSON.parse(read('data/game/missions.json'))),
+    combatF4: existsSync(join(ROOT, 'web/combat_f4.js')) ? read('web/combat_f4.js') : '',
     journalUi: existsSync(join(ROOT, 'web/journal_ui.js')) ? read('web/journal_ui.js') : '',
     baseSites: JSON.parse(read('data/game/base_sites.json')),
     livePagesPath: 'docs/evidence/fun_audit/live_pages.json',
@@ -664,6 +667,72 @@ function checkF3NoSecondPlate(files) {
   return { ok: true, detail: 'one plate writer (mh.ask -> hud.setObjective(objText, objSub)), missionHudNow() is the only source, no reward grant in game.js' };
 }
 
+// ---- F4a: combat feel and enemies (headless guards) ------------------------
+// F4a: wind-up exists before damage (behaviour: real combat_f4.js drill).
+function checkF4WindupBeforeDamage() {
+  const hits = [];
+  const drill = createDrillFight({ onPlayerHit: (kind, dmg) => hits.push({ kind, dmg }) });
+  const u = drill.spawn('hallow', 0, 1.6);
+  const ctx = { px: 0, py: 0, noiseAge: 99 };
+  drill.tick(0.016, ctx);
+  if (!u.windup) return { ok: false, detail: 'Hallow in reach did not start a wind-up' };
+  let t = 0;
+  while (!hits.length && t < 2) { drill.tick(0.02, ctx); t += 0.02; }
+  if (!hits.length) return { ok: false, detail: 'wind-up never landed' };
+  if (t < PHONE_FEEL.windupSec - 0.06) return { ok: false, detail: `damage landed after ${t.toFixed(2)} s, before the ${PHONE_FEEL.windupSec} s hold` };
+  return { ok: true, detail: `wind-up holds ${PHONE_FEEL.windupSec} s before the first hit (hit at ${t.toFixed(2)} s)` };
+}
+
+// F4a: dodge grants i-frames (behaviour: real combat_feel.js).
+function checkF4DodgeIframes() {
+  const s = createCombatState();
+  if (!tryDodge(s)) return { ok: false, detail: 'dodge refused on a fresh state' };
+  const d = incomingDamage(s, 9);
+  if (d.damage !== 0 || !d.dodged) return { ok: false, detail: `hit during dodge dealt ${d.damage} damage` };
+  const s2 = createCombatState();
+  if (incomingDamage(s2, 9).damage !== 9) return { ok: false, detail: 'hit without a dodge did not land' };
+  return { ok: true, detail: 'dodge gives i-frames: a hit during the dodge deals 0, a hit without it lands' };
+}
+
+// F4a: one reward path unchanged (source + module, same rule as F3).
+function checkF4OneRewardPath(files) {
+  if (/grantMissionReward\(/.test(files.game)) return { ok: false, detail: 'web/game.js grants a mission reward itself (second reward path)' };
+  const calls = (files.game.match(/completeMission\(/g) || []).length;
+  if (calls !== 1) return { ok: false, detail: `completeMission call sites: ${calls}` };
+  const twoArg = files.game.match(/hud\.setObjective\([^)]*,[^)]*\)/g) || [];
+  if (twoArg.length !== 1) return { ok: false, detail: `two-argument plate writes: ${twoArg.length}` };
+  if (/rewardLog/.test(files.combatF4 || '')) return { ok: false, detail: 'combat_f4.js touches the reward log' };
+  const E = ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'];
+  let save = { profile: { wallet: { wood: 4, chits: 0 }, economy: { learned: [] } }, story: defaultStoryState(), midLate: { samTrust: 0 } };
+  for (const id of E) {
+    const res = completeMission(save, files.missions, id, { day: 5 });
+    save = { profile: res.profile, story: res.story, midLate: save.midLate };
+  }
+  const again = completeMission(save, files.missions, 'E5', { day: 6 });
+  const ids = save.story.rewardLog.map((r) => r.id).join(',');
+  if (ids !== E.join(',')) return { ok: false, detail: `reward rows are ${ids}` };
+  if (!again.already || again.row !== null) return { ok: false, detail: 'repeat completion paid again' };
+  return { ok: true, detail: 'one completeMission call, one plate write, E1..E8 pay once, F4 code never touches rewards' };
+}
+
+// F4a: reload reachable on touch (source/CSS guards on the phone rig).
+function checkF4ReloadOnTouch(files) {
+  const touchRule = (files.touchHud.match(/body\.rsw-touch\.survival-mode #rsw-reload \{[^}]*\}/) || [''])[0];
+  if (!touchRule) return { ok: false, detail: 'touch_hud.js has no survival-mode reload rule' };
+  if (/display:\s*none/.test(touchRule)) return { ok: false, detail: 'touch_hud.js still hides #rsw-reload in survival-mode' };
+  const htmlRule = (files.html.match(/body\.rsw-touch\.survival-mode #rsw-reload\{[^}]*\}/) || [''])[0];
+  if (!htmlRule) return { ok: false, detail: 'index.html has no survival-mode reload rule' };
+  if (/display:\s*none/.test(htmlRule)) return { ok: false, detail: 'index.html still hides #rsw-reload in survival-mode' };
+  if (!files.touchHud.includes('<button id="rsw-reload"')) return { ok: false, detail: 'reload button missing from the touch rig' };
+  if (!files.touchHud.includes('rsw.playerReload()')) return { ok: false, detail: 'reload tap is not wired to playerReload' };
+  if (!files.game.includes('if (am && am.cur <= 0 && typeof weapons.reload === \'function\' && weapons.reload()) return true;')) {
+    return { ok: false, detail: 'a fire tap on an empty gun does not reload' };
+  }
+  const m = htmlRule.match(/width:(\d+)px/);
+  if (m && Number(m[1]) < 44) return { ok: false, detail: `reload target is ${m[1]} px, under 44 px` };
+  return { ok: true, detail: 'Reload orb is visible in survival-mode with a gun out (44 px slot), tapped to playerReload, and an empty fire tap reloads' };
+}
+
 const CHECKS = [
   { id: 'guide-home-target', finding: 1, kind: 'behaviour', run: (f, o) => checkGuideHomeTarget(f, o) },
   { id: 'objective-hidden-by-guide', finding: 2, kind: 'css', run: (f) => checkObjectiveHiddenByGuide(f) },
@@ -680,6 +749,10 @@ const CHECKS = [
   { id: 'f3-e5-never-skips', finding: 'F3', kind: 'behaviour', run: (f) => checkF3E5NeverSkips(f) },
   { id: 'f3-one-reward-per-beat', finding: 'F3', kind: 'behaviour', run: (f) => checkF3OneRewardPerBeat(f) },
   { id: 'f3-no-second-plate', finding: 'F3', kind: 'source', run: (f) => checkF3NoSecondPlate(f) },
+  { id: 'f4-windup-before-damage', finding: 'F4', kind: 'behaviour', run: () => checkF4WindupBeforeDamage() },
+  { id: 'f4-dodge-iframes', finding: 'F4', kind: 'behaviour', run: () => checkF4DodgeIframes() },
+  { id: 'f4-one-reward-path', finding: 'F4', kind: 'source+module', run: (f) => checkF4OneRewardPath(f) },
+  { id: 'f4-reload-on-touch', finding: 'F4', kind: 'css+source', run: (f) => checkF4ReloadOnTouch(f) },
 ];
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --
