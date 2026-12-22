@@ -52,6 +52,7 @@ import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCo
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { nightProfile, isRaidNightRamp, lootSearchAttracts, canSleep, sleepNeedsDrain, SLEEP_BED_RADIUS_M, createNight3Event, eveningPrompt, nightfallLine, NIGHT3_EVENT_LINE, NIGHT3_GONE_LINE } from './night_ramp.js';
+import { nightKindFor, nightSpawnPlan, duskWarning, goldenWarning, homesteadCard, HOMESTEAD_FLAG, SHEPHERD_NIGHT_LINE, SHEPHERD_NIGHT_TITLE } from './f7_nights.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision, FIREARM_IDS, findHandR, attachFirearmToHandR } from './weapons.js';
 import { createGameJuice } from './game_juice.js';
 import {
@@ -1918,15 +1919,36 @@ function tickAtmosphere(dt) {
 // QA probe (S7): raid light cards + night road readback.
 window.__rsw.raidLight = () => raidLightLast;
 window.__rsw.roadNight = () => roadNightApplied;
-window.__rsw.raidEvent = (kind) => {
-  if (kind === 'start' && survival && survival.nightRaid && survival.nightRaid.start) {
-    return !!survival.nightRaid.start(Math.max(4, Number(raidDayNow && raidDayNow()) || 4), { wave: 4 });
+window.__rsw.raidEvent = (kind, dayArg) => {
+  const raid = survival && survival.nightRaid;
+  if (kind === 'start' && raid && raid.start) {
+    return !!raid.start(Math.max(4, Number(raidDayNow && raidDayNow()) || 4), { wave: 4 });
   }
-  if (kind === 'stop' && survival && survival.nightRaid && survival.nightRaid.cancel) {
-    return !!survival.nightRaid.cancel();
+  // F7: start the normal night scene for a day: 'night' (auto kind), 'hallow'
+  // (night 1 bump), 'shepherd' (deadline night), 'raider'.
+  if ((kind === 'night' || kind === 'hallow' || kind === 'shepherd' || kind === 'raider') && raid && raid.start) {
+    const day = Math.max(1, Math.round(Number(dayArg) || (raidDayNow && raidDayNow()) || 1));
+    const deadlineNight = kind === 'shepherd' ? day : deadlineNightNow();
+    return !!raid.start(day, nightSpawnPlan(day, { deadlineNight, ramp: nightProfile(day) }));
+  }
+  if (kind === 'stop' && raid && raid.cancel) {
+    return !!raid.cancel();
   }
   return false;
 };
+// F7 probes: night kind, dusk line, Shepherd night arming, homestead card, banked line.
+window.__rsw.nightKindFor = (day, deadlineNight) => nightKindFor(day === undefined ? raidDayNow() : day, { deadlineNight: deadlineNight === undefined ? deadlineNightNow() : deadlineNight });
+window.__rsw.deadlineNight = () => deadlineNightNow();
+window.__rsw.duskWarning = (day, opts) => duskWarning(day === undefined ? raidDayNow() : day, { barricaded: homeBarricaded(), lit: homeLit(), deadlineNight: deadlineNightNow(), raidCount: (nightProfile(raidDayNow()).raidCount || 0), ...(opts || {}) });
+window.__rsw.armShepherdNight = (day) => {
+  const d = Math.max(1, Math.round(Number(day) || (raidDayNow && raidDayNow()) || 1));
+  storyState = { ...storyState, hunterDeadline: d, weekExpired: false, weekExpiredDay: 0 };
+  persistStory();
+  return { deadlineNight: deadlineNightNow(), day: d };
+};
+window.__rsw.homestead = () => ({ day: survivalDay, flag: !!(survivalProfile.flags && survivalProfile.flags[HOMESTEAD_FLAG]), card: homesteadCard(survivalDay, { shown: !!(survivalProfile.flags && survivalProfile.flags[HOMESTEAD_FLAG]) }) });
+window.__rsw.showHomestead = () => showHomesteadCard();
+window.__rsw.bankLine = () => bankedLineNow();
 // QA/screenshot probe: force phase/weather, read the whole layer back.
 window.__rsw.atmosphere = {
   // QA probe (S1): the active variant look, the numbers actually written.
@@ -11728,12 +11750,37 @@ function raidTelegraphTick(progress) {
     }
     if (!raidDuskWarned && progress >= 0.75) {
       raidDuskWarned = true;
-      survival.hud.toast(eveningPrompt(day, 'dusk', ctx), 5);
+      survival.hud.toast(duskWarning(day, { barricaded: homeBarricaded(), lit: homeLit(), deadlineNight: 0, raidCount: 0 }), 5);
     }
     return;
   }
   if (!raidHasBase() && !(window.__rsw && window.__rsw.forceRaidNight)) return;
   const count = rampRaidCount();
+  // F7: night 1 (one slow Hallow) and the Shepherd deadline night use their own
+  // readable evening lines; raider nights keep the raider text below.
+  const kindNow = nightKindFor(raidDayNow(), { deadlineNight: deadlineNightNow() });
+  if (kindNow === 'hallow' || kindNow === 'shepherd') {
+    const fctx = { barricaded: homeBarricaded(), lit: homeLit(), hasBed: !!nearBedPiece(true), deadlineNight: deadlineNightNow(), raidCount: count };
+    if (!raidGoldenWarned && progress >= 0.5) {
+      raidGoldenWarned = true;
+      const text = goldenWarning(raidDayNow(), fctx);
+      raidObjectiveHold = text;
+      survival.hud.setObjective(text);
+      if (kindNow === 'shepherd') raidSay(SHEPHERD_NIGHT_LINE, 7);
+      setRaidWarningUi(true);
+    }
+    if (!raidDuskWarned && progress >= 0.75) {
+      raidDuskWarned = true;
+      const text = duskWarning(raidDayNow(), fctx);
+      raidObjectiveHold = text;
+      survival.hud.setObjective(text);
+      survival.hud.toast(text, 6);
+      if (kindNow === 'shepherd') raidSay(SHEPHERD_NIGHT_LINE, 7);
+      setRaidWarningUi(true);
+    }
+    if (progress >= 0.5) setRaidWarningUi(true);
+    return;
+  }
   if (!raidGoldenWarned && progress >= 0.5) {
     raidGoldenWarned = true;
     const text = 'Tonight: ' + count + ' raiders will hit your base. Get home and repair.';
@@ -12290,6 +12337,15 @@ function initBase() {
     update(simDt, clockDt === undefined ? 0.05 : clockDt);
     updateCamera(simDt);
   };
+  // F7 probe: jump the day clock to a progress (0.5 golden, 0.75 dusk, 0.8 night, 0.86 night-3 beat).
+  window.__rsw.setDayProgress = (p) => {
+    if (!survival) return 0;
+    const q = Math.max(0, Math.min(0.999, Number(p) || 0));
+    survival.cycle = dayLengthFor(raidDayNow()) * q;
+    return q;
+  };
+  window.__rsw.objectiveText = () => { try { return (document.getElementById('sh-objective') || {}).textContent || ''; } catch (e) { return ''; } };
+  window.__rsw.toastText = () => { try { return (document.getElementById('toast') || {}).textContent || ''; } catch (e) { return ''; } };
   window.__rsw.survivalVehBlock = survivalVehBlock;
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
@@ -13410,6 +13466,11 @@ function applyEarlyEvent(r){
  if(r.event==='defend'){spawnHallowFight();townFolk.forEach(t=>{t.hp=TOWN_FOLK_HP;t.hitT=0;if(t.fig)t.fig.visible=true;});townHitT=1.2;townSwingT=1.2;}
  if(r.event==='caught'){patrolClock=0;patrolSpotT=0;}
  if(r.event==='hunter-coming'&&survival&&survival.hud&&survival.hud.toast)survival.hud.toast('Hide spot marked in sage. Stay out of his light.',4.5);
+ // F7: the week deadline at zero is visible: a Shepherd night card, never a game over.
+ if(r.event==='week-expired'){
+  if(survival&&survival.hud&&survival.hud.radioCall)survival.hud.radioCall({title:SHEPHERD_NIGHT_TITLE,line:'SHEPHERDS RIDE THE RIDGE TONIGHT',body:r.line,objective:earlyObjective(storyState,raidDayNow()),seconds:12,dismissLabel:'Got it'});
+  else if(survival&&survival.hud)survival.hud.toast(r.line,7);
+ }
  if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
  if(r.event==='power'){if(earlyTownLights)earlyTownLights.visible=true;if(typeof actionFlash==='function')actionFlash('rgba(255,233,168,.5)',500);}
  // F2: after this event's own card is up, a stage change that leaves the
@@ -14531,6 +14592,33 @@ function storyPlateLine(){
 }
 function storyPlateActive(){ return !!storyPlateLine(); }
 // F1: the barricade beat is the last day-1 task before the radio call.
+// F7: the Shepherd arrival night is the night the week deadline reaches zero.
+function deadlineNightNow(){
+ const s=storyState||{};
+ if(s.weekExpired&&s.weekExpiredDay) return s.weekExpiredDay;
+ if(s.hunterDeadline>0) return s.hunterDeadline;
+ return 0;
+}
+// F7: what the player holds at dawn (wallet + crates), one short line.
+function bankedLineNow(){
+ try{
+  const st=stockNow()||{};
+  const parts=['wood','metal','cloth','parts','food','water','fuel','junk'].filter(k=>(Number(st[k])||0)>0).slice(0,4).map(k=>(Number(st[k])|0)+' '+k);
+  return parts.length?('Banked: '+parts.join(' · ')+'.'):'';
+ }catch(e){return '';}
+}
+// F7 D2: day 10 homestead card at dawn, shown once; free roam goes on.
+function showHomesteadCard(){
+ const hc=homesteadCard(Math.max(10,survivalDay),{shown:false});
+ try{ if(survivalProfile&&survivalProfile.flags){survivalProfile.flags[HOMESTEAD_FLAG]=true; saveProfileNow();} }catch(e){}
+ try{
+  if(survival&&survival.hud){
+   if(survival.hud.intro) survival.hud.intro({title:hc.title,lines:hc.lines,seconds:9});
+   else if(survival.hud.toast) survival.hud.toast(hc.title+' — '+hc.lines[0],8);
+  }
+ }catch(e){}
+ return hc;
+}
 function homeBarricaded(){
  try{
   const ops=(baseHouse&&baseHouse.getOpenings)?baseHouse.getOpenings():((baseHouse&&baseHouse.openings)||[]);
@@ -16352,6 +16440,11 @@ function update(dt, clockDt) {
             else if (!buildMode) survival.hud.toast(wearLine, 3.5);
           }
           if (yieldLine && dawnReport && Array.isArray(dawnReport.lines)) dawnReport.lines.push(yieldLine);
+          // F7: what you banked, then the day-10 homestead card (once), then free roam goes on.
+          if (dawnReport && Array.isArray(dawnReport.lines)) {
+            const banked = bankedLineNow();
+            if (banked) dawnReport.lines.push(banked);
+          }
           if (buildMode) {
             const lines = (dawnReport && dawnReport.lines && dawnReport.lines.length) ? dawnReport.lines
               : (yieldLine ? [yieldLine] : null);
@@ -16369,6 +16462,8 @@ function update(dt, clockDt) {
             lastRaidReport = null;
             saveSurvivalStore({ lastReport: null });
           }
+          const hc = homesteadCard(survivalDay, { shown: !!(survivalProfile.flags && survivalProfile.flags[HOMESTEAD_FLAG]) });
+          if (hc.show && !buildMode) showHomesteadCard();
         } else {
           survival.cycle = lenBefore - 1; // retry next ~1s; day never advances unsaved
           if (!dawnWarned) { dawnWarned = true; survival.hud.toast('Dawn not saved — storage unavailable', 4); }
@@ -16395,8 +16490,8 @@ function update(dt, clockDt) {
             if (siegeDirector && siegeDirectorReady) {
               try { plan = siegeDirector.forecast(survivalDay); } catch (e) { plan = undefined; }
             }
-            // Ramp wave size wins over the siege forecast (slice 3).
-            plan = { ...(plan || {}), wave: rampRaidCount() };
+            // F7: the night's enemy kind and ramp plan (Hallow night 1, raider mid, Shepherd on the deadline night).
+            plan = { ...(plan || {}), ...nightSpawnPlan(survivalDay, { deadlineNight: deadlineNightNow(), ramp: nightProfile(survivalDay) }) };
             const started = survival.nightRaid.start(survivalDay, plan);
             if (started) { raidEndedAtDawn = false; setRaidWarningUi(true); }
           } else {
@@ -18437,7 +18532,9 @@ function initSurvival(poisData, siteData) {
       }
       if (survival && survival.hud) survival.hud.toast(res.blocked ? 'Blocked the raider.' : 'Raider hit you.', 1.2);
     },
-    actorModel: (index) => {
+    actorModel: (index, kind) => {
+      if (kind === 'hallow') return modelPack.peek(MODEL_IDS.hollow);
+      if (kind === 'shepherd') return modelPack.peek(MODEL_IDS.storyNpcs.shepherd) || modelPack.peek(MODEL_IDS.raiders.night);
       const keys = ['night', 'nightB', 'nightC'];
       const id = MODEL_IDS.raiders[keys[index % keys.length]];
       return id ? modelPack.peek(id) : null;
@@ -18450,6 +18547,7 @@ function initSurvival(poisData, siteData) {
     maxHpOf: (p) => raidMaxHpOf(p),
     labelOf: (p) => raidLabelOf(p),
     applyDamage: (index, amount) => raidApplyDamage(index, amount),
+    isYardLit: () => homeLit(),
     steal: () => stealFromBaseStash(),
     onBanner: (text, secs) => raidSay(text, secs),
     onReport: (report) => {

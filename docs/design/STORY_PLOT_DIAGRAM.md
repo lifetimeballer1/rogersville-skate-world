@@ -34,6 +34,8 @@ needs it before the tenth night.
 - Endgame is the **Beacon**: the mast at the Old Gym (the school). Power it and
   live through night 10. Endings: **Signal** (broadcast and leave in a working
   vehicle, 3 fuel) and **Homestead** (stay; garden, walls and 3 survivors).
+  These are story endings: the run does not end at day 10 (F7 D2 — homestead
+  card, then free roam with the night table held).
 - The four factions: **The Remnant** (Town Hall, order and ration cards),
   **The Spokes** (Diamond Field, every road open), **The Vault traders**
   (Cypress Vault, water and fuel trade), **The Choir of the Shallows**
@@ -52,9 +54,11 @@ needs it before the tenth night.
   Hollow. The story uses that trade in every fight: the bat, knife and traps
   are quiet; the pistol and shotgun end a fight fast and bring company. Ammo
   is part of the haul, like fuel.
-- Live clock and raid numbers, not old design numbers: Day 1 is 240 s, Days
-  2–4 are 210 s, Day 5+ is 120 s. Safe light ends at 0.8 of the day. A raid
-  wave comes every night from Day 2: `min(4, 2 + floor((day-2)/3))`.
+- Live clock and raid numbers, not old design numbers: Day 1 is 600 s, then
+  660 / 720 / 780 / 840 s from Day 2 on (`web/day_cycle.js`). Safe light ends at
+  0.8 of the day. Nights follow `web/night_ramp.js`: night 1 is one slow Hallow
+  that bumps the barricade and leaves (F7 D1), first raider night 4, 4 raiders
+  night 10, and the table holds after that.
 
 ## 2a. Weapons in the story
 
@@ -253,6 +257,11 @@ or planned play it uses.
 
 ### Ch7b — Signal Fire (Climax), day 10 and night 10
 
+> **F7 D2 (2026-12-22):** day 10 is a HOMESTEAD card at dawn, then free roam
+> continues with the night table held (`nightProfile(10+)`). The story ending
+> comes from L6; no game over comes from the week deadline or from day 10. The
+> hold-the-roof text below is the old finale idea and is kept for reference only.
+
 - **Place:** The Old Gym roof and stairs.
 - **Goal:** Run the generator on Redrock fuel, fit the cell and the antenna
   key, and hold the roof through night 10.
@@ -395,8 +404,9 @@ base dawn card as a one-line checklist.
 - **Closing radio line:** Juno reads the weather, then reads the names of
   everyone who made it.
 
-If neither condition is met at dawn, neither ending is offered. The night-10
-overrun rule applies (the design lose state).
+If neither condition is met at dawn, neither ending is offered. Day 10 never
+ends the run: the homestead card shows and free roam continues (F7 D2). There
+is no overrun game over.
 
 ## 9. Delivery inside the free-roam sandbox
 

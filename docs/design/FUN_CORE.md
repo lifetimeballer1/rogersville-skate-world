@@ -16,8 +16,8 @@ Repo grounding (read at origin/feat/rogersville-skate-world `5a0e784`):
 - `docs/LOOT_AND_BASE_DESIGN.md` — one-tap loot, places, house pieces, tiers.
 - `docs/OBJECTIVES_DAYGATING_SPEC.md` — objective chain and vehicle gates.
 - `docs/LANDMARKS_BLUEPRINT_POIS.md` — landmarks and blueprint POIs.
-- Code facts: day length 240 s / 300 s / 120 s (`web/game.js`
-  `dayLengthFor` at 209–216), night at 0.8 of the day (`SWARM_NIGHT_AT` at
+- Code facts: day length 600 s Day 1, then 660 / 720 / 780 / 840 s (`web/day_cycle.js`
+  `dayLengthFor`), night at 0.8 of the day (`SWARM_NIGHT_AT` at
   217), loot places with noise radius (`web/loot_director.js`), night raiders
   (`web/night_raid.js`), weather (`web/weather_systems.js`), weapons
   (`web/weapons.js`), base pieces (`web/base_house.js`, `web/base_build.js`).
@@ -106,8 +106,7 @@ GTA's open world still keeps players on structured goals [10].
 **Example.** DayZ: "Loot and gear are scarce" in an open world with no
 missions [13].
 
-**In our game.** **[today]** `dayLengthFor`: 240 s Day 1, 300 s Days 2–4,
-120 s Day 5+. Skate cruise is 5.82 m/s, so speed is map access
+**In our game.** **[today]** `dayLengthFor`: 600 s Day 1, then 660 / 720 / 780 / 840 s from Day 2 on (`web/day_cycle.js`). Skate cruise is 5.82 m/s, so speed is map access
 (`docs/SURVIVAL_PACING_AUDIT.md` §0). Vehicles unlock by day
 (`docs/OBJECTIVES_DAYGATING_SPEC.md` §1.2). The audit puts a perfect Day-1 run
 near the 192 s pre-swarm wall.

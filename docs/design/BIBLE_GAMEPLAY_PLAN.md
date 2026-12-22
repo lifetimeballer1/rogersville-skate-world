@@ -102,7 +102,7 @@ not replace them" without keeping FUN_CORE's superseded story text.
    `advanceEarlyStory` in `web/story_state.js`, `radioStaticBurst` in
    `web/game.js`]**.
 6. **First night:** dusk warning, the raid clock, and the dawn report. The day
-   clock is 240 s on Day 1; night starts at 0.8 of the day **[measured in
+   clock is 600 s on Day 1, then 660 / 720 / 780 / 840 s (`web/day_cycle.js`); night starts at 0.8 of the day **[measured in
    `FUN_CORE` at `5a0e784`, not re-run]**.
 
 **Player feeling at 5 minutes:** I am Eli. I have a letter I have not delivered,

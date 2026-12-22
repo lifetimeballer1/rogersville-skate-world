@@ -96,8 +96,8 @@ hooks that make them stay for day 1, day 2 and day 10.
 
 Repo facts used `[G]`: phone-first portrait 390x844, touch targets at least
 44 px (`PHOTO_CHALLENGE_SPEC.md`); 2:00 timed skate run and free skate are
-shipped; survival Day 1 starts at the west town limit on US-72 with a 240 s
-clock, then 120 s days (`SURVIVAL_PACING_AUDIT.md`); 10 loot nodes on the
+shipped; survival Day 1 starts at the west town limit on US-72 with a 600 s
+clock, then 660 / 720 / 780 / 840 s days (`web/day_cycle.js`); 10 loot nodes on the
 Day 1 route; day phase reaches night at 80% of the clock; raids on nights
 4, 7, 10; 10-day campaign ends at the Beacon with two endings (Signal,
 Homestead) (`SURVIVAL_DESIGN.md`); bike unlocks day 2, car day 5, pickup day
@@ -363,7 +363,8 @@ optional, and every failure shown in the HUD, never the console.
   minutes is a design target, not a measured session. We have not measured
   phone load time, first-touch success, or Day 1 completion by real players.
 - **Our Day 1 is tight.** The pacing audit finds Day 1 is completable only by
-  a near-perfect new player and Day 2+ at 120 s is not viable on the bike
+  a near-perfect new player and a 120 s day was not viable on the bike (the day
+  clock is now 600 s Day 1, then 660 / 720 / 780 / 840 s; `web/day_cycle.js`)
   (`SURVIVAL_PACING_AUDIT.md`). That is a first-session risk: a player who
   runs out of daylight on Day 1 may not come back. Fix pacing before spending
   on retention hooks.

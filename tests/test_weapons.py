@@ -54,7 +54,8 @@ def test_weapons_wired_in_game_and_raid():
     raid = (ROOT / "web" / "night_raid.js").read_text(encoding="utf-8")
     assert "function hurtAt(" in raid
     assert "function listActors(" in raid
-    assert "You drove the raiders off." in raid
+    assert "dawnReportLines" in raid and "You drove the raiders off." not in raid
+    assert "drove the " in (ROOT / "web" / "f7_nights.js").read_text(encoding="utf-8")
     assert "raiderMaxHp" in raid
     assert "moveBodyWithCollision" in raid and "collideBody" in raid
 

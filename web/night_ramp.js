@@ -27,8 +27,9 @@
 //   defenseHint      the upgrade this night is teaching (doors, then fences)
 
 export const NIGHT_RAMP = Object.freeze([
-  // night 1: quiet. No Hollow, no raid, looting unrisky. Learn barricade+bed.
-  Object.freeze({ night: 1, label: 'quiet', hollowCap: 0, hollowSpeed: 0, hollowDamage: 0, hollowHitInterval: 1.2, spawnInterval: 0, raidCount: 0, lootRisk: 0, event: null, defenseHint: 'barricade' }),
+  // night 1 (F7 D1): one slow Hallow bumps the barricade twice and leaves.
+  // No chasers, no steal, no player damage; looting stays unrisky.
+  Object.freeze({ night: 1, label: 'one slow Hallow', hollowCap: 0, hollowSpeed: 0, hollowDamage: 0, hollowHitInterval: 1.2, spawnInterval: 0, raidCount: 1, lootRisk: 0, event: 'hallow-bump', defenseHint: 'barricade' }),
   // night 2: a little quiet. One slow, weak Hollow teaches the swing.
   Object.freeze({ night: 2, label: 'a little quiet', hollowCap: 1, hollowSpeed: 2.2, hollowDamage: 5, hollowHitInterval: 1.6, spawnInterval: 12, raidCount: 0, lootRisk: 0.1, event: null, defenseHint: 'barricade' }),
   // night 3: the surprise. Two Hollow, no raid yet — the scripted door beat
@@ -137,7 +138,7 @@ export function eveningPrompt(day, phase, { hasBed = false, doorTier = 0 } = {})
   const bedBit = hasBed ? 'Sleep in your bed to skip the night safely, or stay up.'
     : 'Place a bed inside so you can sleep through the night, or stay up.';
   if (phase === 'golden') {
-    if (p.night === 1) return 'Evening. Tonight will be quiet — barricade the front door so you learn how. ' + bedBit;
+    if (p.night === 1) return 'Evening. Tonight stays quiet until one slow Hallow bumps the barricade — barricade the front door so it holds. ' + bedBit;
     if (p.night === 2) return 'Evening. Tonight stays mostly quiet. Check the barricade. ' + bedBit;
     if (p.night === 3) return 'Evening. Something feels off tonight. ' + (doorTier >= 2
       ? 'Your stronger door should hold. ' : 'A stronger door barricade is the first upgrade worth making. ') + bedBit;
@@ -147,7 +148,7 @@ export function eveningPrompt(day, phase, { hasBed = false, doorTier = 0 } = {})
     return 'Evening. The Hollow come after dark. ' + bedBit;
   }
   if (phase === 'dusk') {
-    if (p.night === 1) return 'Night 1 — quiet. Nothing is coming. Sleep, craft, or loot close to home.';
+    if (p.night === 1) return 'Night 1 — one slow Hallow will bump the barricade. Barricade the front door, then light the yard.';
     if (p.night === 2) return 'Night 2 — mostly quiet. One Hollow may shuffle by. ' + bedBit;
     if (p.night === 3) return 'Night 3. Stay near the house. ' + bedBit;
     if (p.raidCount > 0) return 'Night falls soon — ' + p.raidCount + (p.raidCount === 1 ? ' raider' : ' raiders')
@@ -159,6 +160,7 @@ export function eveningPrompt(day, phase, { hasBed = false, doorTier = 0 } = {})
 
 export function nightfallLine(day) {
   const p = nightProfile(day);
+  if (p.night === 1) return 'Night 1 — quiet night, one slow Hallow at the barricade. Stay in or sleep.';
   if (p.hollowCap === 0) return 'Night ' + p.night + ' — quiet. Sleep in your bed or stay up and craft.';
   if (p.night === 2) return 'Night 2 — mostly quiet. One Hollow out there. Tap Use to swing.';
   if (p.night === 3) return 'Night 3. The Hollow are close tonight. Stay near the house.';

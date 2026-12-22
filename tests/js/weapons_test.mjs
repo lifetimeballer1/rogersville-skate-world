@@ -358,7 +358,7 @@ assert.equal(raiderDropFor(drops[0].index).item, 'bat');
 const report = raid.getReport();
 assert.ok(report, 'slain report saved');
 assert.equal(report.reason, 'slain');
-assert.ok(report.lines.some((l) => l.includes('You drove the raiders off.')), 'slain report line');
+assert.ok(report.lines.some((l) => l.includes('you drove the raiders off')), 'slain report line');
 console.log('PASS night raid hurt: raider hp, knockback, drop, slain report');
 
 // ---- 6. Light vs heavy raider hits and wall collision ----------------------
