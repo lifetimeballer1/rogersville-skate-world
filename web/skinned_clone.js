@@ -8,6 +8,10 @@ export function cloneSkinnedScene(src) {
   const clone = src.clone(true);
   const bonesByName = new Map();
   clone.traverse(o => { if (o.isBone) bonesByName.set(o.name, o); });
+  // Remember this character's standing hip height before any clip moves it
+  // (bindAnimPack fits the shared pack to it).
+  const hips = bonesByName.get('hips');
+  if (hips && hips.userData.restY === undefined) hips.userData.restY = hips.position.y;
   clone.traverse(o => {
     if (!o.isSkinnedMesh || !o.skeleton) return;
     const bones = o.skeleton.bones.map(b => bonesByName.get(b.name) || b);
