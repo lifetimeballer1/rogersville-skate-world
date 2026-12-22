@@ -422,8 +422,29 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   font: 800 18px/1.15 Georgia, "Times New Roman", serif;
   color: #2b2118; font-variant-numeric: tabular-nums;
 }
-#rsw-survival-hud .sh-week.sh-week-up { border-color: #8c3a22; }
-#rsw-survival-hud.sh-radio-on .sh-week { display: none; }
+  #rsw-survival-hud .sh-week.sh-week-up { border-color: #8c3a22; }
+  #rsw-survival-hud.sh-radio-on .sh-week { display: none; }
+  /* F3 (E7): hollow counter and townsfolk health, muted warm ink panel. */
+  #rsw-survival-hud .sh-hollow {
+    display: none; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 10px; border-radius: 10px;
+    background: rgba(46, 43, 38, .82); border: 2px solid #B35C3E;
+    color: #EDE3CC; font-family: 'Special Elite', 'Courier New', monospace;
+    font-size: 12px; letter-spacing: .06em; text-align: center;
+    box-shadow: 0 3px 0 rgba(46, 43, 38, .35);
+  }
+  #rsw-survival-hud .sh-hollow.sh-on { display: flex; }
+  #rsw-survival-hud.sh-radio-on .sh-hollow { display: none; }
+  /* F3 (E2): radio log lines in the letter sheet; the Day 3 call is locked. */
+  #rsw-survival-hud .sh-letter-log { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  #rsw-survival-hud .sh-letter-log .sh-log-line {
+    font-family: 'Special Elite', 'Courier New', monospace; font-size: 12.5px;
+    color: #2E2B26; padding: 5px 8px; border-radius: 8px;
+    border: 1.5px dashed rgba(46, 43, 38, .45); background: rgba(237, 227, 204, .65);
+  }
+  #rsw-survival-hud .sh-letter-log .sh-log-line.sh-log-heard { border-style: solid; }
+  #rsw-survival-hud .sh-letter-log .sh-log-line.sh-log-live { border-color: #B35C3E; border-style: solid; }
+  #rsw-survival-hud .sh-letter-log .sh-log-line.sh-log-locked { opacity: .72; font-style: italic; }
 @media (max-height: 520px) {
   #rsw-survival-hud .sh-radio-card { top: calc(104px + env(safe-area-inset-top, 0px)); max-height: 180px; }
   #rsw-survival-hud .sh-arrival-panel, #rsw-survival-hud .sh-letter-panel { padding: 12px 14px; gap: 8px; }
@@ -671,6 +692,12 @@ export function createSurvivalHud() {
     promptEl.id = 'sh-prompt';
 
     // Slice 2: one-week deadline counter (non-modal, non-interactive).
+    // F3 (E7): hollow counter + townsfolk health line, shown only in the defend beat.
+    const hollowEl = make('div', 'sh-hollow');
+    hollowEl.id = 'sh-hollow';
+    hollowEl.setAttribute('role', 'status');
+    hollowEl.setAttribute('aria-live', 'polite');
+    hollowEl.textContent = '';
     const weekEl = make('div', 'sh-week');
     weekEl.id = 'sh-week';
     const weekLabel = make('span', 'sh-week-k', 'ONE WEEK TO PREPARE');
@@ -815,7 +842,7 @@ export function createSurvivalHud() {
     weekEl.setAttribute('role', 'status');
     weekEl.setAttribute('aria-live', 'polite');
     weekEl.setAttribute('aria-label', 'One-week deadline');
-    root.append(clock, haul, objective, goalEl, raidEl, weekEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, mission, errorEl);
+    root.append(clock, haul, objective, goalEl, raidEl, weekEl, hollowEl, needs, promptEl, toastEl, intro, radioCard, arrival, letter, mission, errorEl);
     document.body.appendChild(root);
     mounted = true;
 
@@ -989,6 +1016,15 @@ export function createSurvivalHud() {
       weekEl.setAttribute('aria-label', (title + ': ' + value).trim());
     };
 
+    // F3 (E7): "HALLOWS ×2 · TOWN 3/3". Pass null to hide it.
+    api.setHollow = function setHollow(info) {
+      if (!mounted) return;
+      const text = info && info.text ? String(info.text) : '';
+      if (!text) { hollowEl.classList.remove('sh-on'); return; }
+      if (hollowEl.textContent !== text) hollowEl.textContent = text;
+      hollowEl.classList.add('sh-on');
+    };
+
     api.prompt = function prompt(text) {
       if (!mounted) return;
       const s = text === undefined || text === null ? '' : String(text).trim();
@@ -1084,7 +1120,7 @@ export function createSurvivalHud() {
       syncCardClass();
     };
 
-    api.letter = function letterCard({ title, lines, call, closeLabel, replayLabel, onReplay, onClose } = {}) {
+    api.letter = function letterCard({ title, lines, call, upcoming, closeLabel, replayLabel, onReplay, onClose } = {}) {
       if (!mounted) return;
       arrival.classList.remove('sh-on');
       letterTitle.textContent = title ? String(title) : 'Ruth Bell\u2019s letter';
@@ -1097,6 +1133,23 @@ export function createSurvivalHud() {
         letterCallLabel.textContent = call.title || 'BAG RADIO \u00b7 STATIC';
         letterCallLine.textContent = call.line || '\u2026help\u2026';
         letterCallBody.textContent = call.body || '';
+      }
+      // F3 (E2): the radio log. Day 1 shows the Day 3 call as a locked line so
+      // the player knows the voice comes back.
+      const oldLog = letterBody.querySelector('.sh-letter-log');
+      if (oldLog) oldLog.remove();
+      const logLines = Array.isArray(upcoming) ? upcoming : [];
+      if (logLines.length) {
+        const logEl = make('div', 'sh-letter-log');
+        logEl.id = 'sh-letter-log';
+        for (const e of logLines) {
+          const row = make('div', 'sh-log-line sh-log-' + (e.status || 'heard'));
+          row.dataset.radioId = e.id || '';
+          row.dataset.radioStatus = e.status || 'heard';
+          row.textContent = (e.label || e.title || '') + (e.status === 'locked' ? ' \u00b7 locked' : e.status === 'live' ? ' \u00b7 on air' : ' \u00b7 heard');
+          logEl.appendChild(row);
+        }
+        letterBody.appendChild(logEl);
       }
       letterReplayBtn.textContent = replayLabel ? String(replayLabel) : 'Play call again';
       letterCloseBtn.textContent = closeLabel ? String(closeLabel) : 'Back to the road';

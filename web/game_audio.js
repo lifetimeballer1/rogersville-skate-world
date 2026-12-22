@@ -878,6 +878,44 @@ export function createGameAudio(opts = {}) {
     return radioBurstT;
   }
 
+  // F3 (E2, audio-design): the "help" call is a quiet voice under a short
+  // static burst, then the squelch tail dies away. Recorded audio only (the
+  // engine stays synth-free): the low murmur is the growl buffer pitched down
+  // to 0.58x at 1/8 of the static gain. Words come from the radio card.
+  function playRadioVoice(seconds = 1.6) {
+    const secs = clamp(Number(seconds) || 1.6, 0.4, 3);
+    radioBurstT = Math.max(radioBurstT, 0.7);
+    try { play('radio-static'); } catch (e) { /* optional */ }
+    if (!ready || !ctx) return false;
+    try {
+      return playBuffer('hollow_growl.mp3', {
+        bus: buses.ambience, gain: 0.1, rate: 0.58, duration: Math.min(1.4, secs),
+      });
+    } catch (e) { return false; }
+  }
+
+  // F3 (E6, audio-design): the watcher hum. A low steady recorded loop
+  // (night ambience pitched down, 0.05 gain) that starts when the watcher is
+  // seen and fades out when it leaves at dawn. No pulse, no alarm, no synth.
+  let watcherHum = null;
+  function startWatcherHum() {
+    if (!ready || !ctx) return false;
+    try {
+      if (!watcherHum) watcherHum = makeLoop(buses.ambience, 'night_ambience.mp3');
+      startLoop(watcherHum, 0.55);
+      setParam(watcherHum.gain.gain, 0.05, 0.6);
+      return true;
+    } catch (e) { return false; }
+  }
+  function stopWatcherHum() {
+    if (!watcherHum) return false;
+    try {
+      setParam(watcherHum.gain.gain, 0, 0.4);
+      stopLoopSource(watcherHum);
+    } catch (e) { /* optional */ }
+    return true;
+  }
+
   function playDreadEvent(kind) {
     if (!ready || muted) return;
     if (kind === 'radio-voice-ghost') { playRadioStatic(1.4); return; }
@@ -1093,7 +1131,7 @@ export function createGameAudio(opts = {}) {
 
   return {
     unlock, resume, play, update, setMuted, toggleMute, setVolume, setMusicVolume,
-    bindLifecycle, graphState, playDreadEvent, playRadioStatic, loadFoley, keepLoops,
+    bindLifecycle, graphState, playDreadEvent, playRadioStatic, playRadioVoice, startWatcherHum, stopWatcherHum, loadFoley, keepLoops,
     isMuted: () => muted,
     volume: () => volume,
     musicVolume: () => musicVolume,

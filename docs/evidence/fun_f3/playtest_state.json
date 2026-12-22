@@ -1,0 +1,164 @@
+{
+  "milestone": "F3 early arc mission pass (E1–E8)",
+  "date": "2026-12-22",
+  "tester": "Buffy (Freebuff cloud browser, cloud VM)",
+  "build": "branch f3-early-arc off f2-mission-framework (756e27d9), plus F3 edits; probe copy /_f3_probe/ (symlinks + index.html copy), deleted after the run",
+  "device": "390x844 iframe wrapper (/_f3_probe/wrap.html), wrapper zoom 0.76; iframe layout 390x844 CSS px; CDP screenshots clip 390x844",
+  "pointer": "mouse for main taps (Read, Continue, Got it); DOM click/dispatch through the same handlers where the cloud browser ran at 0.3-1 fps",
+  "speed_note": "Cloud browser runs the sim slowly; state transitions were driven with __rsw.stepGame(0.05, 0.05) and placement with __rsw.setPlayerPos. Every card, dialogue and plate text in this file was read from the live DOM in the page.",
+  "run_a": {
+    "profile": "fresh (localStorage cleared: only rsw.guide.v1)",
+    "path": "caught hunter, full arc E1..E8",
+    "beats": [
+      {
+        "beat": "E1", "mission": "E1", "ask": "Read Ruth’s letter",
+        "observed_in_browser": "arrival card -> Read Ruth’s letter (real tap) -> letter sheet with Radio log: '…help… — the broken call · on air' and 'The voice again · locked'; Back to the road (real tap); clock hook to dusk (cycle 490) -> radio card BAG RADIO · STATIC '…help…' -> Got it -> E1 card '1205 is yours' (2 chits, 4 wood, UNLOCK 1205 lot and stash, NEXT · E2) -> Continue (real tap)",
+        "state": {
+          "mission_id": "E1",
+          "plate_after": "E2: Find the voice on the radio — Ride to the wooded outskirts west of town — 527 m",
+          "reward_log_row": {"id": "E1", "day": 1, "chits": 2, "items": {"wood": 4}},
+          "ledger_line": null,
+          "radio_log": ["help1 heard", "help2 live (Day 3)"]
+        },
+        "seen_in_browser": ["arrival card", "letter sheet with locked Day 3 radio line", "first help radio card", "E1 completion card", "E1 reward row"],
+        "proved_by_test_only": ["playRadioVoice is a quiet recorded murmur under the static (no audio output in the headless browser)"],
+        "shots": ["s01_e1_arrival.png", "s02_e1_letter_radio_locked.png", "s03_e1_radio_help.png", "s04_e1_card.png"]
+      },
+      {
+        "beat": "E2", "mission": "E2", "ask": "Find the voice on the radio",
+        "observed_in_browser": "Day 2 morning plate at spawn (missionHud E2, 527 m). Day 3 near the clearing (cycle 585, 21 m out): second call radio card '…help… Again. Two days later, same broken voice' opens; radioLog: help1 heard, help2 live. E2 card 'Someone is out here' (1 chits, 2 cloth, 1 junk, UNLOCK Bag radio replay and the clearing cache, NEXT · E3) -> Continue",
+        "state": {
+          "mission_id": "E2",
+          "reward_log_row": {"id": "E2", "day": 3, "chits": 1, "items": {"cloth": 2, "junk": 1}},
+          "ledger_line": null,
+          "plate_at_spawn": "Find the voice on the radio — Ride to the wooded outskirts west of town — 527 m",
+          "radio_log_at_day1": ["…help… — the broken call · on air", "The voice again · locked"],
+          "radio_log_at_day3": ["…help… — the broken call · heard", "The voice again · live"]
+        },
+        "seen_in_browser": ["locked Day 3 line on the letter sheet from Day 1", "second call radio card", "E2 card", "E2 reward row"],
+        "proved_by_test_only": ["f3 radioLog() states for locked/live/heard", "quiet voice + squelch burst call in game_audio.js (played, not heard)"],
+        "shots": ["s05_e2_plate.png", "s06_e2_radio_help2.png", "s07_e2_card.png"]
+      },
+      {
+        "beat": "E3", "mission": "E3", "ask": "Go and find the voice",
+        "observed_in_browser": "At stage trap the world shows the clearing-edge Hallow (earlyScenes().edgeHallow.visible true, turning false), the Shepherd sign, the bait-radio note and the hide spot ring. Read the Shepherd sign -> card 'SHEPHERDS’ SIGN / FISH THE TOWNS'; read the note on the bait radio -> card 'BAIT RADIO · NOTE / BAIT RADIO — DO NOT MOVE IT'. E3 card 'The voice is bait' (2 chits, 1 food, 1 water, UNLOCK The clearing cache, NEXT · E4)",
+        "state": {
+          "mission_id": "E3",
+          "reward_log_row": {"id": "E3", "day": 3, "chits": 2, "items": {"food": 1, "water": 1}},
+          "ledger_line": null,
+          "edge_hallow": {"visible": true, "turning": false, "rule": "turns only when player within 10 m AND (speed > 6 or swing < 2.5 s ago)"}
+        },
+        "seen_in_browser": ["edge Hallow visible at the clearing edge (not turning)", "Shepherd sign card", "bait-radio note card", "E3 card"],
+        "proved_by_test_only": ["edgeHallowTurns() quiet/loud/swing/far cases (pure test)", "the Hallow turning toward a loud player (rule tested; not captured on a screenshot)"],
+        "shots": ["s08_e3_card.png", "s09_e3_shepherd_sign_card.png", "s10_e3_bait_radio_note_card.png"]
+      },
+      {
+        "beat": "E4", "mission": "E4", "ask": "Set your own trap at the bait radio",
+        "observed_in_browser": "Plate 'Set your own trap at the bait radio — Use the bait radio to set your snare — 16 m' at the clearing with hide-spot ring visible. set-trap -> hunter-coming: earlyScenes shows hideSpot.visible true, hunterCone.visible true, hunter at (453, -969) walking to the snare. Hunter reaches the snare -> caught with hunterOutcome 'caught'; E4 card 'The trap is sprung' (3 chits, 2 metal, 1 cloth, UNLOCK Snare kit and a place to hide, NEXT · E5). In caught: patrol.visible true with pose on the escort road (clock 3.6 s, x 790, y -1154; 8.2 s, x 1097, y -1466) and the hunter follows Eli; teleported into town -> stage town (E5).",
+        "state": {
+          "mission_id": "E4",
+          "reward_log_row": {"id": "E4", "day": 3, "chits": 3, "items": {"metal": 2, "cloth": 1}},
+          "ledger_line": null,
+          "scenes_at_hunter_coming": {"hideSpot": true, "hunterCone": true, "hunter": {"x": 453.1, "y": -969.5}},
+          "patrol_pose_samples": [{"clock": 3.6, "x": 790.2, "y": -1154.3}, {"clock": 8.2, "x": 1097.1, "y": -1466.5}],
+          "hunter_outcome": "caught"
+        },
+        "seen_in_browser": ["E4 plate with hide-spot ring", "hunter entry with flashlight cone (state + shot)", "E4 card", "escort follow with hunter behind Eli"],
+        "proved_by_test_only": ["patrol cone spotting Eli and the hunter holding still (patrolSpots / pose pure test; not staged in the browser)", "hunter-escaped fail-forward after 10 s in the open (F2 test kept)"],
+        "shots": ["s11_e4_plate_hide_spot.png", "s12_e4_hunter_entry_cone_hide_spot.png", "s13_e4_card.png", "s14_e4_patrol_cone_escort.png"]
+      },
+      {
+        "beat": "E5", "mission": "E5", "ask": "Get the hunter’s warning",
+        "observed_in_browser": "Town: plate 'Get the hunter’s warning — Question the hunter in town — 8 m'. Hunter dialogue 'Captured hunter' with 3 questions + Walk away. Chose 'You fish for towns with power. Why?' -> stage silent; ledger 'I asked the hunter why they fish for towns with power.' Silent: beat dialogue 'Silent. The council does not stop Eli. How does he make him talk?' Three taps on 'Beat him up' (the page processed the pointer taps after a delay at 0.3 fps): state hunterHits 1 -> 2 -> 3, early stays silent after hits 1 and 2, then the third hit fires week with hunterDeadline 3 + 7 = 10 (weekHud: ONE WEEK TO PREPARE · 7 DAYS LEFT). E4 card was queued in front, then E5 card 'One week' (2 chits, 2 food, UNLOCK One week’s warning — the week counter, NEXT · E6).",
+        "state": {
+          "mission_id": "E5",
+          "reward_log_row": {"id": "E5", "day": 3, "chits": 2, "items": {"food": 2}},
+          "ledger_line": "I asked the hunter why they fish for towns with power.",
+          "dialogues": [{"npc": "hunter", "head": "Captured hunter", "choice": "power", "trustHunter": 1}, {"npc": "hunter-beat", "head": "Captured hunter", "choice": "beat", "hits": 3}],
+          "week_hud": {"title": "ONE WEEK TO PREPARE", "value": "7 DAYS LEFT", "daysLeft": 7, "noFail": true}
+        },
+        "seen_in_browser": ["hunter question dialogue", "silent stage", "beat dialogue", "three-hit progression in storyState (hits 1, 2, 3)", "week banner", "E5 card and reward row"],
+        "proved_by_test_only": ["per-hit spoken lines HUNTER_HIT_LINES[0..2] returned by applyNpcDialogue (the browser shot of the toast was missed at 0.3 fps)", "E5 dead-hunter step (shown in the fail-forward run below)"],
+        "shots": ["s15_e5_town_plate.png", "s16_e5_hunter_dialogue_town.png", "s17_e5_silent_plate.png", "s18_e5_beat_dialogue.png", "s22_e5_card.png"]
+      },
+      {
+        "beat": "E6", "mission": "E6", "ask": "Give Ruth’s letter to Nathan",
+        "observed_in_browser": "Week at town: watcher sighting card 'TOWN EDGE · A HALLOW WATCHING — It watches. It does not follow.'; earlyScenes().watcher.visible true at WATCHER_SITE (day 3). Nathan dialogue 'Nathan Bell' with named replies (mama, silent, transmitter); chose 'Your mama sent me.' -> stage nathan, ledger 'I gave Nathan the letter: “Your mama sent me.”'. Della dialogue 'Della Price — Last Stop'; chose 'Take the job' -> stage della, ledger 'I took Della’s job: haul generator parts before dark.' E6 card 'Nathan has the letter' (3 chits, 2 cloth, 1 parts, NEXT · E7).",
+        "state": {
+          "mission_id": "E6",
+          "reward_log_row": {"id": "E6", "day": 3, "chits": 3, "items": {"cloth": 2, "parts": 1}},
+          "ledger_lines": ["I gave Nathan the letter: “Your mama sent me.”", "I took Della’s job: haul generator parts before dark."],
+          "watcher": {"visible": true, "day": 3},
+          "nathan_radio": {"rule": "opens when sedanUnlocked OR early in week/nathan/della/defend/council/power-out/power/home/early-done, and toldNathan is unset"}
+        },
+        "seen_in_browser": ["watcher card", "watcher rig at the town edge (state)", "Nathan dialogue with named replies", "Della dialogue", "E6 card and reward row"],
+        "proved_by_test_only": ["watcher hum (recorded loop, start/stop calls wired; no audio output)", "watcher leaves at dawn (watcherLeaves pure test)", "nathanRadioOpen condition matrix (pure test)"],
+        "shots": ["s23_e6_watcher_card.png", "s24_e6_watcher_rig.png", "s25_e6_nathan_dialogue.png", "s27_e6_della_dialogue.png", "s28_e6_card.png"]
+      },
+      {
+        "beat": "E7", "mission": "E7", "ask": "Defend Rogersville",
+        "observed_in_browser": "defend: HUD chip 'HALLOWS ×3 · TOWN 3/3' (element #sh-hollow.sh-on) with 3 townsfolk at hp 3 each; plate 'Defend Rogersville — Swing at the Hallows in the square'. Hallow swings: 2 hits first Hallow, 2 hits second, 1 hit third -> defended -> council. Council dialogue 'Rogersville council — May Doss, Curtis Hale, Leon Ward' with all three lines; chose 'Just a place outside town. 1205.' -> power-out, ledger 'I asked the council for 1205: “Just a place outside town.”'. Sabotage card 'SHEPHERD NOTE · GENERATOR — THE SHEPHERDS CUT THE WIRES'. Generator Use label with cost: 'Repair generator — needs 2 parts, 1 wood' (had 1 part); after grantResources({parts:2, wood:1}) label 'Repair generator — 2 parts, 1 wood'; repair-power paid the cost (inventory after: parts 3, wood 15 -> then +E7 reward) -> power, earlyTownLights true (street lamps on). Home at 1205: E7 card 'The street held' (4 chits, 6 wood, 2 metal, UNLOCK Town lights on — the generator holds, NEXT · E8). Camera at the square: the camera stayed behind Eli with the house/pump-house occluder clamp active; no clipping seen in the defend, council or generator shots.",
+        "state": {
+          "mission_id": "E7",
+          "reward_log_row": {"id": "E7", "day": 3, "chits": 4, "items": {"wood": 6, "metal": 2}},
+          "ledger_line": "I asked the council for 1205: “Just a place outside town.”",
+          "hollow_hud": ["HALLOWS ×3 · TOWN 3/3", "HALLOWS ×0 · TOWN 3/3 (townsfolk hp 8/9 after the fight)"],
+          "repair_cost": {"need": {"parts": 2, "wood": 1}, "label_before": "Repair generator — needs 2 parts, 1 wood", "label_after": "Repair generator — 2 parts, 1 wood"}
+        },
+        "seen_in_browser": ["hollow counter + townsfolk health chip", "named council dialogue", "sabotage card", "repair cost label before and after resources", "street lights on", "E7 card and reward row"],
+        "proved_by_test_only": ["repairCost() / payCost deduction exactly 2 parts + 1 wood (pure test; browser inventory diff also shows the reward applied)"],
+        "shots": ["s29_e7_defend_hollow_counter.png", "s30_e7_council_stage.png", "s31_e7_council_dialogue_names.png", "s32_e7_sabotage_generator.png", "s33_e7_repair_cost_label.png", "s34_e7_power_lights_on.png", "s35_e7_card.png"]
+      },
+      {
+        "beat": "E8", "mission": "E8", "ask": "Make 1205 your home",
+        "observed_in_browser": "Reload at stage home (buildHintShown resets): at 1205 the Build button carried class 'sh-hint-pulse' (earlyScenes().buildHint true) with the toast 'Build: Barricade the front door. Tap Build.' and the plate 'Make 1205 your home — Barricade the front door at 1205 — 0 m'. Build panel: claimed the lot, tapped Barricade (#bb-house-barricade) -> barricaded true, plate 'Put a light in the yard — campfire or torch — 0 m'; picked the Campfire tile and placed it -> lit true, plate 'Make 1205 Turner Lindsey home — own grid — 0 m'. make-home -> early-done; E8 card '1205 is home' (5 chits, 8 wood, 3 metal, UNLOCK 1205 on its own grid — home base, NEXT · M1).",
+        "state": {
+          "mission_id": "E8",
+          "reward_log_row": {"id": "E8", "day": 3, "chits": 5, "items": {"wood": 8, "metal": 3}},
+          "ledger_line": null,
+          "yard": {"barricaded": true, "lit": true, "next": null},
+          "build_hint": {"class": "sh-hint-pulse", "shown_times": 1},
+          "missions_done": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"],
+          "reward_rows": 8
+        },
+        "seen_in_browser": ["Build button highlight (sh-hint-pulse)", "barricade step", "light step (campfire tile + Place)", "make-home step", "E8 card and reward row", "journal at early-done (NOW M1, LAST BEATS E8/E7/E6, 4 ledger lines)"],
+        "proved_by_test_only": ["highlight fires exactly once per session (buildHintShown flag; browser reload showed it once after the reload)"],
+        "shots": ["s36_e8_build_hint.png", "s37_e8_yard_barricade_light.png", "s38_e8_card.png", "s39_journal_early_done.png"]
+      }
+    ],
+    "totals": {"missions_done": 8, "reward_log_rows": 8, "chits": [2, 1, 2, 3, 2, 3, 4, 5], "ledger_lines": 4}
+  },
+  "fail_forward_run": {
+    "profile": "fresh (localStorage cleared again)",
+    "skipped": ["clearing cache never opened (no Use on any loot cache in this run; items came only from mission cards)", "hunter killed instead of escorted", "Nathan, Della, May Doss, Curtis Hale, Leon Ward dead (commitCrime kill, unwitnessed)"],
+    "beats": [
+      {"beat": "E4 dead", "observed_in_browser": "set-trap -> hunter-coming -> tryHunterMelee at the hunter -> hunter-dead (hunterOutcome dead). E4 card 'The trap took a life — A torn Shepherd slate says it anyway: more are coming, one week.'"},
+      {"beat": "E5 dead-hunter step", "observed_in_browser": "E5 active as 'Get the hunter’s warning — Read the torn Shepherd slate and tracks at the trap — 58 m'; read slate -> fallbackLead true, ledger 'The hunter died. I read the torn Shepherd slate and tracks at the trap.'; E5 step 'Read the Shepherd note at 1205 in the morning — 403 m'; next day at 1205 -> read note -> week, ledger 'A Shepherd note at 1205 in the morning: more are coming, one week.'; E5 card at the week banner 'One week' (2 chits, 2 food, NEXT · E6). E5 was NOT skipped.", "note": "The E5 card in this shot shows E5's default story line ('More hunters are coming...'). The E5 dead/escaped outcome lines were added in missionOutcomeToken after this walk; they are proven by tests (f3_early_arc_test: E5 dead/escaped outcome lines)."},
+      {"beat": "E6 contacts dead", "observed_in_browser": "deadContacts = [npc-nathan, npc-della, npc-may-doss, npc-curtis-hale, npc-leon-ward]; E6 plate 'Read the transmitter repair notes in the cabinet — 34 m' (signal 'Transmitter cabinet · repair notes'); read-transmitter -> nathan; plate 'Read the chalkboard job at the Last Stop — 72 m'; read-chalkboard -> della, ledger 'Della was gone. I read the chalkboard job at the Last Stop.'; E6 card 'The tower still stands' (3 chits, 2 cloth, 1 parts, NEXT · E7)"},
+      {"beat": "E7 council missed", "observed_in_browser": "defend with the hollow chip 'HALLOWS ×0 · TOWN 3/3' at council; E7 plate 'Read the council notice on the Town Hall board — 10 m' (signal 'Council notice on the Town Hall board'); read-council-notice -> councilPledge 'notice' -> power-out, sabotage card; repair label 'Repair generator — 2 parts, 1 wood' -> power, lights true; at 1205: E7 card 'The notice stays up — The council is gone, the street is clear, and the lights come back on.' (4 chits, 6 wood, 2 metal, NEXT · E8); E8 plate 'Make 1205 your home — Barricade the front door at 1205 — 0 m'"},
+      {"beat": "not finished", "observed_in_browser": "The fail-forward run stops at E8 active (as F2's fail-forward run did); E8 completion was walked in Run A."}
+    ],
+    "state": {
+      "missions_done": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"],
+      "reward_rows": 7,
+      "ledger_lines": [
+        {"beat": "hunter-dead", "text": "The hunter died. I read the torn Shepherd slate and tracks at the trap."},
+        {"beat": "week", "text": "A Shepherd note at 1205 in the morning: more are coming, one week."},
+        {"beat": "nathan", "text": "Della was gone. I read the chalkboard job at the Last Stop."},
+        {"beat": "street-fight-power", "text": "The council was gone. I read the council notice on the Town Hall board."}
+      ],
+      "e5_dead_step": {"slate": "Read the torn Shepherd slate and tracks at the trap — 58 m", "note": "Read the Shepherd note at 1205 in the morning — 403 m"},
+      "loot_search_count": 0,
+      "cache_opened": false
+    },
+    "shots": ["ff00_e1_card.png (E1 card, same flow)", "ff01_e4_dead_card.png", "ff02_e5_slate_plate.png", "ff02b_e5_note_plate.png", "ff03_e5_dead_card.png", "ff04_e6_plate_nathan_gone.png", "ff05_e6_card_fallback.png", "ff06_e7_plate_council_gone.png", "ff07_e7_council_notice_card.png", "ff08_e7_e8_plate_home.png"]
+  },
+  "not_proven_here": [
+    "Audio: the quiet voice under the static (playRadioVoice), the squelch tail and the watcher hum (startWatcherHum/stopWatcherHum) were wired and called; the headless browser has no audible output.",
+    "The patrol cone catching Eli and the hunter holding still (pure test patrolSpots + tick code; not staged in the cloud browser).",
+    "The clearing-edge Hallow turning toward a loud player (pure test edgeHallowTurns; the browser run shows it standing at the edge, not turning).",
+    "The per-hit hunter lines in the toast (three hits in state proven in the browser; the 0.3 fps browser missed the toast screenshot).",
+    "The E5 dead/escaped outcome story lines on the card (added after the fail-forward walk; proven by tests).",
+    "The build-button highlight count across a whole session is guarded by the buildHintShown flag and the source test; the browser showed it once after a reload."
+  ]
+}

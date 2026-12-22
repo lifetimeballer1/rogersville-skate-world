@@ -101,15 +101,26 @@ eq(hit3.state.hunterDeadline, 1 + WEEK_DAYS, 'deadline is day + 7');
 eq(hit3.state.hunterHits, HUNTER_BEAT_HITS);
 eq(storySaveBeat(hit3.state), 'talk', 'talk save beat');
 eq(applyHunterMeleeHit(hit3.state, { day: 1 }).event, null, 'no extra hits after he talks');
-// Dialogue choice path: one choice in the hunter-beat card.
+// Dialogue choice path: F3 (E5) gives the hunter a line after each hit; the
+// third choice in the hunter-beat card breaks him.
 let d = applyNpcDialogue(m, 'hunter-beat', 'water-then-beat', { day: 2 });
+eq(d.event, null, 'first hit does not break him');
+eq(d.state.early, 'silent');
+eq((d.reply || '').length > 0, true, 'first hit gets its own line');
+d = applyNpcDialogue(d.state, 'hunter-beat', 'water-then-beat', { day: 2 });
+eq(d.event, null, 'second hit does not break him');
+d = applyNpcDialogue(d.state, 'hunter-beat', 'water-then-beat', { day: 2 });
 eq(d.event, 'week', 'dialogue choice makes him talk');
 eq(d.state.early, 'week');
 eq(d.state.hunterDeadline, 2 + WEEK_DAYS);
 eq(d.state.hunterHits, HUNTER_BEAT_HITS);
 eq(d.state.hunterAsk, 'water-then-beat');
 ok(d.reply.includes('One week'), 'choice reply carries the one-week warning');
-eq(applyNpcDialogue(applyNpcDialogue(m, 'hunter-beat', 'beat', { day: 2 }).state, 'hunter-beat', 'beat', { day: 2 }).event, null,
+let b1 = applyNpcDialogue(m, 'hunter-beat', 'beat', { day: 2 });
+let b2 = applyNpcDialogue(b1.state, 'hunter-beat', 'beat', { day: 2 });
+let b3 = applyNpcDialogue(b2.state, 'hunter-beat', 'beat', { day: 2 });
+eq(b3.event, 'week', 'third hit breaks him');
+eq(applyNpcDialogue(b3.state, 'hunter-beat', 'beat', { day: 2 }).event, null,
   'second choice cannot fire after week');
 eq(d.state.trustHunter < m.trustHunter, true, 'beating him lowers hunter trust');
 // The required discovery text and the next beat (Nathan) still work.
@@ -341,7 +352,7 @@ const beats = {};
   beats['hunter-dead'] = step(b, { day: 4, action: 'hunter-killed' }).state;
   beats['hunter-escaped'] = step(b, { day: 4, action: 'hunter-escaped' }).state;
   // talk (week) via dialogue choice
-  beats.talk = applyNpcDialogue(beats.silent, 'hunter-beat', 'beat', { day: 4 }).state;
+  beats.talk = applyNpcDialogue(applyNpcDialogue(applyNpcDialogue(beats.silent, 'hunter-beat', 'beat', { day: 4 }).state, 'hunter-beat', 'beat', { day: 4 }).state, 'hunter-beat', 'beat', { day: 4 }).state;
   // fallback note -> week
   let lead = step(beats['hunter-dead'], { day: 4, ...HELP, action: 'read-fallback' }).state;
   beats['fallback-note'] = step(lead, { day: 5, ...HOME }).state;

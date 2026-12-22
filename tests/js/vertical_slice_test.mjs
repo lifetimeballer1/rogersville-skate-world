@@ -89,6 +89,11 @@ eq(s.early, 'silent');
   eq(broke.state.early, 'week');
   ok(broke.line.includes('One week'), 'three melee hits break the hunter');
 }
+// F3 (E5): three hits in the hunter-beat dialogue; the third breaks him.
+s = applyNpcDialogue(s, 'hunter-beat', 'beat', { day: 1 }).state;
+eq(s.early, 'silent');
+s = applyNpcDialogue(s, 'hunter-beat', 'beat', { day: 1 }).state;
+eq(s.early, 'silent');
 s = applyNpcDialogue(s, 'hunter-beat', 'beat', { day: 1 }).state;
 eq(s.early, 'week');
 eq(earlyTarget(s), NATHAN_SITE);

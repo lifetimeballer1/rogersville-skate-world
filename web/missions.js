@@ -155,6 +155,9 @@ function whenTrue(key, ctx) {
     case 'not-arrival-seen': return !f.arrivalSeen && !f.letterRead;
     case 'not-claimed': return !f.claimed;
     case 'not-barricaded': return !f.barricaded;
+    case 'not-lit': return !f.lit;
+    case 'fallback-lead': return !!f.fallbackLead;
+    case 'not-fallback-lead': return !f.fallbackLead;
     default: return true;
   }
 }
