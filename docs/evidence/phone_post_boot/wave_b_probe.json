@@ -1,0 +1,5901 @@
+{
+  "root": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world",
+  "stamp": "5742ff8@2026-12-22T16:30:00Z",
+  "startedAt": "2026-12-22T17:18:47.059Z",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 3,
+    "mobile": true
+  },
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+  "stages": {
+    "q1": {
+      "ready": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "title",
+        "survivalMode": false,
+        "loadState": "ready",
+        "overlays": {
+          "title": true,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Noon",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 0,
+          "nightProgress": 0.25,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 39,
+          "sceneCalls": 187,
+          "sceneTris": 346155,
+          "worldCalls": 187,
+          "worldTris": 346155
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 28.7,
+          "fps_window": 1.9,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 8152.6,
+            "max": 8152.6,
+            "samples": 16
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 39
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "bootFrame": {
+        "calls": 188,
+        "tris": 346157,
+        "sceneCalls": 187,
+        "sceneTris": 346155,
+        "worldCalls": 187,
+        "worldTris": 346155,
+        "compositeCalls": 1
+      },
+      "spawn": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Dawn",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 3.4,
+          "nightProgress": 0.006,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "walk",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 50,
+          "sceneCalls": 247,
+          "sceneTris": 384670,
+          "worldCalls": 247,
+          "worldTris": 384670
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 43.9,
+          "fps_window": 43.6,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 36,
+            "max": 75.1,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 50
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "spawnFrame": {
+        "calls": 248,
+        "tris": 384672,
+        "sceneCalls": 247,
+        "sceneTris": 384670,
+        "worldCalls": 247,
+        "worldTris": 384670,
+        "compositeCalls": 1
+      },
+      "spawnShot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\spawn_1295_q1_after_390x844.png",
+        "bytes": 384553,
+        "width": 390,
+        "height": 844
+      },
+      "downtown": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Dawn",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 4,
+          "nightProgress": 0.007,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "walk",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 54,
+          "sceneCalls": 199,
+          "sceneTris": 414196,
+          "worldCalls": 199,
+          "worldTris": 414196
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 33.1,
+          "fps_window": 43.7,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 36,
+            "max": 142.7,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 54
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "downtownFrame": {
+        "calls": 212,
+        "tris": 452392,
+        "sceneCalls": 211,
+        "sceneTris": 452390,
+        "worldCalls": 211,
+        "worldTris": 452390,
+        "compositeCalls": 1
+      },
+      "downtownShot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\downtown_q1_after_390x844.png",
+        "bytes": 367658,
+        "width": 390,
+        "height": 844
+      },
+      "raid": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Night",
+        "survivalDay": 4,
+        "forceRaidNight": true,
+        "player": {
+          "x": 2196,
+          "y": -2446,
+          "h": 0,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 4,
+          "cycle": 702.6,
+          "nightProgress": 0.901,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "walk",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 59,
+          "sceneCalls": 73,
+          "sceneTris": 348318,
+          "worldCalls": 73,
+          "worldTris": 348318
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 53.7,
+          "fps_window": 17.9,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 36.1,
+            "max": 1883.9,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 59
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "raidFrame": {
+        "calls": 74,
+        "tris": 348326,
+        "sceneCalls": 73,
+        "sceneTris": 348324,
+        "worldCalls": 73,
+        "worldTris": 348324,
+        "compositeCalls": 1
+      },
+      "raidShot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\raid_night_q1_after_390x844.png",
+        "bytes": 349013,
+        "width": 390,
+        "height": 844
+      },
+      "afterVehQ1": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Night",
+        "survivalDay": 4,
+        "forceRaidNight": true,
+        "player": {
+          "x": 2196,
+          "y": -2446,
+          "h": 0,
+          "v": 0.01,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 4,
+          "cycle": 703.7,
+          "nightProgress": 0.902,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 59,
+          "sceneCalls": 80,
+          "sceneTris": 315313,
+          "worldCalls": 80,
+          "worldTris": 315313
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 15.1,
+          "fps_window": 16,
+          "frame_ms": {
+            "p50": 18.1,
+            "p95": 125.6,
+            "max": 1883.9,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 59
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "govAtmo": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Night",
+        "survivalDay": 4,
+        "forceRaidNight": true,
+        "player": {
+          "x": 2196,
+          "y": -2446,
+          "h": 0,
+          "v": 0.03,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 4,
+          "cycle": 705.2,
+          "nightProgress": 0.904,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": true,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": true
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 59,
+          "sceneCalls": 80,
+          "sceneTris": 315285,
+          "worldCalls": 80,
+          "worldTris": 315285
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 33.7,
+          "fps_window": 21,
+          "frame_ms": {
+            "p50": 18.1,
+            "p95": 36.1,
+            "max": 1883.9,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": true,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 59
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "govPost": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 0,
+        "timeOfDay": "Night",
+        "survivalDay": 4,
+        "forceRaidNight": true,
+        "player": {
+          "x": 2196,
+          "y": -2445.9,
+          "h": 0,
+          "v": 0.04,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 4,
+          "cycle": 705.9,
+          "nightProgress": 0.905,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": true,
+          "postShed": true,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 0,
+          "filmic": {
+            "quality": 0,
+            "phonePost": false,
+            "passes": [
+              "scene-direct"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 0,
+          "effectiveQuality": 0,
+          "noir": false,
+          "shed": true
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 74,
+          "tris": 230662,
+          "programs": 107,
+          "sceneCalls": 74,
+          "sceneTris": 230662,
+          "worldCalls": 74,
+          "worldTris": 230662
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 7.7,
+          "fps_window": 17.5,
+          "frame_ms": {
+            "p50": 35.5,
+            "p95": 53.3,
+            "max": 2421,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": true,
+            "postShed": true,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 0,
+            "filmic": {
+              "quality": 0,
+              "phonePost": false,
+              "passes": [
+                "scene-direct"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 74,
+            "tris": 230662,
+            "programs": 107
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "govError": null,
+      "afterVehShed": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 0,
+        "timeOfDay": "Night",
+        "survivalDay": 4,
+        "forceRaidNight": true,
+        "player": {
+          "x": 2196,
+          "y": -2445.9,
+          "h": 0,
+          "v": 0.01,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 4,
+          "cycle": 706.6,
+          "nightProgress": 0.906,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": true,
+          "postShed": true,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": true,
+          "probe": {
+            "phase": "done",
+            "forced": true,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": true,
+              "reason": "forced-pass",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 0,
+          "filmic": {
+            "quality": 0,
+            "phonePost": false,
+            "passes": [
+              "scene-direct"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": true,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": true,
+            "reason": "forced-pass",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 0,
+          "effectiveQuality": 0,
+          "noir": false,
+          "shed": true
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 74,
+          "tris": 230668,
+          "programs": 107,
+          "sceneCalls": 74,
+          "sceneTris": 230668,
+          "worldCalls": 74,
+          "worldTris": 230668
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 30.5,
+          "fps_window": 16.8,
+          "frame_ms": {
+            "p50": 35.8,
+            "p95": 54,
+            "max": 2421,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": true,
+            "postShed": true,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": true,
+            "probe": {
+              "phase": "done",
+              "forced": true,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": true,
+                "reason": "forced-pass",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 0,
+            "filmic": {
+              "quality": 0,
+              "phonePost": false,
+              "passes": [
+                "scene-direct"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 74,
+            "tris": 230668,
+            "programs": 107
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "wallMs": 193577
+    },
+    "q0": {
+      "ready": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "title",
+        "survivalMode": false,
+        "loadState": "ready",
+        "overlays": {
+          "title": true,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 0,
+        "timeOfDay": "Noon",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 0,
+          "nightProgress": 0.25,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": true,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": false,
+          "probe": {
+            "phase": "done",
+            "forced": false,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": false,
+              "reason": "forced-fail",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 0,
+          "filmic": {
+            "quality": 0,
+            "phonePost": false,
+            "passes": [
+              "scene-direct"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": false,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": false,
+            "reason": "forced-fail",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": false,
+          "reason": "forced-fail",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 0,
+          "effectiveQuality": 0,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 148,
+          "tris": 224434,
+          "programs": 36,
+          "sceneCalls": 148,
+          "sceneTris": 224434,
+          "worldCalls": 148,
+          "worldTris": 224434
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 47.5,
+          "fps_window": 5.4,
+          "frame_ms": {
+            "p50": 18.1,
+            "p95": 53.9,
+            "max": 6154.8,
+            "samples": 38
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": true,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": false,
+            "probe": {
+              "phase": "done",
+              "forced": false,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": false,
+                "reason": "forced-fail",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 0,
+            "filmic": {
+              "quality": 0,
+              "phonePost": false,
+              "passes": [
+                "scene-direct"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 148,
+            "tris": 224434,
+            "programs": 36
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "bootFrame": {
+        "calls": 148,
+        "tris": 224434,
+        "sceneCalls": 148,
+        "sceneTris": 224434,
+        "worldCalls": 148,
+        "worldTris": 224434,
+        "compositeCalls": 0
+      },
+      "spawn": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 0,
+        "timeOfDay": "Dawn",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 3.1,
+          "nightProgress": 0.005,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": true,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": false,
+          "probe": {
+            "phase": "done",
+            "forced": false,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": false,
+              "reason": "forced-fail",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 0,
+          "filmic": {
+            "quality": 0,
+            "phonePost": false,
+            "passes": [
+              "scene-direct"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": false,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": false,
+            "reason": "forced-fail",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": false,
+          "reason": "forced-fail",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 0,
+          "effectiveQuality": 0,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "walk",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 192,
+          "tris": 255098,
+          "programs": 62,
+          "sceneCalls": 192,
+          "sceneTris": 255098,
+          "worldCalls": 192,
+          "worldTris": 255098
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 46.8,
+          "fps_window": 47.7,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 36,
+            "max": 88.8,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": true,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": false,
+            "probe": {
+              "phase": "done",
+              "forced": false,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": false,
+                "reason": "forced-fail",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 0,
+            "filmic": {
+              "quality": 0,
+              "phonePost": false,
+              "passes": [
+                "scene-direct"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 192,
+            "tris": 255098,
+            "programs": 62
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "spawnFrame": {
+        "calls": 192,
+        "tris": 255098,
+        "sceneCalls": 192,
+        "sceneTris": 255098,
+        "worldCalls": 192,
+        "worldTris": 255098,
+        "compositeCalls": 0
+      },
+      "spawnShot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\spawn_1295_q0_before_390x844.png",
+        "bytes": 286940,
+        "width": 390,
+        "height": 844
+      },
+      "downtown": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 0,
+        "timeOfDay": "Dawn",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 4.2,
+          "nightProgress": 0.007,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": true,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": false,
+          "probe": {
+            "phase": "done",
+            "forced": false,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": false,
+              "reason": "forced-fail",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 0,
+          "filmic": {
+            "quality": 0,
+            "phonePost": false,
+            "passes": [
+              "scene-direct"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": false,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": false,
+            "reason": "forced-fail",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": false,
+          "reason": "forced-fail",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 0,
+          "effectiveQuality": 0,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "walk",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 186,
+          "tris": 352569,
+          "programs": 69,
+          "sceneCalls": 186,
+          "sceneTris": 352569,
+          "worldCalls": 186,
+          "worldTris": 352569
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 28.5,
+          "fps_window": 37.4,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 36.1,
+            "max": 396.1,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": true,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": false,
+            "probe": {
+              "phase": "done",
+              "forced": false,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": false,
+                "reason": "forced-fail",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 0,
+            "filmic": {
+              "quality": 0,
+              "phonePost": false,
+              "passes": [
+                "scene-direct"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 186,
+            "tris": 352569,
+            "programs": 69
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "downtownFrame": {
+        "calls": 186,
+        "tris": 352569,
+        "sceneCalls": 186,
+        "sceneTris": 352569,
+        "worldCalls": 186,
+        "worldTris": 352569,
+        "compositeCalls": 0
+      },
+      "downtownShot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\downtown_q0_before_390x844.png",
+        "bytes": 266185,
+        "width": 390,
+        "height": 844
+      },
+      "raid": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "play",
+        "survivalMode": true,
+        "loadState": "dismissed",
+        "overlays": {
+          "title": false,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 0,
+        "timeOfDay": "Night",
+        "survivalDay": 4,
+        "forceRaidNight": true,
+        "player": {
+          "x": 2196,
+          "y": -2446,
+          "h": 0,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 4,
+          "cycle": 702.8,
+          "nightProgress": 0.901,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": true,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": false,
+          "probe": {
+            "phase": "done",
+            "forced": false,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 0,
+            "result": {
+              "pass": false,
+              "reason": "forced-fail",
+              "samples": 0,
+              "fps": null,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            }
+          },
+          "visualQuality": 0,
+          "filmic": {
+            "quality": 0,
+            "phonePost": false,
+            "passes": [
+              "scene-direct"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": false,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 0,
+          "result": {
+            "pass": false,
+            "reason": "forced-fail",
+            "samples": 0,
+            "fps": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          }
+        },
+        "probeResult": {
+          "pass": false,
+          "reason": "forced-fail",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 0,
+          "effectiveQuality": 0,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "walk",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 67,
+          "tris": 263458,
+          "programs": 74,
+          "sceneCalls": 67,
+          "sceneTris": 263458,
+          "worldCalls": 67,
+          "worldTris": 263458
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 48.9,
+          "fps_window": 23,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 36.3,
+            "max": 1737.2,
+            "samples": 120
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": true,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": false,
+            "probe": {
+              "phase": "done",
+              "forced": false,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 0,
+              "result": {
+                "pass": false,
+                "reason": "forced-fail",
+                "samples": 0,
+                "fps": null,
+                "p50_ms": null,
+                "p95_ms": null,
+                "max_ms": null
+              }
+            },
+            "visualQuality": 0,
+            "filmic": {
+              "quality": 0,
+              "phonePost": false,
+              "passes": [
+                "scene-direct"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 67,
+            "tris": 263458,
+            "programs": 74
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "On foot"
+      },
+      "raidFrame": {
+        "calls": 67,
+        "tris": 263454,
+        "sceneCalls": 67,
+        "sceneTris": 263454,
+        "worldCalls": 67,
+        "worldTris": 263454,
+        "compositeCalls": 0
+      },
+      "raidShot": {
+        "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\raid_night_q0_before_390x844.png",
+        "bytes": 244986,
+        "width": 390,
+        "height": 844
+      },
+      "wallMs": 30030
+    },
+    "natural": {
+      "ready": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "title",
+        "survivalMode": false,
+        "loadState": "ready",
+        "overlays": {
+          "title": true,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Noon",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 0,
+          "nightProgress": 0.25,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": null,
+          "probe": {
+            "phase": "running",
+            "forced": null,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 25,
+            "result": null
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "running",
+          "forced": null,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 25,
+          "result": null
+        },
+        "probeResult": null,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 39,
+          "sceneCalls": 187,
+          "sceneTris": 346155,
+          "worldCalls": 187,
+          "worldTris": 346155
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 50.6,
+          "fps_window": 2.8,
+          "frame_ms": {
+            "p50": 17.9,
+            "p95": 18.2,
+            "max": 8902.2,
+            "samples": 26
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": null,
+            "probe": {
+              "phase": "running",
+              "forced": null,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 25,
+              "result": null
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 39
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "after": {
+        "viewport": [
+          390,
+          844
+        ],
+        "dpr": 3,
+        "phoneSustained": true,
+        "coarse": true,
+        "mode": "title",
+        "survivalMode": false,
+        "loadState": "ready",
+        "overlays": {
+          "title": true,
+          "pause": false,
+          "over": false
+        },
+        "visualQuality": 1,
+        "timeOfDay": "Noon",
+        "survivalDay": 1,
+        "forceRaidNight": false,
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "skate",
+          "vehType": "skate"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "survival": {
+          "day": 1,
+          "cycle": 0,
+          "nightProgress": 0.25,
+          "raidActive": false,
+          "raidLine": ""
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "phonePost": {
+          "boot": true,
+          "forced": null,
+          "probe": {
+            "phase": "done",
+            "forced": null,
+            "windowMs": 1500,
+            "minFrames": 12,
+            "floorFps": 50,
+            "maxP95Ms": 34,
+            "samples": 85,
+            "result": {
+              "pass": true,
+              "reason": "holds-budget",
+              "samples": 83,
+              "fps": 55.9,
+              "p50_ms": 18,
+              "p95_ms": 18.1,
+              "max_ms": 18.5
+            }
+          },
+          "visualQuality": 1,
+          "filmic": {
+            "quality": 1,
+            "phonePost": true,
+            "passes": [
+              "scene-hdr",
+              "composite-phone"
+            ],
+            "msaa": 0,
+            "hdr": true,
+            "fbFallback": null
+          }
+        },
+        "probe": {
+          "phase": "done",
+          "forced": null,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 85,
+          "result": {
+            "pass": true,
+            "reason": "holds-budget",
+            "samples": 83,
+            "fps": 55.9,
+            "p50_ms": 18,
+            "p95_ms": 18.1,
+            "max_ms": 18.5
+          }
+        },
+        "probeResult": {
+          "pass": true,
+          "reason": "holds-budget",
+          "samples": 83,
+          "fps": 55.9,
+          "p50_ms": 18,
+          "p95_ms": 18.1,
+          "max_ms": 18.5
+        },
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "post": {
+          "activePath": "filmic",
+          "governorQuality": 1,
+          "effectiveQuality": 1,
+          "noir": false,
+          "shed": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        },
+        "renderer": {
+          "calls": 1,
+          "tris": 2,
+          "programs": 39,
+          "sceneCalls": 187,
+          "sceneTris": 346155,
+          "worldCalls": 187,
+          "worldTris": 346155
+        },
+        "diag": {
+          "build": {
+            "sha": "5742ff8",
+            "built_at": "2026-12-22T16:30:00Z",
+            "source": "meta"
+          },
+          "fps_ema": 55.6,
+          "fps_window": 9,
+          "frame_ms": {
+            "p50": 18,
+            "p95": 18.1,
+            "max": 8902.2,
+            "samples": 95
+          },
+          "pixelRatio": 1.25,
+          "governor": {
+            "step": 0,
+            "shadowOff": true,
+            "lampOff": false,
+            "pixelRatio": 1.25,
+            "atmosphereShed": false,
+            "postShed": false,
+            "locked30": false
+          },
+          "phonePost": {
+            "boot": true,
+            "forced": null,
+            "probe": {
+              "phase": "done",
+              "forced": null,
+              "windowMs": 1500,
+              "minFrames": 12,
+              "floorFps": 50,
+              "maxP95Ms": 34,
+              "samples": 85,
+              "result": {
+                "pass": true,
+                "reason": "holds-budget",
+                "samples": 83,
+                "fps": 55.9,
+                "p50_ms": 18,
+                "p95_ms": 18.1,
+                "max_ms": 18.5
+              }
+            },
+            "visualQuality": 1,
+            "filmic": {
+              "quality": 1,
+              "phonePost": true,
+              "passes": [
+                "scene-hdr",
+                "composite-phone"
+              ],
+              "msaa": 0,
+              "hdr": true,
+              "fbFallback": null
+            }
+          },
+          "renderer": {
+            "calls": 1,
+            "tris": 2,
+            "programs": 39
+          },
+          "diagErrors": {
+            "count": 0,
+            "items": []
+          }
+        },
+        "visualError": null,
+        "lastFrameError": null,
+        "hudVeh": "Skateboard"
+      },
+      "readyAt": 1797960181212,
+      "doneAt": 1797960182447,
+      "elapsedMs": 1235
+    }
+  },
+  "console": [
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] ambient traffic: 22057 nodes, 22110 edges, 12 cars"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] pedestrians: 8 (8 A), downtown paths 42/419, social ready"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] phone post probe: kept Q1 (forced-pass)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] ambient traffic: 22057 nodes, 22110 edges, 12 cars"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] pedestrians: 8 (8 A), downtown paths 42/419, social ready"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] phone post probe: kept Q1 (forced-pass)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality: fps 33 <28 for 4s, atmosphere shed first"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality: fps 10 <28 for 4s, post shed second"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post shed, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post shed, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post shed, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] ambient traffic: 22057 nodes, 22110 edges, 12 cars"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] pedestrians: 8 (8 A), downtown paths 42/419, social ready"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post shed, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] phone post probe: shed to Q0 (forced-fail)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post shed, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post shed, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] ambient traffic: 22057 nodes, 22110 edges, 12 cars"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] pedestrians: 8 (8 A), downtown paths 42/419, social ready"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] auto-quality reset (vehicle change): pixelRatio=1.25 phone tier (post Q1, shadows off)"
+    },
+    {
+      "type": "log",
+      "text": "[rsw] phone post probe: kept Q1 (holds-budget, 55.9 fps)"
+    }
+  ],
+  "pageErrors": [],
+  "logEntries": [
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/load_screen.js"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    },
+    {
+      "level": "warning",
+      "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. ",
+      "url": "http://127.0.0.1:53502/web/game_audio.js?v=audio5"
+    }
+  ],
+  "httpErrors": [],
+  "netFailed": [],
+  "checks": [
+    {
+      "name": "Q1: ready reached",
+      "pass": true,
+      "detail": "ready"
+    },
+    {
+      "name": "Q1: phone sustained + coarse",
+      "pass": true,
+      "detail": {
+        "phoneSustained": true,
+        "coarse": true
+      }
+    },
+    {
+      "name": "Q1: visualQuality 1 at boot",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "Q1: phonePost true + scene-hdr/composite-phone passes",
+      "pass": true,
+      "detail": {
+        "quality": 1,
+        "phonePost": true,
+        "passes": [
+          "scene-hdr",
+          "composite-phone"
+        ],
+        "msaa": 0,
+        "hdr": true,
+        "fbFallback": null,
+        "width": 487,
+        "height": 1055,
+        "bandCount": 4,
+        "bandSoftness": 0.75,
+        "vignetteMax": 0.36,
+        "grainActive": 0,
+        "depthActive": false,
+        "inkFrom": "luma"
+      }
+    },
+    {
+      "name": "Q1: governor flags clean at boot",
+      "pass": true,
+      "detail": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": false,
+        "locked30": false
+      }
+    },
+    {
+      "name": "Q1: forced-pass probe result",
+      "pass": true,
+      "detail": {
+        "phase": "done",
+        "forced": true,
+        "windowMs": 1500,
+        "minFrames": 12,
+        "floorFps": 50,
+        "maxP95Ms": 34,
+        "samples": 0,
+        "result": {
+          "pass": true,
+          "reason": "forced-pass",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        }
+      }
+    },
+    {
+      "name": "Q1: rider ink outline visible at boot",
+      "pass": true,
+      "detail": {
+        "rig": "skate",
+        "newRider": true,
+        "legacy": {
+          "total": 0,
+          "visible": 0
+        },
+        "baked": {
+          "total": 1,
+          "visible": 1,
+          "names": [
+            "RiderASlate_ink"
+          ]
+        },
+        "total": 1,
+        "visible": 1
+      }
+    },
+    {
+      "name": "Q1: composite adds +1 draw call at boot",
+      "pass": true,
+      "detail": {
+        "calls": 188,
+        "tris": 346157,
+        "sceneCalls": 187,
+        "sceneTris": 346155,
+        "worldCalls": 187,
+        "worldTris": 346155,
+        "compositeCalls": 1
+      }
+    },
+    {
+      "name": "Q1: spawn 1295 in play",
+      "pass": true,
+      "detail": {
+        "x": 26,
+        "y": -630,
+        "h": 1.86,
+        "v": 0,
+        "type": "walk",
+        "vehType": "walk"
+      }
+    },
+    {
+      "name": "Q1: spawn keeps Q1 + ink outline",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "outline": {
+          "rig": "walk",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        }
+      }
+    },
+    {
+      "name": "Q1: spawn composite +1 draw call",
+      "pass": true,
+      "detail": {
+        "calls": 248,
+        "tris": 384672,
+        "sceneCalls": 247,
+        "sceneTris": 384670,
+        "worldCalls": 247,
+        "worldTris": 384670,
+        "compositeCalls": 1
+      }
+    },
+    {
+      "name": "Q1: downtown teleport + Q1",
+      "pass": true,
+      "detail": {
+        "player": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "townSpawn": {
+          "x": 2279,
+          "y": -3050.1
+        },
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        }
+      }
+    },
+    {
+      "name": "Q1: raid night active + Q1",
+      "pass": true,
+      "detail": {
+        "timeOfDay": "Night",
+        "survival": {
+          "day": 4,
+          "cycle": 702.6,
+          "nightProgress": 0.901,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        }
+      }
+    },
+    {
+      "name": "Q1: vehicle change keeps Q1",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        }
+      }
+    },
+    {
+      "name": "Q1: governor sheds atmosphere on low fps",
+      "pass": true,
+      "detail": {
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": true,
+          "postShed": false,
+          "locked30": false
+        },
+        "vq": 1
+      }
+    },
+    {
+      "name": "Q1: governor sheds post to Q0 on low fps",
+      "pass": true,
+      "detail": {
+        "vq": 0,
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": true,
+          "postShed": true,
+          "locked30": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        }
+      }
+    },
+    {
+      "name": "Q1: vehicle change after shed keeps Q0",
+      "pass": true,
+      "detail": {
+        "vq": 0,
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": true,
+          "postShed": true,
+          "locked30": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        }
+      }
+    },
+    {
+      "name": "Q1: governor shed path reached",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "Q0: ready reached",
+      "pass": true,
+      "detail": "ready"
+    },
+    {
+      "name": "Q0: visualQuality 0 at boot",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "Q0: phonePost false + scene-direct passes",
+      "pass": true,
+      "detail": {
+        "quality": 0,
+        "phonePost": false,
+        "passes": [
+          "scene-direct"
+        ],
+        "msaa": 0,
+        "hdr": true,
+        "fbFallback": null,
+        "width": 488,
+        "height": 1055,
+        "bandCount": 4,
+        "bandSoftness": 0.75,
+        "vignetteMax": 0.36,
+        "grainActive": 0,
+        "depthActive": false,
+        "inkFrom": "luma"
+      }
+    },
+    {
+      "name": "Q0: governor postShed true at boot",
+      "pass": true,
+      "detail": {
+        "step": 0,
+        "shadowOff": true,
+        "lampOff": false,
+        "pixelRatio": 1.25,
+        "atmosphereShed": false,
+        "postShed": true,
+        "locked30": false
+      }
+    },
+    {
+      "name": "Q0: forced-fail probe result",
+      "pass": true,
+      "detail": {
+        "phase": "done",
+        "forced": false,
+        "windowMs": 1500,
+        "minFrames": 12,
+        "floorFps": 50,
+        "maxP95Ms": 34,
+        "samples": 0,
+        "result": {
+          "pass": false,
+          "reason": "forced-fail",
+          "samples": 0,
+          "fps": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        }
+      }
+    },
+    {
+      "name": "Q0: no runtime outline hulls at boot (new-model ink stays baked)",
+      "pass": true,
+      "detail": {
+        "rig": "skate",
+        "newRider": true,
+        "legacy": {
+          "total": 0,
+          "visible": 0
+        },
+        "baked": {
+          "total": 1,
+          "visible": 1,
+          "names": [
+            "RiderASlate_ink"
+          ]
+        },
+        "total": 1,
+        "visible": 1
+      }
+    },
+    {
+      "name": "Q0: composite adds 0 draw calls at boot",
+      "pass": true,
+      "detail": {
+        "calls": 148,
+        "tris": 224434,
+        "sceneCalls": 148,
+        "sceneTris": 224434,
+        "worldCalls": 148,
+        "worldTris": 224434,
+        "compositeCalls": 0
+      }
+    },
+    {
+      "name": "Q1 vs Q0: composite is exactly +1 draw call",
+      "pass": true,
+      "detail": {
+        "q1": 1,
+        "q0": 0
+      }
+    },
+    {
+      "name": "Q0: spawn 1295 Q0",
+      "pass": true,
+      "detail": {
+        "player": {
+          "x": 26,
+          "y": -630,
+          "h": 1.86,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "vq": 0,
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        }
+      }
+    },
+    {
+      "name": "Q0/Q1 spawn share Day 1 Dawn",
+      "pass": true,
+      "detail": {
+        "q1": {
+          "day": 1,
+          "tod": "Dawn",
+          "cycle": 3.4
+        },
+        "q0": {
+          "day": 1,
+          "tod": "Dawn",
+          "cycle": 3.1
+        }
+      }
+    },
+    {
+      "name": "Q0: downtown Q0",
+      "pass": true,
+      "detail": {
+        "player": {
+          "x": 2279,
+          "y": -3050.1,
+          "h": 0.07,
+          "v": 0,
+          "type": "walk",
+          "vehType": "walk"
+        },
+        "vq": 0,
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        }
+      }
+    },
+    {
+      "name": "Q0: raid night Q0",
+      "pass": true,
+      "detail": {
+        "timeOfDay": "Night",
+        "survival": {
+          "day": 4,
+          "cycle": 702.8,
+          "nightProgress": 0.901,
+          "raidActive": true,
+          "raidLine": "Night raid — raiders are at your base!"
+        },
+        "vq": 0,
+        "filmic": {
+          "quality": 0,
+          "phonePost": false,
+          "passes": [
+            "scene-direct"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 488,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        }
+      }
+    },
+    {
+      "name": "Natural: Q1 active at boot before the probe decides",
+      "pass": true,
+      "detail": {
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "probe": {
+          "phase": "running",
+          "forced": null,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 25,
+          "result": null
+        }
+      }
+    },
+    {
+      "name": "Natural: probe decides after its 1-2 s window (gap restart allowed)",
+      "pass": true,
+      "detail": {
+        "elapsedMs": 1235,
+        "windowMs": 1500,
+        "probe": {
+          "phase": "done",
+          "forced": null,
+          "windowMs": 1500,
+          "minFrames": 12,
+          "floorFps": 50,
+          "maxP95Ms": 34,
+          "samples": 85,
+          "result": {
+            "pass": true,
+            "reason": "holds-budget",
+            "samples": 83,
+            "fps": 55.9,
+            "p50_ms": 18,
+            "p95_ms": 18.1,
+            "max_ms": 18.5
+          }
+        }
+      }
+    },
+    {
+      "name": "Natural: decision matches live state",
+      "pass": true,
+      "detail": {
+        "result": {
+          "pass": true,
+          "reason": "holds-budget",
+          "samples": 83,
+          "fps": 55.9,
+          "p50_ms": 18,
+          "p95_ms": 18.1,
+          "max_ms": 18.5
+        },
+        "vq": 1,
+        "filmic": {
+          "quality": 1,
+          "phonePost": true,
+          "passes": [
+            "scene-hdr",
+            "composite-phone"
+          ],
+          "msaa": 0,
+          "hdr": true,
+          "fbFallback": null,
+          "width": 487,
+          "height": 1055,
+          "bandCount": 4,
+          "bandSoftness": 0.75,
+          "vignetteMax": 0.36,
+          "grainActive": 0,
+          "depthActive": false,
+          "inkFrom": "luma"
+        },
+        "governor": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": false,
+          "locked30": false
+        },
+        "outline": {
+          "rig": "skate",
+          "newRider": true,
+          "legacy": {
+            "total": 0,
+            "visible": 0
+          },
+          "baked": {
+            "total": 1,
+            "visible": 1,
+            "names": [
+              "RiderASlate_ink"
+            ]
+          },
+          "total": 1,
+          "visible": 1
+        }
+      }
+    },
+    {
+      "name": "Natural: auto-shed path verified (probe fail or governor shed -> Q0)",
+      "pass": true,
+      "detail": {
+        "natural": {
+          "pass": true,
+          "reason": "holds-budget",
+          "samples": 83,
+          "fps": 55.9,
+          "p50_ms": 18,
+          "p95_ms": 18.1,
+          "max_ms": 18.5
+        },
+        "governorShed": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": true,
+          "postShed": true,
+          "locked30": false
+        },
+        "forcedFail": {
+          "step": 0,
+          "shadowOff": true,
+          "lampOff": false,
+          "pixelRatio": 1.25,
+          "atmosphereShed": false,
+          "postShed": true,
+          "locked30": false
+        }
+      }
+    },
+    {
+      "name": "6 before/after screenshots captured",
+      "pass": true,
+      "detail": [
+        {
+          "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\spawn_1295_q1_after_390x844.png",
+          "bytes": 384553,
+          "size": [
+            390,
+            844
+          ]
+        },
+        {
+          "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\downtown_q1_after_390x844.png",
+          "bytes": 367658,
+          "size": [
+            390,
+            844
+          ]
+        },
+        {
+          "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\raid_night_q1_after_390x844.png",
+          "bytes": 349013,
+          "size": [
+            390,
+            844
+          ]
+        },
+        {
+          "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\spawn_1295_q0_before_390x844.png",
+          "bytes": 286940,
+          "size": [
+            390,
+            844
+          ]
+        },
+        {
+          "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\downtown_q0_before_390x844.png",
+          "bytes": 266185,
+          "size": [
+            390,
+            844
+          ]
+        },
+        {
+          "path": "C:\\Users\\Bubs\\.capy\\worktrees\\jam_01MAF7A0EPQTF6MRV07514555Z\\rogersville-skate-world\\docs\\evidence\\phone_post_boot\\raid_night_q0_before_390x844.png",
+          "bytes": 244986,
+          "size": [
+            390,
+            844
+          ]
+        }
+      ]
+    },
+    {
+      "name": "screenshots are 390x844 PNGs",
+      "pass": true,
+      "detail": [
+        {
+          "file": "spawn_1295_q1_after_390x844.png",
+          "size": [
+            390,
+            844
+          ],
+          "bytes": 384553
+        },
+        {
+          "file": "downtown_q1_after_390x844.png",
+          "size": [
+            390,
+            844
+          ],
+          "bytes": 367658
+        },
+        {
+          "file": "raid_night_q1_after_390x844.png",
+          "size": [
+            390,
+            844
+          ],
+          "bytes": 349013
+        },
+        {
+          "file": "spawn_1295_q0_before_390x844.png",
+          "size": [
+            390,
+            844
+          ],
+          "bytes": 286940
+        },
+        {
+          "file": "downtown_q0_before_390x844.png",
+          "size": [
+            390,
+            844
+          ],
+          "bytes": 266185
+        },
+        {
+          "file": "raid_night_q0_before_390x844.png",
+          "size": [
+            390,
+            844
+          ],
+          "bytes": 244986
+        }
+      ]
+    },
+    {
+      "name": "0 console errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 page errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 log errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 HTTP errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no frame/visual errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no error thrown by probe",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "finishedAt": "2026-12-22T17:23:04.404Z",
+  "stderrTail": "",
+  "errors": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "logErrors": [],
+    "httpErrors": [],
+    "netFailed": []
+  },
+  "passed": 42,
+  "failed": 0
+}

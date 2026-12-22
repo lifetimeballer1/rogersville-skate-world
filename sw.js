@@ -9,7 +9,7 @@
 // paired with old files. Registration is fail-soft (index.html); a failure here
 // just leaves the plain network behaviour.
 
-const CACHE = 'rsw-runtime-v3';
+const CACHE = 'rsw-runtime-v4';
 const MAX_CACHE_BYTES = 8 * 1024 * 1024;
 
 const APP_SHELL = [
@@ -155,6 +155,7 @@ const MODULES = [
   './web/noir_toggle.js',
   './web/objectives.js',
   './web/overgrowth.js',
+  './web/phone_post_probe.js',
   './web/photo_spots.js',
   './web/placement_consumer.js',
   './web/player_look.js',

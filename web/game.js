@@ -24,6 +24,7 @@ import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupM
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { parseBuildStamp, summarizeFrameTimes, resolveTWorld, QA_TIME, qaTimeProgress, rescaleCycleForDay } from './phone_harness.js';
+import { createPhonePostProbe, parsePhonePostForce } from './phone_post_probe.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
 import { VARIANT_IDS, variantSample, rainLookFor } from './atmosphere_variants.js';
 import { createAmbientAir } from './ambient_air.js';
@@ -710,10 +711,16 @@ let mapChunkLayer = null;
 // concurrency at 3, and trickle the rest in idle time after the title is
 // up. Desktop loads exactly as before.
 const PHONE_BOOT = COARSE_POINTER;
-// S8: phones boot at Q1 (single composite post) only after the frame-time
-// check passes on the iPhone test device. That check has not run, so phones
-// stay on Q0 (true off path) until it does. Flip to true only with numbers.
-const PHONE_POST_BOOT = false;
+// S8: phones boot at Q1 (one composite + rider outline) behind a short
+// boot-time frame probe. The probe keeps Q1 only if the first ~1.5 s of
+// frames after the load screen is ready holds the phone budget; otherwise
+// it sheds post to Q0 (postShed) exactly like the governor's second rung.
+// ?phonepost=1|0 forces the probe result for headless evidence only.
+const PHONE_POST_BOOT = true;
+const PHONE_POST_FORCE = parsePhonePostForce(
+  (() => { try { return new URLSearchParams(window.location.search).get('phonepost'); } catch (e) { return null; } })());
+const phonePostProbe = createPhonePostProbe({ forced: PHONE_POST_FORCE });
+window.__rsw.phonePostProbe = phonePostProbe;
 const BOOT_SPAWN = [26, -630]; // 1295 Turner Lindsey
 const bootNear = (anchor, radiusM) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= radiusM;
@@ -3479,6 +3486,21 @@ function diagnosticsText() {
       pixelRatio: renderer.getPixelRatio(), atmosphereShed: atmosphereShed,
       postShed: postShed, locked30: govLocked30,
     },
+    phonePost: {
+      boot: PHONE_POST_BOOT,
+      forced: PHONE_POST_FORCE,
+      probe: phonePostProbe.state(),
+      visualQuality: window.__rsw.visualQuality ?? null,
+      filmic: (() => {
+        try {
+          const d = filmicPost && filmicPost.debug ? filmicPost.debug() : null;
+          return d ? {
+            quality: d.quality, phonePost: d.phonePost, passes: d.passes,
+            msaa: d.msaa, hdr: d.hdr, fbFallback: d.fbFallback,
+          } : null;
+        } catch (e) { return null; }
+      })(),
+    },
     renderer: { calls: info.calls ?? null, tris: info.triangles ?? null, programs: (renderer.info.programs || []).length },
     world: {
       mode: state.mode, survival: !!state.survival, day: window.__rsw.survivalDay ?? null,
@@ -5437,19 +5459,15 @@ function govSteps() {
 // targets freed, shadows off — see there), so the `? 1` below is only a
 // belt-and-braces default if resetGovernor has not run yet.
 function visualQualityLevel() {
-  if (govShadowOff || postShed) return 0;
-  // S8: phones run the one-composite Q1 path only when the boot frame-time
-  // check passed; Q0 (direct render, targets freed) is reached after the
-  // governor has shed twice: atmosphere first, post second. Until then the
-  // coarse-pointer guard below keeps phones on Q0.
-  if (PHONE_POST_BOOT && window.matchMedia('(pointer: coarse)').matches) {
+  if (postShed) return 0;
+  // S8: phones boot at Q1 (one composite + rider outline) behind the boot
+  // frame probe. The probe or the governor's post rung sets postShed -> Q0
+  // (direct render, targets freed); shadows stay off on phone either way.
+  if (PHONE_SUSTAINED) {
+    if (!PHONE_POST_BOOT) return 0;
     return govStep >= 2 ? 0 : 1;
   }
-  // Phones stay on the cheap direct-render tier even if the governor steps
-  // pixel ratio: raising overgrowth/post on a coarse pointer blows the
-  // triangle and fill budget. iPhone 14+ uses the same floor even when a
-  // desktop audit spoofs the UA without a coarse pointer.
-  if (PHONE_SUSTAINED) return 0;
+  if (govShadowOff) return 0;
   if (window.matchMedia('(pointer: coarse)').matches) return 0;
   if (govStep >= 2) return 0;
   if (govStep === 1) return 1;
@@ -5457,7 +5475,35 @@ function visualQualityLevel() {
 }
 
 let atmosphereShed = false; // governor rung 1: atmosphere before pixels
-let postShed = false; // governor rung 2: post off (Q0 direct) before pixels
+let postShed = PHONE_SUSTAINED && PHONE_POST_FORCE === false; // governor rung 2 / phone probe fail: post off (Q0 direct)
+
+function applyPhonePostProbeResult(res) {
+  if (!res) return;
+  if (window.__rsw) window.__rsw.phonePostProbeResult = { ...res };
+  if (res.pass) {
+    console.log('[rsw] phone post probe: kept Q1 (' + res.reason +
+      (res.fps != null ? ', ' + res.fps + ' fps' : '') + ')');
+    return;
+  }
+  postShed = true;
+  applyVisualQuality();
+  console.log('[rsw] phone post probe: shed to Q0 (' + res.reason +
+    (res.fps != null ? ', ' + res.fps + ' fps' : '') + ')');
+}
+
+function beginPhonePostProbe() {
+  if (!PHONE_SUSTAINED || !PHONE_POST_BOOT) return;
+  const res = phonePostProbe.begin(performance.now());
+  if (res) applyPhonePostProbeResult(res);
+}
+
+function tickPhonePostProbe(t, rawDt) {
+  if (!PHONE_SUSTAINED || !PHONE_POST_BOOT) return;
+  if (!phonePostProbe.isRunning()) return;
+  const res = phonePostProbe.sample(rawDt * 1000, t);
+  if (res) applyPhonePostProbeResult(res);
+}
+
 function applyVisualQuality() {
   const q = visualQualityLevel();
   const aq = atmosphereShed ? 0 : q; // ambient/teeth/event particles first
@@ -5493,16 +5539,18 @@ function resetGovernor() {
   govLastT = 0; // do not count paused time toward the next low-fps window
   const steps = govSteps();
   govStep = 0; govLampOff = false;
-  // Phones start at the lowest visual tier (govShadowOff -> quality 0:
-  // post chain off with its HDR/MSAA render targets freed, sun shadows
-  // off). Previously coarse started at quality 1 and only reached tier 0
-  // after ~20 s of low fps through every governor rung — Safari could
-  // jetsam the tab from memory pressure before that ever happened.
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   govShadowOff = false;
-  atmosphereShed = false;
-  postShed = false;
   govRadiusShrunk = false;
+  // Phones keep the look state across vehicle changes: the boot probe's
+  // Q1/Q0 decision and the governor's atmosphere/post shed rungs are
+  // session state, not per-vehicle state. Re-enabling Q1 after it was shed
+  // would put the hot path back on mid-session. Desktop still resets.
+  if (!PHONE_SUSTAINED) {
+    atmosphereShed = false;
+    postShed = false;
+    if (post && post.resetShed) post.resetShed();
+  }
   if (coarse && layoutVisual) {
     layoutVisual.setViewRadius(
       PHONE_SUSTAINED ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
@@ -5511,7 +5559,6 @@ function resetGovernor() {
   if (coarse && placement) {
     placement.setViewRadius(PHONE_SUSTAINED ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M);
   }
-  if (post && post.resetShed) post.resetShed();
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   // iPhone 14+ keeps the contact blob and skips the sun shadow pass entirely.
@@ -5528,7 +5575,7 @@ function resetGovernor() {
   }
   applyVisualQuality();
   console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] +
-    (coarse ? ' phone tier (post off, shadows throttled)' : ' shadows on'));
+    (coarse ? ' phone tier (post ' + (postShed ? 'shed' : 'Q1') + ', shadows off)' : ' shadows on'));
 }
 
 function tickGovernor() {
@@ -18600,6 +18647,7 @@ function frame(t) {
     fpsTimeEma = fpsTimeEma ? fpsTimeEma * k + m * (1 - k) : m; fpsEma = 1 / fpsTimeEma;
     if (state.mode !== 'paused' || !perfCount) recordPerfFrame(rawDt * 1000);
   }
+  tickPhonePostProbe(t, rawDt);
   last = t;
   try {
     // game-feel hit stop: freeze the simulation for a few frames on a landed
@@ -19256,6 +19304,7 @@ fetch('town.json')
       if (window.__rsw && window.__rsw.blenderMapSkippedPhone && window.__rswMark) {
         window.__rswMark('rsw:phone-ready');
       }
+      beginPhonePostProbe();
       startBootTrickle();
       if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
     })().catch(err => {
