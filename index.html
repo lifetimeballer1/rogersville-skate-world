@@ -525,6 +525,9 @@
   body.npc-talking #rsw-survival-hud .sh-raid,
   body.npc-talking #rsw-survival-hud .sh-goal,
   body.npc-talking #rsw-survival-hud .sh-radio-card { display: none !important; }
+  @media (max-width: 430px) and (min-height: 800px) {
+    #npc-dialogue.late-card { max-height: min(52vh, 440px); }
+  }
 
   button:focus-visible,
   [role="button"]:focus-visible,
