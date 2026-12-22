@@ -12492,8 +12492,7 @@ function loadBaseHouseModel() {
 function initBase() {
   loadInventory();
   loadGateState();
-  fetch(new URL('../data/game/base_sites.json', import.meta.url).href)
-    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  fetchJsonShared('data/game/base_sites.json')
     .then(d => { if (d && Array.isArray(d.sites)) baseSitesList = d.sites; })
     .catch(() => { /* site line falls back to base.getSite() */ });
     window.__rsw.inventory = inventory;
@@ -12554,6 +12553,7 @@ function initBase() {
   placeCarPartMarkers();
   base = createBaseSystem({
     THREE, scene,
+    sitesData: baseSitesList.length ? { sites: baseSitesList } : undefined,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
     pieceGround: (x, y) => worldGroundHeight(x, y), // visual seat: never 0 while the grid loads
     persist: () => saveProfileNow(),
@@ -18345,7 +18345,6 @@ function initSurvival(poisData, siteData) {
     onboarding.load(survivalProfile.flags && survivalProfile.flags.buildFeel);
   }
   if (!buildSfx) {
-    initAudio();
     const cueMap = {
       'trap-place': 'build-place', 'build-remove': 'build-remove',
       'chit-sell': 'pickup', 'chit-buy': 'pickup', beacon: 'pickup',
@@ -18874,19 +18873,31 @@ if (!PHONE_BOOT) loadGroundGrid();
 
 let dataStageDone = 0;
 const dataStageTick = () => loadScreen.tick('data', ++dataStageDone, 4);
-const roadPaintReady = fetch('data/game/road_paint.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+// One fetch per data file, shared by every consumer (layout/placement/scatter
+// are read by both their own layer and world dressing; base_sites by the
+// boot gate, initBase and base.js). Keyed by resolved URL so relative and
+// import.meta.url forms collapse to the same request.
+const sharedJsonFetches = new Map();
+function fetchJsonShared(url) {
+  let key;
+  try { key = new URL(url, document.baseURI).href; } catch (e) { key = String(url); }
+  if (!sharedJsonFetches.has(key)) {
+    sharedJsonFetches.set(key, fetch(url).then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }));
+  }
+  return sharedJsonFetches.get(key);
+}
+const roadPaintReady = fetchJsonShared('data/game/road_paint.json')
   .catch(() => null).then(v => { dataStageTick(); return v; });
 // Editable water widths/depths/colours; failure falls back to the defaults
 // mirrored in web/water_geometry.js, never to missing creeks.
-const waterConfigReady = fetch('data/game/water.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+const waterConfigReady = fetchJsonShared('data/game/water.json')
   .catch(() => null).then(v => { dataStageTick(); return v; });
-const poisReady = fetch('data/game/pois.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+const poisReady = fetchJsonShared('data/game/pois.json')
   .catch(() => null).then(v => { dataStageTick(); return v; });
-const baseSitesReady = fetch('data/game/base_sites.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+const baseSitesReady = fetchJsonShared('data/game/base_sites.json')
   .catch(() => null).then(v => { dataStageTick(); return v; });
 // Layout A placement layer (named street signs, new-asset parked cars,
 // full driveways from the actual road to the building): loads beside the
@@ -18897,8 +18908,7 @@ const baseSitesReady = fetch('data/game/base_sites.json')
 // footprints, facing the actual roads. Awaited beside buildingOverridesReady
 // so procedural suppression is decided before buildWorld; failure is a
 // missing layer (old buildings stay), never a dead game.
-const layoutVisualReady = fetch('data/game/layout_corridor.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+const layoutVisualReady = fetchJsonShared('data/game/layout_corridor.json')
   .then(doc => {
     const c = sanitizeCorridor(doc);
     window.__rsw.layoutCorridor = { ...c, counts: zoneCounts(c.placements) };
@@ -18974,8 +18984,7 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
     window.__rsw.layoutVisualError = String((err && err.message) || err);
     return null;
   });
-const placementReady = fetch('data/game/placement.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+const placementReady = fetchJsonShared('data/game/placement.json')
   .then(data => {
     placementDoc = data;
     if (overgrowth && overgrowth.setPlacement) overgrowth.setPlacement(data);
@@ -19023,8 +19032,7 @@ const placementReady = fetch('data/game/placement.json')
 // distance-culled clones near the player (see web/zone_scatter.js).
 // Loads beside the town, never blocks it; no colliders, so scatter can
 // never block the guided route or create invisible walls.
-const scatterReady = fetch('data/game/zone_scatter.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+const scatterReady = fetchJsonShared('data/game/zone_scatter.json')
   .then(data => {
     zoneScatter = createZoneScatterConsumer({
       scene, groundAuthority, data, modelPack,
@@ -19039,9 +19047,9 @@ const scatterReady = fetch('data/game/zone_scatter.json')
 // frozen layout files only; failure is a missing dressing layer, never a
 // dead game.
 const worldDressingReady = Promise.all([
-  fetch('data/game/layout_corridor.json').then(r => r.ok ? r.json() : null).catch(() => null),
-  fetch('data/game/zone_scatter.json').then(r => r.ok ? r.json() : null).catch(() => null),
-  fetch('data/game/placement.json').then(r => r.ok ? r.json() : null).catch(() => null),
+  fetchJsonShared('data/game/layout_corridor.json').catch(() => null),
+  fetchJsonShared('data/game/zone_scatter.json').catch(() => null),
+  fetchJsonShared('data/game/placement.json').catch(() => null),
 ]).then(([layout, scatter, placement]) => ({ layout, scatter, placement }))
   .catch(() => null);
 

@@ -412,6 +412,7 @@ export function createGameAudio(opts = {}) {
   let voices = 0;
   let buses = null;
   let unlocked = false;
+  let gestureSeen = false;
   const rng = streamRng(opts.seed || 0x51a7e, 'game-audio');
   const buffers = Object.create(null);
   const loadState = { started: false, loaded: 0, failed: 0, ready: false };
@@ -447,6 +448,7 @@ export function createGameAudio(opts = {}) {
     skateLoopLive: loopIsLive(loops.skate),
     musicTrack: MUSIC_TRACK.file,
     musicPlaying: !!(musicEl && !musicEl.paused),
+    musicBlocked: !!musicBlocked,
   });
 
   function persist() {
@@ -462,6 +464,9 @@ export function createGameAudio(opts = {}) {
 
   function ensureGraph() {
     if (ready && ctx) return true;
+    // The audio graph (and its music/foley fetches) is only built after a
+    // user gesture or a Play tap; boot code that calls play() stays silent.
+    if (!gestureSeen && !opts.ctx) return false;
     try {
       if (!ctx) {
         const Ctor = opts.AudioContext
@@ -525,6 +530,7 @@ export function createGameAudio(opts = {}) {
   let musicBlocked = false;
   let musicStarted = false;
   let musicWant = false;
+  let musicLoading = false;
   async function loadTrackUrl(track) {
     const mod = await import(track.module);
     const b64 = await mod[track.loader]();
@@ -548,7 +554,11 @@ export function createGameAudio(opts = {}) {
     if (prev && prev !== url) revokeMusicUrl(prev);
   }
   async function startMusic() {
-    if (musicEl || !ctx || !buses) return;
+    if (musicEl || musicLoading || !ctx || !buses) return;
+    // Music data is lazy: muted or zero-volume players never fetch the
+    // 3-5.7 MB base64 track JS; raising volume or unmuting starts it.
+    if (muted || musicVolume <= 0) return;
+    musicLoading = true;
     try {
       const AudioCtor = opts.Audio || (typeof Audio !== 'undefined' ? Audio : null);
       if (!AudioCtor) return;
@@ -573,6 +583,8 @@ export function createGameAudio(opts = {}) {
     } catch (e) {
       if (musicBlobUrl) { revokeMusicUrl(musicBlobUrl); musicBlobUrl = null; }
       musicEl = null; musicSrc = null;
+    } finally {
+      musicLoading = false;
     }
   }
   function startMusicPlayback() {
@@ -1064,6 +1076,7 @@ export function createGameAudio(opts = {}) {
   }
 
   function unlock() {
+    gestureSeen = true;
     try {
       // iOS Safari routes WebAudio through the ring/silent switch unless
       // the page declares a playback audio session (Safari 17+).
@@ -1080,6 +1093,7 @@ export function createGameAudio(opts = {}) {
       }
       loadFoley();
       keepLoops();
+      if (!musicEl) startMusic();
       primeMusicOnGesture();
       return ctx.state === 'running' || ctx.state === 'suspended';
     } catch (e) {
@@ -1100,6 +1114,7 @@ export function createGameAudio(opts = {}) {
     muted = !!value;
     persist();
     applyMaster();
+    if (!muted && ready) startMusic();
     return muted;
   }
 
@@ -1117,6 +1132,7 @@ export function createGameAudio(opts = {}) {
   function setMusicVolume(value) {
     musicVolume = clamp(Number(value), 0, 1);
     persist();
+    if (musicVolume > 0 && ready && !musicEl) startMusic();
     return musicVolume;
   }
 
