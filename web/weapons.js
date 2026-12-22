@@ -538,7 +538,28 @@ export function createWeaponSystem(opts = {}) {
     const slot = strip[activeIndex];
     const def = activeDef();
     if (!slot || !def || def.kind !== 'gun') return null;
-    return { cur: Math.max(0, Math.round(Number(slot.ammo) || 0)), max: def.ammo };
+    return {
+      cur: Math.max(0, Math.round(Number(slot.ammo) || 0)),
+      max: def.ammo,
+      reserve: Math.max(0, Math.round(Number(slot.reserve) || 0)),
+    };
+  }
+
+  // F5: add (or remove with a negative n) reserve rounds for the active gun,
+  // or the first gun in the strip when a melee tool is in hand.
+  function addReserve(rounds) {
+    const n = Math.round(Number(rounds) || 0);
+    if (!n) return { ok: false, reason: 'zero', added: 0 };
+    let slot = strip[activeIndex];
+    if (!slot || (WEAPON_DEFS[slot.item] || {}).kind !== 'gun') {
+      slot = strip.find((s) => (WEAPON_DEFS[s.item] || {}).kind === 'gun') || null;
+    }
+    if (!slot) return { ok: false, reason: 'no-gun', added: 0 };
+    const cur = Math.max(0, Math.round(Number(slot.reserve) || 0));
+    const next = Math.max(0, cur + n);
+    slot.reserve = next;
+    markDomDirty();
+    return { ok: next !== cur, item: slot.item, added: next - cur, reserve: next };
   }
 
   function rebuildHeld() {
@@ -702,23 +723,23 @@ export function createWeaponSystem(opts = {}) {
     const existing = strip.findIndex((s) => s.item === item);
     if (existing >= 0) {
       if (def.kind === 'gun') {
+        // F5: ammo pickups go to the reserve; the magazine is not refilled by a pickup.
         const add = Math.max(0, Math.round(Number(o.ammo != null ? o.ammo : def.ammo) || 0));
         const cur = Math.max(0, Math.round(Number(strip[existing].ammo) || 0));
-        const next = Math.min(def.ammo, cur + add);
-        const gained = next - cur;
-        strip[existing].ammo = next;
+        const res0 = Math.max(0, Math.round(Number(strip[existing].reserve) || 0));
+        strip[existing].reserve = res0 + add;
         markDomDirty();
-        if (gained > 0) say('Picked up rounds: ' + next + '/' + def.ammo + '.');
-        else say('Rifle ammo full.');
-        return { ok: gained > 0, slot: existing, merged: true, ammo: next };
+        if (add > 0) say('Picked up rounds: +' + add + ' reserve (' + strip[existing].reserve + ').');
+        return { ok: add > 0, slot: existing, merged: true, ammo: cur, reserve: strip[existing].reserve };
       }
       say('Already carrying ' + def.label + '.');
       return { ok: false, reason: 'have', slot: existing };
     }
-    const slot = { item, ammo: 0 };
+    const slot = { item, ammo: 0, reserve: 0 };
     if (def.kind === 'gun') {
       const a = o.ammo != null ? Number(o.ammo) : def.ammo;
       slot.ammo = Math.max(0, Math.min(def.ammo, Math.round(Number.isFinite(a) ? a : def.ammo)));
+      slot.reserve = Math.max(0, Math.round(Number(o.reserve) || 0));
     }
     let replaced = null;
     if (strip.length < MAX_STRIP_SLOTS) {
@@ -840,6 +861,8 @@ export function createWeaponSystem(opts = {}) {
     const cur = Math.max(0, Math.round(Number(slot.ammo) || 0));
     const cap = def.mag || def.ammo || 0;
     if (cur >= cap) return false;
+    const reserve = Math.max(0, Math.round(Number(slot.reserve) || 0));
+    if (reserve <= 0) { sfx('empty'); say('No spare rounds — find or buy more.'); return false; }
     reloadT = Math.max(0.2, Number(def.reloadDur) || 1.2);
     cooldown = Math.max(cooldown, reloadT);
     sfx(def.reloadSfx || 'reload');
@@ -1212,7 +1235,7 @@ body.build-mode #rsw-weapon-hud { display: none !important; }
       const ammo = activeAmmo();
       if (def && def.kind === 'gun' && ammo) {
         ammoEl.hidden = false;
-        ammoEl.textContent = String(ammo.cur);
+        ammoEl.textContent = ammo.reserve > 0 ? (ammo.cur + '+' + ammo.reserve) : String(ammo.cur);
         ammoEl.setAttribute('aria-label', ammo.cur + ' of ' + ammo.max + ' rounds');
         attackBtn.setAttribute('aria-label', 'Attack with ' + def.label + ' — ' + ammo.cur + ' of ' + ammo.max + ' rounds');
       } else {
@@ -1249,6 +1272,7 @@ body.build-mode #rsw-weapon-hud { display: none !important; }
     activeIndex: () => activeIndex,
     activeItem: () => (strip[activeIndex] ? strip[activeIndex].item : null),
     activeAmmo,
+    addReserve,
     activeVisualKind: () => heldVisualKind,
     strip: () => strip.map((s) => ({ ...s })),
     pickupCount: () => pickups.length,

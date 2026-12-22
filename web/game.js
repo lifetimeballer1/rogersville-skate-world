@@ -86,7 +86,8 @@ import { loadBuildingPlacements, createBuildingOverrides } from './building_over
 import { loadProfile, saveProfile, claimRecordFromProfile } from './survival_save.js';
 import { RESOURCE_IDS } from './ids.js';
 import { streamRng } from './prng.js';
-import { planLootPlaces, createLootDirector, ROUTE_STOPS } from './loot_director.js';
+import { planLootPlaces, createLootDirector, ROUTE_STOPS, DEFAULT_TABLES } from './loot_director.js';
+import { placeTell, haulAtRisk, bankedFlash, packUpgradeCost, ammoRow, AMMO_LINE } from './haul_f5.js';
 import { createSiegeDirector } from './siege.js';
 import { createRiskMap } from './risk_map.js';
 import { createRiskMapUi } from './risk_map_ui.js';
@@ -10120,6 +10121,8 @@ function claimedBaseId() {
 
 // ---- Field Kit: traps, Beacon/broadcast and the chit loop ------------------
 const CHIT_SHOP = Object.freeze([
+  // F5: ammo sink. Rounds go to the reserve of the gun you carry (reload draws from it).
+  { ...ammoRow(), gain: { ammo: AMMO_LINE.rounds } },
   { id: 'parts', label: 'Relay part', cost: 10, gain: { parts: 1 }, desc: 'One part for the Beacon relay.' },
   { id: 'fuel', label: 'Fuel can', cost: 12, gain: { fuel: 1 }, desc: 'Fuel for the Beacon power step.' },
   { id: 'cloth', label: 'Cloth bundle', cost: 8, gain: { cloth: 2 }, desc: 'Cloth for repairs and the Beacon.' },
@@ -10297,6 +10300,18 @@ function buyChitItem(id) {
   const item = CHIT_SHOP.find((x) => x.id === id);
   if (!item) return { ok: false, message: 'Unknown trade.' };
   if ((inventory.chits || 0) < item.cost) return { ok: false, message: 'Need ' + item.cost + ' chits.' };
+  if (item.id === 'ammo') {
+    const added = weapons && typeof weapons.addReserve === 'function' ? weapons.addReserve(item.gain.ammo) : { ok: false };
+    if (!added || !added.ok) return { ok: false, message: 'No gun to load — carry a gun first.' };
+    inventory.chits = Math.max(0, (inventory.chits || 0) - item.cost);
+    if (!saveInventory()) {
+      inventory.chits = (inventory.chits || 0) + item.cost;
+      try { weapons.addReserve(-added.added); } catch (e) { /* best effort */ }
+      return { ok: false, message: 'Trade not saved - storage unavailable.' };
+    }
+    try { if (buildSfx) buildSfx.play('chit-buy'); } catch (e) {}
+    return { ok: true, message: 'Bought ' + item.label + ': +' + added.added + ' ' + added.item + ' reserve (' + added.reserve + ').' };
+  }
   inventory.chits = Math.max(0, (inventory.chits || 0) - item.cost);
   grantResources(item.gain);
   if (!saveInventory()) {
@@ -14287,6 +14302,10 @@ function storageUseHere(kind) {
     storageState = r.state;
     line = (kind === 'stash-deposit' ? 'Stashed ' : 'Took ') + bundleLine(r.moved)
       + (storageState.lastCue ? ' · ' + storageState.lastCue : '');
+    if (kind === 'stash-deposit' && survival.hud && typeof survival.hud.bankedFlash === 'function') {
+      const bf = bankedFlash(r.moved);
+      if (bf) survival.hud.bankedFlash(bf);
+    }
   } else if (kind === 'trunk-load' || kind === 'trunk-unload') {
     const r = kind === 'trunk-load' ? loadTrunk(storageState) : unloadTrunk(storageState);
     storageState = r.state;
@@ -14306,7 +14325,7 @@ function storageUseHere(kind) {
     persistStarterCar();
     line = 'Poured fuel can · tank ' + Math.round(r.tank);
   } else if (kind === 'pack-upgrade') {
-    const upgrade = nextPackUpgrade(storageState);
+    const upgrade = packUpgradeCost(nextPackUpgrade(storageState));
     if (!upgrade) return false;
     if (!canAfford(upgrade.cost)) {
       line = upgrade.label + ' needs ' + missingCost(upgrade.cost);
@@ -14318,7 +14337,7 @@ function storageUseHere(kind) {
     const r = applyPackUpgrade(storageState);
     if (!r.ok) { paid.restore(); return false; }
     storageState = r.state;
-    line = 'Pack upgraded: ' + upgrade.label;
+    line = 'Pack upgraded: ' + upgrade.label + ' (' + upgrade.chitCost + ' chits)';
     sound('build-place');
   } else return false;
   mirrorBackpackToLoot();
@@ -14545,9 +14564,9 @@ function survivalUseAction() {
   const motor = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   if (motor && (state.fuel || 0) < 100 && (haul.fuel || 0) > 0) return { kind: 'refuel', label: 'Refuel' };
   if (nearIntactWorkbench()) {
-    const upgrade = nextPackUpgrade(storageState);
+    const upgrade = packUpgradeCost(nextPackUpgrade(storageState));
     if (upgrade && canAfford(upgrade.cost)) {
-      return { kind: 'pack-upgrade', label: 'Upgrade pack' };
+      return { kind: 'pack-upgrade', label: 'Upgrade pack · ' + upgrade.chitCost + ' chits' };
     }
     if ((stockNow().junk || 0) >= 3) return { kind: 'salvage', label: 'Salvage junk' };
   }
@@ -14736,6 +14755,7 @@ function updateSurvivalHud() {
     fuel: Math.round(state.fuel || 0),
     parts: haul.parts || 0,
   });
+  if (typeof hud.setHaulRisk === 'function') hud.setHaulRisk(haulAtRisk({ haul }));
   const sh = storageHud(
     { ...storageState, backpack: { ...storageState.backpack, items: { ...storageState.backpack.items, ...haul } } },
     storageSiteId());
@@ -18189,6 +18209,7 @@ function initSurvival(poisData, siteData) {
       return Math.hypot(Number(place.x) - p.x, Number(place.y) - p.y) <= 8;
     },
     onEvent: handleSurvivalEvent,
+    placeTell: (place) => placeTell(place || {}, DEFAULT_TABLES),
     onPrompt: text => hud.prompt(text ? 'TAP USE · ' + text : null),
   });
   loot.group.visible = false;

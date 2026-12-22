@@ -292,6 +292,8 @@ function visualKindFor(place, index) {
 
 export function createScavenge(options = {}) {
   const { scene, groundHeight, nodes, onPrompt } = options || {};
+  // F5: placeTell(place) -> { tier, label, hex, radiusM, prompt } from the real loot tables.
+  const placeTell = typeof options.placeTell === 'function' ? options.placeTell : null;
   if (!scene) throw new Error('createScavenge needs a scene');
   const heightAt = typeof groundHeight === 'function' ? groundHeight : () => 0;
   const surfaceLift = Number.isFinite(options.surfaceLift) ? Math.max(0, options.surfaceLift) : SURFACE_LIFT_M;
@@ -660,6 +662,34 @@ export function createScavenge(options = {}) {
   ring.visible = false;
   group.add(ring);
 
+  // F5: noise ring on the ground around the loot place the player can tap.
+  // Radius = the place's noiseRadius (metres); colour = its tier (sage / amber /
+  // rust). The prompt text carries the same tier + radius, so colour is never
+  // the only signal.
+  const noiseGeo = new THREE.RingGeometry(0.955, 1.0, 72);
+  const noiseMat = new THREE.MeshBasicMaterial({
+    color: 0x7a8b6b, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false,
+  });
+  const noiseRing = new THREE.Mesh(noiseGeo, noiseMat);
+  noiseRing.name = 'scavenge-noise-ring';
+  noiseRing.rotation.x = -Math.PI / 2;
+  noiseRing.renderOrder = 998;
+  noiseRing.visible = false;
+  group.add(noiseRing);
+  let noiseNode = null;
+  function placeNoiseRing(node) {
+    if (node === noiseNode) return;
+    noiseNode = node || null;
+    if (!node || node.empty || !node.place || node.retired) { noiseRing.visible = false; return; }
+    let tier = null;
+    if (placeTell) { try { tier = placeTell(node.place); } catch (e) { tier = null; } }
+    const r = tier ? Math.max(1, Number(tier.radiusM) || 12) : Math.max(1, Number(node.place.noiseRadius) || 12);
+    noiseRing.position.set(node.x, groundZ(node.x, node.y) + placeOffset(node) + surfaceLift + 0.05, -node.y);
+    noiseRing.scale.set(r, r, 1);
+    noiseMat.color.setHex(tier && tier.hex ? tier.hex : 0x7a8b6b);
+    noiseRing.visible = true;
+  }
+
   let active = null;
   let promptNode = null;
   let channel = 0;
@@ -680,14 +710,21 @@ export function createScavenge(options = {}) {
     if (!node) return null;
     const tail = node.locked && node.locked.keyId ? ' · needs key' : '';
     const where = node.access === 'roof' ? 'roof ' : node.access === 'interior' ? '' : '';
+    let base;
     if (node.place && node.place.label && /^(Open|Search|Check) /.test(node.place.label)) {
-      return node.place.label + tail;
+      base = node.place.label;
+    } else if (node.placeLabel && /^(Open|Search|Check) /.test(node.placeLabel)) {
+      base = node.placeLabel;
+    } else {
+      const verb = node.access === 'interior' ? 'Search inside the ' : 'Search the ';
+      base = verb + where + nodeTitle(node);
     }
-    if (node.placeLabel && /^(Open|Search|Check) /.test(node.placeLabel)) {
-      return node.placeLabel + tail;
+    // F5: noise tier + what you might find, read before the tap.
+    let extra = '';
+    if (placeTell && node.place && !node.empty) {
+      try { const t = placeTell(node.place); if (t && t.prompt) extra = ' · ' + t.prompt; } catch (e) { /* hint is optional */ }
     }
-    const verb = node.access === 'interior' ? 'Search inside the ' : 'Search the ';
-    return verb + where + nodeTitle(node) + tail;
+    return base + tail + extra;
   }
 
   function emitPrompt() {
@@ -1000,6 +1037,7 @@ export function createScavenge(options = {}) {
     ringNode = -1;
     active = null;
     promptNode = null;
+    placeNoiseRing(null);
     emitPrompt();
     return true;
   }
@@ -1040,6 +1078,7 @@ export function createScavenge(options = {}) {
       promptNode = shown;
       emitPrompt();
     }
+    placeNoiseRing(shown && !shown.empty ? shown : null);
     const kept = active && !active.empty && (autoSearch
       || (interactHeld && channel > 0 && Math.hypot(active.x - player.x, active.y - player.y) <= SEARCH_KEEP_M));
     const keep = kept;
@@ -1096,6 +1135,12 @@ export function createScavenge(options = {}) {
       return { ...base, id: n.placeId, empty: n.empty, refillDay: n.refillDay };
     }),
     promptText: () => promptTextFor(promptNode),
+    // F5: the noise ring shown for the prompt node (test/evidence hook).
+    noiseRing: () => ({
+      visible: noiseRing.visible, radius: noiseRing.scale.x,
+      placeId: noiseNode ? noiseNode.placeId : null, hex: noiseMat.color.getHex(),
+    }),
+    placeTell,
     nearby: () => active,
     cueNode: () => promptNode,
     interactNow,
