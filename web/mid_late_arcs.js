@@ -114,6 +114,12 @@ export const VERNON_PIKE = Object.freeze({
 });
 
 export const TOLL_COST = 4; // chits; paying is optional, never required
+// F6: the toll choice label shows the price (TOLL_COST chits).
+export function tollChoiceLabel(chits = null, cost = TOLL_COST) {
+  const pay = 'Pay the toll — ' + cost + ' chits';
+  if (chits === null || chits === undefined) return pay;
+  return Number(chits) >= cost ? pay : 'Run the roadblock — toll ' + cost + ' chits';
+}
 
 export const TOWN_CONTACTS = Object.freeze([
   'npc-nathan', 'npc-della', 'npc-may-doss', 'npc-curtis-hale',
@@ -450,7 +456,7 @@ export function midLateObjective(state, ctx = {}) {
     return (table[s.mid] || lead.text) + (lead.fallback ? ' · lead holds' : '');
   }
   if (s.late === 'none' || s.late === 'seals') return 'Skate Highway 72 — read the toll seals';
-  if (s.late === 'checkpoints') return 'Toll checkpoint at Redrock — pay, run, or choose a side';
+  if (s.late === 'checkpoints') return 'Toll checkpoint at Redrock — pay ' + TOLL_COST + ' chits, run, or choose a side';
   if (s.late === 'council') return 'Read the council notice about the seals';
   if (s.late === 'pike') return 'Vernon Pike at the Strip — contradict, play along, or leave';
   if (s.late === 'bounty') return 'Read the Waterloo bounty posters — the brand is the mark';

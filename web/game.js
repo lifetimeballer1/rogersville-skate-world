@@ -66,6 +66,7 @@ import {
   GLIMPSE_SITE, SAM_GATE, SAM_DOOR_SITE, SAM_YARD_SITE, SAM_TRACKS, SAM_DEFENSE_PLAN, SAM_CLUES,
   SHEPHERD_COUNT, SHEPHERD_APPROACH, SHEPHERD_SEARCH_CARD, SHEPHERD_SEARCH_LINE,
   samOutcome, samPresence, shepherdSearch, midChoiceCard,
+  TOLL_COST, tollChoiceLabel,
 } from './mid_late_arcs.js';
 import { createLandmarks } from './landmarks.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
@@ -88,6 +89,7 @@ import { RESOURCE_IDS } from './ids.js';
 import { streamRng } from './prng.js';
 import { planLootPlaces, createLootDirector, ROUTE_STOPS, DEFAULT_TABLES } from './loot_director.js';
 import { placeTell, haulAtRisk, bankedFlash, packUpgradeCost, ammoRow, AMMO_LINE } from './haul_f5.js';
+import { baseGroundAt, yardStatus, buildHintStep } from './base_f6.js';
 import { createSiegeDirector } from './siege.js';
 import { createRiskMap } from './risk_map.js';
 import { createRiskMapUi } from './risk_map_ui.js';
@@ -452,6 +454,20 @@ groundAuthority.register((height) => {
   try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); } catch (e) { /* best-effort */ }
   try { if (base && base.refreshModels) base.refreshModels(); } catch (e) { /* base not ready */ }
 });
+
+// F6 P1: phone boot skips the baked ground grid, so sampleGroundGrid returned
+// NaN and every base placement answered no-ground. Use the grid when it is
+// there, else the drawn ground the player already stands on, and kick the
+// grid load once for later checks.
+let groundGridKick = false;
+function baseGroundSample(x, y) {
+  const h = baseGroundAt({ grid: sampleGroundGrid, fallback: worldGroundHeight }, x, y);
+  if (!groundGridKick && !Number.isFinite(sampleGroundGrid(x, y)) && Number.isFinite(h)) {
+    groundGridKick = true;
+    try { loadGroundGrid(); } catch (e) { /* the grid is optional */ }
+  }
+  return h;
+}
 
 function sampleGroundGrid(x, y) {
   if (!groundGrid) return NaN;
@@ -9163,6 +9179,23 @@ onClick('survive-btn', () => startRun(true, true));
 onClick('play-btn', () => startRun(true, false));
 onClick('free-btn', () => startRun(false, false));
 onClick('resume-btn', () => resumeGame());
+// F6: "Move base here — archives your current lot" lives in the pause panel,
+// never on the health bar, and never on the home lot.
+function syncPauseBaseBtn() {
+  const btn = document.getElementById('move-base-btn');
+  if (!btn) return;
+  let opt = { show: false, text: '' };
+  try {
+    opt = (state.survival && baseBuildUi && baseBuildUi.getMoveOption)
+      ? baseBuildUi.getMoveOption() : { show: false, text: '' };
+  } catch (e) { opt = { show: false, text: '' }; }
+  btn.hidden = !opt.show;
+  if (opt.show) btn.textContent = opt.text;
+}
+onClick('move-base-btn', () => {
+  if (!baseBuildUi || !baseBuildUi.moveBaseHere) return;
+  if (baseBuildUi.moveBaseHere()) { syncPauseBaseBtn(); resumeGame(); }
+});
 onClick('restart-btn', () => startRun(state.timed, state.survival));
 onClick('again-btn', () => startRun(state.timed, overSurvival || state.survival));
 onClick('over-free-btn', () => startRun(false, false));
@@ -11071,6 +11104,7 @@ function baseRepairAllInfo() {
   if (!base || !base.isLoaded()) return { count: 0, cost: {}, pieces: [] };
   const cost = {};
   const list = [];
+  let lastName = '', lastRubble = false;
   for (const p of base.listPieces()) {
     if (!p || p.index == null) continue;
     const tier = tierOf(p);
@@ -11080,8 +11114,11 @@ function baseRepairAllInfo() {
     const c = repairCostOf(p.type, hp, maxHp, tier);
     for (const [k, v] of Object.entries(c)) cost[k] = (cost[k] || 0) + v;
     list.push(p.index);
+    const rec = base.listTypes().find((r) => r.type === p.type);
+    lastName = (rec && rec.label) || p.type;
+    lastRubble = hp <= 0;
   }
-  return { count: list.length, cost, pieces: list };
+  return { count: list.length, cost, pieces: list, label: list.length === 1 ? lastName : '', rubble: list.length === 1 && lastRubble };
 }
 function baseRepairAll() {
   if (!base) return false;
@@ -12145,7 +12182,7 @@ function initBase() {
   placeCarPartMarkers();
   base = createBaseSystem({
     THREE, scene,
-    sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
+    sampleGround: (x, y) => baseGroundSample(x, y), // F6 P1: grid, else the drawn ground the player stands on
     pieceGround: (x, y) => worldGroundHeight(x, y), // visual seat: never 0 while the grid loads
     persist: () => saveProfileNow(),
     siteId: survivalProfile.base.siteId || undefined,
@@ -12810,7 +12847,7 @@ let watcherT=0, watcherLeaveT=0;
 let watcherDay=1, edgeHallowTurnT=0, edgeHallow=null, earlySign=null, earlyBaitNote=null, earlyHideSpot=null;
 let hunterCone=null, earlyPatrol=null, patrolClock=0, patrolSpotT=0, patrolWarnAt=-9999;
 let swingNoiseAt=-99, earlyReadSign=false, earlyReadBait=false;
-let townFolk=[], townHitT=2.4, buildHintShown=false, buildHintUntil=0, lastHollowText='';
+let townFolk=[], townHitT=2.4, buildHintShown=[], buildHintUntil=0, lastHollowText='';
 let lastWantedHud = -1;
 let lastScheduleToastAt = 0;
 let lastMidLateDay = 0;
@@ -13658,11 +13695,12 @@ function tickEarlyStory(dt=0.016){
  if(edgeStage!=='defend'&&survival&&survival.hud&&survival.hud.setHollow&&lastHollowText){lastHollowText='';survival.hud.setHollow(null);}
  // F3 (E8): point at the Build button once when 1205 is home, not barricaded,
  // and not yet lit.
- if(edgeStage==='home'&&!buildHintShown&&Math.hypot(player.x-HOME_SITE.x,player.y-HOME_SITE.y)<30){
-  const next=yardBuildNext(missionCtx().flags);
-  if(next){buildHintShown=true;buildHintUntil=performance.now()+9000;
+ if(edgeStage==='home'&&Math.hypot(player.x-HOME_SITE.x,player.y-HOME_SITE.y)<30){
+  // F6: two-step first build, one pulse per step (barricade, then light).
+  const hs=buildHintStep(missionCtx().flags);
+  if(hs&&!buildHintShown.includes(hs.id)){buildHintShown.push(hs.id);buildHintUntil=performance.now()+9000;
    const bb=document.getElementById('build-btn');if(bb)bb.classList.add('sh-hint-pulse');
-   if(survival&&survival.hud&&survival.hud.toast)survival.hud.toast('Build: '+next.label+'. Tap Build.',4.5);}
+   if(survival&&survival.hud&&survival.hud.toast)survival.hud.toast(hs.text,4.5);}
  }
  if(buildHintUntil&&performance.now()>buildHintUntil){buildHintUntil=0;const bb=document.getElementById('build-btn');if(bb)bb.classList.remove('sh-hint-pulse');}
  earlyProps.visible=['investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped'].includes(storyState.early);
@@ -14002,6 +14040,8 @@ function midLateUseAction() {
     return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
   }
   if (!nearT) return null;
+  // F6: the toll choice shows its price (TOLL_COST chits) at the checkpoint.
+  if (st.late === 'checkpoints') return { kind: 'story-midlate', label: tollChoiceLabel(inventory.chits || 0) };
   const lead = failForwardLead(st, midLateWorldCtx());
   return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
 }
@@ -14756,6 +14796,17 @@ function updateSurvivalHud() {
     parts: haul.parts || 0,
   });
   if (typeof hud.setHaulRisk === 'function') hud.setHaulRisk(haulAtRisk({ haul }));
+  // F6: yard status while the player stands on the claimed lot.
+  if (typeof hud.setYard === 'function') {
+    let yardText = '';
+    try {
+      if (base && baseBuildUi && baseBuildUi.playerAtClaimedLot && baseBuildUi.playerAtClaimedLot()) {
+        const hi = baseHouse && baseHouse.getUIInfo ? baseHouse.getUIInfo() : null;
+        yardText = yardStatus({ pieces: base.listPieces(), openings: hi && hi.openings }).text;
+      }
+    } catch (e) { yardText = ''; }
+    hud.setYard(yardText);
+  }
   const sh = storageHud(
     { ...storageState, backpack: { ...storageState.backpack, items: { ...storageState.backpack.items, ...haul } } },
     storageSiteId());
@@ -15343,6 +15394,7 @@ function pauseGame() {
   govLastT = 0;
   zeroInput(); // released keys during a tab switch must not stick on resume
   pauseScreen.classList.add('open');
+  syncPauseBaseBtn();
   pauseBtn.hidden = true;
   sound('pause');
 }

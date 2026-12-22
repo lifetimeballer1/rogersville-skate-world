@@ -12,6 +12,7 @@
 // jitter when opts.rng is supplied, and the raid:* events from the contract.
 
 import { normalizeReport, raidHitDamage } from './siege.js';
+import { damageSummaryLine } from './base_f6.js';
 import { raiderMaxHp, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { bindAnimPack, peekAnimPack } from './anim_pack.js';
@@ -617,6 +618,8 @@ export function createNightRaid(opts = {}) {
     const damaged = [...damageLog.values()].map((d) => ({ ...d }));
     const lines = [];
     if (damaged.length) {
+      const summary = damageSummaryLine(damaged);
+      if (summary) lines.push(summary);
       for (const d of damaged) {
         const rest = d.destroyed ? ' DESTROYED — now rubble.' : ' (now ' + d.hp + '/' + d.maxHp + ').';
         lines.push('Raiders hit ' + d.label + ' (Tier ' + (d.tier || 1) + ') for ' + d.amount + ' hp.' + rest);
