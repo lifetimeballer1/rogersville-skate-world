@@ -340,7 +340,7 @@ export function defaultProfile(seed = 0x1a2b3c4d) {
     day: 1,
     wallet: { ...START_WALLET },
     haul: normalizeHaul({}),
-    base: { version: 2, siteId: 'lee-st-house', wild: false, pieces: [], archives: {}, gates: {}, stash: {}, hearth: null },
+    base: { version: 2, siteId: 'turner-1205-white-house', wild: false, pieces: [], archives: {}, gates: {}, stash: {}, hearth: null },
     loot: normalizeLoot({}),
     siege: normalizeSiege({}),
     risk: normalizeRisk({}),
@@ -363,7 +363,7 @@ export function normalizeProfile(raw, seedFallback) {
   base.gates = normalizeGates(baseSrc.gates);
   base.stash = normalizeStashMap(baseSrc.stash);
   base.hearth = normalizeHearth(baseSrc.hearth, base.pieces);
-  if (!base.siteId) base.siteId = 'lee-st-house';
+  if (!base.siteId) base.siteId = 'turner-1205-white-house';
   out.base = base;
   out.loot = normalizeLoot(src.loot);
   out.siege = normalizeSiege(src.siege);
@@ -416,7 +416,7 @@ export function migrateLegacy({ storage = null, seed, random } = {}) {
 
   if (baseV1 || claim) {
     const base = normalizeBaseV2(baseV1 || {}, true);
-    base.siteId = (baseV1 && baseV1.siteId) || (claim && claim.siteId) || base.siteId || 'lee-st-house';
+    base.siteId = (baseV1 && baseV1.siteId) || (claim && claim.siteId) || base.siteId || 'turner-1205-white-house';
     profile.base = { ...profile.base, ...base };
     const firstFire = base.pieces.findIndex((p) => p.t === 'campfire');
     if (firstFire >= 0) profile.base.hearth = { siteId: base.siteId, pieceIndex: firstFire, tier: base.pieces[firstFire].tier };

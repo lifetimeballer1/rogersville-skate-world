@@ -9,6 +9,7 @@ import { CAR_PARTS, STARTER_CAR_HOME } from './starter_car.js';
 import { collapseStaticClone } from './static_batch.js';
 
 export const GUIDE_STORAGE_KEY = 'rsw.guide.v1';
+const HOME_SITE_ID = 'turner-1205-white-house';
 // v2 inserted the four car-parts beats after 'build' (indices 5-8), so a
 // v1 save at step >= 5 shifts by 4 on load: morning/church/strip/done
 // keep meaning exactly what they meant, nobody replays or skips a beat.
@@ -148,12 +149,11 @@ const STYLE = `
 #guide-arrow{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#ffbe46;color:#20180a;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;line-height:1;box-shadow:0 0 10px rgba(255,190,70,.4);will-change:transform;}
 #guide-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;}
 #guide-text{font-size:13px;font-weight:800;line-height:1.15;letter-spacing:.1px;color:#fff7e6;overflow-wrap:break-word;}
-#guide-meta{font-size:10.5px;font-weight:700;line-height:1.1;color:#ffd88a;letter-spacing:.2px;white-space:nowrap;}
+#guide-meta{font-size:11px;font-weight:700;line-height:1.1;color:#ffd88a;letter-spacing:.2px;white-space:nowrap;}
 #guide-help{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#f7f3ea;font:800 16px/1 system-ui,-apple-system,sans-serif;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 #guide-help:active{background:rgba(255,190,70,.35);}
 #guide-hud.guide-pulse{animation:guidePulse .6s ease;}
 body:has(.overlay.open) #guide-hud,body.photo-mode #guide-hud,body:has(#rsw-survival-hud.sh-card-on) #guide-hud{opacity:0 !important;visibility:hidden !important;}
-body.guide-active #rsw-survival-hud .sh-objective{display:none !important;}
 body.guide-claim-step #bb-action[data-mode="claim"]{outline:2px solid #ffe19a !important;outline-offset:2px;box-shadow:0 0 24px rgba(255,190,70,.9) !important;}
 body.guide-build-step #bb-action[data-mode="own"]{outline:2px solid #ffe19a !important;outline-offset:2px;animation:guideBuildPulse 1.05s ease-in-out infinite !important;}
 body.guide-build-step #pause-build-btn{outline:2px solid #ffe19a !important;outline-offset:2px;animation:guideBuildPulse 1.05s ease-in-out infinite !important;}
@@ -367,17 +367,23 @@ export function createGuidedStart(opts) {
         return s;
       }
     }
+    const preferredId = opts.preferredSiteId || HOME_SITE_ID;
+    const preferred = siteById(preferredId);
+    if (preferred) {
+      if (state.homeSiteId !== preferredId) { state.homeSiteId = preferredId; save(); }
+      return preferred;
+    }
     if (state.homeSiteId) {
       const s = siteById(state.homeSiteId);
       if (s) return s;
     }
-    const preferredId = opts.preferredSiteId || (typeof opts.getHouse === 'function' && opts.getHouse() ? opts.getHouse().siteId : null);
-    if (preferredId) {
-      const ps = siteById(preferredId);
-      if (ps) {
-        state.homeSiteId = preferredId;
+    const houseId = typeof opts.getHouse === 'function' && opts.getHouse() ? opts.getHouse().siteId : null;
+    if (houseId) {
+      const hs = siteById(houseId);
+      if (hs) {
+        state.homeSiteId = houseId;
         save();
-        return ps;
+        return hs;
       }
     }
     const p = player();
@@ -494,9 +500,8 @@ export function createGuidedStart(opts) {
     if (!site) { target = null; return; }
     const c = siteCenter(site);
     if (!c) { target = null; return; }
-    const house = typeof opts.getHouse === 'function' ? opts.getHouse() : null;
     const houseDoor = typeof opts.getHouseDoor === 'function' ? opts.getHouseDoor() : null;
-    const preferId = opts.preferredSiteId || (house ? house.siteId : null);
+    const preferId = opts.preferredSiteId || HOME_SITE_ID;
     const dest = (houseDoor && site.id === preferId) ? { x: houseDoor.x, y: houseDoor.y } : c;
     let route = null;
     const straight = Math.hypot(dest.x - p.x, dest.y - p.y);

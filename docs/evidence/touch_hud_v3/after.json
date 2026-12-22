@@ -1,0 +1,8086 @@
+{
+  "label": "after",
+  "stages": {
+    "freeSkate": {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "bodyClass": "rsw-touch rsw-playing",
+      "touch": [
+        {
+          "name": "rsw-stick",
+          "id": "rsw-stick",
+          "cls": "c-control",
+          "visible": true,
+          "rect": [
+            16,
+            688,
+            150,
+            822
+          ],
+          "w": 134,
+          "h": 134,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-knob",
+          "id": "rsw-knob",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            52,
+            724,
+            116,
+            788
+          ],
+          "w": 64,
+          "h": 64,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-go",
+          "id": "rsw-go",
+          "cls": "rsw-orb rsw-primary c-control",
+          "visible": true,
+          "rect": [
+            300,
+            746,
+            376,
+            822
+          ],
+          "w": 76,
+          "h": 76,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-ollie",
+          "id": "rsw-ollie",
+          "cls": "rsw-orb c-control",
+          "visible": true,
+          "rect": [
+            300,
+            660,
+            376,
+            736
+          ],
+          "w": 76,
+          "h": 76,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-walk",
+          "id": "rsw-walk",
+          "cls": "rsw-orb rsw-small c-control",
+          "visible": true,
+          "rect": [
+            322,
+            596,
+            376,
+            650
+          ],
+          "w": 54,
+          "h": 54,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.88",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-use",
+          "id": "rsw-use",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Use"
+        },
+        {
+          "name": "rsw-swing",
+          "id": "rsw-swing",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Swing"
+        },
+        {
+          "name": "rsw-dodge",
+          "id": "rsw-dodge",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Dodge"
+        },
+        {
+          "name": "rsw-crouch",
+          "id": "rsw-crouch",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Sneak"
+        },
+        {
+          "name": "rsw-radio",
+          "id": "rsw-radio",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Radio"
+        },
+        {
+          "name": "rsw-cycle",
+          "id": "rsw-cycle",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Cycle"
+        },
+        {
+          "name": "rsw-reload",
+          "id": "rsw-reload",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Reload"
+        },
+        {
+          "name": "rsw-actions",
+          "id": "rsw-actions",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            300,
+            542,
+            376,
+            822
+          ],
+          "w": 76,
+          "h": 280,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        },
+        {
+          "name": "rsw-slice",
+          "id": "rsw-slice",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        }
+      ],
+      "surv": [
+        {
+          "name": ".sh-clock",
+          "id": null,
+          "cls": "sh-panel sh-clock",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "grid",
+          "visibility": "visible",
+          "opacity": "0.78",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "06:00DAY 1Dawn"
+        },
+        {
+          "name": ".sh-haul",
+          "id": null,
+          "cls": "sh-panel sh-haul",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.52",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "WOOD0METAL0MEDS0FOOD0WATER0FUEL0PARTS0+0"
+        },
+        {
+          "name": ".sh-objective",
+          "id": "sh-objective",
+          "cls": "sh-objective",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-goal",
+          "id": "sh-goal",
+          "cls": "sh-goal",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-raid",
+          "id": "sh-raid",
+          "cls": "sh-raid",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-week",
+          "id": "sh-week",
+          "cls": "sh-week",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "4",
+          "text": "ONE WEEK TO PREPARE"
+        },
+        {
+          "name": ".sh-needs",
+          "id": null,
+          "cls": "sh-panel sh-needs",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.52",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "HEALTH100STAMINA100HUNGER80THIRST80"
+        },
+        {
+          "name": ".sh-prompt",
+          "id": "sh-prompt",
+          "cls": "sh-panel sh-prompt",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "3",
+          "text": ""
+        },
+        {
+          "name": ".sh-toast",
+          "id": "sh-toast",
+          "cls": "sh-panel sh-toast",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "15px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "Read Ruth’s letterRide on"
+        },
+        {
+          "name": ".sh-arrival-panel",
+          "id": null,
+          "cls": "sh-arrival-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letterRide on"
+        },
+        {
+          "name": ".sh-letter",
+          "id": "sh-letter",
+          "cls": "sh-letter",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "6",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-letter-panel",
+          "id": null,
+          "cls": "sh-letter-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-radio-card",
+          "id": "sh-radio-card",
+          "cls": "sh-radio-card",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "4",
+          "text": "…help…Play call againGot it"
+        },
+        {
+          "name": "#guide-hud",
+          "id": "guide-hud",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "8",
+          "text": "?"
+        },
+        {
+          "name": "#sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "Read Ruth’s letterRide on"
+        },
+        {
+          "name": "#sh-arrival-read",
+          "id": "sh-arrival-read",
+          "cls": "sh-primary",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letter"
+        },
+        {
+          "name": "#sh-arrival-dismiss",
+          "id": "sh-arrival-dismiss",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Ride on"
+        }
+      ],
+      "rail": [
+        {
+          "name": "#pause-btn",
+          "id": "pause-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            10,
+            378,
+            54
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "15px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "II"
+        },
+        {
+          "name": "#build-btn",
+          "id": "build-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            182,
+            70,
+            226,
+            114
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "20px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "🔨"
+        },
+        {
+          "name": "#rsw-map-btn",
+          "id": "rsw-map-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Map"
+        },
+        {
+          "name": "#rsw-kit-btn",
+          "id": "rsw-kit-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Kit"
+        },
+        {
+          "name": "#use-btn",
+          "id": "use-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "14px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "Use"
+        },
+        {
+          "name": "#minimap",
+          "id": "minimap",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            280,
+            148,
+            378,
+            246
+          ],
+          "w": 98,
+          "h": 98,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.62",
+          "pointerEvents": "none",
+          "zIndex": "6",
+          "text": ""
+        },
+        {
+          "name": "#photo-btn",
+          "id": "photo-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            286,
+            70,
+            330,
+            114
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "20px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "📷"
+        },
+        {
+          "name": "#tod-btn",
+          "id": "tod-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            234,
+            70,
+            278,
+            114
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "20px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "☀️"
+        }
+      ],
+      "overlaps": [
+        {
+          "a": "rsw-stick",
+          "b": "rsw-knob",
+          "area": 4096,
+          "w": 64,
+          "h": 64
+        },
+        {
+          "a": "rsw-go",
+          "b": "rsw-actions",
+          "area": 5776,
+          "w": 76,
+          "h": 76
+        },
+        {
+          "a": "rsw-ollie",
+          "b": "rsw-actions",
+          "area": 5776,
+          "w": 76,
+          "h": 76
+        },
+        {
+          "a": "rsw-walk",
+          "b": "rsw-actions",
+          "area": 2916,
+          "w": 54,
+          "h": 54
+        }
+      ],
+      "hits": [
+        {
+          "sel": "#rsw-go",
+          "x": 338,
+          "y": 784,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-ollie",
+          "x": 338,
+          "y": 698,
+          "hit": "path",
+          "hitTag": "path"
+        },
+        {
+          "sel": "#rsw-walk",
+          "x": 349,
+          "y": 623,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-use",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-swing",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-radio",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-reload",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-stick",
+          "x": 83,
+          "y": 755,
+          "hit": "rsw-knob",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#pause-btn",
+          "x": 356,
+          "y": 32,
+          "hit": "pause-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#build-btn",
+          "x": 204,
+          "y": 92,
+          "hit": "build-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-map-btn",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-kit-btn",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        }
+      ],
+      "fonts": [
+        {
+          "sel": "#rsw-cruise",
+          "text": "Cruise",
+          "px": 11,
+          "color": "rgb(244, 236, 221)"
+        }
+      ],
+      "smallFonts": [],
+      "state": {
+        "mode": "play",
+        "survival": false,
+        "vehType": "skate",
+        "playerType": "skate",
+        "onFoot": false,
+        "cardOpen": false,
+        "guideActive": false
+      }
+    },
+    "freeGo": {
+      "before": {
+        "x": 2279.0048699017825,
+        "y": -3050.0269514732554,
+        "v": 0.09459820163215203,
+        "gas": false,
+        "ollie": false,
+        "air": 0
+      },
+      "during": {
+        "x": 2279.2471657062733,
+        "y": -3046.3925144058862,
+        "v": 6.761763659446714,
+        "gas": true,
+        "ollie": false,
+        "air": 0
+      },
+      "after": {
+        "gas": false,
+        "ollie": false
+      }
+    },
+    "freeStick": {
+      "steer": 0.46022727272727276,
+      "gas": true,
+      "right": true,
+      "v": 6.769877094390902
+    },
+    "freeStickAfter": {
+      "steer": null,
+      "gas": false,
+      "right": false
+    },
+    "freeOllie": {
+      "before": {
+        "x": 2279.8293852232423,
+        "y": -3041.555742906471,
+        "v": 6.874640703349578,
+        "gas": false,
+        "ollie": false,
+        "air": 0
+      },
+      "during": {
+        "x": 2280.0773212732024,
+        "y": -3040.5966000826124,
+        "v": 6.472091298253017,
+        "gas": false,
+        "ollie": true,
+        "air": 0.001
+      },
+      "after": {
+        "gas": false,
+        "ollie": false
+      }
+    },
+    "freeOllieAir": {
+      "air": 0.5534750000000002,
+      "airTime": 0.35019999999999996
+    },
+    "carSkate": {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "bodyClass": "rsw-touch rsw-playing",
+      "touch": [
+        {
+          "name": "rsw-stick",
+          "id": "rsw-stick",
+          "cls": "c-control",
+          "visible": true,
+          "rect": [
+            16,
+            688,
+            150,
+            822
+          ],
+          "w": 134,
+          "h": 134,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-knob",
+          "id": "rsw-knob",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            52,
+            724,
+            116,
+            788
+          ],
+          "w": 64,
+          "h": 64,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-go",
+          "id": "rsw-go",
+          "cls": "rsw-orb rsw-primary c-control",
+          "visible": true,
+          "rect": [
+            300,
+            746,
+            376,
+            822
+          ],
+          "w": 76,
+          "h": 76,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-ollie",
+          "id": "rsw-ollie",
+          "cls": "rsw-orb c-control",
+          "visible": true,
+          "rect": [
+            300,
+            660,
+            376,
+            736
+          ],
+          "w": 76,
+          "h": 76,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-walk",
+          "id": "rsw-walk",
+          "cls": "rsw-orb rsw-small c-control",
+          "visible": true,
+          "rect": [
+            322,
+            596,
+            376,
+            650
+          ],
+          "w": 54,
+          "h": 54,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.88",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-use",
+          "id": "rsw-use",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Use"
+        },
+        {
+          "name": "rsw-swing",
+          "id": "rsw-swing",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Swing"
+        },
+        {
+          "name": "rsw-dodge",
+          "id": "rsw-dodge",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Dodge"
+        },
+        {
+          "name": "rsw-crouch",
+          "id": "rsw-crouch",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Sneak"
+        },
+        {
+          "name": "rsw-radio",
+          "id": "rsw-radio",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Radio"
+        },
+        {
+          "name": "rsw-cycle",
+          "id": "rsw-cycle",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Cycle"
+        },
+        {
+          "name": "rsw-reload",
+          "id": "rsw-reload",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Reload"
+        },
+        {
+          "name": "rsw-actions",
+          "id": "rsw-actions",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            300,
+            542,
+            376,
+            822
+          ],
+          "w": 76,
+          "h": 280,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        },
+        {
+          "name": "rsw-slice",
+          "id": "rsw-slice",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        }
+      ],
+      "surv": [
+        {
+          "name": ".sh-clock",
+          "id": null,
+          "cls": "sh-panel sh-clock",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "grid",
+          "visibility": "visible",
+          "opacity": "0.78",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "06:00DAY 1Dawn"
+        },
+        {
+          "name": ".sh-haul",
+          "id": null,
+          "cls": "sh-panel sh-haul",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.52",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "WOOD0METAL0MEDS0FOOD0WATER0FUEL0PARTS0+0"
+        },
+        {
+          "name": ".sh-objective",
+          "id": "sh-objective",
+          "cls": "sh-objective",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-goal",
+          "id": "sh-goal",
+          "cls": "sh-goal",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-raid",
+          "id": "sh-raid",
+          "cls": "sh-raid",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-week",
+          "id": "sh-week",
+          "cls": "sh-week",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "4",
+          "text": "ONE WEEK TO PREPARE"
+        },
+        {
+          "name": ".sh-needs",
+          "id": null,
+          "cls": "sh-panel sh-needs",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.52",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "HEALTH100STAMINA100HUNGER80THIRST80"
+        },
+        {
+          "name": ".sh-prompt",
+          "id": "sh-prompt",
+          "cls": "sh-panel sh-prompt",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "3",
+          "text": ""
+        },
+        {
+          "name": ".sh-toast",
+          "id": "sh-toast",
+          "cls": "sh-panel sh-toast",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "15px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "Read Ruth’s letterRide on"
+        },
+        {
+          "name": ".sh-arrival-panel",
+          "id": null,
+          "cls": "sh-arrival-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letterRide on"
+        },
+        {
+          "name": ".sh-letter",
+          "id": "sh-letter",
+          "cls": "sh-letter",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "6",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-letter-panel",
+          "id": null,
+          "cls": "sh-letter-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-radio-card",
+          "id": "sh-radio-card",
+          "cls": "sh-radio-card",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "4",
+          "text": "…help…Play call againGot it"
+        },
+        {
+          "name": "#guide-hud",
+          "id": "guide-hud",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "8",
+          "text": "?"
+        },
+        {
+          "name": "#sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "Read Ruth’s letterRide on"
+        },
+        {
+          "name": "#sh-arrival-read",
+          "id": "sh-arrival-read",
+          "cls": "sh-primary",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letter"
+        },
+        {
+          "name": "#sh-arrival-dismiss",
+          "id": "sh-arrival-dismiss",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Ride on"
+        }
+      ],
+      "rail": [
+        {
+          "name": "#pause-btn",
+          "id": "pause-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            10,
+            378,
+            54
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "15px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "II"
+        },
+        {
+          "name": "#build-btn",
+          "id": "build-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            182,
+            70,
+            226,
+            114
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "20px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "🔨"
+        },
+        {
+          "name": "#rsw-map-btn",
+          "id": "rsw-map-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Map"
+        },
+        {
+          "name": "#rsw-kit-btn",
+          "id": "rsw-kit-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Kit"
+        },
+        {
+          "name": "#use-btn",
+          "id": "use-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "14px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "Use"
+        },
+        {
+          "name": "#minimap",
+          "id": "minimap",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            280,
+            148,
+            378,
+            246
+          ],
+          "w": 98,
+          "h": 98,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.62",
+          "pointerEvents": "none",
+          "zIndex": "6",
+          "text": ""
+        },
+        {
+          "name": "#photo-btn",
+          "id": "photo-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            286,
+            70,
+            330,
+            114
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "20px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "📷"
+        },
+        {
+          "name": "#tod-btn",
+          "id": "tod-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            234,
+            70,
+            278,
+            114
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "20px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "☀️"
+        }
+      ],
+      "overlaps": [
+        {
+          "a": "rsw-stick",
+          "b": "rsw-knob",
+          "area": 4096,
+          "w": 64,
+          "h": 64
+        },
+        {
+          "a": "rsw-go",
+          "b": "rsw-actions",
+          "area": 5776,
+          "w": 76,
+          "h": 76
+        },
+        {
+          "a": "rsw-ollie",
+          "b": "rsw-actions",
+          "area": 5776,
+          "w": 76,
+          "h": 76
+        },
+        {
+          "a": "rsw-walk",
+          "b": "rsw-actions",
+          "area": 2916,
+          "w": 54,
+          "h": 54
+        }
+      ],
+      "hits": [
+        {
+          "sel": "#rsw-go",
+          "x": 338,
+          "y": 784,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-ollie",
+          "x": 338,
+          "y": 698,
+          "hit": "path",
+          "hitTag": "path"
+        },
+        {
+          "sel": "#rsw-walk",
+          "x": 349,
+          "y": 623,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-use",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-swing",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-radio",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-reload",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-stick",
+          "x": 83,
+          "y": 755,
+          "hit": "rsw-knob",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#pause-btn",
+          "x": 356,
+          "y": 32,
+          "hit": "pause-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#build-btn",
+          "x": 204,
+          "y": 92,
+          "hit": "build-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-map-btn",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-kit-btn",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        }
+      ],
+      "fonts": [
+        {
+          "sel": "#rsw-cruise",
+          "text": "Cruise",
+          "px": 11,
+          "color": "rgb(244, 236, 221)"
+        }
+      ],
+      "smallFonts": [],
+      "state": {
+        "mode": "play",
+        "survival": false,
+        "vehType": "car",
+        "playerType": "car",
+        "onFoot": false,
+        "cardOpen": false,
+        "guideActive": false
+      }
+    },
+    "carGo": {
+      "before": {
+        "x": 2281.071705766462,
+        "y": -3036.7498147885003,
+        "v": 5.250616719753608,
+        "gas": false,
+        "ollie": false,
+        "air": 0
+      },
+      "during": {
+        "x": 2281.4021904599467,
+        "y": -3035.471331799834,
+        "v": 5.560604865751969,
+        "gas": true,
+        "ollie": false,
+        "air": 0
+      },
+      "after": {
+        "gas": false,
+        "ollie": false
+      }
+    },
+    "survivalArrival": {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+      "touch": [
+        {
+          "name": "rsw-stick",
+          "id": "rsw-stick",
+          "cls": "c-control",
+          "visible": true,
+          "rect": [
+            10,
+            512,
+            120,
+            622
+          ],
+          "w": 110,
+          "h": 110,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-knob",
+          "id": "rsw-knob",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            38,
+            540,
+            96,
+            598
+          ],
+          "w": 58,
+          "h": 58,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-go",
+          "id": "rsw-go",
+          "cls": "rsw-orb rsw-primary c-control",
+          "visible": true,
+          "rect": [
+            316,
+            770,
+            380,
+            834
+          ],
+          "w": 64,
+          "h": 64,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-ollie",
+          "id": "rsw-ollie",
+          "cls": "rsw-orb c-control",
+          "visible": true,
+          "rect": [
+            328,
+            714,
+            376,
+            762
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-walk",
+          "id": "rsw-walk",
+          "cls": "rsw-orb rsw-small c-control rsw-on",
+          "visible": true,
+          "rect": [
+            274,
+            716,
+            320,
+            762
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-use",
+          "id": "rsw-use",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            328,
+            658,
+            376,
+            706
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Use"
+        },
+        {
+          "name": "rsw-swing",
+          "id": "rsw-swing",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            272,
+            658,
+            320,
+            706
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Swing"
+        },
+        {
+          "name": "rsw-dodge",
+          "id": "rsw-dodge",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            278,
+            600,
+            324,
+            646
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Dodge"
+        },
+        {
+          "name": "rsw-crouch",
+          "id": "rsw-crouch",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            330,
+            600,
+            376,
+            646
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Sneak"
+        },
+        {
+          "name": "rsw-radio",
+          "id": "rsw-radio",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            218,
+            660,
+            264,
+            706
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Radio"
+        },
+        {
+          "name": "rsw-cycle",
+          "id": "rsw-cycle",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Cycle"
+        },
+        {
+          "name": "rsw-reload",
+          "id": "rsw-reload",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Reload"
+        },
+        {
+          "name": "rsw-actions",
+          "id": "rsw-actions",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        },
+        {
+          "name": "rsw-slice",
+          "id": "rsw-slice",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        }
+      ],
+      "surv": [
+        {
+          "name": ".sh-clock",
+          "id": null,
+          "cls": "sh-panel sh-clock",
+          "visible": true,
+          "rect": [
+            228,
+            52,
+            382,
+            114
+          ],
+          "w": 154,
+          "h": 62,
+          "fontSize": "16px",
+          "display": "grid",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "06:00DAY 1Dawn"
+        },
+        {
+          "name": ".sh-haul",
+          "id": null,
+          "cls": "sh-panel sh-haul",
+          "visible": true,
+          "rect": [
+            8,
+            8,
+            334,
+            42
+          ],
+          "w": 326,
+          "h": 34,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "WOOD10METAL2MEDS6FOOD0WATER0FUEL5PARTS0+"
+        },
+        {
+          "name": ".sh-objective",
+          "id": "sh-objective",
+          "cls": "sh-objective sh-on",
+          "visible": true,
+          "rect": [
+            8,
+            108,
+            216,
+            160
+          ],
+          "w": 208,
+          "h": 52,
+          "fontSize": "12.5px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Grab your board"
+        },
+        {
+          "name": ".sh-goal",
+          "id": "sh-goal",
+          "cls": "sh-goal",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-raid",
+          "id": "sh-raid",
+          "cls": "sh-raid",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-week",
+          "id": "sh-week",
+          "cls": "sh-week",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "4",
+          "text": "ONE WEEK TO PREPARE"
+        },
+        {
+          "name": ".sh-needs",
+          "id": null,
+          "cls": "sh-panel sh-needs",
+          "visible": true,
+          "rect": [
+            8,
+            725,
+            216,
+            836
+          ],
+          "w": 208,
+          "h": 111,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "HEALTH100STAMINA100HUNGER80THIRST80Backp"
+        },
+        {
+          "name": ".sh-prompt",
+          "id": "sh-prompt",
+          "cls": "sh-panel sh-prompt",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "3",
+          "text": ""
+        },
+        {
+          "name": ".sh-toast",
+          "id": "sh-toast",
+          "cls": "sh-panel sh-toast",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "15px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival sh-on",
+          "visible": true,
+          "rect": [
+            0,
+            0,
+            390,
+            844
+          ],
+          "w": 390,
+          "h": 844,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-arrival-panel",
+          "id": null,
+          "cls": "sh-arrival-panel",
+          "visible": true,
+          "rect": [
+            12,
+            56,
+            378,
+            407.3
+          ],
+          "w": 366,
+          "h": 351.3,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-letter",
+          "id": "sh-letter",
+          "cls": "sh-letter",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "6",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-letter-panel",
+          "id": null,
+          "cls": "sh-letter-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-radio-card",
+          "id": "sh-radio-card",
+          "cls": "sh-radio-card",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "4",
+          "text": "…help…Play call againGot it"
+        },
+        {
+          "name": "#guide-hud",
+          "id": "guide-hud",
+          "cls": "guide-on",
+          "visible": false,
+          "rect": [
+            8,
+            50,
+            216,
+            102.6
+          ],
+          "w": 208,
+          "h": 52.6,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "hidden",
+          "opacity": "0",
+          "pointerEvents": "none",
+          "zIndex": "8",
+          "text": "Grab your board1/12 · 3 m?"
+        },
+        {
+          "name": "#sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival sh-on",
+          "visible": true,
+          "rect": [
+            0,
+            0,
+            390,
+            844
+          ],
+          "w": 390,
+          "h": 844,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": "#sh-arrival-read",
+          "id": "sh-arrival-read",
+          "cls": "sh-primary",
+          "visible": true,
+          "rect": [
+            30,
+            277.3,
+            360,
+            329.3
+          ],
+          "w": 330,
+          "h": 52,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letter"
+        },
+        {
+          "name": "#sh-arrival-dismiss",
+          "id": "sh-arrival-dismiss",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            30,
+            337.3,
+            360,
+            389.3
+          ],
+          "w": 330,
+          "h": 52,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Ride on"
+        }
+      ],
+      "rail": [
+        {
+          "name": "#pause-btn",
+          "id": "pause-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            338,
+            4,
+            382,
+            48
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "13px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "II"
+        },
+        {
+          "name": "#build-btn",
+          "id": "build-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            150,
+            380,
+            196
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "🔨"
+        },
+        {
+          "name": "#rsw-map-btn",
+          "id": "rsw-map-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            204,
+            380,
+            250
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Map"
+        },
+        {
+          "name": "#rsw-kit-btn",
+          "id": "rsw-kit-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            258,
+            380,
+            304
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Kit"
+        },
+        {
+          "name": "#use-btn",
+          "id": "use-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.42",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "Use"
+        },
+        {
+          "name": "#minimap",
+          "id": "minimap",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.62",
+          "pointerEvents": "none",
+          "zIndex": "6",
+          "text": ""
+        },
+        {
+          "name": "#photo-btn",
+          "id": "photo-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "📷"
+        },
+        {
+          "name": "#tod-btn",
+          "id": "tod-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "☀️"
+        }
+      ],
+      "overlaps": [
+        {
+          "a": "rsw-stick",
+          "b": "rsw-knob",
+          "area": 3364,
+          "w": 58,
+          "h": 58
+        },
+        {
+          "a": "rsw-stick",
+          "b": ".sh-arrival",
+          "area": 12100,
+          "w": 110,
+          "h": 110
+        },
+        {
+          "a": "rsw-stick",
+          "b": "#sh-arrival",
+          "area": 12100,
+          "w": 110,
+          "h": 110
+        },
+        {
+          "a": "rsw-knob",
+          "b": ".sh-arrival",
+          "area": 3364,
+          "w": 58,
+          "h": 58
+        },
+        {
+          "a": "rsw-knob",
+          "b": "#sh-arrival",
+          "area": 3364,
+          "w": 58,
+          "h": 58
+        },
+        {
+          "a": "rsw-go",
+          "b": ".sh-arrival",
+          "area": 4096,
+          "w": 64,
+          "h": 64
+        },
+        {
+          "a": "rsw-go",
+          "b": "#sh-arrival",
+          "area": 4096,
+          "w": 64,
+          "h": 64
+        },
+        {
+          "a": "rsw-ollie",
+          "b": ".sh-arrival",
+          "area": 2304,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "a": "rsw-ollie",
+          "b": "#sh-arrival",
+          "area": 2304,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "a": "rsw-walk",
+          "b": ".sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "rsw-walk",
+          "b": "#sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "rsw-use",
+          "b": ".sh-arrival",
+          "area": 2304,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "a": "rsw-use",
+          "b": "#sh-arrival",
+          "area": 2304,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "a": "rsw-swing",
+          "b": ".sh-arrival",
+          "area": 2304,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "a": "rsw-swing",
+          "b": "#sh-arrival",
+          "area": 2304,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "a": "rsw-dodge",
+          "b": ".sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "rsw-dodge",
+          "b": "#sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "rsw-crouch",
+          "b": ".sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "rsw-crouch",
+          "b": "#sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "rsw-radio",
+          "b": ".sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "rsw-radio",
+          "b": "#sh-arrival",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": ".sh-clock",
+          "b": ".sh-arrival",
+          "area": 9548,
+          "w": 154,
+          "h": 62
+        },
+        {
+          "a": ".sh-clock",
+          "b": ".sh-arrival-panel",
+          "area": 8700,
+          "w": 150,
+          "h": 58
+        },
+        {
+          "a": ".sh-clock",
+          "b": "#sh-arrival",
+          "area": 9548,
+          "w": 154,
+          "h": 62
+        },
+        {
+          "a": ".sh-haul",
+          "b": ".sh-arrival",
+          "area": 11084,
+          "w": 326,
+          "h": 34
+        },
+        {
+          "a": ".sh-haul",
+          "b": "#sh-arrival",
+          "area": 11084,
+          "w": 326,
+          "h": 34
+        },
+        {
+          "a": ".sh-objective",
+          "b": ".sh-arrival",
+          "area": 10816,
+          "w": 208,
+          "h": 52
+        },
+        {
+          "a": ".sh-objective",
+          "b": ".sh-arrival-panel",
+          "area": 10608,
+          "w": 204,
+          "h": 52
+        },
+        {
+          "a": ".sh-objective",
+          "b": "#sh-arrival",
+          "area": 10816,
+          "w": 208,
+          "h": 52
+        },
+        {
+          "a": ".sh-needs",
+          "b": ".sh-arrival",
+          "area": 23088,
+          "w": 208,
+          "h": 111
+        },
+        {
+          "a": ".sh-needs",
+          "b": "#sh-arrival",
+          "area": 23088,
+          "w": 208,
+          "h": 111
+        },
+        {
+          "a": ".sh-arrival",
+          "b": "#pause-btn",
+          "area": 1936,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "a": ".sh-arrival",
+          "b": "#build-btn",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": ".sh-arrival",
+          "b": "#rsw-map-btn",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": ".sh-arrival",
+          "b": "#rsw-kit-btn",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": ".sh-arrival-panel",
+          "b": "#build-btn",
+          "area": 2024,
+          "w": 44,
+          "h": 46
+        },
+        {
+          "a": ".sh-arrival-panel",
+          "b": "#rsw-map-btn",
+          "area": 2024,
+          "w": 44,
+          "h": 46
+        },
+        {
+          "a": ".sh-arrival-panel",
+          "b": "#rsw-kit-btn",
+          "area": 2024,
+          "w": 44,
+          "h": 46
+        },
+        {
+          "a": "#sh-arrival",
+          "b": "#pause-btn",
+          "area": 1936,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "a": "#sh-arrival",
+          "b": "#build-btn",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "#sh-arrival",
+          "b": "#rsw-map-btn",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "#sh-arrival",
+          "b": "#rsw-kit-btn",
+          "area": 2116,
+          "w": 46,
+          "h": 46
+        },
+        {
+          "a": "#sh-arrival-read",
+          "b": "#rsw-kit-btn",
+          "area": 694,
+          "w": 26,
+          "h": 27
+        }
+      ],
+      "hits": [
+        {
+          "sel": "#rsw-go",
+          "x": 348,
+          "y": 802,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-ollie",
+          "x": 352,
+          "y": 738,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-walk",
+          "x": 297,
+          "y": 739,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-use",
+          "x": 352,
+          "y": 682,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-swing",
+          "x": 296,
+          "y": 682,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "x": 301,
+          "y": 623,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "x": 353,
+          "y": 623,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-radio",
+          "x": 241,
+          "y": 683,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "x": 0,
+          "y": 0,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-reload",
+          "x": 0,
+          "y": 0,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-stick",
+          "x": 65,
+          "y": 567,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#pause-btn",
+          "x": 360,
+          "y": 26,
+          "hit": "sh-arrival",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#build-btn",
+          "x": 357,
+          "y": 173,
+          "hit": "sh-arrival-line",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-map-btn",
+          "x": 357,
+          "y": 227,
+          "hit": "sh-arrival-line",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#rsw-kit-btn",
+          "x": 357,
+          "y": 281,
+          "hit": "sh-arrival-read",
+          "hitTag": "BUTTON"
+        }
+      ],
+      "fonts": [
+        {
+          "sel": "#sh-time",
+          "text": "06:00",
+          "px": 24,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-day",
+          "text": "DAY 1",
+          "px": 11,
+          "color": "rgb(232, 217, 184)"
+        },
+        {
+          "sel": ".sh-phase-label",
+          "text": "Dawn",
+          "px": 11.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "10",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "2",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "6",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "5",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#sh-objective",
+          "text": "Grab your board",
+          "px": 12.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": "#sh-arrival-title",
+          "text": "DAY 1 · THE QUIET",
+          "px": 20,
+          "color": "rgb(140, 58, 34)"
+        },
+        {
+          "sel": ".sh-arrival-line",
+          "text": "Eli Thadberry, 24, Relay cou",
+          "px": 18,
+          "color": "rgb(43, 33, 24)"
+        },
+        {
+          "sel": ".sh-arrival-line",
+          "text": "Ruth Bell’s letter for her s",
+          "px": 18,
+          "color": "rgb(43, 33, 24)"
+        },
+        {
+          "sel": ".sh-arrival-line",
+          "text": "Your board is just ahead — A",
+          "px": 18,
+          "color": "rgb(43, 33, 24)"
+        },
+        {
+          "sel": "#sh-arrival-read",
+          "text": "Read Ruth’s letter",
+          "px": 18,
+          "color": "rgb(36, 26, 12)"
+        },
+        {
+          "sel": "#sh-arrival-dismiss",
+          "text": "Ride on",
+          "px": 18,
+          "color": "rgb(43, 33, 24)"
+        },
+        {
+          "sel": "#rsw-radio",
+          "text": "Radio",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-use",
+          "text": "Use",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "text": "Sneak",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "text": "Dodge",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-swing",
+          "text": "Swing",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cruise",
+          "text": "Cruise",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        }
+      ],
+      "smallFonts": [],
+      "state": {
+        "mode": "play",
+        "survival": true,
+        "vehType": "walk",
+        "playerType": "walk",
+        "onFoot": true,
+        "cardOpen": true,
+        "guideActive": true
+      }
+    },
+    "survivalGoWhileCard": {
+      "before": {
+        "x": 26,
+        "y": -630,
+        "v": 0,
+        "gas": false,
+        "ollie": false,
+        "air": 0
+      },
+      "during": {
+        "x": 26,
+        "y": -630,
+        "v": 0,
+        "gas": false,
+        "ollie": false,
+        "air": 0
+      },
+      "after": {
+        "gas": false,
+        "ollie": false
+      }
+    },
+    "survivalHud": {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+      "touch": [
+        {
+          "name": "rsw-stick",
+          "id": "rsw-stick",
+          "cls": "c-control",
+          "visible": true,
+          "rect": [
+            10,
+            512,
+            120,
+            622
+          ],
+          "w": 110,
+          "h": 110,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-knob",
+          "id": "rsw-knob",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            38,
+            540,
+            96,
+            598
+          ],
+          "w": 58,
+          "h": 58,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-go",
+          "id": "rsw-go",
+          "cls": "rsw-orb rsw-primary c-control",
+          "visible": true,
+          "rect": [
+            316,
+            770,
+            380,
+            834
+          ],
+          "w": 64,
+          "h": 64,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-ollie",
+          "id": "rsw-ollie",
+          "cls": "rsw-orb c-control",
+          "visible": true,
+          "rect": [
+            328,
+            714,
+            376,
+            762
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-walk",
+          "id": "rsw-walk",
+          "cls": "rsw-orb rsw-small c-control rsw-on",
+          "visible": true,
+          "rect": [
+            274,
+            716,
+            320,
+            762
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-use",
+          "id": "rsw-use",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            328,
+            658,
+            376,
+            706
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Use"
+        },
+        {
+          "name": "rsw-swing",
+          "id": "rsw-swing",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            272,
+            658,
+            320,
+            706
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Swing"
+        },
+        {
+          "name": "rsw-dodge",
+          "id": "rsw-dodge",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            278,
+            600,
+            324,
+            646
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Dodge"
+        },
+        {
+          "name": "rsw-crouch",
+          "id": "rsw-crouch",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            330,
+            600,
+            376,
+            646
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Sneak"
+        },
+        {
+          "name": "rsw-radio",
+          "id": "rsw-radio",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            218,
+            660,
+            264,
+            706
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Radio"
+        },
+        {
+          "name": "rsw-cycle",
+          "id": "rsw-cycle",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Cycle"
+        },
+        {
+          "name": "rsw-reload",
+          "id": "rsw-reload",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Reload"
+        },
+        {
+          "name": "rsw-actions",
+          "id": "rsw-actions",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        },
+        {
+          "name": "rsw-slice",
+          "id": "rsw-slice",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        }
+      ],
+      "surv": [
+        {
+          "name": ".sh-clock",
+          "id": null,
+          "cls": "sh-panel sh-clock",
+          "visible": true,
+          "rect": [
+            228,
+            52,
+            382,
+            114
+          ],
+          "w": 154,
+          "h": 62,
+          "fontSize": "16px",
+          "display": "grid",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "06:02DAY 1Dawn"
+        },
+        {
+          "name": ".sh-haul",
+          "id": null,
+          "cls": "sh-panel sh-haul",
+          "visible": true,
+          "rect": [
+            8,
+            8,
+            334,
+            42
+          ],
+          "w": 326,
+          "h": 34,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "WOOD10METAL2MEDS6FOOD0WATER0FUEL5PARTS0+"
+        },
+        {
+          "name": ".sh-objective",
+          "id": "sh-objective",
+          "cls": "sh-objective sh-on",
+          "visible": true,
+          "rect": [
+            8,
+            108,
+            216,
+            160
+          ],
+          "w": 208,
+          "h": 52,
+          "fontSize": "12.5px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Grab your board"
+        },
+        {
+          "name": ".sh-goal",
+          "id": "sh-goal",
+          "cls": "sh-goal",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-raid",
+          "id": "sh-raid",
+          "cls": "sh-raid",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-week",
+          "id": "sh-week",
+          "cls": "sh-week",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "4",
+          "text": "ONE WEEK TO PREPARE"
+        },
+        {
+          "name": ".sh-needs",
+          "id": null,
+          "cls": "sh-panel sh-needs",
+          "visible": true,
+          "rect": [
+            8,
+            725,
+            216,
+            836
+          ],
+          "w": 208,
+          "h": 111,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "HEALTH100STAMINA100HUNGER80THIRST80Backp"
+        },
+        {
+          "name": ".sh-prompt",
+          "id": "sh-prompt",
+          "cls": "sh-panel sh-prompt",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "3",
+          "text": ""
+        },
+        {
+          "name": ".sh-toast",
+          "id": "sh-toast",
+          "cls": "sh-panel sh-toast",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "15px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-arrival-panel",
+          "id": null,
+          "cls": "sh-arrival-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-letter",
+          "id": "sh-letter",
+          "cls": "sh-letter",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "6",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-letter-panel",
+          "id": null,
+          "cls": "sh-letter-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-radio-card",
+          "id": "sh-radio-card",
+          "cls": "sh-radio-card",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "4",
+          "text": "…help…Play call againGot it"
+        },
+        {
+          "name": "#guide-hud",
+          "id": "guide-hud",
+          "cls": "guide-on",
+          "visible": true,
+          "rect": [
+            8,
+            50,
+            216,
+            102.6
+          ],
+          "w": 208,
+          "h": 52.6,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "8",
+          "text": "Grab your board1/12 · 3 m?"
+        },
+        {
+          "name": "#sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": "#sh-arrival-read",
+          "id": "sh-arrival-read",
+          "cls": "sh-primary",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letter"
+        },
+        {
+          "name": "#sh-arrival-dismiss",
+          "id": "sh-arrival-dismiss",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Ride on"
+        }
+      ],
+      "rail": [
+        {
+          "name": "#pause-btn",
+          "id": "pause-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            338,
+            4,
+            382,
+            48
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "13px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "II"
+        },
+        {
+          "name": "#build-btn",
+          "id": "build-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            150,
+            380,
+            196
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "🔨"
+        },
+        {
+          "name": "#rsw-map-btn",
+          "id": "rsw-map-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            204,
+            380,
+            250
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Map"
+        },
+        {
+          "name": "#rsw-kit-btn",
+          "id": "rsw-kit-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            258,
+            380,
+            304
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Kit"
+        },
+        {
+          "name": "#use-btn",
+          "id": "use-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.42",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "Use"
+        },
+        {
+          "name": "#minimap",
+          "id": "minimap",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.62",
+          "pointerEvents": "none",
+          "zIndex": "6",
+          "text": ""
+        },
+        {
+          "name": "#photo-btn",
+          "id": "photo-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "📷"
+        },
+        {
+          "name": "#tod-btn",
+          "id": "tod-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "☀️"
+        }
+      ],
+      "overlaps": [
+        {
+          "a": "rsw-stick",
+          "b": "rsw-knob",
+          "area": 3364,
+          "w": 58,
+          "h": 58
+        }
+      ],
+      "hits": [
+        {
+          "sel": "#rsw-go",
+          "x": 348,
+          "y": 802,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-ollie",
+          "x": 352,
+          "y": 738,
+          "hit": "path",
+          "hitTag": "path"
+        },
+        {
+          "sel": "#rsw-walk",
+          "x": 297,
+          "y": 739,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-use",
+          "x": 352,
+          "y": 682,
+          "hit": "rsw-use",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-swing",
+          "x": 296,
+          "y": 682,
+          "hit": "rsw-swing",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "x": 301,
+          "y": 623,
+          "hit": "rsw-dodge",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "x": 353,
+          "y": 623,
+          "hit": "rsw-crouch",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-radio",
+          "x": 241,
+          "y": 683,
+          "hit": "rsw-radio",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-reload",
+          "x": 0,
+          "y": 0,
+          "hit": "c",
+          "hitTag": "CANVAS"
+        },
+        {
+          "sel": "#rsw-stick",
+          "x": 65,
+          "y": 567,
+          "hit": "rsw-knob",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#pause-btn",
+          "x": 360,
+          "y": 26,
+          "hit": "pause-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#build-btn",
+          "x": 357,
+          "y": 173,
+          "hit": "build-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-map-btn",
+          "x": 357,
+          "y": 227,
+          "hit": "rsw-map-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-kit-btn",
+          "x": 357,
+          "y": 281,
+          "hit": "rsw-kit-btn",
+          "hitTag": "BUTTON"
+        }
+      ],
+      "fonts": [
+        {
+          "sel": "#sh-time",
+          "text": "06:02",
+          "px": 24,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-day",
+          "text": "DAY 1",
+          "px": 11,
+          "color": "rgb(232, 217, 184)"
+        },
+        {
+          "sel": ".sh-phase-label",
+          "text": "Dawn",
+          "px": 11.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "10",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "2",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "6",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "5",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#sh-objective",
+          "text": "Grab your board",
+          "px": 12.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": "#rsw-radio",
+          "text": "Radio",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-use",
+          "text": "Use",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "text": "Sneak",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "text": "Dodge",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-swing",
+          "text": "Swing",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cruise",
+          "text": "Cruise",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-text",
+          "text": "Grab your board",
+          "px": 12,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-meta",
+          "text": "1/12 · 3 m",
+          "px": 11,
+          "color": "rgb(181, 80, 42)"
+        },
+        {
+          "sel": "#guide-help",
+          "text": "?",
+          "px": 15,
+          "color": "rgb(46, 36, 25)"
+        }
+      ],
+      "smallFonts": [],
+      "state": {
+        "mode": "play",
+        "survival": true,
+        "vehType": "walk",
+        "playerType": "walk",
+        "onFoot": true,
+        "cardOpen": false,
+        "guideActive": true
+      }
+    },
+    "survivalGo": {
+      "before": {
+        "x": 26,
+        "y": -630,
+        "v": 0,
+        "gas": false,
+        "ollie": false,
+        "air": 0
+      },
+      "during": {
+        "x": 27.31322513310962,
+        "y": -630.3930089814418,
+        "v": 1.8020224843242274,
+        "gas": true,
+        "ollie": false,
+        "air": 0
+      },
+      "after": {
+        "gas": false,
+        "ollie": false
+      }
+    },
+    "weaponsApi": {
+      "keys": [
+        "group",
+        "resetRun",
+        "clearRun",
+        "dispose",
+        "spawnLoot",
+        "dropAt",
+        "update",
+        "attack",
+        "reload",
+        "afterCamera",
+        "select",
+        "cycle",
+        "addItem",
+        "isHitStopping",
+        "trauma",
+        "lastHit",
+        "activeDef",
+        "activeIndex",
+        "activeItem",
+        "activeAmmo",
+        "activeVisualKind",
+        "strip",
+        "pickupCount",
+        "pickupList",
+        "heldRoot",
+        "domRoot"
+      ],
+      "hasAddItem": "function",
+      "hasPickupList": "function"
+    },
+    "survivalWithGun": {
+      "active": "gun",
+      "activeId": null
+    },
+    "survivalGunMeasure": {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+      "touch": [
+        {
+          "name": "rsw-stick",
+          "id": "rsw-stick",
+          "cls": "c-control",
+          "visible": true,
+          "rect": [
+            10,
+            512,
+            120,
+            622
+          ],
+          "w": 110,
+          "h": 110,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-knob",
+          "id": "rsw-knob",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            38,
+            540,
+            96,
+            598
+          ],
+          "w": 58,
+          "h": 58,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-go",
+          "id": "rsw-go",
+          "cls": "rsw-orb rsw-primary c-control",
+          "visible": true,
+          "rect": [
+            316,
+            770,
+            380,
+            834
+          ],
+          "w": 64,
+          "h": 64,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-ollie",
+          "id": "rsw-ollie",
+          "cls": "rsw-orb c-control",
+          "visible": true,
+          "rect": [
+            328,
+            714,
+            376,
+            762
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-walk",
+          "id": "rsw-walk",
+          "cls": "rsw-orb rsw-small c-control",
+          "visible": true,
+          "rect": [
+            274,
+            716,
+            320,
+            762
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-use",
+          "id": "rsw-use",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            328,
+            658,
+            376,
+            706
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Use"
+        },
+        {
+          "name": "rsw-swing",
+          "id": "rsw-swing",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            272,
+            658,
+            320,
+            706
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Fire"
+        },
+        {
+          "name": "rsw-dodge",
+          "id": "rsw-dodge",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            278,
+            600,
+            324,
+            646
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Dodge"
+        },
+        {
+          "name": "rsw-crouch",
+          "id": "rsw-crouch",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            330,
+            600,
+            376,
+            646
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Sneak"
+        },
+        {
+          "name": "rsw-radio",
+          "id": "rsw-radio",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            218,
+            660,
+            264,
+            706
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Radio"
+        },
+        {
+          "name": "rsw-cycle",
+          "id": "rsw-cycle",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": true,
+          "rect": [
+            332,
+            548,
+            376,
+            592
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Cycle"
+        },
+        {
+          "name": "rsw-reload",
+          "id": "rsw-reload",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": true,
+          "rect": [
+            278,
+            546,
+            324,
+            592
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Reload"
+        },
+        {
+          "name": "rsw-actions",
+          "id": "rsw-actions",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        },
+        {
+          "name": "rsw-slice",
+          "id": "rsw-slice",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            390,
+            844,
+            390,
+            844
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        }
+      ],
+      "surv": [
+        {
+          "name": ".sh-clock",
+          "id": null,
+          "cls": "sh-panel sh-clock",
+          "visible": true,
+          "rect": [
+            228,
+            52,
+            382,
+            114
+          ],
+          "w": 154,
+          "h": 62,
+          "fontSize": "16px",
+          "display": "grid",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "06:07DAY 1Dawn"
+        },
+        {
+          "name": ".sh-haul",
+          "id": null,
+          "cls": "sh-panel sh-haul",
+          "visible": true,
+          "rect": [
+            8,
+            8,
+            334,
+            42
+          ],
+          "w": 326,
+          "h": 34,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "WOOD10METAL2MEDS6FOOD0WATER0FUEL5PARTS0+"
+        },
+        {
+          "name": ".sh-objective",
+          "id": "sh-objective",
+          "cls": "sh-objective sh-on",
+          "visible": true,
+          "rect": [
+            8,
+            108,
+            216,
+            160
+          ],
+          "w": 208,
+          "h": 52,
+          "fontSize": "12.5px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Find a loot spot"
+        },
+        {
+          "name": ".sh-goal",
+          "id": "sh-goal",
+          "cls": "sh-goal",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-raid",
+          "id": "sh-raid",
+          "cls": "sh-raid",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-week",
+          "id": "sh-week",
+          "cls": "sh-week",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "4",
+          "text": "ONE WEEK TO PREPARE"
+        },
+        {
+          "name": ".sh-needs",
+          "id": null,
+          "cls": "sh-panel sh-needs",
+          "visible": true,
+          "rect": [
+            8,
+            725,
+            216,
+            836
+          ],
+          "w": 208,
+          "h": 111,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "HEALTH100STAMINA100HUNGER80THIRST80Backp"
+        },
+        {
+          "name": ".sh-prompt",
+          "id": "sh-prompt",
+          "cls": "sh-panel sh-prompt",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "3",
+          "text": ""
+        },
+        {
+          "name": ".sh-toast",
+          "id": "sh-toast",
+          "cls": "sh-panel sh-toast sh-on",
+          "visible": true,
+          "rect": [
+            97.5,
+            292.2,
+            292.5,
+            349.2
+          ],
+          "w": 195,
+          "h": 57,
+          "fontSize": "15px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Picked up Pistol (8 rounds)."
+        },
+        {
+          "name": ".sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-arrival-panel",
+          "id": null,
+          "cls": "sh-arrival-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-letter",
+          "id": "sh-letter",
+          "cls": "sh-letter",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "6",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-letter-panel",
+          "id": null,
+          "cls": "sh-letter-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-radio-card",
+          "id": "sh-radio-card",
+          "cls": "sh-radio-card",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "4",
+          "text": "…help…Play call againGot it"
+        },
+        {
+          "name": "#guide-hud",
+          "id": "guide-hud",
+          "cls": "guide-on",
+          "visible": true,
+          "rect": [
+            8,
+            50,
+            216,
+            102.6
+          ],
+          "w": 208,
+          "h": 52.6,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "8",
+          "text": "Find a loot spot2/12 · 15 m?"
+        },
+        {
+          "name": "#sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": "#sh-arrival-read",
+          "id": "sh-arrival-read",
+          "cls": "sh-primary",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letter"
+        },
+        {
+          "name": "#sh-arrival-dismiss",
+          "id": "sh-arrival-dismiss",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Ride on"
+        }
+      ],
+      "rail": [
+        {
+          "name": "#pause-btn",
+          "id": "pause-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            338,
+            4,
+            382,
+            48
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "13px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "II"
+        },
+        {
+          "name": "#build-btn",
+          "id": "build-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            150,
+            380,
+            196
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "🔨"
+        },
+        {
+          "name": "#rsw-map-btn",
+          "id": "rsw-map-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            204,
+            380,
+            250
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Map"
+        },
+        {
+          "name": "#rsw-kit-btn",
+          "id": "rsw-kit-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            334,
+            258,
+            380,
+            304
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Kit"
+        },
+        {
+          "name": "#use-btn",
+          "id": "use-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.42",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "Use"
+        },
+        {
+          "name": "#minimap",
+          "id": "minimap",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.62",
+          "pointerEvents": "none",
+          "zIndex": "6",
+          "text": ""
+        },
+        {
+          "name": "#photo-btn",
+          "id": "photo-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "📷"
+        },
+        {
+          "name": "#tod-btn",
+          "id": "tod-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "☀️"
+        }
+      ],
+      "overlaps": [
+        {
+          "a": "rsw-stick",
+          "b": "rsw-knob",
+          "area": 3364,
+          "w": 58,
+          "h": 58
+        }
+      ],
+      "hits": [
+        {
+          "sel": "#rsw-go",
+          "x": 348,
+          "y": 802,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-ollie",
+          "x": 352,
+          "y": 738,
+          "hit": "path",
+          "hitTag": "path"
+        },
+        {
+          "sel": "#rsw-walk",
+          "x": 297,
+          "y": 739,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-use",
+          "x": 352,
+          "y": 682,
+          "hit": "rsw-use",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-swing",
+          "x": 296,
+          "y": 682,
+          "hit": "rsw-swing",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "x": 301,
+          "y": 623,
+          "hit": "rsw-dodge",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "x": 353,
+          "y": 623,
+          "hit": "rsw-crouch",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-radio",
+          "x": 241,
+          "y": 683,
+          "hit": "rsw-radio",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "x": 354,
+          "y": 570,
+          "hit": "rsw-cycle",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-reload",
+          "x": 301,
+          "y": 569,
+          "hit": "rsw-reload",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-stick",
+          "x": 65,
+          "y": 567,
+          "hit": "rsw-knob",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#pause-btn",
+          "x": 360,
+          "y": 26,
+          "hit": "pause-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#build-btn",
+          "x": 357,
+          "y": 173,
+          "hit": "build-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-map-btn",
+          "x": 357,
+          "y": 227,
+          "hit": "rsw-map-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-kit-btn",
+          "x": 357,
+          "y": 281,
+          "hit": "rsw-kit-btn",
+          "hitTag": "BUTTON"
+        }
+      ],
+      "fonts": [
+        {
+          "sel": "#sh-time",
+          "text": "06:07",
+          "px": 24,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-day",
+          "text": "DAY 1",
+          "px": 11,
+          "color": "rgb(232, 217, 184)"
+        },
+        {
+          "sel": ".sh-phase-label",
+          "text": "Dawn",
+          "px": 11.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "10",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "2",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "6",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "5",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#sh-objective",
+          "text": "Find a loot spot",
+          "px": 12.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": "#sh-toast",
+          "text": "Picked up Pistol (8 rounds).",
+          "px": 15,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-radio",
+          "text": "Radio",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-use",
+          "text": "Use",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "text": "Sneak",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "text": "Dodge",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-swing",
+          "text": "Fire",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "text": "Cycle",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-reload",
+          "text": "Reload",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cruise",
+          "text": "Cruise",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-text",
+          "text": "Find a loot spot",
+          "px": 12,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-meta",
+          "text": "2/12 · 15 m",
+          "px": 11,
+          "color": "rgb(181, 80, 42)"
+        },
+        {
+          "sel": "#guide-help",
+          "text": "?",
+          "px": 15,
+          "color": "rgb(46, 36, 25)"
+        }
+      ],
+      "smallFonts": [],
+      "state": {
+        "mode": "play",
+        "survival": true,
+        "vehType": "skate",
+        "playerType": "skate",
+        "onFoot": false,
+        "cardOpen": false,
+        "guideActive": true
+      }
+    },
+    "layout_360x780": {
+      "viewport": [
+        360,
+        780
+      ],
+      "dpr": 3,
+      "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+      "touch": [
+        {
+          "name": "rsw-stick",
+          "id": "rsw-stick",
+          "cls": "c-control",
+          "visible": true,
+          "rect": [
+            10,
+            448,
+            120,
+            558
+          ],
+          "w": 110,
+          "h": 110,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-knob",
+          "id": "rsw-knob",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            38,
+            476,
+            96,
+            534
+          ],
+          "w": 58,
+          "h": 58,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-go",
+          "id": "rsw-go",
+          "cls": "rsw-orb rsw-primary c-control",
+          "visible": true,
+          "rect": [
+            286,
+            706,
+            350,
+            770
+          ],
+          "w": 64,
+          "h": 64,
+          "fontSize": "12px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-ollie",
+          "id": "rsw-ollie",
+          "cls": "rsw-orb c-control",
+          "visible": true,
+          "rect": [
+            298,
+            650,
+            346,
+            698
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "12px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-walk",
+          "id": "rsw-walk",
+          "cls": "rsw-orb rsw-small c-control",
+          "visible": true,
+          "rect": [
+            244,
+            652,
+            290,
+            698
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-use",
+          "id": "rsw-use",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            298,
+            594,
+            346,
+            642
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Use"
+        },
+        {
+          "name": "rsw-swing",
+          "id": "rsw-swing",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            242,
+            594,
+            290,
+            642
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Fire"
+        },
+        {
+          "name": "rsw-dodge",
+          "id": "rsw-dodge",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            248,
+            536,
+            294,
+            582
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Dodge"
+        },
+        {
+          "name": "rsw-crouch",
+          "id": "rsw-crouch",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            300,
+            536,
+            346,
+            582
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Sneak"
+        },
+        {
+          "name": "rsw-radio",
+          "id": "rsw-radio",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            188,
+            596,
+            234,
+            642
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Radio"
+        },
+        {
+          "name": "rsw-cycle",
+          "id": "rsw-cycle",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": true,
+          "rect": [
+            302,
+            484,
+            346,
+            528
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Cycle"
+        },
+        {
+          "name": "rsw-reload",
+          "id": "rsw-reload",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": true,
+          "rect": [
+            248,
+            482,
+            294,
+            528
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Reload"
+        },
+        {
+          "name": "rsw-actions",
+          "id": "rsw-actions",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            360,
+            780,
+            360,
+            780
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        },
+        {
+          "name": "rsw-slice",
+          "id": "rsw-slice",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            360,
+            780,
+            360,
+            780
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        }
+      ],
+      "surv": [
+        {
+          "name": ".sh-clock",
+          "id": null,
+          "cls": "sh-panel sh-clock",
+          "visible": true,
+          "rect": [
+            198,
+            52,
+            352,
+            114
+          ],
+          "w": 154,
+          "h": 62,
+          "fontSize": "16px",
+          "display": "grid",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "06:10DAY 1Dawn"
+        },
+        {
+          "name": ".sh-haul",
+          "id": null,
+          "cls": "sh-panel sh-haul",
+          "visible": true,
+          "rect": [
+            8,
+            8,
+            304,
+            42
+          ],
+          "w": 296,
+          "h": 34,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "WOOD10METAL2MEDS6FOOD0WATER0FUEL5PARTS0+"
+        },
+        {
+          "name": ".sh-objective",
+          "id": "sh-objective",
+          "cls": "sh-objective sh-on",
+          "visible": true,
+          "rect": [
+            8,
+            108,
+            186,
+            160
+          ],
+          "w": 178,
+          "h": 52,
+          "fontSize": "12.5px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Find a loot spot"
+        },
+        {
+          "name": ".sh-goal",
+          "id": "sh-goal",
+          "cls": "sh-goal",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-raid",
+          "id": "sh-raid",
+          "cls": "sh-raid",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-week",
+          "id": "sh-week",
+          "cls": "sh-week",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "4",
+          "text": "ONE WEEK TO PREPARE"
+        },
+        {
+          "name": ".sh-needs",
+          "id": null,
+          "cls": "sh-panel sh-needs",
+          "visible": true,
+          "rect": [
+            8,
+            661,
+            202.4,
+            772
+          ],
+          "w": 194.4,
+          "h": 111,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "HEALTH100STAMINA100HUNGER80THIRST80Backp"
+        },
+        {
+          "name": ".sh-prompt",
+          "id": "sh-prompt",
+          "cls": "sh-panel sh-prompt",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "3",
+          "text": ""
+        },
+        {
+          "name": ".sh-toast",
+          "id": "sh-toast",
+          "cls": "sh-panel sh-toast",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "15px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Picked up Pistol (8 rounds)."
+        },
+        {
+          "name": ".sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-arrival-panel",
+          "id": null,
+          "cls": "sh-arrival-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-letter",
+          "id": "sh-letter",
+          "cls": "sh-letter",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "6",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-letter-panel",
+          "id": null,
+          "cls": "sh-letter-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-radio-card",
+          "id": "sh-radio-card",
+          "cls": "sh-radio-card",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "4",
+          "text": "…help…Play call againGot it"
+        },
+        {
+          "name": "#guide-hud",
+          "id": "guide-hud",
+          "cls": "guide-on",
+          "visible": true,
+          "rect": [
+            8,
+            50,
+            186,
+            102.6
+          ],
+          "w": 178,
+          "h": 52.6,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "8",
+          "text": "Find a loot spot2/12 · 15 m?"
+        },
+        {
+          "name": "#sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": "#sh-arrival-read",
+          "id": "sh-arrival-read",
+          "cls": "sh-primary",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letter"
+        },
+        {
+          "name": "#sh-arrival-dismiss",
+          "id": "sh-arrival-dismiss",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Ride on"
+        }
+      ],
+      "rail": [
+        {
+          "name": "#pause-btn",
+          "id": "pause-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            308,
+            4,
+            352,
+            48
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "13px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "II"
+        },
+        {
+          "name": "#build-btn",
+          "id": "build-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            304,
+            150,
+            350,
+            196
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "🔨"
+        },
+        {
+          "name": "#rsw-map-btn",
+          "id": "rsw-map-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            304,
+            204,
+            350,
+            250
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Map"
+        },
+        {
+          "name": "#rsw-kit-btn",
+          "id": "rsw-kit-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            304,
+            258,
+            350,
+            304
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Kit"
+        },
+        {
+          "name": "#use-btn",
+          "id": "use-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.42",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "Use"
+        },
+        {
+          "name": "#minimap",
+          "id": "minimap",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.62",
+          "pointerEvents": "none",
+          "zIndex": "6",
+          "text": ""
+        },
+        {
+          "name": "#photo-btn",
+          "id": "photo-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "📷"
+        },
+        {
+          "name": "#tod-btn",
+          "id": "tod-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "☀️"
+        }
+      ],
+      "overlaps": [
+        {
+          "a": "rsw-stick",
+          "b": "rsw-knob",
+          "area": 3364,
+          "w": 58,
+          "h": 58
+        }
+      ],
+      "hits": [
+        {
+          "sel": "#rsw-go",
+          "x": 318,
+          "y": 738,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-ollie",
+          "x": 322,
+          "y": 674,
+          "hit": "path",
+          "hitTag": "path"
+        },
+        {
+          "sel": "#rsw-walk",
+          "x": 267,
+          "y": 675,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-use",
+          "x": 322,
+          "y": 618,
+          "hit": "rsw-use",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-swing",
+          "x": 266,
+          "y": 618,
+          "hit": "rsw-swing",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "x": 271,
+          "y": 559,
+          "hit": "rsw-dodge",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "x": 323,
+          "y": 559,
+          "hit": "rsw-crouch",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-radio",
+          "x": 211,
+          "y": 619,
+          "hit": "rsw-radio",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "x": 324,
+          "y": 506,
+          "hit": "rsw-cycle",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-reload",
+          "x": 271,
+          "y": 505,
+          "hit": "rsw-reload",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-stick",
+          "x": 65,
+          "y": 503,
+          "hit": "rsw-knob",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#pause-btn",
+          "x": 330,
+          "y": 26,
+          "hit": "pause-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#build-btn",
+          "x": 327,
+          "y": 173,
+          "hit": "build-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-map-btn",
+          "x": 327,
+          "y": 227,
+          "hit": "rsw-map-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-kit-btn",
+          "x": 327,
+          "y": 281,
+          "hit": "rsw-kit-btn",
+          "hitTag": "BUTTON"
+        }
+      ],
+      "fonts": [
+        {
+          "sel": "#sh-time",
+          "text": "06:10",
+          "px": 24,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-day",
+          "text": "DAY 1",
+          "px": 11,
+          "color": "rgb(232, 217, 184)"
+        },
+        {
+          "sel": ".sh-phase-label",
+          "text": "Dawn",
+          "px": 11.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "10",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "2",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "6",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "5",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#sh-objective",
+          "text": "Find a loot spot",
+          "px": 12.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": "#rsw-radio",
+          "text": "Radio",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-use",
+          "text": "Use",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "text": "Sneak",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "text": "Dodge",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-swing",
+          "text": "Fire",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "text": "Cycle",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-reload",
+          "text": "Reload",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cruise",
+          "text": "Cruise",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-text",
+          "text": "Find a loot spot",
+          "px": 12,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-meta",
+          "text": "2/12 · 15 m",
+          "px": 11,
+          "color": "rgb(181, 80, 42)"
+        },
+        {
+          "sel": "#guide-help",
+          "text": "?",
+          "px": 15,
+          "color": "rgb(46, 36, 25)"
+        }
+      ],
+      "smallFonts": [],
+      "state": {
+        "mode": "play",
+        "survival": true,
+        "vehType": "skate",
+        "playerType": "skate",
+        "onFoot": false,
+        "cardOpen": false,
+        "guideActive": true
+      }
+    },
+    "layout_430x932": {
+      "viewport": [
+        430,
+        932
+      ],
+      "dpr": 3,
+      "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+      "touch": [
+        {
+          "name": "rsw-stick",
+          "id": "rsw-stick",
+          "cls": "c-control",
+          "visible": true,
+          "rect": [
+            10,
+            600,
+            120,
+            710
+          ],
+          "w": 110,
+          "h": 110,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-knob",
+          "id": "rsw-knob",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            38,
+            628,
+            96,
+            686
+          ],
+          "w": 58,
+          "h": 58,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-go",
+          "id": "rsw-go",
+          "cls": "rsw-orb rsw-primary c-control",
+          "visible": true,
+          "rect": [
+            356,
+            858,
+            420,
+            922
+          ],
+          "w": 64,
+          "h": 64,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-ollie",
+          "id": "rsw-ollie",
+          "cls": "rsw-orb c-control",
+          "visible": true,
+          "rect": [
+            368,
+            802,
+            416,
+            850
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "13px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-walk",
+          "id": "rsw-walk",
+          "cls": "rsw-orb rsw-small c-control",
+          "visible": true,
+          "rect": [
+            314,
+            804,
+            360,
+            850
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": "rsw-use",
+          "id": "rsw-use",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            368,
+            746,
+            416,
+            794
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Use"
+        },
+        {
+          "name": "rsw-swing",
+          "id": "rsw-swing",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            312,
+            746,
+            360,
+            794
+          ],
+          "w": 48,
+          "h": 48,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Fire"
+        },
+        {
+          "name": "rsw-dodge",
+          "id": "rsw-dodge",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            318,
+            688,
+            364,
+            734
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Dodge"
+        },
+        {
+          "name": "rsw-crouch",
+          "id": "rsw-crouch",
+          "cls": "rsw-orb rsw-slice rsw-secondary c-control",
+          "visible": true,
+          "rect": [
+            370,
+            688,
+            416,
+            734
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "0.86",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Sneak"
+        },
+        {
+          "name": "rsw-radio",
+          "id": "rsw-radio",
+          "cls": "rsw-orb rsw-slice rsw-primary-slice c-control",
+          "visible": true,
+          "rect": [
+            258,
+            748,
+            304,
+            794
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Radio"
+        },
+        {
+          "name": "rsw-cycle",
+          "id": "rsw-cycle",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": true,
+          "rect": [
+            372,
+            636,
+            416,
+            680
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Cycle"
+        },
+        {
+          "name": "rsw-reload",
+          "id": "rsw-reload",
+          "cls": "rsw-orb rsw-slice rsw-gun-only c-control",
+          "visible": true,
+          "rect": [
+            318,
+            634,
+            364,
+            680
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "11px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Reload"
+        },
+        {
+          "name": "rsw-actions",
+          "id": "rsw-actions",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            430,
+            932,
+            430,
+            932
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        },
+        {
+          "name": "rsw-slice",
+          "id": "rsw-slice",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            430,
+            932,
+            430,
+            932
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Radio\n        Use\n        Sneak\n        "
+        }
+      ],
+      "surv": [
+        {
+          "name": ".sh-clock",
+          "id": null,
+          "cls": "sh-panel sh-clock",
+          "visible": true,
+          "rect": [
+            268,
+            52,
+            422,
+            114
+          ],
+          "w": 154,
+          "h": 62,
+          "fontSize": "16px",
+          "display": "grid",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "06:12DAY 1Dawn"
+        },
+        {
+          "name": ".sh-haul",
+          "id": null,
+          "cls": "sh-panel sh-haul",
+          "visible": true,
+          "rect": [
+            8,
+            8,
+            374,
+            42
+          ],
+          "w": 366,
+          "h": 34,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "WOOD10METAL2MEDS6FOOD0WATER0FUEL5PARTS0+"
+        },
+        {
+          "name": ".sh-objective",
+          "id": "sh-objective",
+          "cls": "sh-objective sh-on",
+          "visible": true,
+          "rect": [
+            8,
+            108,
+            226,
+            160
+          ],
+          "w": 218,
+          "h": 52,
+          "fontSize": "12.5px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Find a loot spot"
+        },
+        {
+          "name": ".sh-goal",
+          "id": "sh-goal",
+          "cls": "sh-goal",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-raid",
+          "id": "sh-raid",
+          "cls": "sh-raid",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "11.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": ""
+        },
+        {
+          "name": ".sh-week",
+          "id": "sh-week",
+          "cls": "sh-week",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "4",
+          "text": "ONE WEEK TO PREPARE"
+        },
+        {
+          "name": ".sh-needs",
+          "id": null,
+          "cls": "sh-panel sh-needs",
+          "visible": true,
+          "rect": [
+            8,
+            813,
+            216,
+            924
+          ],
+          "w": 208,
+          "h": 111,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "HEALTH100STAMINA100HUNGER80THIRST80Backp"
+        },
+        {
+          "name": ".sh-prompt",
+          "id": "sh-prompt",
+          "cls": "sh-panel sh-prompt",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "13px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "3",
+          "text": ""
+        },
+        {
+          "name": ".sh-toast",
+          "id": "sh-toast",
+          "cls": "sh-panel sh-toast",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "15px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0",
+          "pointerEvents": "none",
+          "zIndex": "auto",
+          "text": "Picked up Pistol (8 rounds)."
+        },
+        {
+          "name": ".sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-arrival-panel",
+          "id": null,
+          "cls": "sh-arrival-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": ".sh-letter",
+          "id": "sh-letter",
+          "cls": "sh-letter",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "6",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-letter-panel",
+          "id": null,
+          "cls": "sh-letter-panel",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "…help…Play call againBack to the road"
+        },
+        {
+          "name": ".sh-radio-card",
+          "id": "sh-radio-card",
+          "cls": "sh-radio-card",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "4",
+          "text": "…help…Play call againGot it"
+        },
+        {
+          "name": "#guide-hud",
+          "id": "guide-hud",
+          "cls": "guide-on",
+          "visible": true,
+          "rect": [
+            8,
+            50,
+            226,
+            102.6
+          ],
+          "w": 218,
+          "h": 52.6,
+          "fontSize": "16px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "none",
+          "zIndex": "8",
+          "text": "Find a loot spot2/12 · 15 m?"
+        },
+        {
+          "name": "#sh-arrival",
+          "id": "sh-arrival",
+          "cls": "sh-arrival",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "5",
+          "text": "DAY 1 · THE QUIETEli Thadberry, 24, Rela"
+        },
+        {
+          "name": "#sh-arrival-read",
+          "id": "sh-arrival-read",
+          "cls": "sh-primary",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Read Ruth’s letter"
+        },
+        {
+          "name": "#sh-arrival-dismiss",
+          "id": "sh-arrival-dismiss",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "18px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "text": "Ride on"
+        }
+      ],
+      "rail": [
+        {
+          "name": "#pause-btn",
+          "id": "pause-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            378,
+            4,
+            422,
+            48
+          ],
+          "w": 44,
+          "h": 44,
+          "fontSize": "13px",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "II"
+        },
+        {
+          "name": "#build-btn",
+          "id": "build-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            374,
+            150,
+            420,
+            196
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "🔨"
+        },
+        {
+          "name": "#rsw-map-btn",
+          "id": "rsw-map-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            374,
+            204,
+            420,
+            250
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Map"
+        },
+        {
+          "name": "#rsw-kit-btn",
+          "id": "rsw-kit-btn",
+          "cls": "",
+          "visible": true,
+          "rect": [
+            374,
+            258,
+            420,
+            304
+          ],
+          "w": 46,
+          "h": 46,
+          "fontSize": "0px",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "zIndex": "14",
+          "text": "Kit"
+        },
+        {
+          "name": "#use-btn",
+          "id": "use-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "12.5px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.42",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "Use"
+        },
+        {
+          "name": "#minimap",
+          "id": "minimap",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "16px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.62",
+          "pointerEvents": "none",
+          "zIndex": "6",
+          "text": ""
+        },
+        {
+          "name": "#photo-btn",
+          "id": "photo-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "📷"
+        },
+        {
+          "name": "#tod-btn",
+          "id": "tod-btn",
+          "cls": "",
+          "visible": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "w": 0,
+          "h": 0,
+          "fontSize": "20px",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "0.4",
+          "pointerEvents": "auto",
+          "zIndex": "7",
+          "text": "☀️"
+        }
+      ],
+      "overlaps": [
+        {
+          "a": "rsw-stick",
+          "b": "rsw-knob",
+          "area": 3364,
+          "w": 58,
+          "h": 58
+        }
+      ],
+      "hits": [
+        {
+          "sel": "#rsw-go",
+          "x": 388,
+          "y": 890,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-ollie",
+          "x": 392,
+          "y": 826,
+          "hit": "path",
+          "hitTag": "path"
+        },
+        {
+          "sel": "#rsw-walk",
+          "x": 337,
+          "y": 827,
+          "hit": "svg",
+          "hitTag": "svg"
+        },
+        {
+          "sel": "#rsw-use",
+          "x": 392,
+          "y": 770,
+          "hit": "rsw-use",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-swing",
+          "x": 336,
+          "y": 770,
+          "hit": "rsw-swing",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "x": 341,
+          "y": 711,
+          "hit": "rsw-dodge",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "x": 393,
+          "y": 711,
+          "hit": "rsw-crouch",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-radio",
+          "x": 281,
+          "y": 771,
+          "hit": "rsw-radio",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "x": 394,
+          "y": 658,
+          "hit": "rsw-cycle",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-reload",
+          "x": 341,
+          "y": 657,
+          "hit": "rsw-reload",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-stick",
+          "x": 65,
+          "y": 655,
+          "hit": "rsw-knob",
+          "hitTag": "DIV"
+        },
+        {
+          "sel": "#pause-btn",
+          "x": 400,
+          "y": 26,
+          "hit": "pause-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#build-btn",
+          "x": 397,
+          "y": 173,
+          "hit": "build-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-map-btn",
+          "x": 397,
+          "y": 227,
+          "hit": "rsw-map-btn",
+          "hitTag": "BUTTON"
+        },
+        {
+          "sel": "#rsw-kit-btn",
+          "x": 397,
+          "y": 281,
+          "hit": "rsw-kit-btn",
+          "hitTag": "BUTTON"
+        }
+      ],
+      "fonts": [
+        {
+          "sel": "#sh-time",
+          "text": "06:12",
+          "px": 24,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-day",
+          "text": "DAY 1",
+          "px": 11,
+          "color": "rgb(232, 217, 184)"
+        },
+        {
+          "sel": ".sh-phase-label",
+          "text": "Dawn",
+          "px": 11.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "10",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "2",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "6",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-v",
+          "text": "5",
+          "px": 13,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#sh-objective",
+          "text": "Find a loot spot",
+          "px": 12.5,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "100",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": ".sh-nv",
+          "text": "80",
+          "px": 13,
+          "color": "rgb(255, 246, 224)"
+        },
+        {
+          "sel": "#rsw-radio",
+          "text": "Radio",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-use",
+          "text": "Use",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-crouch",
+          "text": "Sneak",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-dodge",
+          "text": "Dodge",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-swing",
+          "text": "Fire",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cycle",
+          "text": "Cycle",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-reload",
+          "text": "Reload",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#rsw-cruise",
+          "text": "Cruise",
+          "px": 11,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-text",
+          "text": "Find a loot spot",
+          "px": 12,
+          "color": "rgb(46, 36, 25)"
+        },
+        {
+          "sel": "#guide-meta",
+          "text": "2/12 · 15 m",
+          "px": 11,
+          "color": "rgb(181, 80, 42)"
+        },
+        {
+          "sel": "#guide-help",
+          "text": "?",
+          "px": 15,
+          "color": "rgb(46, 36, 25)"
+        }
+      ],
+      "smallFonts": [],
+      "state": {
+        "mode": "play",
+        "survival": true,
+        "vehType": "skate",
+        "playerType": "skate",
+        "onFoot": false,
+        "cardOpen": false,
+        "guideActive": true
+      }
+    }
+  },
+  "httpErrors": [
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:49850/icon-192.png"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

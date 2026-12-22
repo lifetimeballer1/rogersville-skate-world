@@ -1,0 +1,1879 @@
+{
+  "ok": true,
+  "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "dpr": 1,
+  "checks": [
+    {
+      "name": "load screen ready",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "touch HUD mounted",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "free skate: Go/Ollie/Walk/Cruise visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "free skate: Go drives",
+      "pass": true,
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":6.750619232170599,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+    },
+    {
+      "name": "free skate: Go releases",
+      "pass": true,
+      "detail": "{\"gas\":false,\"ollie\":false,\"steer\":null}"
+    },
+    {
+      "name": "free skate: stick steers + pushes",
+      "pass": true,
+      "detail": "{\"steer\":0.46022727272727276,\"gas\":true,\"right\":true,\"v\":6.636841059660684}"
+    },
+    {
+      "name": "free skate: stick releases",
+      "pass": true,
+      "detail": "{\"steer\":null,\"gas\":false,\"right\":false}"
+    },
+    {
+      "name": "free skate: Ollie presses",
+      "pass": true,
+      "detail": "{\"during\":{\"gas\":false,\"ollie\":true,\"v\":6.520827441468636,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+    },
+    {
+      "name": "free skate: Ollie pops",
+      "pass": true,
+      "detail": "{\"air\":0.5481250000000001,\"airTime\":0.30019999999999997}"
+    },
+    {
+      "name": "free skate: Cruise latches gas",
+      "pass": true,
+      "detail": "{\"gas\":true,\"on\":true,\"pressed\":\"true\"}"
+    },
+    {
+      "name": "free skate: right-half canvas drag looks",
+      "pass": true,
+      "detail": "0 -> -0.20881755285281797"
+    },
+    {
+      "name": "free skate: Cruise toggles off",
+      "pass": true,
+      "detail": "{\"gas\":false,\"on\":false}"
+    },
+    {
+      "name": "free skate: stick down brakes",
+      "pass": true,
+      "detail": "{\"brake\":true,\"gas\":false}"
+    },
+    {
+      "name": "free skate: brake releases",
+      "pass": true,
+      "detail": "{\"brake\":false,\"gas\":false}"
+    },
+    {
+      "name": "free skate: Cruise cancels in build mode",
+      "pass": true,
+      "detail": "{\"cruiseBeforeBuild\":{\"gas\":true,\"on\":true},\"inBuild\":{\"build\":true,\"on\":false,\"gas\":false}}"
+    },
+    {
+      "name": "free skate: Cruise stays off after build",
+      "pass": true,
+      "detail": "{\"gas\":false,\"on\":false,\"build\":false}"
+    },
+    {
+      "name": "car family: Ollie hidden",
+      "pass": true,
+      "detail": "{\"visible\":false,\"rect\":[0,0,0,0]}"
+    },
+    {
+      "name": "car family: stage marked rsw-car",
+      "pass": true,
+      "detail": "rsw-car"
+    },
+    {
+      "name": "car family: Go drives",
+      "pass": true,
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":0.3126696699346793,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+    },
+    {
+      "name": "skate: Ollie returns",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "survival: arrival card opens",
+      "pass": true,
+      "detail": "{\"arrivalOpen\":true}"
+    },
+    {
+      "name": "survival: arrival panel clears Go orb",
+      "pass": true,
+      "detail": "{\"panel\":[12,56,378,407],\"go\":[316,770,380,834]}"
+    },
+    {
+      "name": "survival: tap on Go dismisses arrival card",
+      "pass": true,
+      "detail": "{\"open\":false,\"gas\":false}"
+    },
+    {
+      "name": "survival: Go drives after card",
+      "pass": true,
+      "detail": "{\"during\":{\"gas\":true,\"ollie\":false,\"v\":1.7435440025835651,\"steer\":null},\"after\":{\"gas\":false,\"ollie\":false,\"steer\":null}}"
+    },
+    {
+      "name": "survival: Cruise latches before letter",
+      "pass": true,
+      "detail": "{\"gas\":true,\"on\":true}"
+    },
+    {
+      "name": "survival: letter cancels Cruise",
+      "pass": true,
+      "detail": "{\"card\":true,\"letter\":true,\"on\":false,\"gas\":false}"
+    },
+    {
+      "name": "survival: Cruise stays off after letter",
+      "pass": true,
+      "detail": "{\"gas\":false,\"on\":false,\"card\":false}"
+    },
+    {
+      "name": "survival: primary orbs visible",
+      "pass": true,
+      "detail": "{\"rsw-stick\":{\"visible\":true,\"rect\":[10,512,120,622]},\"rsw-go\":{\"visible\":true,\"rect\":[316,770,380,834]},\"rsw-ollie\":{\"visible\":true,\"rect\":[328,714,376,762]},\"rsw-walk\":{\"visible\":true,\"rect\":[274,716,320,762]},\"rsw-cruise\":{\"visible\":true,\"rect\":[316,494,376,538]},\"rsw-use\":{\"visible\":true,\"rect\":[328,658,376,706]},\"rsw-swing\":{\"visible\":true,\"rect\":[272,658,320,706]},\"rsw-radio\":{\"visible\":true,\"rect\":[218,660,264,706]},\"rsw-crouch\":{\"visible\":true,\"rect\":[330,600,376,646]},\"rsw-dodge\":{\"visible\":true,\"rect\":[278,600,324,646]},\"rsw-cycle\":{\"visible\":false,\"rect\":[0,0,0,0]},\"rsw-reload\":{\"visible\":false,\"rect\":[0,0,0,0]}}"
+    },
+    {
+      "name": "survival: secondary orbs visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "survival: Cycle/Reload hidden without a gun",
+      "pass": true,
+      "detail": "{\"cycle\":{\"visible\":false,\"rect\":[0,0,0,0]},\"reload\":{\"visible\":false,\"rect\":[0,0,0,0]}}"
+    },
+    {
+      "name": "survival: Ollie visible on skate",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "survival: no HUD overlaps",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "survival: all visible labels >= 11px",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "survival: every visible control is hit-testable",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "survival: gun reveals Cycle + Reload",
+      "pass": true,
+      "detail": "{\"cycle\":{\"visible\":true,\"rect\":[332,548,376,592]},\"reload\":{\"visible\":true,\"rect\":[278,546,324,592]}}"
+    },
+    {
+      "name": "survival: Swing relabels to Fire",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "survival: gun layout still has no overlaps",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "survival: gun labels >= 11px",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout 360x780: no HUD overlaps",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout 360x780: labels >= 11px",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout 360x780: visible controls hit-testable",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout 430x932: no HUD overlaps",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout 430x932: labels >= 11px",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout 430x932: visible controls hit-testable",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "survival car: gated on day 1 (free-skate car check covers hiding)",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "errors": [],
+  "httpErrors": [
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:56026/icon-192.png"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "freeSkate": {
+    "controls": {
+      "rsw-stick": {
+        "visible": true,
+        "rect": [
+          16,
+          688,
+          150,
+          822
+        ]
+      },
+      "rsw-go": {
+        "visible": true,
+        "rect": [
+          300,
+          746,
+          376,
+          822
+        ]
+      },
+      "rsw-ollie": {
+        "visible": true,
+        "rect": [
+          300,
+          660,
+          376,
+          736
+        ]
+      },
+      "rsw-walk": {
+        "visible": true,
+        "rect": [
+          322,
+          596,
+          376,
+          650
+        ]
+      },
+      "rsw-cruise": {
+        "visible": true,
+        "rect": [
+          316,
+          542,
+          376,
+          586
+        ]
+      },
+      "rsw-use": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-swing": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-radio": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-crouch": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-dodge": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-cycle": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-reload": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "panels": {
+      ".sh-clock": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      ".sh-haul": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      ".sh-objective": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      ".sh-needs": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#rsw-weapon-strip": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#pause-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          10,
+          378,
+          54
+        ]
+      },
+      "#build-btn": {
+        "visible": true,
+        "rect": [
+          182,
+          70,
+          226,
+          114
+        ]
+      },
+      "#rsw-map-btn": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#rsw-kit-btn": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#guide-hud": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "overlaps": [],
+    "hits": {
+      "rsw-stick": true,
+      "rsw-go": true,
+      "rsw-ollie": true,
+      "rsw-walk": true,
+      "rsw-cruise": true
+    },
+    "smallFonts": [],
+    "arrivalOpen": false,
+    "arrivalPanel": null,
+    "goRect": [
+      300,
+      746,
+      376,
+      822
+    ],
+    "bodyClass": "rsw-touch rsw-playing",
+    "stageClass": "",
+    "state": {
+      "mode": "play",
+      "survival": false,
+      "vehType": "skate",
+      "playerType": "skate"
+    }
+  },
+  "carSkate": {
+    "controls": {
+      "rsw-stick": {
+        "visible": true,
+        "rect": [
+          16,
+          688,
+          150,
+          822
+        ]
+      },
+      "rsw-go": {
+        "visible": true,
+        "rect": [
+          300,
+          746,
+          376,
+          822
+        ]
+      },
+      "rsw-ollie": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-walk": {
+        "visible": true,
+        "rect": [
+          322,
+          682,
+          376,
+          736
+        ]
+      },
+      "rsw-cruise": {
+        "visible": true,
+        "rect": [
+          316,
+          628,
+          376,
+          672
+        ]
+      },
+      "rsw-use": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-swing": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-radio": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-crouch": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-dodge": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-cycle": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-reload": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "panels": {
+      ".sh-clock": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      ".sh-haul": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      ".sh-objective": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      ".sh-needs": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#rsw-weapon-strip": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#pause-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          10,
+          378,
+          54
+        ]
+      },
+      "#build-btn": {
+        "visible": true,
+        "rect": [
+          182,
+          70,
+          226,
+          114
+        ]
+      },
+      "#rsw-map-btn": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#rsw-kit-btn": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#guide-hud": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "overlaps": [],
+    "hits": {
+      "rsw-stick": true,
+      "rsw-go": true,
+      "rsw-walk": true,
+      "rsw-cruise": true
+    },
+    "smallFonts": [],
+    "arrivalOpen": false,
+    "arrivalPanel": null,
+    "goRect": [
+      300,
+      746,
+      376,
+      822
+    ],
+    "bodyClass": "rsw-touch rsw-playing",
+    "stageClass": "rsw-car",
+    "state": {
+      "mode": "play",
+      "survival": false,
+      "vehType": "car",
+      "playerType": "car"
+    }
+  },
+  "survivalArrival": {
+    "controls": {
+      "rsw-stick": {
+        "visible": true,
+        "rect": [
+          10,
+          512,
+          120,
+          622
+        ]
+      },
+      "rsw-go": {
+        "visible": true,
+        "rect": [
+          316,
+          770,
+          380,
+          834
+        ]
+      },
+      "rsw-ollie": {
+        "visible": true,
+        "rect": [
+          328,
+          714,
+          376,
+          762
+        ]
+      },
+      "rsw-walk": {
+        "visible": true,
+        "rect": [
+          274,
+          716,
+          320,
+          762
+        ]
+      },
+      "rsw-cruise": {
+        "visible": true,
+        "rect": [
+          316,
+          494,
+          376,
+          538
+        ]
+      },
+      "rsw-use": {
+        "visible": true,
+        "rect": [
+          328,
+          658,
+          376,
+          706
+        ]
+      },
+      "rsw-swing": {
+        "visible": true,
+        "rect": [
+          272,
+          658,
+          320,
+          706
+        ]
+      },
+      "rsw-radio": {
+        "visible": true,
+        "rect": [
+          218,
+          660,
+          264,
+          706
+        ]
+      },
+      "rsw-crouch": {
+        "visible": true,
+        "rect": [
+          330,
+          600,
+          376,
+          646
+        ]
+      },
+      "rsw-dodge": {
+        "visible": true,
+        "rect": [
+          278,
+          600,
+          324,
+          646
+        ]
+      },
+      "rsw-cycle": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-reload": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "panels": {
+      ".sh-clock": {
+        "visible": true,
+        "rect": [
+          228,
+          52,
+          382,
+          114
+        ]
+      },
+      ".sh-haul": {
+        "visible": true,
+        "rect": [
+          8,
+          8,
+          334,
+          42
+        ]
+      },
+      ".sh-objective": {
+        "visible": true,
+        "rect": [
+          8,
+          108,
+          216,
+          160
+        ]
+      },
+      ".sh-needs": {
+        "visible": true,
+        "rect": [
+          8,
+          725,
+          216,
+          836
+        ]
+      },
+      "#rsw-weapon-strip": {
+        "visible": true,
+        "rect": [
+          10,
+          630,
+          57,
+          676
+        ]
+      },
+      "#pause-btn": {
+        "visible": true,
+        "rect": [
+          338,
+          4,
+          382,
+          48
+        ]
+      },
+      "#build-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          150,
+          380,
+          196
+        ]
+      },
+      "#rsw-map-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          204,
+          380,
+          250
+        ]
+      },
+      "#rsw-kit-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          258,
+          380,
+          304
+        ]
+      },
+      "#guide-hud": {
+        "visible": false,
+        "rect": [
+          8,
+          50,
+          216,
+          103
+        ]
+      }
+    },
+    "overlaps": [],
+    "hits": {
+      "rsw-stick": false,
+      "rsw-go": false,
+      "rsw-ollie": false,
+      "rsw-walk": false,
+      "rsw-cruise": false,
+      "rsw-use": false,
+      "rsw-swing": false,
+      "rsw-radio": false,
+      "rsw-crouch": false,
+      "rsw-dodge": false
+    },
+    "smallFonts": [],
+    "arrivalOpen": true,
+    "arrivalPanel": [
+      12,
+      56,
+      378,
+      407
+    ],
+    "goRect": [
+      316,
+      770,
+      380,
+      834
+    ],
+    "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+    "stageClass": "",
+    "state": {
+      "mode": "play",
+      "survival": true,
+      "vehType": "walk",
+      "playerType": "walk"
+    }
+  },
+  "survivalHud": {
+    "controls": {
+      "rsw-stick": {
+        "visible": true,
+        "rect": [
+          10,
+          512,
+          120,
+          622
+        ]
+      },
+      "rsw-go": {
+        "visible": true,
+        "rect": [
+          316,
+          770,
+          380,
+          834
+        ]
+      },
+      "rsw-ollie": {
+        "visible": true,
+        "rect": [
+          328,
+          714,
+          376,
+          762
+        ]
+      },
+      "rsw-walk": {
+        "visible": true,
+        "rect": [
+          274,
+          716,
+          320,
+          762
+        ]
+      },
+      "rsw-cruise": {
+        "visible": true,
+        "rect": [
+          316,
+          494,
+          376,
+          538
+        ]
+      },
+      "rsw-use": {
+        "visible": true,
+        "rect": [
+          328,
+          658,
+          376,
+          706
+        ]
+      },
+      "rsw-swing": {
+        "visible": true,
+        "rect": [
+          272,
+          658,
+          320,
+          706
+        ]
+      },
+      "rsw-radio": {
+        "visible": true,
+        "rect": [
+          218,
+          660,
+          264,
+          706
+        ]
+      },
+      "rsw-crouch": {
+        "visible": true,
+        "rect": [
+          330,
+          600,
+          376,
+          646
+        ]
+      },
+      "rsw-dodge": {
+        "visible": true,
+        "rect": [
+          278,
+          600,
+          324,
+          646
+        ]
+      },
+      "rsw-cycle": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "rsw-reload": {
+        "visible": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "panels": {
+      ".sh-clock": {
+        "visible": true,
+        "rect": [
+          228,
+          52,
+          382,
+          114
+        ]
+      },
+      ".sh-haul": {
+        "visible": true,
+        "rect": [
+          8,
+          8,
+          334,
+          42
+        ]
+      },
+      ".sh-objective": {
+        "visible": true,
+        "rect": [
+          8,
+          108,
+          216,
+          160
+        ]
+      },
+      ".sh-needs": {
+        "visible": true,
+        "rect": [
+          8,
+          725,
+          216,
+          836
+        ]
+      },
+      "#rsw-weapon-strip": {
+        "visible": true,
+        "rect": [
+          10,
+          630,
+          57,
+          676
+        ]
+      },
+      "#pause-btn": {
+        "visible": true,
+        "rect": [
+          338,
+          4,
+          382,
+          48
+        ]
+      },
+      "#build-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          150,
+          380,
+          196
+        ]
+      },
+      "#rsw-map-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          204,
+          380,
+          250
+        ]
+      },
+      "#rsw-kit-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          258,
+          380,
+          304
+        ]
+      },
+      "#guide-hud": {
+        "visible": true,
+        "rect": [
+          8,
+          50,
+          216,
+          103
+        ]
+      }
+    },
+    "overlaps": [],
+    "hits": {
+      "rsw-stick": true,
+      "rsw-go": true,
+      "rsw-ollie": true,
+      "rsw-walk": true,
+      "rsw-cruise": true,
+      "rsw-use": true,
+      "rsw-swing": true,
+      "rsw-radio": true,
+      "rsw-crouch": true,
+      "rsw-dodge": true
+    },
+    "smallFonts": [],
+    "arrivalOpen": false,
+    "arrivalPanel": null,
+    "goRect": [
+      316,
+      770,
+      380,
+      834
+    ],
+    "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+    "stageClass": "",
+    "state": {
+      "mode": "play",
+      "survival": true,
+      "vehType": "skate",
+      "playerType": "skate"
+    }
+  },
+  "survivalGun": {
+    "controls": {
+      "rsw-stick": {
+        "visible": true,
+        "rect": [
+          10,
+          512,
+          120,
+          622
+        ]
+      },
+      "rsw-go": {
+        "visible": true,
+        "rect": [
+          316,
+          770,
+          380,
+          834
+        ]
+      },
+      "rsw-ollie": {
+        "visible": true,
+        "rect": [
+          328,
+          714,
+          376,
+          762
+        ]
+      },
+      "rsw-walk": {
+        "visible": true,
+        "rect": [
+          274,
+          716,
+          320,
+          762
+        ]
+      },
+      "rsw-cruise": {
+        "visible": true,
+        "rect": [
+          316,
+          494,
+          376,
+          538
+        ]
+      },
+      "rsw-use": {
+        "visible": true,
+        "rect": [
+          328,
+          658,
+          376,
+          706
+        ]
+      },
+      "rsw-swing": {
+        "visible": true,
+        "rect": [
+          272,
+          658,
+          320,
+          706
+        ]
+      },
+      "rsw-radio": {
+        "visible": true,
+        "rect": [
+          218,
+          660,
+          264,
+          706
+        ]
+      },
+      "rsw-crouch": {
+        "visible": true,
+        "rect": [
+          330,
+          600,
+          376,
+          646
+        ]
+      },
+      "rsw-dodge": {
+        "visible": true,
+        "rect": [
+          278,
+          600,
+          324,
+          646
+        ]
+      },
+      "rsw-cycle": {
+        "visible": true,
+        "rect": [
+          332,
+          548,
+          376,
+          592
+        ]
+      },
+      "rsw-reload": {
+        "visible": true,
+        "rect": [
+          278,
+          546,
+          324,
+          592
+        ]
+      }
+    },
+    "panels": {
+      ".sh-clock": {
+        "visible": true,
+        "rect": [
+          228,
+          52,
+          382,
+          114
+        ]
+      },
+      ".sh-haul": {
+        "visible": true,
+        "rect": [
+          8,
+          8,
+          334,
+          42
+        ]
+      },
+      ".sh-objective": {
+        "visible": true,
+        "rect": [
+          8,
+          108,
+          216,
+          160
+        ]
+      },
+      ".sh-needs": {
+        "visible": true,
+        "rect": [
+          8,
+          725,
+          216,
+          836
+        ]
+      },
+      "#rsw-weapon-strip": {
+        "visible": true,
+        "rect": [
+          10,
+          630,
+          102,
+          676
+        ]
+      },
+      "#pause-btn": {
+        "visible": true,
+        "rect": [
+          338,
+          4,
+          382,
+          48
+        ]
+      },
+      "#build-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          150,
+          380,
+          196
+        ]
+      },
+      "#rsw-map-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          204,
+          380,
+          250
+        ]
+      },
+      "#rsw-kit-btn": {
+        "visible": true,
+        "rect": [
+          334,
+          258,
+          380,
+          304
+        ]
+      },
+      "#guide-hud": {
+        "visible": true,
+        "rect": [
+          8,
+          50,
+          216,
+          103
+        ]
+      }
+    },
+    "overlaps": [],
+    "hits": {
+      "rsw-stick": true,
+      "rsw-go": true,
+      "rsw-ollie": true,
+      "rsw-walk": true,
+      "rsw-cruise": true,
+      "rsw-use": true,
+      "rsw-swing": true,
+      "rsw-radio": true,
+      "rsw-crouch": true,
+      "rsw-dodge": true,
+      "rsw-cycle": true,
+      "rsw-reload": true
+    },
+    "smallFonts": [],
+    "arrivalOpen": false,
+    "arrivalPanel": null,
+    "goRect": [
+      316,
+      770,
+      380,
+      834
+    ],
+    "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+    "stageClass": "rsw-gun",
+    "state": {
+      "mode": "play",
+      "survival": true,
+      "vehType": "skate",
+      "playerType": "skate"
+    }
+  },
+  "layout_360x780": {
+    "controls": {
+      "rsw-stick": {
+        "visible": true,
+        "rect": [
+          10,
+          448,
+          120,
+          558
+        ]
+      },
+      "rsw-go": {
+        "visible": true,
+        "rect": [
+          286,
+          706,
+          350,
+          770
+        ]
+      },
+      "rsw-ollie": {
+        "visible": true,
+        "rect": [
+          298,
+          650,
+          346,
+          698
+        ]
+      },
+      "rsw-walk": {
+        "visible": true,
+        "rect": [
+          244,
+          652,
+          290,
+          698
+        ]
+      },
+      "rsw-cruise": {
+        "visible": true,
+        "rect": [
+          286,
+          430,
+          346,
+          474
+        ]
+      },
+      "rsw-use": {
+        "visible": true,
+        "rect": [
+          298,
+          594,
+          346,
+          642
+        ]
+      },
+      "rsw-swing": {
+        "visible": true,
+        "rect": [
+          242,
+          594,
+          290,
+          642
+        ]
+      },
+      "rsw-radio": {
+        "visible": true,
+        "rect": [
+          188,
+          596,
+          234,
+          642
+        ]
+      },
+      "rsw-crouch": {
+        "visible": true,
+        "rect": [
+          300,
+          536,
+          346,
+          582
+        ]
+      },
+      "rsw-dodge": {
+        "visible": true,
+        "rect": [
+          248,
+          536,
+          294,
+          582
+        ]
+      },
+      "rsw-cycle": {
+        "visible": true,
+        "rect": [
+          302,
+          484,
+          346,
+          528
+        ]
+      },
+      "rsw-reload": {
+        "visible": true,
+        "rect": [
+          248,
+          482,
+          294,
+          528
+        ]
+      }
+    },
+    "panels": {
+      ".sh-clock": {
+        "visible": true,
+        "rect": [
+          198,
+          52,
+          352,
+          114
+        ]
+      },
+      ".sh-haul": {
+        "visible": true,
+        "rect": [
+          8,
+          8,
+          304,
+          42
+        ]
+      },
+      ".sh-objective": {
+        "visible": true,
+        "rect": [
+          8,
+          108,
+          186,
+          160
+        ]
+      },
+      ".sh-needs": {
+        "visible": true,
+        "rect": [
+          8,
+          661,
+          202,
+          772
+        ]
+      },
+      "#rsw-weapon-strip": {
+        "visible": true,
+        "rect": [
+          10,
+          566,
+          103,
+          612
+        ]
+      },
+      "#pause-btn": {
+        "visible": true,
+        "rect": [
+          308,
+          4,
+          352,
+          48
+        ]
+      },
+      "#build-btn": {
+        "visible": true,
+        "rect": [
+          304,
+          150,
+          350,
+          196
+        ]
+      },
+      "#rsw-map-btn": {
+        "visible": true,
+        "rect": [
+          304,
+          204,
+          350,
+          250
+        ]
+      },
+      "#rsw-kit-btn": {
+        "visible": true,
+        "rect": [
+          304,
+          258,
+          350,
+          304
+        ]
+      },
+      "#guide-hud": {
+        "visible": true,
+        "rect": [
+          8,
+          50,
+          186,
+          103
+        ]
+      }
+    },
+    "overlaps": [],
+    "hits": {
+      "rsw-stick": true,
+      "rsw-go": true,
+      "rsw-ollie": true,
+      "rsw-walk": true,
+      "rsw-cruise": true,
+      "rsw-use": true,
+      "rsw-swing": true,
+      "rsw-radio": true,
+      "rsw-crouch": true,
+      "rsw-dodge": true,
+      "rsw-cycle": true,
+      "rsw-reload": true
+    },
+    "smallFonts": [],
+    "arrivalOpen": false,
+    "arrivalPanel": null,
+    "goRect": [
+      286,
+      706,
+      350,
+      770
+    ],
+    "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+    "stageClass": "rsw-gun",
+    "state": {
+      "mode": "play",
+      "survival": true,
+      "vehType": "skate",
+      "playerType": "skate"
+    }
+  },
+  "layout_430x932": {
+    "controls": {
+      "rsw-stick": {
+        "visible": true,
+        "rect": [
+          10,
+          600,
+          120,
+          710
+        ]
+      },
+      "rsw-go": {
+        "visible": true,
+        "rect": [
+          356,
+          858,
+          420,
+          922
+        ]
+      },
+      "rsw-ollie": {
+        "visible": true,
+        "rect": [
+          368,
+          802,
+          416,
+          850
+        ]
+      },
+      "rsw-walk": {
+        "visible": true,
+        "rect": [
+          314,
+          804,
+          360,
+          850
+        ]
+      },
+      "rsw-cruise": {
+        "visible": true,
+        "rect": [
+          356,
+          582,
+          416,
+          626
+        ]
+      },
+      "rsw-use": {
+        "visible": true,
+        "rect": [
+          368,
+          746,
+          416,
+          794
+        ]
+      },
+      "rsw-swing": {
+        "visible": true,
+        "rect": [
+          312,
+          746,
+          360,
+          794
+        ]
+      },
+      "rsw-radio": {
+        "visible": true,
+        "rect": [
+          258,
+          748,
+          304,
+          794
+        ]
+      },
+      "rsw-crouch": {
+        "visible": true,
+        "rect": [
+          370,
+          688,
+          416,
+          734
+        ]
+      },
+      "rsw-dodge": {
+        "visible": true,
+        "rect": [
+          318,
+          688,
+          364,
+          734
+        ]
+      },
+      "rsw-cycle": {
+        "visible": true,
+        "rect": [
+          372,
+          636,
+          416,
+          680
+        ]
+      },
+      "rsw-reload": {
+        "visible": true,
+        "rect": [
+          318,
+          634,
+          364,
+          680
+        ]
+      }
+    },
+    "panels": {
+      ".sh-clock": {
+        "visible": true,
+        "rect": [
+          268,
+          52,
+          422,
+          114
+        ]
+      },
+      ".sh-haul": {
+        "visible": true,
+        "rect": [
+          8,
+          8,
+          374,
+          42
+        ]
+      },
+      ".sh-objective": {
+        "visible": true,
+        "rect": [
+          8,
+          108,
+          226,
+          160
+        ]
+      },
+      ".sh-needs": {
+        "visible": true,
+        "rect": [
+          8,
+          813,
+          216,
+          924
+        ]
+      },
+      "#rsw-weapon-strip": {
+        "visible": true,
+        "rect": [
+          10,
+          718,
+          102,
+          764
+        ]
+      },
+      "#pause-btn": {
+        "visible": true,
+        "rect": [
+          378,
+          4,
+          422,
+          48
+        ]
+      },
+      "#build-btn": {
+        "visible": true,
+        "rect": [
+          374,
+          150,
+          420,
+          196
+        ]
+      },
+      "#rsw-map-btn": {
+        "visible": true,
+        "rect": [
+          374,
+          204,
+          420,
+          250
+        ]
+      },
+      "#rsw-kit-btn": {
+        "visible": true,
+        "rect": [
+          374,
+          258,
+          420,
+          304
+        ]
+      },
+      "#guide-hud": {
+        "visible": true,
+        "rect": [
+          8,
+          50,
+          226,
+          103
+        ]
+      }
+    },
+    "overlaps": [],
+    "hits": {
+      "rsw-stick": true,
+      "rsw-go": true,
+      "rsw-ollie": true,
+      "rsw-walk": true,
+      "rsw-cruise": true,
+      "rsw-use": true,
+      "rsw-swing": true,
+      "rsw-radio": true,
+      "rsw-crouch": true,
+      "rsw-dodge": true,
+      "rsw-cycle": true,
+      "rsw-reload": true
+    },
+    "smallFonts": [],
+    "arrivalOpen": false,
+    "arrivalPanel": null,
+    "goRect": [
+      356,
+      858,
+      420,
+      922
+    ],
+    "bodyClass": "rsw-touch rsw-playing survival-mode guide-active",
+    "stageClass": "rsw-gun",
+    "state": {
+      "mode": "play",
+      "survival": true,
+      "vehType": "skate",
+      "playerType": "skate"
+    }
+  }
+}

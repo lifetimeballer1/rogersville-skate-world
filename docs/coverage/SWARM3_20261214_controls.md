@@ -1,5 +1,14 @@
 # SWARM3 2026-12-14 — Touch-control ergonomics (index.html pads + web/game.js input)
 
+> **Superseded in part (2026-12-22, Wave D).** The shipped touch HUD is now the
+> orb/stick HUD in `web/touch_hud.js` (v3), not the Dec 14 pad. Car-family hides
+> Ollie, survival uses contextual orbs with ≥44 px targets, Cycle/Reload only
+> show with a gun, and an optional **Cruise** latch frees the right thumb for
+> look-drag. Current geometry, targets and the headless touch smoke are in
+> `docs/coverage/PHONE_AUDIT_20261222.md`. This file stays as the Dec 14
+> baseline; items still open from it (full remap, manual-pop chord) are listed
+> in the new audit.
+
 **Verdict: NEEDS REVISION for two-thumb play — basic driving works, signature tricks do not.**
 Distinct-button multi-touch is sound (each pad is its own element with its own
 pointer handlers, `web/game.js:4017-24`), so steer + Go, or steer + Brake, is a

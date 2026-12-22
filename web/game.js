@@ -14196,6 +14196,7 @@ function openMidChoiceCard(){
    const ctxMid=midLateWorldCtx({ anywhere:true });
    const r=midLateArcs.choose(c.id,ctxMid);
    if(c.id==='pay') payLateToll(r);
+   if(c.id==='run'){ reputationWanted.crime({ kind: 'toll-run', witnessed: true }, { day: raidDayNow(), witnessed: true }); persistStory(); tickWantedHud(); }
    if(c.id==='fences'||c.id==='torches'){
     const pieceType=c.id==='fences'?SAM_DEFENSE_PLAN.fencePiece:SAM_DEFENSE_PLAN.torchPiece;
     const slots=c.id==='fences'?SAM_DEFENSE_PLAN.fences:SAM_DEFENSE_PLAN.torches;
@@ -14216,6 +14217,7 @@ function openMidChoiceCard(){
  syncUseButton();
  return true;
 }
+function openLateChoiceCard(){ return openMidChoiceCard(); }
 // Slice 4: keep Sam and the Shepherd search staged in the world every frame.
 function tickSamWorld(dt){
  if(!state.survival||storyState.early!=='early-done') return;
@@ -14375,24 +14377,24 @@ function midLateUseAction() {
   const lead = failForwardLead(st, midLateWorldCtx());
   return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
 }
+function midLateUseChoice(st) {
+  if (st.mid === 'hide') return 'hide-sam';
+  if (st.mid === 'defend') return st.defenseChoice === 'unset' ? 'skip-defense' : 'defend-sam';
+  if (st.mid === 'search') return 'defend-sam';
+  if (st.mid === 'kinship') return 'learn-kinship';
+  if (st.mid === 'brothers') return 'work-together';
+  if (st.mid === 'secret') return 'sam-keeps-secret';
+  if (st.late === 'seals' || st.late === 'none') return 'see-seal';
+  if (st.late === 'council') return 'read-notice';
+  if (st.late === 'bounty') return 'read-bounty';
+  return 'see-evidence';
+}
 function applyMidLateUse() {
   const st = midLateArcs.getState();
-  // Slice 4: Sam and Shepherd beats open a short choice card. No cutscene.
-  if (midChoiceCard(st)) return openMidChoiceCard();
+  // Mid and late choice beats open a short choice card. No cutscene.
+  if (midChoiceCard(st)) return openLateChoiceCard();
   const ctx = midLateWorldCtx({ anywhere: true });
-  let action = 'see-evidence';
-  if (st.mid === 'hide') action = 'hide-sam';
-  else if (st.mid === 'defend') action = st.defenseChoice === 'unset' ? 'skip-defense' : 'defend-sam';
-  else if (st.mid === 'search') action = 'defend-sam';
-  else if (st.mid === 'kinship') action = 'learn-kinship';
-  else if (st.mid === 'brothers') action = 'work-together';
-  else if (st.mid === 'secret') action = 'sam-keeps-secret';
-  else if (st.late === 'seals' || st.late === 'none') action = 'see-seal';
-  else if (st.late === 'checkpoints') action = (inventory.chits || 0) >= 4 ? 'pay-toll' : 'run-roadblock';
-  else if (st.late === 'council') action = 'read-notice';
-  else if (st.late === 'pike') action = 'pike-play-along';
-  else if (st.late === 'bounty') action = 'read-bounty';
-  else if (st.late === 'resolve') action = 'tell-families';
+  const action = midLateUseChoice(st);
   const r = midLateArcs.advance({ ...ctx, action });
   if (!r.event) {
     const lead = midLateArcs.lead(ctx);
