@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {
   PAD_BUTTONS, deadzone, readPad, createPadTracker, padToInput,
-  navStep, createMenuNav, createNavRepeater, padLoadGate,
+  navStep, createMenuNav, createNavRepeater, padLoadGate, createHeldGate,
 } from '../../web/gamepad.js';
 import { readFileSync } from 'node:fs';
 
@@ -161,6 +161,42 @@ eq(rep.update(0, 700), 0); eq(rep.update(-1, 800), -1);
   eq(begin.clicks, 2, 'fresh A press after dismissal activates Begin');
 }
 
+
+// Held gate across modal transitions: a button/stick held while dialogue,
+// pause, map or build is up must not fall through to gameplay on close.
+{
+  const gate = createHeldGate();
+  const held = (over = {}) => ({ left: false, right: false, gas: false, brake: false,
+    ollie: false, use: false, steer: null, cameraX: 0, cameraY: 0, ...over });
+  // X confirms a dialogue choice (blocked), dialogue closes while X is
+  // still held: Use must stay off (no reopen/sleep/swing) until re-press.
+  eq(gate.update(held({ use: true }), true).use, false, 'X in dialogue is not Use');
+  eq(gate.update(held({ use: true }), false).use, false, 'held X after dialogue close does not re-fire Use');
+  eq(gate.update(held(), false).use, false, 'X released');
+  eq(gate.update(held({ use: true }), false).use, true, 'fresh X press uses again');
+  // A confirms Resume/Begin: no ollie charge from the held confirm.
+  gate.reset();
+  eq(gate.update(held({ ollie: true }), true).ollie, false);
+  eq(gate.update(held({ ollie: true }), false).ollie, false, 'held A after Resume/Begin does not charge ollie');
+  // Gas/steer latched on the way into dialogue/map: blocked frame reports
+  // them released so the merge clears input, and they stay off on close.
+  gate.reset();
+  eq(gate.update(held({ gas: true, steer: 0.8 }), false).gas, true, 'gas in play');
+  const inDlg = gate.update(held({ gas: true, steer: 0.8 }), true);
+  eq(inDlg.gas, false, 'gas cleared behind dialogue'); eq(inDlg.steer, null, 'steer cleared behind dialogue');
+  const after = gate.update(held({ gas: true, steer: 0.8 }), false);
+  eq(after.gas, false, 'held stick does not drive off on dialogue close');
+  eq(after.steer, null, 'held stick does not steer on dialogue close');
+  gate.update(held(), false);
+  eq(gate.update(held({ gas: true, steer: 0.8 }), false).gas, true, 'fresh stick input drives again');
+  // Unblocked held input passes through untouched; reset forgets suppression.
+  gate.reset();
+  eq(gate.update(held({ brake: true, left: true }), false).brake, true);
+  gate.update(held({ brake: true }), true);
+  gate.reset();
+  eq(gate.update(held({ brake: true }), false).brake, true, 'reset clears suppression (disconnect)');
+}
+
 // Wiring in game.js: poll in frame, menu/dialogue nav, actions, map/pause.
 const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
 for (const needle of [
@@ -169,6 +205,8 @@ for (const needle of [
   'p.menu', 'p.view', 'p.rt', 'camLook.yaw -= now.cameraX',
   'gamepadconnected', 'gamepaddisconnected', 'pad-focus',
   'padLoadGate(loadScreen.state, snap.pressed)', 'loadScreen.dismiss()',
+  'createHeldGate', 'padHeldGate.update', "'bb-panel'", "'bb-action'",
+  'npcDialogueOpen = false;', 
 ]) ok(game.includes(needle), 'game.js wires ' + needle);
 // Gate runs before menu navigation inside pollGamepad.
 ok(game.indexOf('padLoadGate(loadScreen.state') < game.indexOf('padMenuNav.activate()'),

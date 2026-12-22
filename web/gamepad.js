@@ -196,3 +196,35 @@ export function padLoadGate(loadState, pressed) {
   if (loadState === 'dismissed' || loadState === 'absent') return null;
   return pressed && (pressed.a || pressed.x) ? 'dismiss' : 'block';
 }
+
+// Held-input gate across modal transitions (dialogue / pause / map /
+// build / title / over). A button or stick held while a modal is up must
+// not fall through to gameplay when the modal closes: X confirming a
+// dialogue choice otherwise re-fires Use (reopening the talk, sleeping,
+// swinging) and A confirming Resume/Begin charges an ollie. Fields held
+// while blocked stay suppressed until released and pressed again; the
+// blocked frame itself reports them released, which also clears any
+// gas/steer latched from before the modal opened (riding up to an NPC
+// with the stick held must not drive away behind the dialogue).
+export const PAD_HELD_FIELDS = ['left', 'right', 'gas', 'brake', 'ollie', 'use'];
+export function createHeldGate() {
+  const suppressed = new Set();
+  let steerSuppressed = false;
+  return {
+    update(now, blocked) {
+      const out = { ...now };
+      if (blocked) {
+        for (const k of PAD_HELD_FIELDS) if (now[k]) suppressed.add(k);
+        if (now.steer !== null && now.steer !== undefined) steerSuppressed = true;
+      }
+      for (const k of PAD_HELD_FIELDS) {
+        if (!now[k]) suppressed.delete(k);
+        else if (suppressed.has(k)) out[k] = false;
+      }
+      if (now.steer === null || now.steer === undefined) steerSuppressed = false;
+      else if (steerSuppressed) out.steer = null;
+      return out;
+    },
+    reset() { suppressed.clear(); steerSuppressed = false; },
+  };
+}
