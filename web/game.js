@@ -78,7 +78,7 @@ import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
 import { nearestDoorPrompt, poseDoorTemplate, stepDoorAngle, DOOR_OPEN_RAD } from './doors.js';
 import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
-import { loadProfile, saveProfile } from './survival_save.js';
+import { loadProfile, saveProfile, claimRecordFromProfile } from './survival_save.js';
 import { RESOURCE_IDS } from './ids.js';
 import { streamRng } from './prng.js';
 import { planLootPlaces, createLootDirector, ROUTE_STOPS } from './loot_director.js';
@@ -9620,9 +9620,10 @@ const profileStorageShim = {
   getItem(key) {
     try {
       if (key === 'rsw.base.claim.v1') {
-        return survivalProfile.base.siteId
-          ? JSON.stringify({ version: 1, siteId: survivalProfile.base.siteId, at: 0 })
-          : null;
+        // B2: only a real claim (claimSiteId) is reported. The legacy
+        // lee-st-house default base.siteId is not a claim.
+        const claim = claimRecordFromProfile(survivalProfile);
+        return claim ? JSON.stringify(claim) : null;
       }
       if (key === 'rsw.base.v1') return JSON.stringify(survivalProfile.base || null);
       if (key === 'rsw.base.stash.v1') {
@@ -9642,6 +9643,7 @@ const profileStorageShim = {
         const p = typeof value === 'string' ? JSON.parse(value) : value;
         if (p && typeof p.siteId === 'string' && p.siteId) {
           survivalProfile.base.siteId = p.siteId;
+          survivalProfile.base.claimSiteId = p.siteId;
           saveProfileNow();
         }
         return;

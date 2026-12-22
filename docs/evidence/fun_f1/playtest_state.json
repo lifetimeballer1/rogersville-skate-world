@@ -72,6 +72,21 @@
     "hit_test_health_bar_100_640": "sh-arrival",
     "hit_test_needs_100_690": "sh-arrival"
   },
+  "b2_claim_check": {
+    "utc_begin": "2026-12-22T14:56:26Z",
+    "utc_claim_confirmed": "2026-12-22T15:04:19Z",
+    "why_rerun": "B2 fix. The first F1 run (marks 8:44 and 9:20) showed 'Move base here - Archives your current lot' on a fresh profile. Root cause: profileStorageShim in web/game.js reported survivalProfile.base.siteId as the saved claim, so the legacy default lee-st-house base always read as claimed. Fixed in web/survival_save.js (base.claimSiteId, null on a fresh profile; old saves with Lee St pieces/hearth or another lot keep their claim), web/game.js (shim reads/writes claimSiteId) and web/base_build.js inferClaim (layout fallback only for real builds).",
+    "loader": "The browser tab held a cached old /web/survival_save.js (python http.server sends no Cache-Control), so the new game.js import failed. The run loaded the same files through a cache-busted copy of index.html at /_b2_probe/index.html (symlinks to the repo files, same origin, same 390x844 wrapper). The probe folder was deleted after the run and is not committed. A hard reload on /index.html is enough in a fresh browser.",
+    "start_state": "fresh profile: localStorage cleared before Begin; after Begin the profile base is siteId 'lee-st-house', claimSiteId null (key present), pieces 0",
+    "pointer": "the probe page mounted the touch HUD this time (Left/Right/Walk/Brake/Ollie/Go orbs and the Search use orb are visible in the screenshots); layout 390x844",
+    "home_route_m": 159,
+    "marks": [
+      {"mark": "t=402 s", "utc": "2026-12-22T15:03:08Z", "wall": "6:42", "clock": "06:46", "guide_step": 3, "guide_text": "Claim the white house at 1205", "guide_meta": "Step 4 of 12 - 7 m", "objective": "Claim the white house at 1205", "player": {"x": 146.5, "y": -679.8, "v": 1.51}, "pill": {"visible": true, "cls": "bb-on", "mode": "claim", "text": "Claim this lot / 1205 Turner Lindsey white house \u2014 build your base here", "box": [97, 518, 292, 592], "hit_test_centre": "#bb-action-sub (inside the pill)"}, "screenshot": "s12_claim_pill.png", "note": "fresh profile on the 1205 lot: the pill reads Claim this lot, not Move base here"},
+      {"mark": "t=455 s", "utc": "2026-12-22T15:04:01Z", "action": "tap the gold lot pill (bb-action click)", "pill_mode_before": "claim"},
+      {"mark": "t=473 s", "utc": "2026-12-22T15:04:19Z", "wall": "7:53", "clock": "06:54", "guide_step": 4, "guide_text": "Barricade the front door", "guide_meta": "Step 5 of 12 - 6 m", "objective": "Barricade the front door", "base_site": {"id": "turner-1205-white-house", "name": "1205 Turner Lindsey white house"}, "profile_base": {"siteId": "turner-1205-white-house", "claimSiteId": "turner-1205-white-house", "pieces": 0}, "pill": {"visible": false}, "build_panel": {"class": "bb-on", "box": [6, 436, 384, 836], "barricade_button": "Barricade"}, "body_class": "survival-mode guide-active build-mode bb-panel-open guide-build-step", "screenshot": "s13_claim_done_panel.png", "note": "one tap claims 1205: guide step 3 -> 4, profile claim saved, base site 1205, build panel opens with Barricade on the front door"}
+    ],
+    "sim_time": "clock 06:00 at Begin -> 06:54 at claim: 54 s sim time; wall 7:53 in the cloud browser (~0.1x sim speed)"
+  },
   "not_proven_here": [
     "Real iPhone / Safari: frame rate, touch stick steering, safe-area insets, and the touch HUD (the wrapper is a fine-pointer page, so the touch HUD did not mount).",
     "Natural unassisted riding: the cloud browser renders at ~1-2 fps, so key input was chosen by a steering script (real key events, no state hooks).",

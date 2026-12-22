@@ -26,6 +26,9 @@ function near(a, b, eps = NEAR) { return Math.abs(a - b) <= eps; }
 function isWallType(t) { return t === 'wall' || t === 'door'; }
 
 export const CLAIM_KEY = 'rsw.base.claim.v1';
+// The legacy profile default base (survival_save.js defaultProfile base.siteId).
+// A fresh profile auto-saves this layout with no pieces; that is not a claim.
+export const LEGACY_DEFAULT_SITE_ID = 'lee-st-house';
 
 // ------------------------------------------------------ claim + markers ----
 
@@ -62,13 +65,24 @@ export function saveClaim(storage, siteId) {
   } catch (e) { return false; }
 }
 
-function inferClaim(storage, sites) {
+function layoutHasPlayerBuild(layout) {
+  if (!layout || typeof layout !== 'object') return false;
+  if (Array.isArray(layout.pieces) && layout.pieces.length > 0) return true;
+  return !!(layout.hearth && typeof layout.hearth === 'object');
+}
+
+export function inferClaim(storage, sites) {
   const have = (id) => !!(id && sites.some((s) => s.id === id));
   const saved = loadClaim(storage);
   if (have(saved)) return saved;
   // Fallback: an existing saved base layout already pins a site id.
+  // B2 (Jesce): a fresh player must claim the 1205 lot, so the empty legacy
+  // Lee St layout that the profile default writes is not a claim. Lee St stays
+  // claimed only for an old save that really built there (pieces or hearth).
   const layout = readJson(storage, 'rsw.base.v1');
-  if (layout && have(layout.siteId)) return layout.siteId;
+  if (layout && have(layout.siteId)) {
+    if (layout.siteId !== LEGACY_DEFAULT_SITE_ID || layoutHasPlayerBuild(layout)) return layout.siteId;
+  }
   return null;
 }
 

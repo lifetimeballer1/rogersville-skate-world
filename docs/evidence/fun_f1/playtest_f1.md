@@ -37,7 +37,7 @@ State dump: `playtest_state.json` (timers, targets, boxes, hit tests).
 | 2 | `Read Ruth's letter` (0:49) | full letter card, clock held | letter panel 123..720, close 651..703 visible, clock 06:00 at 1:10 | story letterRead true, arrivalSeen true | `s01_letter.png` |
 | 3 | `Back to the road` (2:45), walk to the board with W/A/D | step 0 auto-completes, ride skate | step 1 at 3:11 | loot node #4 at (15.3,-639), 14.2 m | `s03_t0300.png` |
 | 4 | Ride to the cache, press E | search completes, "Found …" toast | step 2 at 4:45, toast two lines inside the paper | target 1205 (153,-683), route 167.0 m | `s04_t0400.png`, `s05_t0450.png` |
-| 5 | Hold W and steer along Turner Lindsey | arrive on the 1205 lot | step 3 at 8:44, pill "Move base here" at [108,540,283,592] | player (146.5,-681.3) | `s06_t0620.png`, `s07_t0835.png` |
+| 5 | Hold W and steer along Turner Lindsey | arrive on the 1205 lot | step 3 at 8:44, pill "Move base here" at [108,540,283,592] (first run, before the B2 fix); after B2: pill "Claim this lot" at [97,518,292,592] | player (146.5,-681.3) | `s06_t0620.png`, `s07_t0835.png`, `s12_claim_pill.png` |
 | 6 | Tap the gold lot pill (9:20) | claim 1205, build panel opens | guide step 4 "Barricade the front door", base site 1205 | claim opened `bb-house-barricade` | `s08_t1010_buildpanel.png` |
 | 7 | Tap `Barricade` (10:30), tap `Done` (11:21) | front door barricaded, radio call, story owns plate | step 5 "Survive until morning"; story `help1` at 11:25; guide → `guide-chip` | objective "Broken “help” — outskirts. Ride out or wait"; radio card `sh-on` | `s09_help_chip.png` |
 | 8 | Reload on the fixed build, `Begin · Survival` to resume | same state, fixed chip placement | story plate + hint chip, 0 overlaps | storage `rsw.guide.v1` v3 step 5 armedDay 1 homeSiteId 1205 | `s09_help_chip.png` |
@@ -51,8 +51,33 @@ State dump: `playtest_state.json` (timers, targets, boxes, hit tests).
 - **No real iPhone.** Frame rate, heat, Safari, touch targets and the touch layout need a real iPhone check: fresh Safari profile → same 9 taps, confirm the hint chip sits right of centre under the rail with no overlap, the needs bars at bottom 8 px are clear of the pill (pill bottom 252), and the letter scrolls with the button pinned.
 - **Check `late-use-no-choice`** (plan finding #3, mid/late arcs) is still live and stays in the known-failures baseline; it is not part of F1.
 
+## B2 fix — claim pill on a fresh profile (re-run after the first F1 run)
+
+First run (marks 8:44 / 9:20): on a fresh profile the 1205 pill read "Move base here — Archives your current lot". Root cause: the `profileStorageShim` in `web/game.js` reported `survivalProfile.base.siteId` as the saved claim, so the legacy default `lee-st-house` base always read as claimed. `inferClaim`'s layout fallback was only one of two paths; the shim was the other.
+
+Fix (Jesce B2):
+
+- `web/survival_save.js`: `base.claimSiteId` (null on a fresh profile). Old saves keep their claim: a claim record wins; a layout that built at Lee St (pieces or hearth) or sits on another lot is claimed; an old claim record also sets `claimSiteId`. New `claimRecordFromProfile(profile)`.
+- `web/game.js`: the shim's `rsw.base.claim.v1` getItem uses `claimRecordFromProfile` (no claim = null), setItem writes `claimSiteId` and `siteId`.
+- `web/base_build.js`: `inferClaim` layout fallback ignores the legacy Lee St base unless the layout has player build (`pieces.length > 0` or a hearth); a saved claim always wins; any other lot still counts.
+- `web/guided_start.js`: claim chip "Tap Claim this lot"; hint "…Tap the gold lot button: Claim this lot (or Move base here if you still have the old lot)."
+
+Re-run (fresh profile, `localStorage` cleared, 390×844, touch HUD mounted):
+
+| # | Action | Observed | State read-back | Screenshot |
+|---|---|---|---|---|
+| 1 | Title → `Begin · Survival`, walk to board, ride to first cache, press E, ride to 1205 | guide step 3 at t=402 s (clock 06:46, route 159 m) | profile base `{siteId: 'lee-st-house', claimSiteId: null, pieces: 0}` | — |
+| 2 | Stand on the 1205 lot | pill `bb-on`, `dataset.mode = 'claim'`, text "Claim this lot / 1205 Turner Lindsey white house — build your base here", box [97,518,292,592]; hit test at the centre returns `#bb-action-sub` inside the pill | guide "Claim the white house at 1205", Step 4 of 12 · 7 m; objective "Claim the white house at 1205" | `s12_claim_pill.png` |
+| 3 | Tap the gold lot pill | guide step 4 "Barricade the front door" (Step 5 of 12 · 6 m), clock 06:54, pill hidden, build panel open, `Barricade` button present | base site `turner-1205-white-house`; profile base `siteId = claimSiteId = 'turner-1205-white-house'`; body class `… bb-panel-open guide-build-step` | `s13_claim_done_panel.png` |
+
+Sim time: 06:00 at Begin → 06:54 at claim (54 s sim; 7:53 wall in the cloud browser).
+
+Test for the old-save case: `tests/js/base_claim_test.mjs` (26 checks, also run by pytest via `tests/test_base_claim.py`) — fresh profile with the empty Lee St layout → no claim; old save with Lee St pieces or hearth → `lee-st-house`; saved claim wins; 1205 claim round-trips through `normalizeProfile`; the shipped shim source no longer turns `base.siteId` into a claim.
+
+Note on the loader: the browser tab held a cached old `/web/survival_save.js`, so this run used a cache-busted copy of `index.html` at `/_b2_probe/index.html` (symlinks to the same files, same origin, same wrapper). The probe folder was deleted after the run; it is not committed. A fresh browser only needs a normal reload.
+
 ## Verdict
 
 - Pass conditions met: 10 of 10 (with the wall-clock and touch limits above).
-- Open issues found: none new in F1. Note for Jesce: on a fresh profile the 1205 pill reads "Move base here — Archives your current lot" (not "Claim this lot") because the profile still carries the legacy `lee-st-house` base (B2). The guide hint text now says "Tap the gold lot button" so both cases are truthful; if Jesce prefers a literal "Claim this lot" on a fresh profile, the change is to stop treating the legacy default base as a claimed lot in `web/base_build.js` `inferClaim`.
+- B2 done: a fresh profile on 1205 shows "Claim this lot" and one tap claims it; an old save that built at Lee St stays claimed (tested).
 - Next step: F2 from `docs/design/GAME_FUN_PLAN.md`, after boss review of F1.

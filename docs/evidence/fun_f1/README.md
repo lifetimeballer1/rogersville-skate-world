@@ -17,6 +17,8 @@ F1 evidence for `docs/design/GAME_FUN_PLAN.md` (§6 F1). The playtest record is
 | `s08_t1010_buildpanel.png` | 10:10 | Build panel at 1205 after the claim; `Barricade` button on the front door. |
 | `s09_help_chip.png` | after build | Story owns the plate ("Broken “help” — outskirts… — 527 m"); guide is a small hint chip under the rail: "Hint: Stay alive until dawn", no arrow, no step number, no distance. |
 | `s10_letter_long_call.png` | — | Longest letter (5 lines + BAG RADIO call block) at 844: body scrolls inside the panel, "Back to the road" pinned visible. |
+| `s12_claim_pill.png` | 6:42 (B2 re-run) | Fresh profile on the 1205 lot: pill "Claim this lot / 1205 Turner Lindsey white house — build your base here" at [97,518,292,592], guide step 3 "Claim the white house at 1205", clock 06:46. |
+| `s13_claim_done_panel.png` | 7:53 (B2 re-run) | After one tap on the pill: guide step 4 "Barricade the front door", base site 1205, build panel open with `Barricade` on the front door, clock 06:56. |
 
 How the shots were taken: `docs/evidence/fun_audit/phone_wrapper.html` (390×844
 iframe on `/index.html`) in the cloud browser, wrapper page zoomed to 0.85 or
@@ -24,11 +26,31 @@ iframe on `/index.html`) in the cloud browser, wrapper page zoomed to 0.85 or
 layout is still 390×844 CSS px. Pointer is fine (mouse), so the touch HUD did
 not mount.
 
+`s12`/`s13` are the B2 re-run: fresh profile (`localStorage` cleared) on the
+fixed build, where the touch HUD mounted. The browser tab held a cached old
+`/web/survival_save.js`, so that run loaded the same files through a
+cache-busted copy of `index.html` at `/_b2_probe/index.html` (symlinks, same
+origin, same wrapper); the probe folder was deleted after the run. See
+`playtest_f1.md` (§ B2 fix) and `playtest_state.json` (`b2_claim_check`).
+
+## B2 claim fix
+
+`inferClaim` in `web/base_build.js` no longer treats the legacy default Lee St
+base as claimed unless the layout has player build; the real cause of "Move
+base here" on a fresh profile was the `profileStorageShim` in `web/game.js`,
+which reported `base.siteId` as the saved claim. The profile now keeps
+`base.claimSiteId` (null on a fresh profile; `web/survival_save.js`). Fresh
+profile on 1205 → pill "Claim this lot" and one tap claims (`s12`, `s13`); an
+old save that built at Lee St stays claimed. Tests: `node
+tests/js/base_claim_test.mjs` → `base_claim PASS (26 checks)` (also run by
+pytest via `tests/test_base_claim.py`).
+
 ## What the smoke suite now says (F1)
 
 `node tests/js/fun_smoke_test.mjs` → 5 pass, 1 fail (`late-use-no-choice`,
 kept in `tests/js/fun_smoke_known_failures.json` as the only live entry).
-`--selftest` → 6/6. The four F1 checks that went green:
+`--selftest` → 6/6. `python3 -m pytest tests -q` → 189 passed, 1 skipped
+(188 + the new `test_base_claim.py`). The four F1 checks that went green:
 
 - `guide-home-target`: real `createGuidedStart()` with `lee-st-house` as the profile base now targets `turner-1205-white-house` at (154, −683).
 - `objective-hidden-by-guide`: the hide rule is gone; the guide's chip rules are the only guide-only CSS.
