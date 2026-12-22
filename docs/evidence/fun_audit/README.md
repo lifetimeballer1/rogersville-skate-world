@@ -43,6 +43,15 @@ summary, and starts with the live Pages record:
 
 ### The six checks
 
+> **F1 update (2026-12-22).** The table's *Today* column is the F0 record. After
+> F1: `guide-home-target`, `objective-hidden-by-guide`, `side-buttons-over-cards`
+> and `pill-over-needs` print `PASS`; `toast-clipped` prints `PASS` (the phone
+> `#toast` now clears by 42 % and the rendered box is measured in
+> `docs/evidence/fun_f1/playtest_state.json`). Only `late-use-no-choice` still
+> fails. `side-buttons-over-cards` now reads the
+> `#rsw-survival-hud.sh-card-on { z-index: 70 }` rule as the HUD's z while a
+> modal card is open; `pill-over-needs` reads the new `#bb-action` bottom 252.
+
 | Check id | Plan finding | Kind | What it reads | Today |
 |---|---|---|---|---|
 | `guide-home-target` | #1 guide sends the player 3.4 km to Lee St | behaviour: runs the real `createGuidedStart()` headless with stub DOM/THREE and the real `data/game/base_sites.json`, with the profile default site `lee-st-house` (as `survival_save.js` defaultProfile hands it in) | expects step "home" to target `turner-1205-white-house` at HOME_SITE (154, −683) | FAIL: targets `lee-st-house` (2196, −2446), 2830 m straight line, plate "Step 3 of 12 · 2.8 km" |
@@ -62,8 +71,8 @@ record + phone screenshots required by the plan.
 
 ### Known-failures baseline
 
-`tests/js/fun_smoke_known_failures.json` lists the five checks that fail on
-today's build. `tests/test_fun_smoke.py` asserts that the live run fails
+`tests/js/fun_smoke_known_failures.json` lists the checks that still fail on
+today's build (after F1: only `late-use-no-choice`). `tests/test_fun_smoke.py` asserts that the live run fails
 **exactly** that list:
 
 - a new failure (or an `ERROR`) fails pytest;

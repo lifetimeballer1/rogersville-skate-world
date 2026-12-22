@@ -148,6 +148,10 @@ const CSS = `
   border: 1px solid rgba(255, 190, 70, .42); border-radius: 9px; display: none;
 }
 #rsw-survival-hud .sh-goal.sh-on { display: block; }
+/* F1: while a modal story card (arrival, letter) is open the whole HUD rises
+   above the fixed side rail (Build/Map/Kit), so no side button can paint
+   over the card; the card's own dim overlay also covers the buttons. */
+#rsw-survival-hud.sh-card-on { z-index: 70; }
 #rsw-survival-hud .sh-raid {
   position: absolute; left: calc(50% - 28px); top: calc(136px + env(safe-area-inset-top, 0px));
   transform: translateX(-50%); width: min(58vw, 420px); padding: 4px 10px;
@@ -249,7 +253,13 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   border-radius: 6px 18px 6px 16px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
 }
-#rsw-survival-hud .sh-arrival-panel { overflow-y: auto; }
+#rsw-survival-hud .sh-arrival-panel, #rsw-survival-hud .sh-letter-panel { overflow: hidden; min-height: 0; }
+#rsw-survival-hud .sh-arrival-title, #rsw-survival-hud .sh-arrival-actions,
+#rsw-survival-hud .sh-letter-title, #rsw-survival-hud .sh-letter-panel > button { flex: 0 0 auto; }
+#rsw-survival-hud .sh-arrival-body {
+  display: flex; flex-direction: column; gap: 8px;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; flex: 1 1 auto;
+}
 #rsw-survival-hud .sh-arrival-title, #rsw-survival-hud .sh-letter-title,
 #rsw-survival-hud .sh-letter-call-line {
   font-family: Georgia, "Times New Roman", serif; font-weight: 800; color: #8c3a22; line-height: 1.2;
@@ -265,6 +275,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 #rsw-survival-hud .sh-letter-body {
   overflow-y: auto; -webkit-overflow-scrolling: touch;
   display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto;
+  padding-right: 2px;
 }
 #rsw-survival-hud .sh-arrival-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 #rsw-survival-hud .sh-arrival button, #rsw-survival-hud .sh-letter button,
@@ -278,7 +289,8 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   background: linear-gradient(180deg, #ffd36e, #ffb13b); border-color: #8c3a22; color: #241a0c;
 }
 #rsw-survival-hud .sh-letter-call {
-  margin-top: 2px; padding: 10px 12px; border-top: 2px solid rgba(46, 36, 25, .25);
+  flex: 0 0 auto;
+  margin-top: 2px; padding: 10px 2px 0; border-top: 2px solid rgba(46, 36, 25, .25);
   display: flex; flex-direction: column; gap: 8px;
 }
 #rsw-survival-hud .sh-letter-call[hidden] { display: none; }
@@ -651,7 +663,9 @@ export function createSurvivalHud() {
     const letterCloseBtn = make('button', 'sh-primary', 'Back to the road');
     letterCloseBtn.type = 'button';
     letterCloseBtn.id = 'sh-letter-close';
-    letterPanel.append(letterTitle, letterBody, letterCall, letterCloseBtn);
+    // The call block scrolls with the letter body, so the close button stays
+    // pinned at the bottom of a panel that fits 844 px with the longest letter.
+    letterPanel.append(letterTitle, letterBody, letterCloseBtn);
     letter.appendChild(letterPanel);
 
     // Slice 1: radio call card (non-modal; clears stick, Go, Ollie, Use, pause).
@@ -957,6 +971,7 @@ export function createSurvivalHud() {
       arrival.classList.remove('sh-on');
       letterTitle.textContent = title ? String(title) : 'Ruth Bell\u2019s letter';
       fillLines(letterBody, lines, 'sh-letter-line');
+      letterBody.appendChild(letterCall);
       const hasCall = !!(call && (call.body || call.line));
       letterCall.hidden = !hasCall;
       letterCall.style.display = hasCall ? '' : 'none';

@@ -363,7 +363,10 @@ export function advanceEarlyStory(state, ctx = {}) {
   const prog = Number(ctx.progress) || 0;
   const near = (site, r) => Number.isFinite(ctx.x) && Math.hypot(ctx.x-site.x, ctx.y-site.y) <= r;
   const go = (early, extra={}, line) => ({ state:{...s,early,...extra}, event:early, line:line || EARLY_LINES[early] });
-  if (s.early==='none' && prog>=0.5) return go('help1',{helpDay:day});
+  // F1 day-1 order: arrival card, letter, board, 1205 claim, barricade, then
+  // the broken radio call. It fires when the door is barricaded; dusk (0.75)
+  // is the fail-forward fallback so a player who skips building still hears it.
+  if (s.early==='none' && (ctx.barricaded || prog>=0.75)) return go('help1',{helpDay:day});
   // Fail-forward: riding to the outskirts after the first broken call still
   // opens the trap beat, so a waiting player is never stuck on dead air.
   if ((s.early==='help1' || s.early==='help2') && near(HELP_SITE,18)) return go('investigate');
@@ -638,7 +641,7 @@ export function walkSlice2FailForward(opts = {}) {
     return r;
   };
   // Beat 1: first broken "help" at 0.5 of Day 1.
-  push('help1', 1, advanceEarlyStory(s, { day: 1, progress: 0.5 }), 'help1');
+  push('help1', 1, advanceEarlyStory(s, { day: 1, progress: 0.5, barricaded: true }), 'help1');
   // Beat 2: wait two days for the second call, or ride to HELP_SITE now.
   let day = 1;
   if (rideEarly) {

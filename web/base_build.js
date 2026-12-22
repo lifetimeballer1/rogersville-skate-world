@@ -117,7 +117,7 @@ const ART = {
 };
 
 const STYLE = `
-#bb-action{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(204px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:52px;padding:6px 22px;border-radius:26px;border:1px solid #ffd88a;background:rgba(22,26,23,.95);color:#fff6dc;font:800 16px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
+#bb-action{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(252px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:52px;padding:6px 22px;border-radius:26px;border:1px solid #ffd88a;background:rgba(22,26,23,.95);color:#fff6dc;font:800 16px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
 #bb-action.bb-on{display:block}
 #bb-action small{display:block;font-weight:600;font-size:11.5px;color:#ffd88a;margin-top:2px}
 #bb-action[data-mode="claim"]{background:#ffbe46;color:#20180a;border-color:#fff1c2}
@@ -129,7 +129,7 @@ const STYLE = `
 #bb-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
 #bb-panel.bb-on{display:flex}
 #bb-controls{flex:0 0 auto;margin-top:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}
-#bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(272px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
+#bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(312px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
 #bb-repair-all.bb-on{display:block}
 #bb-repair-all small{display:block;font-weight:700;font-size:11px;color:#ffb894;margin-top:2px}
 body:has(.overlay.open) #bb-panel,body:has(.overlay.open) #bb-action,body:has(.overlay.open) #bb-repair-all,body.photo-mode #bb-panel,body.photo-mode #bb-action,body.photo-mode #bb-repair-all{display:none !important}

@@ -47,10 +47,14 @@ ok(RUTH_LETTER.title.includes('Ruth Bell') && RUTH_LETTER.title.includes('Nathan
 
 // Day length: 0.5 of Day 1 must fall inside the first five minutes.
 const halfDay1Seconds = 0.5 * dayLengthFor(1);
-ok(halfDay1Seconds <= 300, 'help at 0.5 of Day 1 fires within five minutes (' + halfDay1Seconds + ' s)');
-eq(advanceEarlyStory(fresh, { day: 1, progress: 0.499 }).event, null, 'no help before 0.5');
-const first = advanceEarlyStory(fresh, { day: 1, progress: 0.5 });
-eq(first.event, 'help1', 'help fires at exactly 0.5 of Day 1');
+ok(halfDay1Seconds <= 300, 'half of Day 1 falls within five minutes (' + halfDay1Seconds + ' s)');
+// F1: the broken help call follows the barricade, not the clock.
+eq(advanceEarlyStory(fresh, { day: 1, progress: 0.5 }).event, null, 'no help at 0.5 of Day 1 before the barricade');
+eq(advanceEarlyStory(fresh, { day: 1, progress: 0.74 }).event, null, 'no help before the dusk fallback');
+const first = advanceEarlyStory(fresh, { day: 1, progress: 0.3, barricaded: true });
+eq(first.event, 'help1', 'help fires when the front door is barricaded');
+// Fail-forward: a player who never builds still hears the call at dusk.
+eq(advanceEarlyStory(fresh, { day: 1, progress: 0.75 }).event, 'help1', 'help fires at dusk if no barricade was built');
 eq(first.state.early, 'help1');
 eq(first.state.helpDay, 1);
 eq(helpStage(first.state), 'help1');
