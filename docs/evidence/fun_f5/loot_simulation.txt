@@ -1,0 +1,77 @@
+F5 loot table simulation (real rolls: web/loot_director.js + data/game/loot_tables.json)
+Run: node scripts/sim_loot_tables.mjs
+Date: 2026-12-22
+
+== Inputs ==
+tables: data/game/loot_tables.json (version 1)
+places: 60 from real planner (planLootPlaces on town.json + base_sites.json)
+place mix: container 24 (40%), house 1 (2%), store 9 (15%), shed 18 (30%), wreck 8 (13%)
+tables vs embedded DEFAULT_TABLES in loot_director.js: identical
+seeds (300): 0x1295 0x1296 0x1297 0x1298 0x1299 0x129a 0x129b 0x129c 0x129d 0x129e 0x129f 0x12a0 0x12a1 0x12a2 0x12a3 0x12a4 0x12a5 0x12a6 0x12a7 0x12a8 0x12a9 0x12aa 0x12ab 0x12ac 0x12ad 0x12ae 0x12af 0x12b0 0x12b1 0x12b2 0x12b3 0x12b4 0x12b5 0x12b6 0x12b7 0x12b8 0x12b9 0x12ba 0x12bb 0x12bc 0x12bd 0x12be 0x12bf 0x12c0 0x12c1 0x12c2 0x12c3 0x12c4 0x12c5 0x12c6 0x12c7 0x12c8 0x12c9 0x12ca 0x12cb 0x12cc 0x12cd 0x12ce 0x12cf 0x12d0 0x12d1 0x12d2 0x12d3 0x12d4 0x12d5 0x12d6 0x12d7 0x12d8 0x12d9 0x12da 0x12db 0x12dc 0x12dd 0x12de 0x12df 0x12e0 0x12e1 0x12e2 0x12e3 0x12e4 0x12e5 0x12e6 0x12e7 0x12e8 0x12e9 0x12ea 0x12eb 0x12ec 0x12ed 0x12ee 0x12ef 0x12f0 0x12f1 0x12f2 0x12f3 0x12f4 0x12f5 0x12f6 0x12f7 0x12f8 0x12f9 0x12fa 0x12fb 0x12fc 0x12fd 0x12fe 0x12ff 0x1300 0x1301 0x1302 0x1303 0x1304 0x1305 0x1306 0x1307 0x1308 0x1309 0x130a 0x130b 0x130c 0x130d 0x130e 0x130f 0x1310 0x1311 0x1312 0x1313 0x1314 0x1315 0x1316 0x1317 0x1318 0x1319 0x131a 0x131b 0x131c 0x131d 0x131e 0x131f 0x1320 0x1321 0x1322 0x1323 0x1324 0x1325 0x1326 0x1327 0x1328 0x1329 0x132a 0x132b 0x132c 0x132d 0x132e 0x132f 0x1330 0x1331 0x1332 0x1333 0x1334 0x1335 0x1336 0x1337 0x1338 0x1339 0x133a 0x133b 0x133c 0x133d 0x133e 0x133f 0x1340 0x1341 0x1342 0x1343 0x1344 0x1345 0x1346 0x1347 0x1348 0x1349 0x134a 0x134b 0x134c 0x134d 0x134e 0x134f 0x1350 0x1351 0x1352 0x1353 0x1354 0x1355 0x1356 0x1357 0x1358 0x1359 0x135a 0x135b 0x135c 0x135d 0x135e 0x135f 0x1360 0x1361 0x1362 0x1363 0x1364 0x1365 0x1366 0x1367 0x1368 0x1369 0x136a 0x136b 0x136c 0x136d 0x136e 0x136f 0x1370 0x1371 0x1372 0x1373 0x1374 0x1375 0x1376 0x1377 0x1378 0x1379 0x137a 0x137b 0x137c 0x137d 0x137e 0x137f 0x1380 0x1381 0x1382 0x1383 0x1384 0x1385 0x1386 0x1387 0x1388 0x1389 0x138a 0x138b 0x138c 0x138d 0x138e 0x138f 0x1390 0x1391 0x1392 0x1393 0x1394 0x1395 0x1396 0x1397 0x1398 0x1399 0x139a 0x139b 0x139c 0x139d 0x139e 0x139f 0x13a0 0x13a1 0x13a2 0x13a3 0x13a4 0x13a5 0x13a6 0x13a7 0x13a8 0x13a9 0x13aa 0x13ab 0x13ac 0x13ad 0x13ae 0x13af 0x13b0 0x13b1 0x13b2 0x13b3 0x13b4 0x13b5 0x13b6 0x13b7 0x13b8 0x13b9 0x13ba 0x13bb 0x13bc 0x13bd 0x13be 0x13bf 0x13c0
+
+== Assumptions ==
+- waking day = 16 h; searches per waking hour: day 1 = 6, day 3 = 8, day 7 = 10 (days 2-3 use 8/h and days 4-7 use 10/h in the playthrough that leads to a recorded day)
+- each run is a fresh director played from day 1 to the recorded day (rates: day 1 = 6/h, days 2-3 = 8/h, days 4-7 = 10/h), 16 h per day, 300 runs per scenario
+- the map caps searches (60 places; container/wreck refill at dawn, house/store/shed after 3 days): hours with no place left are "dry hours" and are reported; per-hour figures are averages over looting hours (hours with >= 1 search)
+- needs tilt OFF (rested player: deficits 0); keys never held (locked places are skipped); no broadcast drops; refills happen through the real onDawn(day)
+- scheduler: round-robin over the place list, skipping empty and locked places (a player who keeps moving)
+- chits per hour = the chit value of the loot at sellPrice() (the only loot-to-chit path; loot drops no chits)
+- ammo per hour = 0: guns and ammo stay out of the loot table (Jesce rule). Ammo is bought with chits at the Field Kit (6 chits for 8 rounds), so a day-1 hauler can buy about chits/6 packs of 8 rounds
+- first-hour check: door (barricade) {"wood":3,"metal":1} + one light campfire {"wood":5} = 8 wood + 1 metal; starting kit {"wood":10,"metal":2,"cloth":6}
+
+== Expected resources from ONE search, per place kind (odds x bundles, table math) ==
+kind	wood	metal	cloth	parts	food	water	fuel	junk	rare+
+container	0.72	0.74	0.55	0.16	0.25	0.22	0.08	0.36	8.0%
+house	0.80	0.84	0.63	0.29	0.28	0.24	0.13	0.35	14.0%
+store	0.82	0.89	0.66	0.38	0.30	0.24	0.15	0.34	19.0%
+shed	0.77	0.80	0.60	0.24	0.27	0.23	0.11	0.35	12.0%
+wreck	0.79	0.82	0.61	0.28	0.28	0.24	1.12	0.36	13.0%
+
+== Per looting hour on day 1 / day 3 / day 7 (300 runs per scenario, 16 h per day) ==
+A looting hour = an hour with at least one search (the map is drained after a while; dry hours are listed below).
+day	rate/h	searches/h	wood	metal	cloth	parts	food	water	fuel	junk	chits	ammo
+1	6	6.0	4.94	5.15	3.80	1.81	1.71	1.41	1.61	2.19	42.04	0
+3	8	8.0	6.41	6.82	4.85	2.36	2.22	1.85	3.04	3.08	57.84	0
+7	10	10.0	8.23	8.57	6.40	3.14	2.92	2.42	2.74	3.66	71.11	0
+
+== Hours and the map cap ==
+day 1: looting hours 3000 of 4800 (37.5% dry) · searches per player on the recorded day 60
+day 3: looting hours 1200 of 4800 (75.0% dry) · searches per player on the recorded day 124
+day 7: looting hours 1800 of 4800 (62.5% dry) · searches per player on the recorded day 308
+
+== Per search on day 1 / day 3 / day 7 (loot per search, for comparing rates) ==
+day	wood	metal	cloth	parts	food	water	fuel	junk	chits
+1	0.82	0.86	0.63	0.30	0.28	0.23	0.27	0.36	7.01
+3	0.80	0.85	0.61	0.29	0.28	0.23	0.38	0.39	7.23
+7	0.82	0.86	0.64	0.31	0.29	0.24	0.27	0.37	7.11
+
+== Rare+ share, pity and special drops (of all searches) ==
+day 1: rare+ 14.94% · jackpot 4.09% · key 2.37% · rare+/legendary 2690/518 of 18000 searches · pity sinceRare resets 2690 (one per rare+ search) · skipped attempts (map drained or locked) 10800
+day 3: rare+ 13.77% · jackpot 4.08% · key 2.04% · rare+/legendary 5330/1049 of 37200 searches · pity sinceRare resets 5330 (one per rare+ search) · skipped attempts (map drained or locked) 68400
+day 7: rare+ 15.23% · jackpot 4.20% · key 2.58% · rare+/legendary 13467/2759 of 92400 searches · pity sinceRare resets 13467 (one per rare+ search) · skipped attempts (map drained or locked) 205200
+
+== First-hour affordability (day 1, 3000 simulated looting hours) ==
+need 8 wood + 1 metal (door barricade + campfire)
+starting kit ({"wood":10,"metal":2,"cloth":6}) + 1 hour of loot: 100.0% of looting hours can pay
+loot only (no starting kit), 1 hour of day-1 loot: 18.2% of looting hours can pay
+day-1 looting hour expects 4.94 wood, 5.15 metal, 3.80 cloth, 1.81 parts, 42.04 chits (6.0 searches)
+loot-only day-1 hour reaches 8 wood + 1 metal in >= 90% of hours: NO
+loot only (base table), share of runs whose cumulative loot can pay after k looting hours: h1 15.3% · h2 55.0% · h3 82.0% · h4 95.3% · h5 99.0% · h6 99.7% · h7 99.7% · h8 99.7% · h9 100.0% · h10 100.0%
+The single-hour loot-only bar (90%) is NOT met with the base table. The starting kit + one looting hour meets it in 100.0% of hours.
+PROPOSAL (not applied, see the proposal check below): the smallest bundle change tested that meets the 90% single-hour bar is V3 (every common and uncommon bundle carries wood and metal, plus more wood). It is expensive: wood/h 4.94 -> 14.28 (+189%), metal/h 5.15 -> 9.47 (+84%), chits/h 42.04 -> 60.03 (+43%). Recommended: no drop change for the first-night goal (the kit covers it in 100% of hours; loot alone covers it by looting hour 3-4); only apply V1/V2/V3 if the design wants loot alone to pay for a barricade and a light inside one hour.
+== Proposal check: smallest drop-count change that lets LOOT ONLY pay 8 wood + 1 metal in >= 90% of day-1 looting hours ==
+(in-memory variants of the bundles; data/game/loot_tables.json is NOT edited; same seeds, day 1, 6 searches per looting hour)
+variant	loot-only can pay	wood/h	metal/h	cloth/h	parts/h	chits/h
+base table (no change)	18.2%	4.94	5.15	3.80	1.81	42.04
+V1 common bundles: every one carries wood>=1 and metal>=1	55.5%	8.50	8.02	3.80	1.81	51.34
+V2 V1 + every uncommon bundle carries wood>=1 and metal>=1	84.6%	10.79	9.47	3.80	1.81	56.53
+V3 V2 + more wood (common wood 3->5, uncommon wood 2->3, wood bundle 5->8)	92.0%	14.28	9.47	3.80	1.81	60.03
+
+Smallest change that meets the 90% bar: V3 V2 + more wood (common wood 3->5, uncommon wood 2->3, wood bundle 5->8)
+Effect on a day-1 looting hour vs the base table: wood 4.94 -> 14.28, metal 5.15 -> 9.47, cloth 3.80 -> 3.80, parts 1.81 -> 1.81, chits 42.04 -> 60.03.
+
+
+== Notes ==
+- The planner used in the game (web/game.js) runs the same planLootPlaces on town.json via the browser; here it ran in Node on the same town.json + data/game/base_sites.json.
+- day 3 and day 7 differ from day 1 only by the assumed search rate (8 and 10 per hour) and the longer prior history (pity, refills). The tables themselves do not scale by day.
+- sim output is a table model, not playtest evidence: see docs/evidence/fun_f5/ for the browser run.

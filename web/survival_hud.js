@@ -127,6 +127,24 @@ const CSS = `
 }
 #rsw-survival-hud .sh-item { text-align: center; min-width: 27px; }
 #rsw-survival-hud .sh-item.sh-zero { display: none; }
+/* F5: haul at risk + short banked flash under the haul items (muted palette). */
+#rsw-survival-hud .sh-haul { flex-wrap: wrap; row-gap: 2px; }
+#rsw-survival-hud .sh-haul-risk {
+  flex-basis: 100%; text-align: right; font-size: 10px; font-weight: 800;
+  letter-spacing: .08em; line-height: 1.2; color: #cfd8ce;
+  font-variant-numeric: tabular-nums;
+}
+#rsw-survival-hud .sh-haul-risk.sh-risk-on { color: #EDE3CC; }
+#rsw-survival-hud .sh-haul-risk.sh-risk-on::before {
+  content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: #B35C3E; margin-right: 5px; vertical-align: 1px;
+}
+#rsw-survival-hud .sh-haul-bank {
+  flex-basis: 100%; text-align: right; font-size: 10px; font-weight: 800;
+  letter-spacing: .09em; line-height: 1.2; color: #EDE3CC; opacity: 0;
+  transition: opacity .25s ease;
+}
+#rsw-survival-hud .sh-haul-bank.sh-on { opacity: 1; }
 #rsw-survival-hud .sh-k {
   display: block; font-size: 9px; font-weight: 800;
   letter-spacing: .09em; color: #cfd8ce;
@@ -679,6 +697,13 @@ export function createSurvivalHud() {
       const ic=make('span','sh-ic'); ic.innerHTML=ICONS[key]||''; item.append(ic,k,v);
       haul.appendChild(item);
     }
+    // F5: carried count + amount at risk, and the short "banked" flash.
+    const haulRiskEl = make('div', 'sh-haul-risk');
+    haulRiskEl.id = 'sh-haul-risk';
+    haulRiskEl.textContent = 'HAUL 0 · AT RISK 0';
+    const haulBankEl = make('div', 'sh-haul-bank');
+    haulBankEl.id = 'sh-haul-bank';
+    haul.append(haulRiskEl, haulBankEl);
 
     // Top-centre: objective, plus optional goal and raid lines below it.
     const objective = make('div', 'sh-objective');
@@ -1100,6 +1125,28 @@ export function createSurvivalHud() {
       reticleEl.classList.remove('sh-on', 'sh-lock');
     };
 
+    let bankFlashTimer = 0;
+    // F5: carried haul and what is at risk if the player goes down or a raid hits.
+    api.setHaulRisk = function setHaulRisk(info) {
+      if (!mounted) return;
+      const carried = Math.max(0, Math.round(Number(info && info.carried) || 0));
+      const atRisk = Math.max(0, Math.round(Number(info && info.atRisk) || 0));
+      const text = 'HAUL ' + carried + ' · AT RISK ' + atRisk;
+      if (haulRiskEl.textContent !== text) haulRiskEl.textContent = text;
+      haulRiskEl.classList.toggle('sh-risk-on', atRisk > 0);
+    };
+    // F5: short "banked" flash when the player stashes the haul.
+    api.bankedFlash = function bankedFlash(info) {
+      if (!mounted) return;
+      const text = info && info.text ? String(info.text) : '';
+      if (!text) return;
+      haulBankEl.textContent = text;
+      haulBankEl.classList.add('sh-on');
+      if (bankFlashTimer) clearTimeout(bankFlashTimer);
+      bankFlashTimer = setTimeout(() => { bankFlashTimer = 0; haulBankEl.classList.remove('sh-on'); }, 1800);
+      wake();
+    };
+
     api.prompt = function prompt(text) {
       if (!mounted) return;
       const s = text === undefined || text === null ? '' : String(text).trim();
@@ -1406,7 +1453,7 @@ export function createSurvivalHud() {
       mounted = false;
       root.remove();
       root = null;
-      try { edgeEl.remove(); downEl.remove(); reticleEl.remove(); } catch (e) { /* ignore */ }
+      try { if (bankFlashTimer) { clearTimeout(bankFlashTimer); bankFlashTimer = 0; } edgeEl.remove(); downEl.remove(); reticleEl.remove(); } catch (e) { /* ignore */ }
       if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
       styleEl = null;
       errorEl = null;

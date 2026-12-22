@@ -1,0 +1,605 @@
+{
+ "quiet": {
+  "at": {
+   "prompt": "Search the container · QUIET 10 m · find metal, wood, cloth",
+   "ring": {
+    "visible": true,
+    "radius": 10,
+    "placeId": "container:1426c821",
+    "hex": 8031083
+   },
+   "secs": 0.33333333333333337,
+   "slash": "HAUL 0 · AT RISK 0",
+   "act": "search"
+  },
+  "after": {
+   "haul": {
+    "wood": 5,
+    "metal": 0,
+    "cloth": 1,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 0
+   },
+   "slash": "HAUL 6 · AT RISK 6",
+   "prompt": null,
+   "ms": 1804
+  }
+ },
+ "loud": {
+  "at": {
+   "prompt": null,
+   "ring": {
+    "visible": false,
+    "radius": 10,
+    "placeId": null,
+    "hex": 8031083
+   },
+   "secs": 0.33333333333333337,
+   "slash": "HAUL 6 · AT RISK 6",
+   "act": null
+  },
+  "after": null
+ },
+ "veryLoud": {
+  "at": {
+   "prompt": "Search the store cache · VERY LOUD 18 m · find metal, wood, cloth",
+   "ring": {
+    "visible": true,
+    "radius": 18,
+    "placeId": "store:a631f156",
+    "hex": 11754558
+   },
+   "secs": 0.33333333333333337,
+   "slash": "HAUL 6 · AT RISK 6",
+   "act": "search"
+  },
+  "after": {
+   "haul": {
+    "wood": 10,
+    "metal": 0,
+    "cloth": 2,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 0
+   },
+   "slash": "HAUL 12 · AT RISK 12",
+   "prompt": null,
+   "ms": 4065
+  }
+ },
+ "final": {
+  "haul": {
+   "wood": 10,
+   "metal": 0,
+   "cloth": 2,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0
+  },
+  "slash": "HAUL 12 · AT RISK 12",
+  "band": ""
+ },
+ "shed": {
+  "prompt": "Search the Roadside toolbox · QUIET 12 m · find metal, wood, cloth",
+  "ring": {
+   "visible": true,
+   "radius": 12,
+   "placeId": "route-stop-01",
+   "hex": 8031083
+  },
+  "haulBefore": {
+   "wood": 10,
+   "metal": 1,
+   "cloth": 2,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0
+  },
+  "haulAfter": {
+   "wood": 10,
+   "metal": 1,
+   "cloth": 2,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0
+  },
+  "slash": "HAUL 13 · AT RISK 13"
+ },
+ "freshBuild": {
+  "before": {
+   "wallet": {
+    "wood": 10,
+    "metal": 2,
+    "cloth": 6,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 0,
+    "chits": 0
+   },
+   "haul": {
+    "wood": 10,
+    "metal": 1,
+    "cloth": 2,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 0
+   },
+   "slash": "HAUL 13 · AT RISK 13"
+  },
+  "out": {
+   "site": {
+    "id": "lee-st-house"
+   },
+   "door": false,
+   "campfire": false,
+   "placed": [],
+   "after": {
+    "wallet": {
+     "wood": 10,
+     "metal": 2,
+     "cloth": 6,
+     "parts": 0,
+     "food": 0,
+     "water": 0,
+     "fuel": 0,
+     "junk": 0,
+     "chits": 0
+    },
+    "haul": {
+     "wood": 10,
+     "metal": 1,
+     "cloth": 2,
+     "parts": 0,
+     "food": 0,
+     "water": 0,
+     "fuel": 0,
+     "junk": 0
+    },
+    "pieces": []
+   }
+  }
+ },
+ "stashBuild": {
+  "walletStart": {
+   "wood": 10,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "stashAt": null,
+  "walletAfterStash": {
+   "wood": 10,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "doorAt": null,
+  "walletAfterDoor": {
+   "wood": 10,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "pieces1": [],
+  "stashFoot": null,
+  "campfireAt": null,
+  "walletAfterCampfire": {
+   "wood": 10,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "stockAfter": null,
+  "pieces": []
+ },
+ "build": {
+  "claim": true,
+  "site": "turner-1205-white-house",
+  "walletStart": {
+   "wood": 18,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "stashAt": {
+   "ok": true,
+   "x": 158,
+   "y": -681
+  },
+  "walletAfterStash": {
+   "wood": 12,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "doorAt": {
+   "ok": false,
+   "msgs": [
+    "floor-edge",
+    "floor-edge",
+    "floor-edge"
+   ]
+  },
+  "walletAfterDoor": {
+   "wood": 12,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "campfireAt": {
+   "ok": true,
+   "x": 160,
+   "y": -684
+  },
+  "walletAfterCampfire": {
+   "wood": 7,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "piecesBeforeDeposit": [
+   {
+    "type": "stash",
+    "hp": 80,
+    "cell": [
+     5.5,
+     4.5
+    ]
+   },
+   {
+    "type": "campfire",
+    "hp": 60,
+    "cell": [
+     6.5,
+     3
+    ]
+   }
+  ],
+  "cupPrompt": "Search inside the Home cupboard · QUIET 8 m · find metal, wood, cloth",
+  "cupRing": {
+   "visible": true,
+   "radius": 8,
+   "placeId": "home-cupboard",
+   "hex": 8031083
+  },
+  "haulBeforeDeposit": {
+   "wood": 10,
+   "metal": 1,
+   "cloth": 2,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0
+  },
+  "slash1": "HAUL 13 · AT RISK 13",
+  "depAct": "Stash haul",
+  "bank": {
+   "text": "BANKED +13",
+   "on": true
+  }
+ },
+ "build1205": {
+  "claim": {
+   "ok": true,
+   "reason": "ok",
+   "message": "OK",
+   "siteId": "turner-1205-white-house",
+   "site": {
+    "id": "turner-1205-white-house",
+    "name": "1205 Turner Lindsey white house",
+    "baseHouse": true,
+    "modelId": "base-house",
+    "conf": "estimated",
+    "note": "Day-1 home: ride ~140m from 1295 spawn and claim. Lot shifted east/north to clear neighbouring barn osm/way/648214474; base-house model swapped in at 1205.",
+    "centre_m": [
+     154,
+     -683
+    ],
+    "origin_m": [
+     146,
+     -691
+    ],
+    "size_m": [
+     16,
+     16
+    ],
+    "house_centre_m": [
+     150,
+     -683
+    ],
+    "house_door_m": [
+     153,
+     -683
+    ],
+    "heading_deg": 90,
+    "polygon_m": [
+     [
+      146,
+      -691
+     ],
+     [
+      162,
+      -691
+     ],
+     [
+      162,
+      -675
+     ],
+     [
+      146,
+      -675
+     ]
+    ],
+    "metrics": {
+     "route_from_spawn_m": 140,
+     "suitability": "Starter home earned on Day 1, not spawned inside."
+    }
+   }
+  },
+  "site": "turner-1205-white-house",
+  "walletStart": {
+   "wood": 18,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "stashAt": {
+   "ok": false,
+   "msgs": [
+    "no-ground",
+    "no-ground",
+    "no-ground"
+   ]
+  },
+  "walletAfterStash": {
+   "wood": 18,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "doorAt": {
+   "ok": false,
+   "msgs": [
+    "no-ground",
+    "no-ground",
+    "no-ground"
+   ]
+  },
+  "walletAfterDoor": {
+   "wood": 18,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "campfireAt": {
+   "ok": false,
+   "msgs": [
+    "no-ground",
+    "no-ground",
+    "no-ground"
+   ]
+  },
+  "walletAfterCampfire": {
+   "wood": 18,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "pieces1": []
+ },
+ "postDeposit": {
+  "haul": {
+   "wood": 0,
+   "metal": 0,
+   "cloth": 0,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0
+  },
+  "slash": "HAUL 0 · AT RISK 0",
+  "bank": "BANKED +13",
+  "wallet": {
+   "wood": 7,
+   "metal": 6,
+   "cloth": 14,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 2,
+   "chits": 8
+  },
+  "pieces": [
+   {
+    "type": "stash",
+    "hp": 80
+   },
+   {
+    "type": "campfire",
+    "hp": 60
+   }
+  ]
+ },
+ "workbench": {
+  "B": {
+   "wallet0": {
+    "wood": 7,
+    "metal": 6,
+    "cloth": 14,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 2,
+    "chits": 8
+   },
+   "doorAt": {
+    "ok": false,
+    "msgs": [
+     "floor-edge",
+     "outside-site"
+    ]
+   },
+   "walletAfterDoor": {
+    "wood": 7,
+    "metal": 6,
+    "cloth": 14,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 2,
+    "chits": 8
+   },
+   "wbAt": {
+    "ok": false,
+    "msgs": [
+     "blueprint-locked"
+    ]
+   },
+   "walletAfterWb": {
+    "wood": 7,
+    "metal": 6,
+    "cloth": 14,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 2,
+    "chits": 8
+   },
+   "piecesBeforeWb": [
+    {
+     "type": "stash",
+     "hp": 80
+    },
+    {
+     "type": "campfire",
+     "hp": 60
+    }
+   ]
+  },
+  "C": {
+   "walletBefore": {
+    "wood": 7,
+    "metal": 6,
+    "cloth": 14,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 2,
+    "chits": 8
+   },
+   "walletAfter": {
+    "wood": 7,
+    "metal": 6,
+    "cloth": 14,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 2,
+    "chits": 8
+   },
+   "toast": "Exited base building",
+   "storage": [
+    "version",
+    "backpack",
+    "vehicle",
+    "cratesBySite",
+    "leftovers",
+    "lastCue"
+   ]
+  },
+  "D": {
+   "hooks": {
+    "openFieldKit": "function",
+    "fieldKit": "function",
+    "buyChitItem": "undefined",
+    "playerReload": "function",
+    "grantLiveFirearm": "function"
+   },
+   "ammoLine": [],
+   "fkVisible": true
+  }
+ }
+}

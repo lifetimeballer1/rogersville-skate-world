@@ -246,12 +246,12 @@ meleeRes = { hits: 1, kills: 1 };
 sys.resetRun();
 assert.equal(sys.addItem('rifle').ok, true);
 assert.equal(sys.activeItem(), 'rifle');
-assert.deepEqual(sys.activeAmmo(), { cur: 6, max: 6 });
+assert.deepEqual(sys.activeAmmo(), { cur: 6, max: 6, reserve: 0 });
 for (let i = 0; i < 30; i++) sys.update(0.05);
 gunCalls.length = 0; sounds.length = 0;
 assert.equal(sys.attack(), true);
 assert.equal(sounds[0], 'shot');
-assert.deepEqual(sys.activeAmmo(), { cur: 5, max: 6 }, 'shot spends one round');
+assert.deepEqual(sys.activeAmmo(), { cur: 5, max: 6, reserve: 0 }, 'shot spends one round');
 assert.equal(gunCalls.length, 0);
 sys.update(0.03);
 assert.equal(gunCalls.length, 1, 'rifle hits at shot timing');
@@ -273,20 +273,24 @@ for (let i = 0; i < 5; i++) {
   sys.update(0.05);
 }
 assert.equal(shots, 5, 'remaining five rounds fire');
-assert.deepEqual(sys.activeAmmo(), { cur: 0, max: 6 });
+assert.deepEqual(sys.activeAmmo(), { cur: 0, max: 6, reserve: 0 });
 for (let k = 0; k < 30; k++) sys.update(0.05);
 const soundCount = sounds.length;
 assert.equal(sys.attack(), false, 'empty rifle does not fire');
 assert.equal(sounds[sounds.length - 1], 'empty');
 assert.ok(sounds.length > soundCount - 1);
 
-// Second rifle pickup merges rounds up to the magazine cap.
+// F5: a second rifle pickup goes to the reserve; the magazine stays the magazine.
+assert.equal(sys.reload(), false, 'no reload with an empty reserve');
 sys.dropAt('rifle', player.x + 0.5, player.y, { ammo: 3 });
 sys.update(0.05);
-assert.deepEqual(sys.activeAmmo(), { cur: 3, max: 6 }, 'rifle pickup adds ammo');
+assert.deepEqual(sys.activeAmmo(), { cur: 0, max: 6, reserve: 3 }, 'rifle pickup adds reserve rounds');
 sys.dropAt('rifle', player.x + 0.5, player.y, { ammo: 6 });
 sys.update(0.05);
-assert.deepEqual(sys.activeAmmo(), { cur: 6, max: 6 }, 'ammo capped at magazine');
+assert.deepEqual(sys.activeAmmo(), { cur: 0, max: 6, reserve: 9 }, 'reserve stacks past the magazine');
+assert.equal(sys.reload(), true, 'reload accepted with reserve rounds');
+for (let k = 0; k < 60; k++) sys.update(0.05);
+assert.deepEqual(sys.activeAmmo(), { cur: 6, max: 6, reserve: 3 }, 'reload fills the magazine from the reserve');
 
 // Camera shake after a landed hit.
 sys.resetRun();

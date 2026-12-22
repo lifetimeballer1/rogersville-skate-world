@@ -38,6 +38,10 @@ function loadFiles() {
     touchHud: read('web/touch_hud.js'),
     missions: normalizeMissions(JSON.parse(read('data/game/missions.json'))),
     combatF4: existsSync(join(ROOT, 'web/combat_f4.js')) ? read('web/combat_f4.js') : '',
+    haulF5: existsSync(join(ROOT, 'web/haul_f5.js')) ? read('web/haul_f5.js') : '',
+    fieldKit: read('web/field_kit.js'),
+    weaponsJs: read('web/weapons.js'),
+    lootTables: JSON.parse(read('data/game/loot_tables.json')),
     journalUi: existsSync(join(ROOT, 'web/journal_ui.js')) ? read('web/journal_ui.js') : '',
     baseSites: JSON.parse(read('data/game/base_sites.json')),
     livePagesPath: 'docs/evidence/fun_audit/live_pages.json',
@@ -733,6 +737,60 @@ function checkF4ReloadOnTouch(files) {
   return { ok: true, detail: 'Reload orb is visible in survival-mode with a gun out (44 px slot), tapped to playerReload, and an empty fire tap reloads' };
 }
 
+// ---- F5: loot, haul and economy -------------------------------------------
+function checkF5HaulAtRisk(files) {
+  if (!files.haulF5) return { ok: false, detail: 'web/haul_f5.js missing' };
+  if (!files.haulF5.includes("line: 'HAUL ' + carried + ' · AT RISK ' + atRisk")) return { ok: false, detail: 'haulAtRisk line text missing' };
+  if (!files.haulF5.includes('export function bankedFlash')) return { ok: false, detail: 'bankedFlash missing' };
+  if (!files.survivalHud.includes("haulRiskEl.id = 'sh-haul-risk'")) return { ok: false, detail: 'HUD has no #sh-haul-risk element' };
+  if (!files.survivalHud.includes('api.setHaulRisk = function setHaulRisk')) return { ok: false, detail: 'HUD has no api.setHaulRisk' };
+  if (!files.survivalHud.includes('api.bankedFlash = function bankedFlash')) return { ok: false, detail: 'HUD has no api.bankedFlash' };
+  if (!files.game.includes('hud.setHaulRisk(haulAtRisk({ haul }))')) return { ok: false, detail: 'game never feeds the haul risk to the HUD' };
+  if (!files.game.includes('const bf = bankedFlash(r.moved);') || !files.game.includes('survival.hud.bankedFlash(bf)')) return { ok: false, detail: 'stash deposit does not fire the banked flash' };
+  if (!files.survivalHud.includes('#rsw-survival-hud .sh-haul-risk') || !files.survivalHud.includes('#rsw-survival-hud .sh-haul-bank.sh-on')) return { ok: false, detail: 'haul risk CSS missing' };
+  return { ok: true, detail: 'haul panel shows HAUL n · AT RISK n (#sh-haul-risk) from haulAtRisk, and fires BANKED +n on stash deposit' };
+}
+
+function checkF5PriceWhereSpent(files) {
+  if (!files.haulF5.includes("export const PACK_CHITS = Object.freeze({ trail_pack: 8, frame_pack: 14, expedition_pack: 22 })")) return { ok: false, detail: 'pack chit prices missing' };
+  if (!files.haulF5.includes("id: 'ammo', label: 'Ammo', cost: 6, rounds: 8")) return { ok: false, detail: 'ammo row (6 chits, 8 rounds) missing' };
+  if (!files.game.includes('{ ...ammoRow(), gain: { ammo: AMMO_LINE.rounds } }')) return { ok: false, detail: 'ammo is not a Field Kit shop row' };
+  if (!files.game.includes("label: 'Upgrade pack · ' + upgrade.chitCost + ' chits'")) return { ok: false, detail: 'workbench prompt does not show the chit price' };
+  if (!files.game.includes('const paid = payCost(upgrade.cost);')) return { ok: false, detail: 'workbench pack upgrade does not charge the chit price' };
+  if (!files.fieldKit.includes("item.cost + ' chits'")) return { ok: false, detail: 'Field Kit shop rows do not show the chit price' };
+  if (!files.game.includes("rec.label + ' · ' + costStr")) return { ok: false, detail: 'build palette does not show piece costs' };
+  return { ok: true, detail: 'prices show where spent: ammo 6 chits + rounds on the Field Kit row, pack upgrade 8/14/22 chits on the workbench prompt, piece costs on the build palette, toll 4 chits (gate)' };
+}
+
+function checkF5ReloadFromReserve(files) {
+  const w = files.weaponsJs || '';
+  if (!w.includes('reserve: Math.max(0, Math.round(Number(slot.reserve) || 0))')) return { ok: false, detail: 'activeAmmo does not expose the reserve' };
+  if (!w.includes("if (reserve <= 0) { sfx('empty'); say('No spare rounds")) return { ok: false, detail: 'reload does not refuse an empty reserve' };
+  if (!w.includes('slot.reserve = reserve - take;')) return { ok: false, detail: 'reload does not draw from the reserve' };
+  if (!w.includes('strip[existing].reserve = res0 + add;')) return { ok: false, detail: 'ammo pickups do not go to the reserve' };
+  if (!w.includes('function addReserve(rounds)')) return { ok: false, detail: 'no addReserve for bought ammo' };
+  if (!files.game.includes('weapons.addReserve(item.gain.ammo)')) return { ok: false, detail: 'ammo purchase does not add reserve rounds' };
+  return { ok: true, detail: 'pickups and bought ammo go to the reserve; the magazine stays the magazine; reload draws from the reserve and refuses when it is empty' };
+}
+
+function checkF5NoGunInLoot(files) {
+  const t = files.lootTables || {};
+  for (const [rarity, list] of Object.entries(t.bundles || {})) {
+    for (const b of list || []) {
+      for (const k of Object.keys(b)) {
+        if (/pistol|shotgun|rifle|gun|ammo/i.test(k)) return { ok: false, detail: `loot bundle ${rarity} drops a gun/ammo key: ${k}` };
+      }
+    }
+  }
+  if (/pickLootSpots\(/.test(files.game)) return { ok: false, detail: 'the survival slice uses the old weapon-spot list' };
+  const a = files.game.indexOf('const CHIT_SHOP = Object.freeze([');
+  const b = files.game.indexOf('function trapDef(type)');
+  const shop = a >= 0 && b > a ? files.game.slice(a, b) : '';
+  if (!shop.includes('...ammoRow()')) return { ok: false, detail: 'ammo is not in the chit shop' };
+  if (/pistol|shotgun|rifle/i.test(shop)) return { ok: false, detail: 'the chit shop sells a gun' };
+  return { ok: true, detail: 'no gun or ammo key in any loot bundle; survival slice does not use the old weapon-spot list; the chit shop sells ammo, not guns' };
+}
+
 const CHECKS = [
   { id: 'guide-home-target', finding: 1, kind: 'behaviour', run: (f, o) => checkGuideHomeTarget(f, o) },
   { id: 'objective-hidden-by-guide', finding: 2, kind: 'css', run: (f) => checkObjectiveHiddenByGuide(f) },
@@ -753,6 +811,10 @@ const CHECKS = [
   { id: 'f4-dodge-iframes', finding: 'F4', kind: 'behaviour', run: () => checkF4DodgeIframes() },
   { id: 'f4-one-reward-path', finding: 'F4', kind: 'source+module', run: (f) => checkF4OneRewardPath(f) },
   { id: 'f4-reload-on-touch', finding: 'F4', kind: 'css+source', run: (f) => checkF4ReloadOnTouch(f) },
+  { id: 'f5-haul-at-risk', finding: 'F5', kind: 'source+module', run: (f) => checkF5HaulAtRisk(f) },
+  { id: 'f5-price-where-spent', finding: 'F5', kind: 'source', run: (f) => checkF5PriceWhereSpent(f) },
+  { id: 'f5-reload-from-reserve', finding: 'F5', kind: 'source', run: (f) => checkF5ReloadFromReserve(f) },
+  { id: 'f5-no-gun-in-loot', finding: 'F5', kind: 'data+source', run: (f) => checkF5NoGunInLoot(f) },
 ];
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --
