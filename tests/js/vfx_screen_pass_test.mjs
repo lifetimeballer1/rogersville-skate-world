@@ -141,7 +141,29 @@ ok(phoneFrag.includes('Light paper') || phoneFrag.includes('paper tooth'), 'phon
 ok(/quality >= QUALITY_HIGH\) \{\n      depthRT = makeDepthTarget/.test(postSrc), 'depth target still Q2 only');
 ok(postSrc.includes('sceneRT = makeTarget(width, height, true, 0);'), 'phone Q1 target has no MSAA');
 ok(gradeSrc.includes('PHONE_PASS'), 'grade module exports the phone pass tint and bands');
-ok(gameSrc.includes('const PHONE_POST_BOOT = false;'), 'phones stay Q0 until the frame-time check passes');
+
+// --- Wave B: phone Q1 boot behind the boot frame probe + auto-shed ---------
+const vql = gameSrc.slice(gameSrc.indexOf('function visualQualityLevel'), gameSrc.indexOf('let atmosphereShed'));
+const resetGov = gameSrc.slice(gameSrc.indexOf('function resetGovernor'), gameSrc.indexOf('function tickGovernor'));
+ok(gameSrc.includes('const PHONE_POST_BOOT = true;'), 'phones boot at Q1 behind the boot frame probe');
+ok(gameSrc.includes("import { createPhonePostProbe, parsePhonePostForce } from './phone_post_probe.js';"),
+  'game imports the pure phone post probe');
+ok(gameSrc.includes('const phonePostProbe = createPhonePostProbe({ forced: PHONE_POST_FORCE });'),
+  'boot probe is created with the optional QA force');
+ok(vql.includes('if (postShed) return 0;'), 'postShed forces Q0');
+ok(/if \(PHONE_SUSTAINED\) \{\s*\n\s*if \(!PHONE_POST_BOOT\) return 0;\s*\n\s*return govStep >= 2 \? 0 : 1;/.test(vql),
+  'phone quality is Q1 until postShed');
+ok(gameSrc.includes('beginPhonePostProbe();') && gameSrc.includes('tickPhonePostProbe(t, rawDt);'),
+  'probe begins at load ready and samples the frame loop');
+ok(/postShed = true;\s*\n\s*applyVisualQuality\(\);/.test(gameSrc),
+  'probe failure sheds post to Q0');
+ok(/if \(!PHONE_SUSTAINED\) \{\s*\n\s*atmosphereShed = false;\s*\n\s*postShed = false;/.test(resetGov),
+  'vehicle changes keep the phone look state');
+ok(resetGov.includes("postShed ? 'shed' : 'Q1'"), 'reset log names the phone post state');
+ok(gameSrc.includes('setRiderOutline(activeRig.riderClone, q >= 1);'),
+  'rider outline follows the quality tier');
+ok(gameSrc.includes('phonePost: {') && gameSrc.includes('probe: phonePostProbe.state()'),
+  'diagnostics report the phone post probe');
 ok(gameSrc.includes('atmosphereShed') && gameSrc.includes('postShed'), 'governor sheds atmosphere then post');
 ok(gameSrc.indexOf("} else if (!postShed)") > 0
   && gameSrc.indexOf("atmosphere shed first") < gameSrc.indexOf("post shed second"),
