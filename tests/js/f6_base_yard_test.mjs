@@ -95,7 +95,7 @@ ok(gameSrc.includes("label: list.length === 1 ? lastName : '', rubble: list.leng
 ok(damageSummaryLine([{ label: 'Fence', hp: 34, maxHp: 60, destroyed: false }, { label: 'Barricade', hp: 0, maxHp: 90, destroyed: true }]) === 'Damaged: Fence 34/60 · Barricade rubble (0/90)', 'damage summary line names every damaged piece');
 ok(damageSummaryLine([]) === '', 'no damage, no line');
 ok(raidSrc.includes("import { damageSummaryLine } from './base_f6.js';") && raidSrc.includes('const summary = damageSummaryLine(damaged);'), 'dawn report uses the damage summary line');
-ok(/if \(damaged\.length\) \{\n      const summary = damageSummaryLine\(damaged\);\n      if \(summary\) lines\.push\(summary\);/.test(raidSrc), 'summary line leads the damaged-piece lines in the report');
+ok(/const summary = damageSummaryLine\(damaged\);\n    if \(summary\) lines\.push\(summary\);/.test(raidSrc) && raidSrc.includes('dawnReportLines({ kind: currentMode'), 'summary line feeds the F7 three-line dawn report (what broke)');
 
 // 7. Toll price in the choice label (TOLL_COST = 4 chits).
 ok(TOLL_COST === 4, 'toll stays 4 chits');

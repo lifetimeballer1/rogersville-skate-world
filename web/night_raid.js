@@ -13,6 +13,7 @@
 
 import { normalizeReport, raidHitDamage } from './siege.js';
 import { damageSummaryLine } from './base_f6.js';
+import { dawnReportLines, kindWord } from './f7_nights.js';
 import { raiderMaxHp, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { bindAnimPack, peekAnimPack } from './anim_pack.js';
@@ -205,7 +206,7 @@ export function createNightRaid(opts = {}) {
   const emit = (type, payload) => { try { if (typeof opts.onEvent === 'function') opts.onEvent(type, payload); } catch (e) { /* HUD best-effort */ } };
   const rng = opts.rng && typeof opts.rng.next === 'function' ? opts.rng : null;
   let currentPlan = opts.plan && typeof opts.plan === 'object' ? { ...opts.plan } : null;
-  let currentMode = (opts.plan && opts.plan.kind) || opts.mode || 'raiders';
+  let currentMode = (opts.plan && opts.plan.kind) || opts.mode || 'raider';
   let currentInterval = RAIDER_HIT_INTERVAL;
   let breachEmitted = false;
 
@@ -227,21 +228,22 @@ export function createNightRaid(opts = {}) {
   let raidClock = 0;
   let lastDamageNote = '';
   const damageLog = new Map();
+  let killsCount = 0;
 
     // ---- optional raider GLB actor, else the simple hooded placeholder -------
-  function actorTemplate(index) {
+  function actorTemplate(index, kind) {
     try {
       const fn = opts.actorModel;
       if (typeof fn === 'function') {
-        const tpl = fn(index);
+        const tpl = fn(index, kind);
         if (tpl && typeof tpl.clone === 'function') return tpl;
       }
     } catch (e) { /* keep the placeholder */ }
     return null;
   }
 
-  function makeActorMesh(index) {
-    const tpl = actorTemplate(index);
+  function makeActorMesh(index, kind) {
+    const tpl = actorTemplate(index, kind);
     if (tpl) {
       const g = new THREE.Group();
       g.name = 'night-raider-' + index;
@@ -250,7 +252,7 @@ export function createNightRaid(opts = {}) {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
         if (o.userData) o.userData.rswSharedGeometry = true;
       });
-      if (typeof opts.enhanceActor === 'function') {
+      if (typeof opts.enhanceActor === 'function' && kind !== 'hallow' && kind !== 'shepherd') {
         try { opts.enhanceActor(inst); } catch (e) { /* look polish is optional */ }
       }
       // Raider GLBs face -Z (shared model convention). face() turns +Z
@@ -279,7 +281,7 @@ export function createNightRaid(opts = {}) {
         telegraphRing: ring,
       };
     }
-    const jacketCol = index % 2 ? 0x7a3b2e : 0x6a3546;
+    const jacketCol = kind === 'hallow' ? 0x3d4a3a : kind === 'shepherd' ? 0xb9ad94 : (index % 2 ? 0x7a3b2e : 0x6a3546);
     const jacket = new THREE.MeshLambertMaterial({ color: jacketCol });
     const cloth = new THREE.MeshLambertMaterial({ color: 0x2a2522 });
     const skin = new THREE.MeshLambertMaterial({ color: 0x8b6b55 });
@@ -617,30 +619,18 @@ export function createNightRaid(opts = {}) {
     if (reportSaved && report) return report;
     const damaged = [...damageLog.values()].map((d) => ({ ...d }));
     const lines = [];
-    if (damaged.length) {
-      const summary = damageSummaryLine(damaged);
-      if (summary) lines.push(summary);
-      for (const d of damaged) {
-        const rest = d.destroyed ? ' DESTROYED — now rubble.' : ' (now ' + d.hp + '/' + d.maxHp + ').';
-        lines.push('Raiders hit ' + d.label + ' (Tier ' + (d.tier || 1) + ') for ' + d.amount + ' hp.' + rest);
-      }
-    }
-    if (stolen && stolen.amount > 0) lines.push('They broke in and stole ' + stolen.amount + ' ' + stolen.res + ' from your stash.');
-    else if (breached) lines.push('They broke in, but your stash had nothing to take.');
-    if (reason === 'died') lines.push('You went down before dawn. The raid stopped.');
-    else if (reason === 'slain') lines.push('You drove the raiders off.');
-    else if (reason === 'held' || reason === 'dawn') lines.push('They left at dawn. You held the base.');
-    else if (breached) lines.push('They left after the break-in.');
-    else if (!damaged.length) lines.push('Raiders left without breaking in.');
-    if (!lines.length) lines.push('Raiders left.');
+    const summary = damageSummaryLine(damaged);
+    if (summary) lines.push(summary);
+    const reportLines = dawnReportLines({ kind: currentMode, reason: reason || 'raid', damaged, summary, stolen, kills: killsCount });
     report = normalizeReport({
       ok: true,
       reason: reason || 'raid',
       day: startedDay,
       forced: !!(opts.isForced && opts.isForced()),
       damaged,
+      kills: killsCount,
       stolen: (stolen && stolen.amount > 0) ? { res: stolen.res, amount: stolen.amount, notSaved: !!stolen.notSaved } : null,
-      lines: lines.slice(0, 12),
+      lines: reportLines.slice(0, 12),
     });
     reportSaved = true;
     try { if (opts.onReport) opts.onReport(report); } catch (e) { /* save is best-effort */ }
@@ -663,12 +653,12 @@ export function createNightRaid(opts = {}) {
         a.standX = sp.x; a.standY = sp.y;
         a.path = null; a.pathIdx = 0;
       }
-      banner('Raiders broke in — they are going for your stash!', 4);
+      banner(kindWord(currentMode) + ' broke in — they are going for your stash!', 4);
       lastDamageNote = 'broken-in';
     } else {
       phase = 'leaving';
       for (const a of actors) beginLeaving(a);
-      banner('Raiders broke in — no stash to take. They leave.', 4);
+      banner(kindWord(currentMode) + ' broke in — no stash to take. They leave.', 4);
       finalizeReport('breach');
     }
   }
@@ -678,12 +668,20 @@ export function createNightRaid(opts = {}) {
     breached = true;
     if (hit && hit.amount > 0) recordDamage(hit, piece);
     emitBreached(piece && piece.index, piece && piece.type);
-    banner('Raiders broke the ' + labelOf(piece) + '! It is rubble now.', 4.5);
+    banner(kindWord(currentMode) + ' broke the ' + labelOf(piece) + '! It is rubble now.', 4.5);
     breachOrLeave();
   }
 
   function hitBarrier(a, piece) {
     if (!piece || piece.hp <= 0) return;
+    // F7: ONE light check, before any damage, on the one hit path — base piece
+    // or house opening: the Shepherd sees firelight and rides off untouched.
+    if (currentMode === 'shepherd' && currentPlan && currentPlan.leaveIfLit
+      && typeof opts.isYardLit === 'function' && opts.isYardLit()) {
+      banner('The Shepherd sees the firelight at 1205 and rides off.', 4);
+      if (a.state !== 'leaving') beginLeaving(a);
+      return;
+    }
     if (typeof opts.applyDamage !== 'function') return;
     let hit = null;
     try { hit = opts.applyDamage(piece.index, a.damage); } catch (e) { hit = null; }
@@ -705,8 +703,17 @@ export function createNightRaid(opts = {}) {
     });
     if (hit.destroyed) {
       onBarrierDestroyed(piece, hit);
-    } else {
-      recordDamage(hit, piece);
+      return;
+    }
+    recordDamage(hit, piece);
+    a.hitsDone = (Number(a.hitsDone) || 0) + 1;
+    const maxHits = currentPlan && Number.isFinite(Number(currentPlan.maxHits)) ? Math.max(0, Math.round(Number(currentPlan.maxHits))) : 0;
+    if (maxHits > 0 && a.hitsDone >= maxHits) {
+      banner(currentMode === 'hallow'
+        ? 'The Hallow bumps the ' + labelOf(piece) + ' and shuffles back into the dark.'
+        : 'They have had enough and pull back from the ' + labelOf(piece) + '.', 3.8);
+      if (a.state !== 'leaving') { a.state = 'leaving'; beginLeaving(a); }
+      return;
     }
   }
 
@@ -774,13 +781,17 @@ export function createNightRaid(opts = {}) {
     const damage = activePlan && Number.isFinite(Number(activePlan.hitDamage))
       ? Math.max(1, Math.round(Number(activePlan.hitDamage))) : raidHitDamage(startedDay);
     const actorHp = raiderMaxHp(startedDay);
+    const passive = !!(activePlan && activePlan.passive);
+    const walkSpeed = activePlan && Number.isFinite(Number(activePlan.walkSpeed)) && Number(activePlan.walkSpeed) > 0
+      ? Number(activePlan.walkSpeed) : RAIDER_WALK_SPEED;
+    killsCount = 0;
     for (let i = 0; i < count; i++) {
       let jitterAng = 0, jitterRad = 0;
       if (rng) { jitterAng = (rng.next() - 0.5) * 0.16; jitterRad = (rng.next() - 0.5) * 1.2; }
       const ang = (i / count) * Math.PI * 2 + ((startedDay % 5) * 0.43) + 0.35 + jitterAng;
       const sx = c.x + Math.sin(ang) * (RAIDER_SPAWN_RADIUS_M + jitterRad);
       const sy = c.y + Math.cos(ang) * (RAIDER_SPAWN_RADIUS_M + jitterRad);
-      const mesh = makeActorMesh(i);
+      const mesh = makeActorMesh(i, currentMode);
       group.add(mesh.group);
       const a = {
         index: i, x: sx, y: sy, spawnX: sx, spawnY: sy, spawnAngle: ang,
@@ -791,6 +802,7 @@ export function createNightRaid(opts = {}) {
         currentAnim: '', pointT: 0, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
         huntT: 0, telegraphT: 0, hitReactT: 0, oneShotT: 0,
         walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
+        kind: currentMode, passive, walkSpeed, hitsDone: 0,
         standX: sx, standY: sy, leaveT: 0, leaveAngle: ang,
         hp: actorHp, maxHp: actorHp, kvx: 0, kvy: 0,
         path: null, pathIdx: 0,
@@ -855,6 +867,10 @@ export function createNightRaid(opts = {}) {
         a.standY = c.y + Math.cos(a.spawnAngle + 1.2) * 2.2;
       }
       banner('Raiders are prowling your empty base.', 3.5);
+    } else if (currentMode === 'hallow') {
+      banner('Night 1 — one slow Hallow shuffles up to the barricade.', 4);
+    } else if (currentMode === 'shepherd') {
+      banner('Shepherds ride the ridge — ' + count + (count === 1 ? ' Shepherd tests the yard.' : ' Shepherds test the yard.'), 4.5);
     } else {
       banner('Night raid — ' + count + ' raiders are coming for your base!', 4);
     }
@@ -907,6 +923,7 @@ export function createNightRaid(opts = {}) {
       emit('raid:down', { day: startedDay, index: a.index, hp: a.hp, killed: a.hp <= 0 });
       if (a.hp <= 0) {
         kills++;
+        killsCount += 1;
         const at = actors.indexOf(a);
         if (at >= 0) actors.splice(at, 1);
         disposeActor(a);
@@ -979,7 +996,7 @@ export function createNightRaid(opts = {}) {
       const staggered = !!(a.kvx || a.kvy)
         && Math.hypot(a.kvx || 0, a.kvy || 0) > 0.05;
       const pl = playerNow();
-      if (!staggered && pl && Number.isFinite(pl.x) && a.state !== 'leaving' && a.state !== 'toStash') {
+      if (!staggered && pl && Number.isFinite(pl.x) && !a.passive && a.state !== 'leaving' && a.state !== 'toStash') {
         const dist = Math.hypot(pl.x - a.x, pl.y - a.y);
         const hunting = a.state === 'hunting' || a.state === 'telegraph';
         if (raiderShouldAggro(dist, !!pl.crouch, hunting)) {
@@ -1042,7 +1059,7 @@ export function createNightRaid(opts = {}) {
           if (a.pathIdx == null) a.pathIdx = 0;
           if (a.pathIdx >= a.path.length) a.pathIdx = a.path.length - 1;
           const wp = a.path[a.pathIdx];
-          const remain = moveToward(a, wp.x, wp.y, RAIDER_WALK_SPEED, step);
+          const remain = moveToward(a, wp.x, wp.y, a.walkSpeed || RAIDER_WALK_SPEED, step);
           face(a, wp.x, wp.y, step);
           syncActorPosition(a, step);
           if (remain <= 0.12) {
@@ -1111,6 +1128,11 @@ export function createNightRaid(opts = {}) {
         if (remain <= 0.4 || a.leaveT > 22) {
           disposeActor(a);
           actors.splice(ai, 1);
+          if (!actors.length) {
+            active = false;
+            phase = 'done';
+            if (!reportSaved) finalizeReport(breached ? 'breach' : 'held');
+          }
         }
       }
     }
@@ -1128,6 +1150,7 @@ export function createNightRaid(opts = {}) {
     if (!actors.length) {
       active = false;
       phase = 'done';
+      if (!reportSaved) finalizeReport(breached ? 'breach' : 'held');
     }
   }
 
@@ -1161,20 +1184,32 @@ export function createNightRaid(opts = {}) {
     reportSaved = false;
     breachEmitted = false;
     currentPlan = null;
-    currentMode = opts.mode || 'raiders';
+    currentMode = opts.mode || 'raider';
     currentInterval = RAIDER_HIT_INTERVAL;
     damageLog.clear();
     lastDamageNote = '';
+    killsCount = 0;
   }
 
   function hudLine() {
     if (!active) return '';
     const pieces = piecesNow();
     const target = targetIndex >= 0 ? pieces.find((p) => p.index === targetIndex) : null;
+    // F7: the enemy kind is readable in the HUD line.
+    if (currentMode === 'hallow') {
+      if (phase === 'leaving' || phase === 'done') return 'The Hallow shuffles off into the dark.';
+      if (phase === 'attacking' && target) return 'Night 1 — the Hallow bumps your ' + labelOf(target) + ' (' + Math.round(target.hp) + '/' + maxHpOf(target) + ')';
+      return 'Night 1 — one slow Hallow is coming for the barricade.';
+    }
+    if (currentMode === 'shepherd') {
+      if (phase === 'leaving' || phase === 'done') return 'The Shepherds pull back.';
+      if (phase === 'attacking' && target) return 'Shepherds at your ' + labelOf(target) + ' (' + Math.round(target.hp) + '/' + maxHpOf(target) + ')';
+      return 'Shepherds ride the ridge — ' + actors.length + ' heading for your yard!';
+    }
     if (actors.some((a) => a.state === 'telegraph')) return 'Raider winding up — dodge or swing!';
     if (actors.some((a) => a.state === 'hunting')) return 'Raider spotted you — dodge, swing, or skate clear';
     if (phase === 'walking') return 'Night raid — ' + actors.length + ' raiders heading for your base!';
-    if (phase === 'attacking' && target) return 'Night raid — raiders hitting ' + labelOf(target) + ' (' + Math.round(target.hp) + '/' + maxHpOf(target) + ')';
+    if (phase === 'attacking' && target) return 'Night raid — ' + kindWord(currentMode).toLowerCase() + ' hitting ' + labelOf(target) + ' (' + Math.round(target.hp) + '/' + maxHpOf(target) + ')';
     if (phase === 'toStash') return 'Raiders broke in — protect your stash!';
     if (phase === 'idle' || phase === 'waiting') return 'Night raid — raiders are at your base!';
     if (phase === 'leaving') {
@@ -1195,10 +1230,10 @@ export function createNightRaid(opts = {}) {
       plan: currentPlan ? { ...currentPlan } : null,
       targetIndex, targetType: target ? target.type : null,
       targetHp: target ? target.hp : null, targetMaxHp: target ? maxHpOf(target) : null,
-      breached, stolen: stolen ? { ...stolen } : null,
+      breached, kills: killsCount, stolen: stolen ? { ...stolen } : null,
       reportSaved, report: report ? { ...report } : null,
       actors: actors.map((a) => ({
-        index: a.index, state: a.state,
+        index: a.index, state: a.state, kind: a.kind || currentMode,
         x: +a.x.toFixed(2), y: +a.y.toFixed(2),
         hp: a.hp, maxHp: a.maxHp,
         dist: +Math.hypot(a.x - c.x, a.y - c.y).toFixed(2),

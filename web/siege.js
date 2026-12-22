@@ -171,6 +171,7 @@ export function normalizeReport(raw) {
     reason,
     forced: !!r.forced,
     damaged,
+    kills: Math.round(num(r.kills)),
     stolen,
     lines,
   };

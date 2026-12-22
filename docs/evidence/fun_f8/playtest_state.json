@@ -1,0 +1,49 @@
+{
+  "probe": { "viewport": "390x844", "iframe": "_f8_probe/wrap.html (deleted after run)", "coarse_pointer_faked": true, "localStorage": "cleared (fresh profile)", "anywhere_true_used": false, "state_edits": ["__rsw.stageLate(...) to set the save state before a beat", "__rsw.inventory.chits = 0 to exercise the no-chits fail-forward"], "fps": "~2" },
+  "L1": {
+    "site": "HIGHWAY_72_EAST (2232,-2482)",
+    "radio_card": { "title": "HIGHWAY 72 · TOLL SEAL", "line": "Same toll seal at every 72 approach.", "body": "The same toll seal is painted at every Highway 72 approach. No conversation is needed. The Tollmen are here.", "rect": [8, 150, 306, 300], "buttons": ["Got it"] },
+    "late": "checkpoints", "sealsSeen": true, "lateWorld": { "sealsVisible": 3, "roadblock": true, "signs": 4 },
+    "mission_card": { "title": "L1 · COMPLETE — The Tollmen hold the highway", "rewards": ["4 chits", "1 fuel", "1 parts"], "next": "L2 Face the toll checkpoint at Redrock", "buttons": [["Later", 161, 52, 532], ["Continue", 161, 52, 532]] },
+    "missionHud": { "id": "L2", "stage": "checkpoints", "title": "Checkpoint and notice" }
+  },
+  "L2": {
+    "site": "TOLL_CHECKPOINT (2276,-2691)",
+    "prompt": "Pay the toll — 4 chits",
+    "card": { "name": "REDROCK TOLL CHECKPOINT", "rect": [10, 160, 370, 396], "bottom": 556, "scrollHeight": 394, "clientHeight": 394, "buttons": [["pay", "1. Pay the toll (4 chits)", 50, 311], ["run", "2. Run the roadblock on the skate", 50, 369], ["ally", "3. Ally with the Tollmen", 50, 427], ["criminal", "4. Go criminal — fight the Tollmen", 50, 485], [null, "Walk away", 50, 543]] },
+    "no_chits_failforward": { "chits": 0, "after_tap_pay": { "card_open": true, "toast": "No chits. Run the checkpoint or leave.", "late": "checkpoints" } },
+    "chosen": "ally", "after": { "late": "council", "tollPath": "ally", "lateWorld": { "notice": true } },
+    "mission_card": { "title": "L2 · COMPLETE — Pay, run, or pick a side", "rewards": ["4 chits", "2 food", "1 water"], "unlocked": "The checkpoint and the council notice", "next": "L3 Face Vernon Pike at the Strip" }
+  },
+  "L3": {
+    "site": "PIKE_SITE (2190,-2667)",
+    "prompt": "Talk to Vernon Pike at the roadside",
+    "pikeVisible": true,
+    "card": { "name": "VERNON PIKE · ROADSIDE STOP", "rect": [10, 160, 370, 407], "bottom": 567, "scrollHeight": 405, "clientHeight": 405, "buttons": [["contradict", "1. Contradict him: “You never let me go.”", 68, 380], ["play-along", "2. Play along: “You let me go.”", 50, 438], ["leave", "3. Leave — the signs told the story", 50, 496], [null, "Walk away", 50, 554]] },
+    "health": { "before": 100, "after_30s_at_PIKE_SITE": 100, "method": "30 x (1 s wait + __rsw.stepGame(0.25))" },
+    "chosen": "contradict", "after": { "late": "bounty", "pikeStance": "contradict" }
+  },
+  "L4": {
+    "radio_card": { "title": "WATERLOO BOUNTY POSTER", "line": "Bull horns down. The brand on Eli’s back.", "rect": [8, 150, 306, 300], "bottom": 450, "buttons": [["Got it", 44, 438]] },
+    "posters": 2,
+    "note": "standing at the board after the Pike choice reads the poster and advances bounty → resolve (observation); the Go-it card is the beat's card"
+  },
+  "L5": {
+    "site": "LEDGER_SITE (2361,-2531)",
+    "prompt": "Read the Tollmen ledger at Cypress Vault",
+    "open_card": { "name": "CYPRESS VAULT · TOLLMEN LEDGER", "prompt": "Ledger: Ruth Bell died 3 October, before Eli came. Families were charged for letters to the dead: Bell 6, Tate 4, Mercer 5.", "rect": [10, 160, 370, 269], "bottom": 429, "scrollHeight": 267, "clientHeight": 267, "buttons": [["read-ledger", "1. Read the Tollmen ledger", 50, 358], [null, "Walk away", 50, 416]] },
+    "choice_no_letter": { "prompt_end": "… The letter never reached Nathan.", "rect": [10, 160, 370, 294], "bottom": 454, "scrollHeight": 292, "clientHeight": 292, "buttons": [["keep-silent", "1. Say nothing", 50, 383], [null, "Walk away", 50, 441]] },
+    "choice_letter": { "prompt": "Ledger: Ruth Bell died 3 October, before Eli came. Families were charged for letters to the dead: Bell 6, Tate 4, Mercer 5.", "rect": [10, 160, 370, 327], "bottom": 487, "scrollHeight": 325, "clientHeight": 325, "buttons": [["tell-nathan", "1. Tell Nathan about Ruth", 50, 358], ["keep-silent", "2. Say nothing", 50, 416], [null, "Walk away", 50, 474]] },
+    "after_tell_nathan": { "ledgerFound": true, "nathanChoice": "tell", "toldNathanRuth": true, "dialog_open": true },
+    "reveal_radio_card_seen": false,
+    "nathan_scene_radio_card_seen": false,
+    "note": "both radio cards are closed in the same click by openLateChoiceCard() (it calls closeRadioCall()); the Ruth line is on the ledger card prompt itself"
+  },
+  "L6": {
+    "site": "PIKE_SITE (2190,-2667)",
+    "card": { "name": "THE ROAD · RESOLVE", "rect": [10, 160, 370, 396], "bottom": 556, "scrollHeight": 394, "clientHeight": 394, "buttons": [["confront", "1. Confront Pike", 50, 311], ["families", "2. Tell the families", 50, 369], ["cut", "3. Take a cut", 50, 427], ["leave", "4. Leave the road", 50, 485], [null, "Walk away", 50, 543]] },
+    "ending_card": { "title": "MAIN STORY COMPLETE · FREE ROAM", "line": "The road is yours.", "body": "The Tollmen beat is settled. Free roam and the whole sandbox continue. No ending screen locks the save.", "objective": "Main story complete — free roam continues", "rect": [8, 150, 306, 300], "bottom": 450, "buttons": [["Keep riding", 44, 438]] },
+    "after_confront": { "late": "late-done", "mainDone": true, "resolveChoice": "confront", "tollPath": "confront", "missionHud": ["L6", "late-done", "The ride goes on"], "bodyClass": "rsw-playing" }
+  },
+  "resolve_branches": "see resolve_branches.json (confront, families, cut reach late-done; leave does not: toast 'Not now.', card stays open, state stays resolve — root cause: applyMidLateChoice maps leave -> pike-leave while the resolve block handles leave-pike)"
+}

@@ -52,6 +52,7 @@ import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCo
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { nightProfile, isRaidNightRamp, lootSearchAttracts, canSleep, sleepNeedsDrain, SLEEP_BED_RADIUS_M, createNight3Event, eveningPrompt, nightfallLine, NIGHT3_EVENT_LINE, NIGHT3_GONE_LINE } from './night_ramp.js';
+import { nightKindFor, nightSpawnPlan, duskWarning, goldenWarning, homesteadCard, HOMESTEAD_FLAG, SHEPHERD_NIGHT_LINE, SHEPHERD_NIGHT_TITLE } from './f7_nights.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision, FIREARM_IDS, findHandR, attachFirearmToHandR } from './weapons.js';
 import { createGameJuice } from './game_juice.js';
 import {
@@ -66,7 +67,12 @@ import {
   GLIMPSE_SITE, SAM_GATE, SAM_DOOR_SITE, SAM_YARD_SITE, SAM_TRACKS, SAM_DEFENSE_PLAN, SAM_CLUES,
   SHEPHERD_COUNT, SHEPHERD_APPROACH, SHEPHERD_SEARCH_CARD, SHEPHERD_SEARCH_LINE,
   samOutcome, samPresence, shepherdSearch, midChoiceCard,
-  TOLL_COST, tollChoiceLabel,
+  BOUNTY_MARKER, LEDGER_MARKER, TOLL_SEALS, TOLL_CHECKPOINT, PIKE_SITE, BOUNTY_SITE,
+  LEDGER_SITE, HIGHWAY_72_WEST, HIGHWAY_72_EAST, RUN_SPEED_MIN, TOLL_COST,
+  tollCostFor, lateChoiceCard, canTellNathan, RUTH_DEATH, LEDGER_ENTRIES,
+  LATE_DONE_CARD, TOLL_SEAL_CARD, CHECKPOINT_CARD, PIKE_CARD, PIKE_SIGN_CARD,
+  COUNCIL_NOTICE_CARD, BOUNTY_CARD, LEDGER_CARD, RESOLVE_CARD,
+  tollChoiceLabel,
 } from './mid_late_arcs.js';
 import { createLandmarks } from './landmarks.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
@@ -1918,15 +1924,36 @@ function tickAtmosphere(dt) {
 // QA probe (S7): raid light cards + night road readback.
 window.__rsw.raidLight = () => raidLightLast;
 window.__rsw.roadNight = () => roadNightApplied;
-window.__rsw.raidEvent = (kind) => {
-  if (kind === 'start' && survival && survival.nightRaid && survival.nightRaid.start) {
-    return !!survival.nightRaid.start(Math.max(4, Number(raidDayNow && raidDayNow()) || 4), { wave: 4 });
+window.__rsw.raidEvent = (kind, dayArg) => {
+  const raid = survival && survival.nightRaid;
+  if (kind === 'start' && raid && raid.start) {
+    return !!raid.start(Math.max(4, Number(raidDayNow && raidDayNow()) || 4), { wave: 4 });
   }
-  if (kind === 'stop' && survival && survival.nightRaid && survival.nightRaid.cancel) {
-    return !!survival.nightRaid.cancel();
+  // F7: start the normal night scene for a day: 'night' (auto kind), 'hallow'
+  // (night 1 bump), 'shepherd' (deadline night), 'raider'.
+  if ((kind === 'night' || kind === 'hallow' || kind === 'shepherd' || kind === 'raider') && raid && raid.start) {
+    const day = Math.max(1, Math.round(Number(dayArg) || (raidDayNow && raidDayNow()) || 1));
+    const deadlineNight = kind === 'shepherd' ? day : deadlineNightNow();
+    return !!raid.start(day, nightSpawnPlan(day, { deadlineNight, ramp: nightProfile(day) }));
+  }
+  if (kind === 'stop' && raid && raid.cancel) {
+    return !!raid.cancel();
   }
   return false;
 };
+// F7 probes: night kind, dusk line, Shepherd night arming, homestead card, banked line.
+window.__rsw.nightKindFor = (day, deadlineNight) => nightKindFor(day === undefined ? raidDayNow() : day, { deadlineNight: deadlineNight === undefined ? deadlineNightNow() : deadlineNight });
+window.__rsw.deadlineNight = () => deadlineNightNow();
+window.__rsw.duskWarning = (day, opts) => duskWarning(day === undefined ? raidDayNow() : day, { barricaded: homeBarricaded(), lit: homeLit(), deadlineNight: deadlineNightNow(), raidCount: (nightProfile(raidDayNow()).raidCount || 0), ...(opts || {}) });
+window.__rsw.armShepherdNight = (day) => {
+  const d = Math.max(1, Math.round(Number(day) || (raidDayNow && raidDayNow()) || 1));
+  storyState = { ...storyState, hunterDeadline: d, weekExpired: false, weekExpiredDay: 0 };
+  persistStory();
+  return { deadlineNight: deadlineNightNow(), day: d };
+};
+window.__rsw.homestead = () => ({ day: survivalDay, flag: !!(survivalProfile.flags && survivalProfile.flags[HOMESTEAD_FLAG]), card: homesteadCard(survivalDay, { shown: !!(survivalProfile.flags && survivalProfile.flags[HOMESTEAD_FLAG]) }) });
+window.__rsw.showHomestead = () => showHomesteadCard();
+window.__rsw.bankLine = () => bankedLineNow();
 // QA/screenshot probe: force phase/weather, read the whole layer back.
 window.__rsw.atmosphere = {
   // QA probe (S1): the active variant look, the numbers actually written.
@@ -9271,7 +9298,7 @@ onClick('story-btn', () => {
   }
 });
 if (window.__rsw) {
-  window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.samWorld = () => ({ mid: midLateArcs.getState().mid, outcome: samOutcome(midLateArcs.getState()), presence: samPresence(midLateArcs.getState()), search: shepherdSearch(midLateArcs.getState()), shepherdsVisible: earlyShepherds.filter(f => f.visible).length, samVisible: !!(earlySam && earlySam.visible), tracks: !!(samWorld.tracks && samWorld.tracks.visible), gate: SAM_GATE, defense: samWorld.lastDefense, clues: SAM_CLUES, searchT: samWorld.searchT }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible),watcher:!!(earlyWatcher&&earlyWatcher.visible),power:!!storyState.powerRestored,council:earlyCouncil.filter(f=>f.visible).length});
+  window.__rsw.lateWorld = () => ({ late: midLateArcs.getState().late, sealsVisible: lateWorld.seals.filter(g => g.visible).length, roadblock: !!(lateWorld.roadblock && lateWorld.roadblock.visible), notice: !!(lateWorld.notice && lateWorld.notice.visible), posters: lateWorld.posters.filter(g => g.visible).length, signs: lateWorld.signs.filter(g => g.visible).length, ledger: !!(lateWorld.ledger && lateWorld.ledger.visible), pikeVisible: !!(earlyPike && earlyPike.visible) }); window.__rsw.lateChoiceCard = () => lateChoiceCard(midLateArcs.getState(), midLateWorldCtx()); window.__rsw.storyState = () => ({ ...storyState }); window.__rsw.samWorld = () => ({ mid: midLateArcs.getState().mid, outcome: samOutcome(midLateArcs.getState()), presence: samPresence(midLateArcs.getState()), search: shepherdSearch(midLateArcs.getState()), shepherdsVisible: earlyShepherds.filter(f => f.visible).length, samVisible: !!(earlySam && earlySam.visible), tracks: !!(samWorld.tracks && samWorld.tracks.visible), gate: SAM_GATE, defense: samWorld.lastDefense, clues: SAM_CLUES, searchT: samWorld.searchT }); window.__rsw.earlyStoryAction = earlyStoryAction; window.__rsw.openNpcDialogue=openNpcDialogue; window.__rsw.npcDialogueOpen=()=>npcDialogueOpen; window.__rsw.earlyWorld=()=>({stage:storyState.early,hunter:{...hunterPos},marker:!!(earlyMarker&&earlyMarker.visible),hunterVisible:!!(earlyHunter&&earlyHunter.visible),hallows:hallowFight.filter(e=>e.hp>0).length,nathan:!!(earlyNathan&&earlyNathan.visible),della:!!(earlyDella&&earlyDella.visible),lights:!!(earlyTownLights&&earlyTownLights.visible),watcher:!!(earlyWatcher&&earlyWatcher.visible),power:!!storyState.powerRestored,council:earlyCouncil.filter(f=>f.visible).length});
   window.__rsw.openStoryPanel = () => {
     // Slice 1: on the phone HUD the Radio button opens the in-game letter
     // sheet (full Ruth letter + replay of the first "help" call).
@@ -11728,12 +11755,37 @@ function raidTelegraphTick(progress) {
     }
     if (!raidDuskWarned && progress >= 0.75) {
       raidDuskWarned = true;
-      survival.hud.toast(eveningPrompt(day, 'dusk', ctx), 5);
+      survival.hud.toast(duskWarning(day, { barricaded: homeBarricaded(), lit: homeLit(), deadlineNight: 0, raidCount: 0 }), 5);
     }
     return;
   }
   if (!raidHasBase() && !(window.__rsw && window.__rsw.forceRaidNight)) return;
   const count = rampRaidCount();
+  // F7: night 1 (one slow Hallow) and the Shepherd deadline night use their own
+  // readable evening lines; raider nights keep the raider text below.
+  const kindNow = nightKindFor(raidDayNow(), { deadlineNight: deadlineNightNow() });
+  if (kindNow === 'hallow' || kindNow === 'shepherd') {
+    const fctx = { barricaded: homeBarricaded(), lit: homeLit(), hasBed: !!nearBedPiece(true), deadlineNight: deadlineNightNow(), raidCount: count };
+    if (!raidGoldenWarned && progress >= 0.5) {
+      raidGoldenWarned = true;
+      const text = goldenWarning(raidDayNow(), fctx);
+      raidObjectiveHold = text;
+      survival.hud.setObjective(text);
+      if (kindNow === 'shepherd') raidSay(SHEPHERD_NIGHT_LINE, 7);
+      setRaidWarningUi(true);
+    }
+    if (!raidDuskWarned && progress >= 0.75) {
+      raidDuskWarned = true;
+      const text = duskWarning(raidDayNow(), fctx);
+      raidObjectiveHold = text;
+      survival.hud.setObjective(text);
+      survival.hud.toast(text, 6);
+      if (kindNow === 'shepherd') raidSay(SHEPHERD_NIGHT_LINE, 7);
+      setRaidWarningUi(true);
+    }
+    if (progress >= 0.5) setRaidWarningUi(true);
+    return;
+  }
   if (!raidGoldenWarned && progress >= 0.5) {
     raidGoldenWarned = true;
     const text = 'Tonight: ' + count + ' raiders will hit your base. Get home and repair.';
@@ -12290,6 +12342,15 @@ function initBase() {
     update(simDt, clockDt === undefined ? 0.05 : clockDt);
     updateCamera(simDt);
   };
+  // F7 probe: jump the day clock to a progress (0.5 golden, 0.75 dusk, 0.8 night, 0.86 night-3 beat).
+  window.__rsw.setDayProgress = (p) => {
+    if (!survival) return 0;
+    const q = Math.max(0, Math.min(0.999, Number(p) || 0));
+    survival.cycle = dayLengthFor(raidDayNow()) * q;
+    return q;
+  };
+  window.__rsw.objectiveText = () => { try { return (document.getElementById('sh-objective') || {}).textContent || ''; } catch (e) { return ''; } };
+  window.__rsw.toastText = () => { try { return (document.getElementById('toast') || {}).textContent || ''; } catch (e) { return ''; } };
   window.__rsw.survivalVehBlock = survivalVehBlock;
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
@@ -12841,6 +12902,9 @@ let earlyWatcher=null;
 let earlyShepherds=[], samProps=null;
 const samWorld={ ready:false, tracks:null, slate:null, doorNote:null, bootPrints:null, coatTag:null, postMarks:null, horn:null,
   ridgeT:0, yardT:0, searchT:0, lastDefense:null, lastStage:'' };
+// Slice 5: Tollmen and Ruth (L1–L6). Simple world props, no new art pipeline.
+let lateProps=null;
+const lateWorld={ ready:false, seals:[], roadblock:null, notice:null, posters:[], signs:[], ledger:null };
 const watcherPos={x:WATCHER_SITE.x,y:WATCHER_SITE.y};
 let watcherT=0, watcherLeaveT=0;
 // F3 (E2–E8): scene state for the early arc pass.
@@ -13410,6 +13474,11 @@ function applyEarlyEvent(r){
  if(r.event==='defend'){spawnHallowFight();townFolk.forEach(t=>{t.hp=TOWN_FOLK_HP;t.hitT=0;if(t.fig)t.fig.visible=true;});townHitT=1.2;townSwingT=1.2;}
  if(r.event==='caught'){patrolClock=0;patrolSpotT=0;}
  if(r.event==='hunter-coming'&&survival&&survival.hud&&survival.hud.toast)survival.hud.toast('Hide spot marked in sage. Stay out of his light.',4.5);
+ // F7: the week deadline at zero is visible: a Shepherd night card, never a game over.
+ if(r.event==='week-expired'){
+  if(survival&&survival.hud&&survival.hud.radioCall)survival.hud.radioCall({title:SHEPHERD_NIGHT_TITLE,line:'SHEPHERDS RIDE THE RIDGE TONIGHT',body:r.line,objective:earlyObjective(storyState,raidDayNow()),seconds:12,dismissLabel:'Got it'});
+  else if(survival&&survival.hud)survival.hud.toast(r.line,7);
+ }
  if(r.event==='power-out'&&typeof actionFlash==='function')actionFlash('rgba(0,0,10,.75)',700);
  if(r.event==='power'){if(earlyTownLights)earlyTownLights.visible=true;if(typeof actionFlash==='function')actionFlash('rgba(255,233,168,.5)',500);}
  // F2: after this event's own card is up, a stage change that leaves the
@@ -13774,10 +13843,10 @@ function tickTownLife(dt) {
   }
   const mid = midLateArcs.getState();
   if (earlyPike) {
-    const showPike = mid.late === 'pike' || mid.late === 'resolve';
+    const showPike = (mid.late === 'pike' || mid.late === 'resolve') && !npcGone('npc-vernon-pike');
     earlyPike.visible = !!showPike;
     if (showPike) {
-      placeEarly(earlyPike, 2180, -2650, player.x, player.y, 0, dt > 0 ? dt : 0.016);
+      placeEarly(earlyPike, PIKE_SITE.x, PIKE_SITE.y, player.x, player.y, 0, dt > 0 ? dt : 0.016);
       tickStoryFigure(earlyPike, dt, false, 'TalkGesture');
     }
   }
@@ -13867,8 +13936,8 @@ function openMidChoiceCard(){
   const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.midChoice=c.id;
   bindDialogueTap(b,()=>{
    closeNpcDialogue();
-   const ctxMid=midLateWorldCtx({ anywhere:true });
-   const r=midLateArcs.choose(c.id,ctxMid);
+   const ctxMid=midLateWorldCtx();
+   const r=midLateChoose(c.id,ctxMid);
    if(c.id==='fences'||c.id==='torches'){
     const pieceType=c.id==='fences'?SAM_DEFENSE_PLAN.fencePiece:SAM_DEFENSE_PLAN.torchPiece;
     const slots=c.id==='fences'?SAM_DEFENSE_PLAN.fences:SAM_DEFENSE_PLAN.torches;
@@ -13951,12 +14020,105 @@ function tickSamWorld(dt){
  }
  if(samWorld.searchT>0) samWorld.searchT=Math.max(0,samWorld.searchT-dt);
 }
-// Marker target for the mid arc: never inside the 1205 house footprint.
+// Slice 5 world props: toll seals at each Highway 72 approach, the Redrock
+// roadblock (with a real gap for the skate), the council notice, bounty
+// posters with the bull-horn mark, new toll signs and the Cypress Vault ledger.
+// Simple flat and box meshes in the existing style; no new art pipeline.
+function ensureLateWorld(){
+ if(lateWorld.ready) return;
+ lateWorld.ready=true;
+ lateProps=new THREE.Group(); lateProps.name='slice5-late-props'; scene.add(lateProps);
+ const mkFlat=(color,w,d,opacity)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),
+  new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  m.rotation.x=-Math.PI/2; return m; };
+ const mkPaper=(color,w,h)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,0.06),new THREE.MeshBasicMaterial({color})); return m; };
+ const mkHorn=(color,scale=1)=>{ const g=new THREE.Group();
+  for(const s of [-1,1]){ const h=new THREE.Mesh(new THREE.BoxGeometry(0.12*scale,0.12*scale,0.56*scale),new THREE.MeshBasicMaterial({color}));
+   h.position.set(s*0.16*scale,0,0); h.rotation.y=s*0.55; g.add(h); }
+  return g; };
+ // L1: the same toll seal painted at each Highway 72 approach.
+ for(const rec of TOLL_SEALS){
+  const g=new THREE.Group(); g.name='toll-'+rec.id;
+  const disc=mkFlat(0x7a1f1a,3.4,3.4,0.94); disc.position.y=0.06; g.add(disc);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.15,1.5,20),new THREE.MeshBasicMaterial({color:0xe8d9a8,side:THREE.DoubleSide,transparent:true,opacity:0.95,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=0.075; g.add(ring);
+  const horn=mkHorn(0xe8d9a8,1.7); horn.rotation.x=Math.PI/2; horn.position.y=0.09; g.add(horn);
+  placeEarly(g,rec.site.x,rec.site.y); g.visible=false; lateProps.add(g); lateWorld.seals.push(g);
+ }
+ // L2: checkpoints at Redrock. Two low barriers leave a 4 m gap at the centre
+ // so the roadblock is readable and passable on the skate.
+ const rb=new THREE.Group(); rb.name='toll-roadblock';
+ for(const s of [-1,1]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(0.24,1.05,0.24),new THREE.MeshBasicMaterial({color:0xb5502a})); post.position.set(s*4.4,0.525,0); rb.add(post);
+  const board=mkPaper(0xf2ead8,2.6,0.34); board.position.set(s*3.3,0.9,0); rb.add(board);
+  const seal=mkPaper(0x7a1f1a,0.46,0.2); seal.position.set(s*3.3,0.9,0.05); rb.add(seal);
+ }
+ placeEarly(rb,TOLL_CHECKPOINT.x,TOLL_CHECKPOINT.y); rb.visible=false; lateProps.add(rb); lateWorld.roadblock=rb;
+ // L2: council notice on the Town Hall board. It stays if the council is gone.
+ const notice=new THREE.Group(); notice.name='council-notice';
+ const nBoard=mkPaper(0xf4ead3,1.1,0.8); nBoard.position.y=1.35; notice.add(nBoard);
+ const nPost=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.2,0.1),new THREE.MeshBasicMaterial({color:0x6b4a2c})); nPost.position.y=0.6; notice.add(nPost);
+ const nLine=mkPaper(0x2e2419,0.72,0.06); nLine.position.set(0,1.42,0.06); notice.add(nLine);
+ placeEarly(notice,BOUNTY_MARKER.x,BOUNTY_MARKER.y); notice.visible=false; lateProps.add(notice); lateWorld.notice=notice;
+ // L4: bounty posters with the bull-horn mark at the board and checkpoints.
+ for(const [name,x,y] of [['board',BOUNTY_MARKER.x-1.2,BOUNTY_MARKER.y+0.4],['checkpoint',TOLL_CHECKPOINT.x+3.2,TOLL_CHECKPOINT.y-2.2]]){
+  const p=new THREE.Group(); p.name='bounty-poster-'+name;
+  const sheet=mkPaper(0xefe4cc,0.8,1.0); sheet.position.y=1.25; p.add(sheet);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(0.09,1.4,0.09),new THREE.MeshBasicMaterial({color:0x6b4a2c})); post.position.y=0.7; p.add(post);
+  const horn=mkHorn(0x2a1c14,0.9); horn.position.set(0,1.35,0.06); p.add(horn);
+  placeEarly(p,x,y); p.visible=false; lateProps.add(p); lateWorld.posters.push(p);
+ }
+ // L3: new toll signs on every road name the occupation and the claim.
+ for(const [name,site] of [['west',HIGHWAY_72_WEST],['east',HIGHWAY_72_EAST],['strip',PIKE_SITE],['redrock',TOLL_CHECKPOINT]]){
+  const sg=new THREE.Group(); sg.name='toll-sign-'+name;
+  const p=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.8,0.1),new THREE.MeshBasicMaterial({color:0x6b4a2c})); p.position.y=0.9; sg.add(p);
+  const board=mkPaper(0xe8d9a8,1.5,0.62); board.position.y=1.65; sg.add(board);
+  const band=mkPaper(0x7a1f1a,1.5,0.14); band.position.set(0,1.48,0.05); sg.add(band);
+  placeEarly(sg,site.x+2.6,site.y+2.2); sg.visible=false; lateProps.add(sg); lateWorld.signs.push(sg);
+ }
+ // L5: the Tollmen ledger on a stand at Cypress Vault, on the clear pad.
+ const ledger=new THREE.Group(); ledger.name='toll-ledger';
+ const stand=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.9,0.5),new THREE.MeshBasicMaterial({color:0x6b4a2c})); stand.position.y=0.45; ledger.add(stand);
+ const book=mkPaper(0xefe4cc,0.56,0.42); book.rotation.x=-0.5; book.position.y=1.06; ledger.add(book);
+ const ink=mkPaper(0x2a1c14,0.3,0.05); ink.rotation.x=-0.5; ink.position.set(0,1.08,0.1); ledger.add(ink);
+ placeEarly(ledger,LEDGER_MARKER.x,LEDGER_MARKER.y); ledger.visible=false; lateProps.add(ledger); lateWorld.ledger=ledger;
+}
+function tickLateWorld(dt){
+ if(!state.survival||storyState.early!=='early-done') return;
+ ensureLateWorld();
+ const st=midLateArcs.getState();
+ const late=st.late;
+ const arrived=st.mid==='mid-done'||late!=='none';
+ for(const s of lateWorld.seals) s.visible=arrived;
+ for(const s of lateWorld.signs) s.visible=arrived;
+ if(lateWorld.roadblock) lateWorld.roadblock.visible=['checkpoints','council','pike','bounty','resolve','late-done'].includes(late);
+ if(lateWorld.notice) lateWorld.notice.visible=['council','pike','bounty','resolve','late-done'].includes(late);
+ for(const p of lateWorld.posters) p.visible=['bounty','resolve','late-done'].includes(late);
+ if(lateWorld.ledger) lateWorld.ledger.visible=['resolve','late-done'].includes(late);
+}
+// Slice 4 fix: a real in-play trigger that can kill Sam. During hide/defend a
+// night-raid or swarm actor that reaches Sam at the 1205 door or yard kills
+// him, and every later beat still works through the dead-Sam path.
+function trySamAttackedByRaid(){
+ const st=midLateArcs.getState();
+ if(st.mid!=='hide'&&st.mid!=='defend') return false;
+ if(st.samAlive===false) return false;
+ if(!earlySam||!earlySam.visible) return false;
+ const sp=st.mid==='hide'?SAM_DOOR_SITE:SAM_YARD_SITE;
+ let hit=false;
+ const check=(list)=>{ if(!Array.isArray(list)) return; for(const a of list){ if(a&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&Math.hypot(a.x-sp.x,a.y-sp.y)<=2.4){ hit=true; return; } } };
+ try{ if(survival&&survival.swarm) check(survival.swarm.listActors?survival.swarm.listActors():[]); }catch(e){}
+ try{ if(survival&&survival.nightRaid) check(survival.nightRaid.listActors?survival.nightRaid.listActors():[]); }catch(e){}
+ return hit;
+}
+// Marker target for the mid and late arcs: never inside a building footprint.
 function midLateWorldTarget(st){
  const t=midLateTarget(st);
  if(!t) return null;
  const s=st||{};
  if(s.mid&&s.mid!=='none'&&s.mid!=='glimpse'&&s.mid!=='mid-done') return SAM_GATE;
+ if(s.late==='council'||s.late==='bounty') return BOUNTY_MARKER;
+ if(s.late==='resolve'&&!s.ledgerFound) return LEDGER_MARKER;
  return t;
 }
 function midLateWorldCtx(extra = {}) {
@@ -13968,6 +14130,14 @@ function midLateWorldCtx(extra = {}) {
       deadContacts: crime.deadContacts,
       hostileContacts: crime.hostileContacts,
     }),
+    wanted: Math.max(Number(storyState.wanted) || 0, Number(crime.wanted) || 0),
+    deadContacts: crime.deadContacts,
+    hostileContacts: crime.hostileContacts,
+    letterTaken: !!storyState.letterHanded,
+    ledgerBeat: true,
+    runGate: true,
+    onSkate: player.type === 'skate' && !starterDriving,
+    speed: Math.abs(player.v || 0),
     ...extra,
   };
 }
@@ -13993,6 +14163,34 @@ function applyMidLateEvent(r) {
       });
     }
   }
+  // Slice 5: L1 toll seal, L2 council notice, L4 bounty poster and L6 finish
+  // show one non-modal radio call card. No ending screen locks the save.
+  if (r.event === 'seals' && survival && survival.hud && survival.hud.radioCall) {
+    survival.hud.radioCall({ title: TOLL_SEAL_CARD.title, line: TOLL_SEAL_CARD.line, body: TOLL_SEAL_CARD.body, objective: TOLL_SEAL_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
+  }
+  if (r.event === 'council' && survival && survival.hud && survival.hud.radioCall) {
+    survival.hud.radioCall({ title: COUNCIL_NOTICE_CARD.title, line: COUNCIL_NOTICE_CARD.line, body: COUNCIL_NOTICE_CARD.body, objective: COUNCIL_NOTICE_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
+  }
+  if (r.event === 'bounty' && survival && survival.hud && survival.hud.radioCall) {
+    survival.hud.radioCall({ title: BOUNTY_CARD.title, line: BOUNTY_CARD.line, body: BOUNTY_CARD.body, objective: BOUNTY_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
+  }
+  if (r.event === 'late-done' && survival && survival.hud && survival.hud.radioCall) {
+    survival.hud.radioCall({ title: LATE_DONE_CARD.title, line: LATE_DONE_CARD.line, body: LATE_DONE_CARD.body, objective: LATE_DONE_CARD.objective, seconds: 14, dismissLabel: 'Keep riding' });
+  }
+  // F8: the ledger read opens the Ruth reveal; telling Nathan is a scene of its own.
+  if (r.event === 'ledger' && survival && survival.hud && survival.hud.radioCall) {
+    const st = midLateArcs.getState();
+    survival.hud.radioCall({ title: LEDGER_CARD.title, line: LEDGER_CARD.line, body: LEDGER_CARD.prompt + (st.ledgerFound ? ' ' + RUTH_DEATH.name + ' is in the ledger.' : ''), objective: 'Read the Tollmen ledger at Cypress Vault', seconds: 12, dismissLabel: 'Close the ledger', onDismiss: () => { openLateCardAfterReveal(); } });
+  }
+  if (r.event === 'ledger-choice' && survival && survival.hud) {
+    const st = midLateArcs.getState();
+    if (st.toldNathanRuth && survival.hud.radioCall) {
+      survival.hud.radioCall({ title: 'NATHAN · RUTH', line: LEDGER_CARD.line, body: r.line || 'Eli tells Nathan about Ruth.', objective: 'The ledger stays open — finish the Tollmen beat', seconds: 10, dismissLabel: 'Go on', onDismiss: () => { openLateCardAfterReveal(); } });
+    } else {
+      survival.hud.toast(r.line || 'Eli says nothing about Ruth.', 4.5);
+    }
+    raidSay(r.line || '', 4);
+  }
   samWorld.lastStage = r.event;
   syncUseButton();
   return true;
@@ -14006,7 +14204,30 @@ function tickMidLateStory(dt) {
     reputationWanted.tick({ day, layLow: !!(input.crouch) });
     persistStory();
   }
-  const r = midLateArcs.advance(midLateWorldCtx());
+  // L2: riding through the Redrock gap on the skate at speed is the real
+  // roadblock run (not a dice roll). Story cards never fire while a card or
+  // the build panel is open.
+  const before = midLateArcs.getState();
+  let tickAction = null;
+  if (!npcDialogueOpen && !buildMode && !storyCardOpen()) {
+    if (before.late === 'checkpoints' && before.tollPath === 'unset'
+        && Math.hypot(player.x - TOLL_CHECKPOINT.x, player.y - TOLL_CHECKPOINT.y) <= 18
+        && player.type === 'skate' && !starterDriving && Math.abs(player.v || 0) >= RUN_SPEED_MIN) {
+      tickAction = 'run-roadblock';
+    } else if (trySamAttackedByRaid()) {
+      tickAction = 'sam-dies';
+    }
+  }
+  const r = midLateAdvance(midLateWorldCtx(tickAction ? { action: tickAction } : {}));
+  if (tickAction === 'run-roadblock' && r.event) {
+    reputationWanted.crime({ kind: 'toll-run', witnessed: true }, { day: raidDayNow(), witnessed: true });
+    persistStory();
+    tickWantedHud();
+  }
+  if (tickAction === 'sam-dies' && r.event) {
+    if (survival && survival.hud) survival.hud.toast('Sam is gone.', 4);
+    raidSay('Sam is gone.', 4);
+  }
   applyMidLateEvent(r);
   const target = midLateWorldTarget(midLateArcs.getState());
   if (earlyMarker && target) {
@@ -14014,6 +14235,7 @@ function tickMidLateStory(dt) {
     placeEarly(earlyMarker, target.x, target.y);
   }
   tickSamWorld(dt || 0.016);
+  tickLateWorld(dt || 0.016);
 }
 function midLateUseAction() {
   if (storyState.early !== 'early-done' || midLateArcs.complete()) return null;
@@ -14040,39 +14262,159 @@ function midLateUseAction() {
     return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
   }
   if (!nearT) return null;
+  if (st.late === 'seals' || st.late === 'none') return { kind: 'story-midlate', label: 'Read the toll seal on Highway 72' };
   // F6: the toll choice shows its price (TOLL_COST chits) at the checkpoint.
   if (st.late === 'checkpoints') return { kind: 'story-midlate', label: tollChoiceLabel(inventory.chits || 0) };
+  if (st.late === 'council') return { kind: 'story-midlate', label: 'Read the council notice on the board' };
+  if (st.late === 'pike') return { kind: 'story-midlate', label: npcGone('npc-vernon-pike') ? 'Read the new toll signs' : 'Talk to Vernon Pike at the roadside' };
+  if (st.late === 'bounty') return { kind: 'story-midlate', label: 'Read the Waterloo bounty poster' };
+  if (st.late === 'resolve') {
+    if (!st.ledgerFound) return { kind: 'story-midlate', label: 'Read the Tollmen ledger at Cypress Vault' };
+    if (st.nathanChoice === 'unset') return { kind: 'story-midlate', label: 'Ledger — tell Nathan or say nothing' };
+    return { kind: 'story-midlate', label: 'Finish the Tollmen beat — resolve' };
+  }
   const lead = failForwardLead(st, midLateWorldCtx());
   return { kind: 'story-midlate', label: lead && lead.text ? lead.text.slice(0, 42) : 'Follow the lead' };
 }
+// Slice 5: one short choice card per late beat, reusing the #npc-dialogue
+// card (18 px text, 48-50 px tap targets, fits 390 px). No cutscene.
+// F8: mid/late mission completion on the F2 framework (ask, signal,
+// fail-forward, reward, next). The plate is still missionHudNow().
+function completeArcMission(arc, prevStage, curStage, r) {
+ if (!prevStage || prevStage === curStage) return null;
+ let mission = null;
+ try { mission = missionForStage(missionSet, arc, prevStage); } catch (e) { mission = null; }
+ if (!mission) return null;
+ if (Array.isArray(mission.stages) && mission.stages.includes(curStage)) return null;
+ let ledger = null;
+ try {
+  const goneEntry = (mission.failForward || []).find((f) => f.ledger && f.contact && npcGone(f.contact));
+  if (goneEntry) ledger = goneEntry.ledger;
+ } catch (e) {}
+ if (!ledger && r && r.line) ledger = r.line;
+ const res = missionComplete(mission, null, ledger);
+ // L6 covers the finished stage itself: complete it once when the story ends.
+ if (arc === 'late' && curStage === 'late-done') {
+  try { const l6 = missionForStage(missionSet, 'late', 'late-done'); if (l6) missionComplete(l6, null, ledger); } catch (e) {}
+ }
+ return res;
+}
+function missionOnLateTransition(prev, r) {
+ if (!missionSet.length || !r || !r.state || !prev) return;
+ const next = r.state;
+ if (prev.mid !== next.mid) completeArcMission('mid', prev.mid, next.mid, r);
+ if (prev.late !== next.late) completeArcMission('late', prev.late, next.late, r);
+}
+function midLateAdvance(ctx) {
+ const prev = midLateArcs.getState();
+ const r = midLateArcs.advance(ctx);
+ missionOnLateTransition(prev, r);
+ return r;
+}
+function midLateChoose(choiceId, ctx) {
+ const prev = midLateArcs.getState();
+ const r = midLateArcs.choose(choiceId, ctx);
+ missionOnLateTransition(prev, r);
+ return r;
+}
+// After a late-story reveal radio card closes (dismiss or timeout), open the
+// next choice card so the player always gets the next step of L5/L6.
+function openLateCardAfterReveal(){
+ if(midLateArcs.complete()||npcDialogueOpen) return false;
+ return openLateChoiceCard({keepRadio:true});
+}
+function openLateChoiceCard(opts={}){
+ if(npcDialogueOpen) return false;
+ const st=midLateArcs.getState();
+ const ctx=midLateWorldCtx();
+ const card=lateChoiceCard(st, ctx);
+ const box=document.getElementById('npc-dialogue');
+ if(!card||!box) return false;
+ if(buildMode) exitBuildMode();
+ if(survival&&survival.hud&&survival.hud.closeRadioCall&&!opts.keepRadio) survival.hud.closeRadioCall();
+ npcDialogueOpen=true; box.className='open late-card'; box.textContent='';
+ const h=document.createElement('h2'); h.textContent=card.name; box.appendChild(h);
+ const p=document.createElement('p'); p.textContent=card.prompt; box.appendChild(p);
+ card.choices.forEach((c,i)=>{
+  const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.lateChoice=c.id;
+  b.addEventListener('click',()=>{
+   const cctx=midLateWorldCtx();
+   const r=midLateChoose(c.id,cctx);
+   if(!r.event){
+    const msg=r.message||r.line||'Not now.';
+    if(survival&&survival.hud) survival.hud.toast(msg,3.2); else raidSay(msg,3.2);
+    return; // keep the card open so Eli can pick another way
+   }
+   box.className=''; npcDialogueOpen=false;
+   // L2 consequences stand: chits spent, wanted rises, faction moves.
+   if(c.id==='pay'){
+    const cost=tollCostFor(reputationWanted.getState().wanted);
+    inventory.chits=Math.max(0,(inventory.chits||0)-cost);
+    try{ if(typeof saveInventory==='function') saveInventory(); }catch(e){}
+    if(survival&&survival.hud) survival.hud.toast('Paid the toll: '+cost+' chits.',3);
+   }
+   if(c.id==='run'){
+    reputationWanted.crime({ kind:'toll-run', witnessed:true },{ day:raidDayNow(), witnessed:true });
+    persistStory(); tickWantedHud();
+    if(survival&&survival.hud) survival.hud.toast('Ran the roadblock. Wanted heat rises.',3.2);
+   }
+   if(c.id==='ally'){
+    reputationWanted.faction('tollmen',2); persistStory(); tickWantedHud();
+    if(survival&&survival.hud) survival.hud.toast('Ally with the Tollmen.',3);
+   }
+   if(c.id==='criminal'){
+    reputationWanted.crime({ kind:'assault', witnessed:true },{ day:raidDayNow(), witnessed:true });
+    reputationWanted.faction('tollmen',-2); persistStory(); tickWantedHud();
+    if(survival&&survival.hud) survival.hud.toast('Fought the Tollmen. Wanted rises.',3.2);
+   }
+   applyMidLateEvent(r);
+   // L5 -> L6: the Ruth reveal / NATHAN-RUTH scene plays as a radio card first.
+   // The next choice card opens when that card is dismissed (Got it) or times
+   // out; if no radio card is up (say-nothing), the next card opens now.
+   if(r.event==='ledger'||r.event==='ledger-choice'){
+    const rc=document.getElementById('sh-radio-card');
+    const radioOn=!!(rc&&rc.classList.contains('sh-on'));
+    if(!radioOn&&!midLateArcs.complete()) openLateChoiceCard({keepRadio:true});
+   }
+   syncUseButton();
+  });
+  box.appendChild(b);
+ });
+ const close=document.createElement('button'); close.textContent='Walk away';
+ close.addEventListener('click',()=>{box.className='';npcDialogueOpen=false;syncUseButton();});
+ box.appendChild(close);
+ syncUseButton();
+ return true;
+}
 function applyMidLateUse() {
+  if (storyState.early !== 'early-done' || midLateArcs.complete()) return false;
   const st = midLateArcs.getState();
   const midStage = !!(st.mid && st.mid !== 'none' && st.mid !== 'glimpse' && st.mid !== 'sneak' && st.mid !== 'mid-done' && st.late === 'none');
   // Slice 4: Sam and Shepherd beats open a short choice card. No cutscene.
   if (midStage && midChoiceCard(st)) return openMidChoiceCard();
-  const ctx = midLateWorldCtx({ anywhere: true });
-  let action = 'see-evidence';
-  if (st.mid === 'hide') action = 'hide-sam';
-  else if (st.mid === 'defend') action = st.defenseChoice === 'unset' ? 'skip-defense' : 'defend-sam';
-  else if (st.mid === 'search') action = 'defend-sam';
-  else if (st.mid === 'kinship') action = 'learn-kinship';
-  else if (st.mid === 'brothers') action = 'work-together';
-  else if (st.mid === 'secret') action = 'sam-keeps-secret';
-  else if (st.late === 'seals' || st.late === 'none') action = 'see-seal';
-  else if (st.late === 'checkpoints') action = (inventory.chits || 0) >= 4 ? 'pay-toll' : 'run-roadblock';
-  else if (st.late === 'council') action = 'read-notice';
-  else if (st.late === 'pike') action = 'pike-play-along';
-  else if (st.late === 'bounty') action = 'read-bounty';
-  else if (st.late === 'resolve') action = 'tell-families';
-  const r = midLateArcs.advance({ ...ctx, action });
+  // F8: every late Use is a real choice at the site. No { anywhere: true }
+  // and no picked action: the seal opens from standing at a seal site, and
+  // every other late beat opens its choice card for the player to tap.
+  if (st.late === 'seals' || st.late === 'none') {
+    const r = midLateAdvance(midLateWorldCtx()); // observation at the seal site only
+    if (!r.event) {
+      const lead = midLateArcs.lead(midLateWorldCtx());
+      if (lead && lead.text && survival && survival.hud) survival.hud.toast(lead.text, 3.2);
+    }
+    applyMidLateEvent(r);
+    return !!r.event;
+  }
+  if (['checkpoints','council','pike','bounty','resolve'].includes(st.late)) {
+    // The ledger card, the tell-Nathan scene and the resolve card all open here;
+    // the choice button does the advance at the player's site.
+    return openLateChoiceCard();
+  }
+  // Mid non-card stages: observation at the target only (no picked action).
+  const ctx = midLateWorldCtx();
+  const r = midLateAdvance(ctx);
   if (!r.event) {
     const lead = midLateArcs.lead(ctx);
     if (lead && lead.text && survival && survival.hud) survival.hud.toast(lead.text, 3.2);
-  }
-  if (r.event && action === 'run-roadblock') {
-    reputationWanted.crime({ kind: 'toll-run', witnessed: true }, { day: raidDayNow(), witnessed: true });
-    persistStory();
-    tickWantedHud();
   }
   applyMidLateEvent(r);
   return !!r.event;
@@ -14113,7 +14455,11 @@ function tickNight3(dt) {
     showNight3Figure();
     actionFlash('rgba(180,200,220,.8)', 500); radioStaticBurst(2); // night-3 radio spits static, briefly
     storyState={...storyState,hallowWatched:true};persistStory();raidSay(EARLY_LINES.watching+' '+NIGHT3_EVENT_LINE, 6);
-    if (survival.hud) survival.hud.toast(NIGHT3_EVENT_LINE, 6);
+    // F7: the night-3 line also lands as a HUD card so it is readable on the live HUD.
+    if (survival.hud) {
+      survival.hud.toast(NIGHT3_EVENT_LINE, 6);
+      if (survival.hud.intro) survival.hud.intro({ title: 'NIGHT 3 · 1205', lines: [NIGHT3_EVENT_LINE], seconds: 6 });
+    }
   }
 }
 // Sleep skips the night safely (settled): no raid, no Hollow test, whatever
@@ -14531,6 +14877,33 @@ function storyPlateLine(){
 }
 function storyPlateActive(){ return !!storyPlateLine(); }
 // F1: the barricade beat is the last day-1 task before the radio call.
+// F7: the Shepherd arrival night is the night the week deadline reaches zero.
+function deadlineNightNow(){
+ const s=storyState||{};
+ if(s.weekExpired&&s.weekExpiredDay) return s.weekExpiredDay;
+ if(s.hunterDeadline>0) return s.hunterDeadline;
+ return 0;
+}
+// F7: what the player holds at dawn (wallet + crates), one short line.
+function bankedLineNow(){
+ try{
+  const st=stockNow()||{};
+  const parts=['wood','metal','cloth','parts','food','water','fuel','junk'].filter(k=>(Number(st[k])||0)>0).slice(0,4).map(k=>(Number(st[k])|0)+' '+k);
+  return parts.length?('Banked: '+parts.join(' · ')+'.'):'';
+ }catch(e){return '';}
+}
+// F7 D2: day 10 homestead card at dawn, shown once; free roam goes on.
+function showHomesteadCard(){
+ const hc=homesteadCard(Math.max(10,survivalDay),{shown:false});
+ try{ if(survivalProfile&&survivalProfile.flags){survivalProfile.flags[HOMESTEAD_FLAG]=true; saveProfileNow();} }catch(e){}
+ try{
+  if(survival&&survival.hud){
+   if(survival.hud.intro) survival.hud.intro({title:hc.title,lines:hc.lines,seconds:9});
+   else if(survival.hud.toast) survival.hud.toast(hc.title+' — '+hc.lines[0],8);
+  }
+ }catch(e){}
+ return hc;
+}
 function homeBarricaded(){
  try{
   const ops=(baseHouse&&baseHouse.getOpenings)?baseHouse.getOpenings():((baseHouse&&baseHouse.openings)||[]);
@@ -16352,6 +16725,11 @@ function update(dt, clockDt) {
             else if (!buildMode) survival.hud.toast(wearLine, 3.5);
           }
           if (yieldLine && dawnReport && Array.isArray(dawnReport.lines)) dawnReport.lines.push(yieldLine);
+          // F7: what you banked, then the day-10 homestead card (once), then free roam goes on.
+          if (dawnReport && Array.isArray(dawnReport.lines)) {
+            const banked = bankedLineNow();
+            if (banked) dawnReport.lines.push(banked);
+          }
           if (buildMode) {
             const lines = (dawnReport && dawnReport.lines && dawnReport.lines.length) ? dawnReport.lines
               : (yieldLine ? [yieldLine] : null);
@@ -16369,6 +16747,8 @@ function update(dt, clockDt) {
             lastRaidReport = null;
             saveSurvivalStore({ lastReport: null });
           }
+          const hc = homesteadCard(survivalDay, { shown: !!(survivalProfile.flags && survivalProfile.flags[HOMESTEAD_FLAG]) });
+          if (hc.show && !buildMode) showHomesteadCard();
         } else {
           survival.cycle = lenBefore - 1; // retry next ~1s; day never advances unsaved
           if (!dawnWarned) { dawnWarned = true; survival.hud.toast('Dawn not saved — storage unavailable', 4); }
@@ -16395,8 +16775,8 @@ function update(dt, clockDt) {
             if (siegeDirector && siegeDirectorReady) {
               try { plan = siegeDirector.forecast(survivalDay); } catch (e) { plan = undefined; }
             }
-            // Ramp wave size wins over the siege forecast (slice 3).
-            plan = { ...(plan || {}), wave: rampRaidCount() };
+            // F7: the night's enemy kind and ramp plan (Hallow night 1, raider mid, Shepherd on the deadline night).
+            plan = { ...(plan || {}), ...nightSpawnPlan(survivalDay, { deadlineNight: deadlineNightNow(), ramp: nightProfile(survivalDay) }) };
             const started = survival.nightRaid.start(survivalDay, plan);
             if (started) { raidEndedAtDawn = false; setRaidWarningUi(true); }
           } else {
@@ -18437,7 +18817,9 @@ function initSurvival(poisData, siteData) {
       }
       if (survival && survival.hud) survival.hud.toast(res.blocked ? 'Blocked the raider.' : 'Raider hit you.', 1.2);
     },
-    actorModel: (index) => {
+    actorModel: (index, kind) => {
+      if (kind === 'hallow') return modelPack.peek(MODEL_IDS.hollow);
+      if (kind === 'shepherd') return modelPack.peek(MODEL_IDS.storyNpcs.shepherd) || modelPack.peek(MODEL_IDS.raiders.night);
       const keys = ['night', 'nightB', 'nightC'];
       const id = MODEL_IDS.raiders[keys[index % keys.length]];
       return id ? modelPack.peek(id) : null;
@@ -18450,6 +18832,7 @@ function initSurvival(poisData, siteData) {
     maxHpOf: (p) => raidMaxHpOf(p),
     labelOf: (p) => raidLabelOf(p),
     applyDamage: (index, amount) => raidApplyDamage(index, amount),
+    isYardLit: () => homeLit(),
     steal: () => stealFromBaseStash(),
     onBanner: (text, secs) => raidSay(text, secs),
     onReport: (report) => {
@@ -18553,6 +18936,15 @@ function initSurvival(poisData, siteData) {
     window.__rsw.grantLiveFirearm = grantLiveFirearm;
     window.__rsw.reputation = () => reputationWanted.getState();
     window.__rsw.midLate = () => midLateArcs.getState();
+    // F8 probe: stage the late story for the phone rig (sets save state only;
+    // every beat is then played through the real Use + card path at the site).
+    window.__rsw.stageLate = (late = 'seals', extra = {}, flags = {}) => {
+      storyState = { ...storyState, early: 'early-done', ...flags };
+      midLateArcs.load({ ...midLateArcs.getState(), mid: 'mid-done', late, ...extra });
+      persistStory();
+      try { if (typeof syncUseButton === 'function') syncUseButton(); } catch (e) {}
+      return midLateArcs.getState();
+    };
     window.__rsw.townSchedules = () => townSchedules.all(scheduleCtxNow());
     window.__rsw.commitCrime = (crime, ctx) => {
       const r = reputationWanted.crime(crime, ctx || { day: raidDayNow() });

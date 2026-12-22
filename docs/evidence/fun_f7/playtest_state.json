@@ -1,0 +1,917 @@
+{
+ "setup": {
+  "coarse": true,
+  "hooks": [
+   "raidLight",
+   "roadNight",
+   "raidEvent",
+   "nightKindFor",
+   "deadlineNight",
+   "duskWarning",
+   "armShepherdNight",
+   "homestead",
+   "showHomestead",
+   "bankLine",
+   "nightRaid",
+   "grantLiveFirearm",
+   "setSurvivalNeeds",
+   "raidDefensePieces",
+   "duskInterest",
+   "raidWaveSize",
+   "applyDamage",
+   "resolveRaidNight",
+   "runRaidNow",
+   "isRaidNight",
+   "lastRaidReport",
+   "raidBanner",
+   "forceRaidNight",
+   "setSurvivalDay",
+   "nightProfile",
+   "raidTelegraphTick",
+   "stepGame",
+   "setDayProgress",
+   "objectiveText",
+   "toastText",
+   "grantResources"
+  ],
+  "site": "turner-1205-white-house",
+  "wallet0": {
+   "wood": 10,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "barricade": {
+   "ok": true,
+   "x": 161,
+   "y": -685
+  },
+  "campfire": {
+   "ok": true,
+   "x": 160,
+   "y": -684
+  },
+  "f1": {
+   "ok": false,
+   "msgs": [
+    "blueprint-locked"
+   ]
+  },
+  "f2": {
+   "ok": false,
+   "msgs": [
+    "blueprint-locked"
+   ]
+  },
+  "f3": {
+   "ok": false,
+   "msgs": [
+    "blueprint-locked"
+   ]
+  },
+  "wallet1": {
+   "wood": 3,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "pieces": [
+   {
+    "i": 0,
+    "type": "barricade",
+    "hp": 45,
+    "cell": [
+     7,
+     2.5
+    ]
+   },
+   {
+    "i": 1,
+    "type": "campfire",
+    "hp": 60,
+    "cell": [
+     6.5,
+     3
+    ]
+   }
+  ],
+  "house": {
+   "active": true,
+   "siteId": "turner-1205-white-house",
+   "openings": [
+    {
+     "id": "front_door",
+     "label": "Front door",
+     "kind": "door",
+     "tier": 0,
+     "tierName": "Open",
+     "tierHint": "No barricade",
+     "hp": 0,
+     "maxHp": 0,
+     "nextCost": {
+      "wood": 4
+     },
+     "repairCost": {},
+     "nextTierName": "Makeshift",
+     "nextTierHint": "Makeshift (wood)",
+     "openable": true,
+     "open": true
+    },
+    {
+     "id": "front_window_1",
+     "label": "Front window 1",
+     "kind": "window",
+     "tier": 0,
+     "tierName": "Open",
+     "tierHint": "No barricade",
+     "hp": 0,
+     "maxHp": 0,
+     "nextCost": {
+      "wood": 3
+     },
+     "repairCost": {},
+     "nextTierName": "Makeshift",
+     "nextTierHint": "Makeshift (wood)",
+     "openable": false,
+     "open": false
+    },
+    {
+     "id": "front_window_2",
+     "label": "Front window 2",
+     "kind": "window",
+     "tier": 0,
+     "tierName": "Open",
+     "tierHint": "No barricade",
+     "hp": 0,
+     "maxHp": 0,
+     "nextCost": {
+      "wood": 3
+     },
+     "repairCost": {},
+     "nextTierName": "Makeshift",
+     "nextTierHint": "Makeshift (wood)",
+     "openable": false,
+     "open": false
+    }
+   ],
+   "anchors": {
+    "workbench": {
+     "x": 150,
+     "y": -689,
+     "label": "Workbench under the carport",
+     "types": [
+      "workbench"
+     ]
+    },
+    "board_rack": {
+     "x": 151.4000000000001,
+     "y": -689.5,
+     "label": "Board rack under the carport",
+     "types": [
+      "board_rack"
+     ]
+    },
+    "garden_plot": {
+     "x": 149.5,
+     "y": -677.5,
+     "label": "Garden by the woodpile",
+     "types": [
+      "garden_plot"
+     ]
+    }
+   }
+  }
+ },
+ "house_barricade": {
+  "open": false,
+  "barrBefore": [
+   {
+    "id": "front_door",
+    "tier": 0,
+    "hp": 0,
+    "maxHp": 0
+   },
+   {
+    "id": "front_window_1",
+    "tier": 0,
+    "hp": 0,
+    "maxHp": 0
+   },
+   {
+    "id": "front_window_2",
+    "tier": 0,
+    "hp": 0,
+    "maxHp": 0
+   }
+  ],
+  "hbText": "Barricade",
+  "walletBefore": {
+   "wood": 7,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 0
+  },
+  "barrAfter": [
+   {
+    "id": "front_door",
+    "tier": 1,
+    "hp": 100,
+    "maxHp": 100
+   },
+   {
+    "id": "front_window_1",
+    "tier": 0,
+    "hp": 0,
+    "maxHp": 0
+   },
+   {
+    "id": "front_window_2",
+    "tier": 0,
+    "hp": 0,
+    "maxHp": 0
+   }
+  ],
+  "walletAfter": {
+   "wood": 7,
+   "metal": 2,
+   "cloth": 6,
+   "parts": 0,
+   "food": 0,
+   "water": 0,
+   "fuel": 0,
+   "junk": 0,
+   "chits": 2
+  },
+  "buildOpenAfter": false
+ },
+ "claimer": {
+  "lot": "turner-1205-white-house",
+  "claimRet": true,
+  "claimed": "turner-1205-white-house"
+ },
+ "night1": {
+  "dusk": {
+   "golden": {
+    "obj": "Broken \u201chelp\u201d \u2014 outskirts. Ride out or wait",
+    "toast": "Exited base building"
+   },
+   "dusk": {
+    "obj": "Broken \u201chelp\u201d \u2014 outskirts. Ride out or wait",
+    "toast": "Exited base building"
+   },
+   "pure": {
+    "none": "Dusk \u2014 one slow Hallow will bump the barricade tonight. Barricade the front door.",
+    "barr": "Dusk \u2014 one slow Hallow will bump the barricade tonight. Light the yard: one campfire.",
+    "lit": "Dusk \u2014 one slow Hallow will bump the barricade tonight. Barricade the front door.",
+    "both": "Dusk \u2014 one slow Hallow will bump the barricade tonight. Stay in or sleep \u2014 the yard is ready."
+   }
+  },
+  "hallow_start": {
+   "started": true,
+   "state": {
+    "active": true,
+    "phase": "walking",
+    "day": 1,
+    "wave": 1,
+    "kind": "hallow",
+    "targetIndex": 0,
+    "targetType": "barricade",
+    "targetHp": 45,
+    "targetMaxHp": 45,
+    "actors": [
+     {
+      "kind": "hallow",
+      "state": "walking",
+      "x": 173.89,
+      "y": -665.49,
+      "hp": 50
+     }
+    ]
+   },
+   "house": [
+    {
+     "id": "front_door",
+     "tier": 1,
+     "hp": 100,
+     "maxHp": 100
+    },
+    {
+     "id": "front_window_1",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    },
+    {
+     "id": "front_window_2",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    }
+   ],
+   "piecesHp": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 45
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ],
+   "hudLine": "Night 1 \u2014 one slow Hallow is coming for the barricade."
+  },
+  "at_barricade": {
+   "hitAt": 101,
+   "snap": {
+    "phase": "attacking",
+    "targetHp": 45,
+    "targetMaxHp": 45,
+    "targetType": "barricade",
+    "actors": [
+     {
+      "kind": "hallow",
+      "state": "attacking",
+      "x": 161.76,
+      "y": -684.35
+     }
+    ],
+    "hud": "Night 1 \u2014 the Hallow bumps your Barricade (45/45)"
+   },
+   "pieces": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 45
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ]
+  },
+  "report": {
+   "report": {
+    "ok": true,
+    "day": 1,
+    "reason": "held",
+    "forced": false,
+    "damaged": [
+     {
+      "index": 0,
+      "type": "barricade",
+      "label": "Barricade",
+      "amount": 6,
+      "hp": 39,
+      "maxHp": 45,
+      "tier": 1,
+      "destroyed": false
+     }
+    ],
+    "kills": 0,
+    "stolen": null,
+    "lines": [
+     "Held: the hallow left at dawn.",
+     "Damaged: Barricade 39/45",
+     "Cost: 6 hp off 1 piece, nothing stolen."
+    ]
+   },
+   "phase": "done",
+   "active": false,
+   "kills": 0,
+   "actors": [],
+   "pieces": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 39
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ],
+   "bank": "Banked: 7 wood \u00b7 2 metal \u00b7 6 cloth.",
+   "introVisible": false,
+   "introText": ""
+  }
+ },
+ "night3": {
+  "kind3": "hallow",
+  "dusk3": "Dusk \u2014 the Hollow are close tonight. Stay in or sleep.",
+  "toast": "Exited base building",
+  "obj": "\u201cHelp\u201d again \u2014 outskirts, or wait until morning",
+  "n3": null
+ },
+ "night4": {
+  "start": {
+   "kind4": "raider",
+   "dusk4": "Dusk \u2014 1 raider tonight. Stay in or sleep \u2014 the yard is ready.",
+   "started": true,
+   "state0": {
+    "wave": 1,
+    "kind": "raider",
+    "targetType": "barricade",
+    "targetHp": 39,
+    "actors": [
+     {
+      "kind": "raider",
+      "state": "walking",
+      "x": 176.46,
+      "y": -696.31
+     }
+    ]
+   }
+  },
+  "at_barricade_first": {
+   "state": {
+    "phase": "walking",
+    "wave": 1,
+    "kind": "raider",
+    "targetType": "barricade",
+    "targetIndex": 0,
+    "targetHp": 39,
+    "targetMaxHp": 45,
+    "actors": [
+     {
+      "kind": "raider",
+      "state": "telegraph",
+      "x": 156.81,
+      "y": -682,
+      "hp": 65
+     }
+    ]
+   },
+   "hud": "Raider winding up \u2014 dodge or swing!",
+   "pieces": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 39
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ],
+   "house": [
+    {
+     "id": "front_door",
+     "tier": 1,
+     "hp": 100,
+     "maxHp": 100
+    },
+    {
+     "id": "front_window_1",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    },
+    {
+     "id": "front_window_2",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    }
+   ]
+  },
+  "at_barricade": {
+   "started": true,
+   "plan": {
+    "wave": 1,
+    "kind": "raider",
+    "targetType": "barricade",
+    "targetHp": 39
+   },
+   "state": {
+    "phase": "attacking",
+    "kind": "raider",
+    "targetType": "barricade",
+    "targetIndex": 0,
+    "targetHp": 39,
+    "targetMaxHp": 45,
+    "actors": [
+     {
+      "kind": "raider",
+      "state": "attacking",
+      "x": 161.65,
+      "y": -685.81,
+      "hp": 65
+     }
+    ]
+   },
+   "hud": "Night raid \u2014 raiders hitting Barricade (39/45)",
+   "pieces": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 39
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ]
+  },
+  "breach": {
+   "breachedAt": 157,
+   "track": [
+    {
+     "i": 0,
+     "phase": "attacking",
+     "hp": 39,
+     "breached": false
+    },
+    {
+     "i": 8,
+     "phase": "attacking",
+     "hp": 36,
+     "breached": false
+    },
+    {
+     "i": 16,
+     "phase": "attacking",
+     "hp": 33,
+     "breached": false
+    },
+    {
+     "i": 24,
+     "phase": "attacking",
+     "hp": 33,
+     "breached": false
+    },
+    {
+     "i": 32,
+     "phase": "attacking",
+     "hp": 30,
+     "breached": false
+    },
+    {
+     "i": 40,
+     "phase": "attacking",
+     "hp": 27,
+     "breached": false
+    },
+    {
+     "i": 48,
+     "phase": "attacking",
+     "hp": 27,
+     "breached": false
+    },
+    {
+     "i": 56,
+     "phase": "attacking",
+     "hp": 24,
+     "breached": false
+    },
+    {
+     "i": 64,
+     "phase": "attacking",
+     "hp": 24,
+     "breached": false
+    },
+    {
+     "i": 72,
+     "phase": "attacking",
+     "hp": 21,
+     "breached": false
+    },
+    {
+     "i": 80,
+     "phase": "attacking",
+     "hp": 18,
+     "breached": false
+    },
+    {
+     "i": 88,
+     "phase": "attacking",
+     "hp": 18,
+     "breached": false
+    }
+   ],
+   "state": {
+    "phase": "leaving",
+    "active": true,
+    "breached": true,
+    "kind": "raider",
+    "targetType": "barricade",
+    "targetHp": 0,
+    "kills": 0,
+    "stolen": null,
+    "actors": [
+     {
+      "kind": "raider",
+      "state": "leaving",
+      "x": 161.65,
+      "y": -685.81
+     }
+    ]
+   },
+   "hud": "Raiders are leaving after breaking in.",
+   "pieces": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 0
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ],
+   "report": {
+    "ok": true,
+    "day": 4,
+    "reason": "breach",
+    "forced": false,
+    "damaged": [
+     {
+      "index": 0,
+      "type": "barricade",
+      "label": "Barricade",
+      "amount": 39,
+      "hp": 0,
+      "maxHp": 45,
+      "tier": 1,
+      "destroyed": true
+     }
+    ],
+    "kills": 0,
+    "stolen": null,
+    "lines": [
+     "Held: no \u2014 the Barricade broke.",
+     "Damaged: Barricade rubble (0/45)",
+     "Cost: 39 hp off 1 piece, nothing stolen."
+    ]
+   }
+  },
+  "repair": {
+   "pill": {
+    "on": true,
+    "text": "Repair Barricade \u00b7 rubble\n1 wood + 1 metal",
+    "display": "block"
+   },
+   "walletBefore": {
+    "wood": 7,
+    "metal": 2,
+    "cloth": 7,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 1,
+    "chits": 3
+   },
+   "piecesBefore": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 0
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ],
+   "walletAfter": {
+    "wood": 6,
+    "metal": 1,
+    "cloth": 7,
+    "parts": 0,
+    "food": 0,
+    "water": 0,
+    "fuel": 0,
+    "junk": 1,
+    "chits": 3
+   },
+   "piecesAfter": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 45
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ],
+   "pillAfter": {
+    "on": false,
+    "text": "Repair Barricade \u00b7 rubble1 wood + 1 metal"
+   },
+   "mode": "play"
+  }
+ },
+ "night10": {
+  "dusk": {
+   "deadlineNight": 10,
+   "kind10": "shepherd",
+   "duskHook": "Dusk \u2014 Shepherds ride the ridge tonight. Stay in or sleep \u2014 the yard is ready.",
+   "duskLive": {
+    "obj": "Raiders are leaving after breaking in.",
+    "toast": "Exited base building"
+   },
+   "homestead": {
+    "day": 10,
+    "flag": false,
+    "card": {
+     "show": true,
+     "title": "DAY 10 \u00b7 HOMESTEAD",
+     "lines": [
+      "Ten days at 1205. The lights are on and the yard is yours.",
+      "The nights keep coming at the same table \u2014 the lights stay on.",
+      "Free roam continues. The story ending is still your story ending."
+     ]
+    }
+   }
+  },
+  "shepherd_start": {
+   "started": true,
+   "plan": {
+    "wave": 4,
+    "kind": "shepherd",
+    "targetType": "door",
+    "targetHp": 100,
+    "targetMaxHp": 100
+   },
+   "state": {
+    "phase": "attacking",
+    "kind": "shepherd",
+    "targetType": "door",
+    "targetIndex": 100000,
+    "targetHp": 100,
+    "targetMaxHp": 100,
+    "actors": [
+     {
+      "kind": "shepherd",
+      "state": "attacking",
+      "x": 154.05,
+      "y": -683.28,
+      "hp": 95
+     },
+     {
+      "kind": "shepherd",
+      "state": "attacking",
+      "x": 154.05,
+      "y": -682.72,
+      "hp": 95
+     },
+     {
+      "kind": "shepherd",
+      "state": "hunting",
+      "x": 138.91,
+      "y": -704.89,
+      "hp": 95
+     },
+     {
+      "kind": "shepherd",
+      "state": "walking",
+      "x": 146.45,
+      "y": -681.4,
+      "hp": 95
+     }
+    ]
+   },
+   "hud": "Shepherds at your Front door (100/100)",
+   "pieces": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 0
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ]
+  },
+  "shepherd_after": {
+   "shepherdAfter": {
+    "phase": "attacking",
+    "active": true,
+    "kind": "shepherd",
+    "targetType": "door",
+    "targetHp": 88,
+    "targetMaxHp": 100,
+    "kills": 0,
+    "actors": [
+     {
+      "kind": "shepherd",
+      "state": "hunting",
+      "x": 138.91,
+      "y": -704.89
+     },
+     {
+      "kind": "shepherd",
+      "state": "walking",
+      "x": 146.45,
+      "y": -682.44
+     }
+    ]
+   },
+   "shepherdHud": "Shepherds at your Front door (88/100)",
+   "report": null,
+   "house": [
+    {
+     "id": "front_door",
+     "tier": 1,
+     "hp": 88,
+     "maxHp": 100
+    },
+    {
+     "id": "front_window_1",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    },
+    {
+     "id": "front_window_2",
+     "tier": 0,
+     "hp": 0,
+     "maxHp": 0
+    }
+   ],
+   "pieces": [
+    {
+     "i": 0,
+     "type": "barricade",
+     "hp": 0
+    },
+    {
+     "i": 1,
+     "type": "campfire",
+     "hp": 60
+    }
+   ]
+  },
+  "homestead": {
+   "before": {
+    "day": 10,
+    "flag": true,
+    "card": {
+     "show": false,
+     "title": "DAY 10 \u00b7 HOMESTEAD",
+     "lines": []
+    }
+   },
+   "showRet": {
+    "show": true,
+    "title": "DAY 10 \u00b7 HOMESTEAD",
+    "lines": [
+     "Ten days at 1205. The lights are on and the yard is yours.",
+     "The nights keep coming at the same table \u2014 the lights stay on.",
+     "Free roam continues. The story ending is still your story ending."
+    ]
+   },
+   "dom": [
+    {
+     "s": ".sh-intro",
+     "cls": "sh-intro sh-on",
+     "vis": "flex",
+     "text": "DAY 10 \u00b7 HOMESTEAD\nTen days at 1205. The lights are on and the yard is yours.\nThe nights keep coming at the same table \u2014 the lights stay on.\nFree roam continues. The story ending is still your story ending."
+    },
+    {
+     "s": "#rsw-survival-hud .sh-intro",
+     "cls": "sh-intro sh-on",
+     "vis": "flex",
+     "text": "DAY 10 \u00b7 HOMESTEAD\nTen days at 1205. The lights are on and the yard is yours.\nThe nights keep coming at the same table \u2014 the lights stay on.\nFree roam continues. The story ending is still your story ending."
+    }
+   ],
+   "bodyHas": true,
+   "mode": "play",
+   "after": {
+    "day": 10,
+    "flag": true,
+    "card": {
+     "show": false,
+     "title": "DAY 10 \u00b7 HOMESTEAD",
+     "lines": []
+    }
+   }
+  }
+ }
+}

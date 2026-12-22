@@ -2,9 +2,7 @@
   "note": "Known-live regressions from docs/design/GAME_FUN_PLAN.md §2.2. The smoke suite (tests/js/fun_smoke_test.mjs) fails on these today. Fix one in code, then remove its id here in the same PR; pytest fails on a stale entry so the list can only shrink. Never add an id to hide a new failure.",
   "recorded": "2026-12-22",
   "audited_build": "f1-first-ten-minutes (web/ at F0 branch + F1 fixes)",
-  "known_failing": [
-    "late-use-no-choice"
-  ],
+  "known_failing": [],
   "cannot_see": {},
   "fixed_in_f1": {
     "guide-home-target": "guided_start.js resolveSite prefers turner-1205-white-house; the claim step only accepts the 1205 claim",
@@ -12,5 +10,8 @@
     "side-buttons-over-cards": "#rsw-survival-hud.sh-card-on raises the HUD to z 70 while an arrival/letter card is open",
     "pill-over-needs": "#bb-action bottom 204 -> 252 px, #bb-repair-all 272 -> 312 px",
     "toast-clipped": "phone #toast max-width 56vw/224 -> 76vw/300 px, 18 px side padding, wraps, corner clip <= 14 px; rendered measurement in docs/evidence/fun_f1/playtest_state.json"
+  },
+  "fixed_in_f8": {
+    "late-use-no-choice": "PR #380 branch merged; applyMidLateUse opens a late choice card instead of picking the action itself (web/game.js openLateChoiceCard)"
   }
 }

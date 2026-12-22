@@ -1,0 +1,93 @@
+[
+ {
+  "choice": "confront",
+  "ending": "MAIN STORY COMPLETE · FREE ROAM / The road is yours. / The Tollmen beat is settled. Free roam and the whole sandbox continue. No ending screen locks the save.",
+  "midLate": {
+   "late": "late-done",
+   "mainDone": true,
+   "resolveChoice": "confront",
+   "tollPath": "confront",
+   "nathanChoice": "silent"
+  },
+  "missionHud": {
+   "id": "L6",
+   "stage": "late-done"
+  },
+  "mode": "play"
+ },
+ {
+  "choice": "families",
+  "cardOpen": true,
+  "cardTitle": "THE ROAD · RESOLVE",
+  "btnText": "2. Tell the families",
+  "ending": "MAIN STORY COMPLETE · FREE ROAM / The road is yours. / The Tollmen beat is settled. Free roam and the whole sandbox continue. No ending screen locks the save. / OBJECTIVE: Main story complete — free roam continues / Keep riding",
+  "midLate": {
+   "late": "late-done",
+   "mainDone": true,
+   "resolveChoice": "families",
+   "tollPath": "unset",
+   "samPath": "neutral",
+   "nathanChoice": "silent",
+   "ledgerFound": true,
+   "brandSeen": true,
+   "pikeStance": "contradict"
+  },
+  "missionHud": {
+   "id": "L6",
+   "stage": "late-done",
+   "title": "The ride goes on",
+   "next": null
+  },
+  "mode": "play"
+ },
+ {
+  "choice": "cut",
+  "cardOpen": true,
+  "cardTitle": "THE ROAD · RESOLVE",
+  "btnText": "3. Take a cut",
+  "ending": "MAIN STORY COMPLETE · FREE ROAM / The road is yours. / The Tollmen beat is settled. Free roam and the whole sandbox continue. No ending screen locks the save. / OBJECTIVE: Main story complete — free roam continues / Keep riding",
+  "midLate": {
+   "late": "late-done",
+   "mainDone": true,
+   "resolveChoice": "cut",
+   "tollPath": "criminal",
+   "samPath": "villainous",
+   "nathanChoice": "silent",
+   "ledgerFound": true,
+   "brandSeen": true,
+   "pikeStance": "contradict"
+  },
+  "missionHud": {
+   "id": "L6",
+   "stage": "late-done",
+   "title": "The ride goes on",
+   "next": null
+  },
+  "mode": "play"
+ },
+ {
+  "choice": "leave",
+  "cardOpen": true,
+  "cardTitle": "THE ROAD · RESOLVE",
+  "btnText": "4. Leave the road",
+  "ending": null,
+  "midLate": {
+   "late": "resolve",
+   "mainDone": false,
+   "resolveChoice": "unset",
+   "tollPath": "unset",
+   "samPath": "villainous",
+   "nathanChoice": "silent",
+   "ledgerFound": true,
+   "brandSeen": true,
+   "pikeStance": "contradict"
+  },
+  "missionHud": {
+   "id": "L5",
+   "stage": "resolve",
+   "title": "The ledger",
+   "next": "L6"
+  },
+  "mode": "play"
+ }
+]

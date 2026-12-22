@@ -13,7 +13,7 @@ const ok = (cond, msg) => { checks += 1; assert.ok(cond, msg); };
 // --- the ramp table, night by night (explicit numbers, not vibes) ----------
 const expect = [
   // night, cap, speed, dmg, interval, spawn, raid, lootRisk
-  [1, 0, 0, 0, 1.2, 0, 0, 0],
+  [1, 0, 0, 0, 1.2, 0, 1, 0],
   [2, 1, 2.2, 5, 1.6, 12, 0, 0.1],
   [3, 2, 2.45, 6, 1.5, 10, 0, 0.2],
   [4, 4, 2.6, 8, 1.4, 8, 1, 0.3],
@@ -34,21 +34,23 @@ for (const [n, cap, speed, dmg, hitInt, spawn, raid, risk] of expect) {
 ok(NIGHT_RAMP.length === 10, 'table covers nights 1-10');
 ok(Object.isFrozen(NIGHT_RAMP) && NIGHT_RAMP.every(r => Object.isFrozen(r)), 'table frozen');
 
-// Settled shape: 1 quiet, 2 a little quiet, 3 event no raid, raid from 4.
-ok(isQuietNight(1) && nightProfile(1).hollowCap === 0, 'night 1 truly quiet');
+// F7 D1: night 1 is one slow Hallow bump scene (raid 1, no chasers); 2 a little
+// quiet, 3 event no raid, first raider raid night 4.
+ok(nightProfile(1).hollowCap === 0 && nightProfile(1).raidCount === 1 && nightProfile(1).event === 'hallow-bump'
+  && !isQuietNight(1), 'night 1 is the one slow Hallow bump scene, no chasers');
 ok(nightProfile(2).hollowCap === 1 && nightProfile(2).raidCount === 0, 'night 2 a little quiet');
 ok(nightProfile(3).event === 'door-silhouette' && nightProfile(3).raidCount === 0,
   'night 3 is the scripted beat, not a raid');
-ok(!isRaidNightRamp(1) && !isRaidNightRamp(2) && !isRaidNightRamp(3) && isRaidNightRamp(4),
-  'first raider night 4');
+ok(isRaidNightRamp(1) && !isRaidNightRamp(2) && !isRaidNightRamp(3) && isRaidNightRamp(4),
+  'night 1 has the Hallow scene, nights 2-3 no raid, first raider night 4');
 ok(nightProfile(1).defenseHint === 'barricade'
   && nightProfile(3).defenseHint === 'stronger-door'
   && nightProfile(4).defenseHint === 'stronger-door'
   && nightProfile(5).defenseHint === 'fence',
   'defense progression: barricade, stronger door, then fence');
 
-// Ramp only ever nudges up, and caps out (not too hard, phone budget).
-for (let n = 2; n <= 14; n++) {
+// Ramp only ever nudges up (nights 2+; night 1's single Hallow scene is its own plan), and caps out.
+for (let n = 3; n <= 14; n++) {
   const a = nightProfile(n - 1), b = nightProfile(n);
   ok(b.hollowCap >= a.hollowCap && b.raidCount >= a.raidCount
     && b.lootRisk >= a.lootRisk && b.hollowDamage >= a.hollowDamage,
@@ -116,7 +118,8 @@ ok(eveningPrompt(1, 'golden', {}).includes('quiet')
   'day 1 evening: quiet tonight, barricade, place a bed');
 ok(eveningPrompt(1, 'golden', { hasBed: true }).includes('Sleep in your bed'),
   'with a bed the prompt offers sleep');
-ok(eveningPrompt(1, 'dusk', {}).includes('Nothing is coming'), 'night 1 dusk reassures');
+ok(eveningPrompt(1, 'dusk', {}).includes('slow Hallow') && eveningPrompt(1, 'dusk', {}).includes('Barricade the front door'),
+  'night 1 dusk names the one action: barricade the front door');
 ok(eveningPrompt(3, 'golden', { doorTier: 1 }).includes('stronger door'),
   'night 3 evening pushes stronger door');
 ok(eveningPrompt(3, 'golden', { doorTier: 2 }).includes('should hold'),

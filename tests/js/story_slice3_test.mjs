@@ -451,7 +451,8 @@ ok(radioObjPx >= 18, 'radio/sighting card objective is >= 18px (' + radioObjPx +
 const radioLabelPx = Number((hudSrc.match(/\.sh-letter-call-label, #rsw-survival-hud \.sh-radio-label \{[\s\S]*?font: 800 (\d+)px/) || [])[1]);
 ok(radioLabelPx >= 18, 'card label is >= 18px (' + radioLabelPx + 'px)');
 const radioBtnPx = Number((hudSrc.match(/\.sh-radio-card button \{[^}]*font-size: (\d+)px/) || [])[1]);
-ok(radioBtnPx >= 18 && /\.sh-radio-card button \{[^}]*min-height: 44px/.test(hudSrc), 'card buttons are >= 18px text and >= 44px tall');
+const radioBtnH = Number((hudSrc.match(/\.sh-radio-card button \{[^}]*min-height: (\d+)px/) || [])[1]);
+ok(radioBtnPx >= 18 && radioBtnH >= 44, 'card buttons are >= 18px text and >= 44px tall (' + radioBtnPx + 'px text, ' + radioBtnH + 'px tall)');
 const arrivalPx = Number((hudSrc.match(/\.sh-arrival-line, #rsw-survival-hud \.sh-letter-line \{[\s\S]*?font-size: (\d+)px/) || [])[1]);
 ok(arrivalPx >= 18, 'arrival/letter card text is >= 18px (' + arrivalPx + 'px)');
 const btnCombinedPx = Number((hudSrc.match(/\.sh-radio-card button \{[\s\S]*?font-size: (\d+)px; font-weight: 800/) || [])[1]);

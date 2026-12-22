@@ -525,6 +525,10 @@
   body.npc-talking #rsw-survival-hud .sh-raid,
   body.npc-talking #rsw-survival-hud .sh-goal,
   body.npc-talking #rsw-survival-hud .sh-radio-card { display: none !important; }
+  /* F8: late choice cards (up to 5 tap targets) fit 390x844 without scrolling. */
+  @media (max-width: 430px) and (min-height: 800px) {
+    body.survival-mode #npc-dialogue.late-card { max-height: min(56vh, 480px); }
+  }
 
   button:focus-visible,
   [role="button"]:focus-visible,

@@ -16,8 +16,11 @@ import { dirname, join } from 'node:path';
 import { createGuidedStart } from '../../web/guided_start.js';
 import { HOME_SITE, defaultStoryState } from '../../web/story_state.js';
 import {
-  defaultMidLateState, advanceMidLateStory,
+  defaultMidLateState, advanceMidLateStory, lateChoiceCard, PIKE_SITE, TOLL_CHECKPOINT, BOUNTY_SITE, LEDGER_SITE,
 } from '../../web/mid_late_arcs.js';
+import {
+  STORY_SITES, hazardsFromPois, sitesInsideHazards, nearestHazard,
+} from '../../web/f8_tollmen.js';
 import { normalizeMissions, missionHud, completeMission } from '../../web/missions.js';
 import { createDrillFight, PHONE_FEEL } from '../../web/combat_f4.js';
 import { createCombatState, tryDodge, incomingDamage } from '../../web/combat_feel.js';
@@ -25,6 +28,13 @@ import {
   pieceRole, baseGroundAt, yardStatus, damageSummaryLine, repairPillText, buildHintStep, moveBaseOption,
 } from '../../web/base_f6.js';
 import { tollChoiceLabel, TOLL_COST } from '../../web/mid_late_arcs.js';
+import * as THREE from '../../web/three.module.js';
+import {
+  nightKindFor, nightSpawnPlan, duskWarning, dawnReportLines, homesteadCard,
+} from '../../web/f7_nights.js';
+import { nightProfile } from '../../web/night_ramp.js';
+import { dayLengthFor } from '../../web/day_cycle.js';
+import { createNightRaid } from '../../web/night_raid.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VIEW = Object.freeze({ w: 390, h: 844 });
@@ -45,6 +55,7 @@ function loadFiles() {
     baseF6: existsSync(join(ROOT, 'web/base_f6.js')) ? read('web/base_f6.js') : '',
     nightRaid: read('web/night_raid.js'),
     midLateArcs: read('web/mid_late_arcs.js'),
+    story: read('web/story_state.js'),
     haulF5: existsSync(join(ROOT, 'web/haul_f5.js')) ? read('web/haul_f5.js') : '',
     fieldKit: read('web/field_kit.js'),
     weaponsJs: read('web/weapons.js'),
@@ -54,6 +65,7 @@ function loadFiles() {
     livePagesPath: 'docs/evidence/fun_audit/live_pages.json',
     livePages: existsSync(join(ROOT, 'docs/evidence/fun_audit/live_pages.json'))
       ? JSON.parse(read('docs/evidence/fun_audit/live_pages.json')) : null,
+    pois: JSON.parse(read('data/game/pois.json')),
   };
 }
 
@@ -781,6 +793,119 @@ function checkF5ReloadFromReserve(files) {
 }
 
 // F6 P1: coarse-pointer boot (no baked ground grid) places pieces on the 1205 lot.
+// F7: night 1 is one slow Hallow that bumps the barricade and leaves.
+function checkF7Night1Hallow(files) {
+  const kind = nightKindFor(1);
+  const plan = nightSpawnPlan(1, { ramp: nightProfile(1) });
+  if (kind !== 'hallow') return { ok: false, detail: 'night 1 kind is ' + kind };
+  if (plan.kind !== 'hallow' || plan.wave !== 1 || !plan.passive || plan.maxHits !== 2) return { ok: false, detail: 'night 1 plan wrong: ' + JSON.stringify(plan) };
+  if (plan.hitDamage * plan.maxHits >= 20 || plan.walkSpeed >= 1) return { ok: false, detail: 'night 1 Hallow is not small and slow' };
+  if (nightProfile(1).label !== 'one slow Hallow' || nightProfile(1).raidCount !== 1 || nightProfile(1).hollowCap !== 0) return { ok: false, detail: 'night ramp row 1 not updated for D1' };
+  if (!files.game.includes('...nightSpawnPlan(survivalDay, { deadlineNight: deadlineNightNow(), ramp: nightProfile(survivalDay) })')) return { ok: false, detail: 'nightfall does not start the F7 night plan' };
+  if (!files.nightRaid.includes('const passive = !!(activePlan && activePlan.passive);') || !files.nightRaid.includes('if (maxHits > 0 && a.hitsDone >= maxHits) {')) return { ok: false, detail: 'night raid has no passive / maxHits bump path' };
+  const dusk = duskWarning(1, { barricaded: false, lit: false });
+  if (!dusk.includes('one slow Hallow') || !dusk.includes('Barricade the front door.') || dusk.includes('Light the yard')) return { ok: false, detail: 'night 1 dusk does not name one action: ' + dusk };
+  const lit = duskWarning(1, { barricaded: true, lit: false });
+  if (!lit.includes('Light the yard: one campfire.')) return { ok: false, detail: 'night 1 dusk after barricade does not point at the light: ' + lit };
+  return { ok: true, detail: 'night 1 = one passive slow Hallow, 3 hp x 2 bumps (6 hp max), leaves on its own; dusk names one action (barricade door, then light the yard)' };
+}
+
+// F7: week deadline at zero = visible Shepherd night, never a game over.
+function checkF7DeadlineShepherd(files) {
+  if (nightKindFor(7, { deadlineNight: 7 }) !== 'shepherd') return { ok: false, detail: 'deadline night kind is not shepherd' };
+  if (nightKindFor(6, { deadlineNight: 7 }) !== 'raider' || nightKindFor(8, { deadlineNight: 7 }) !== 'raider') return { ok: false, detail: 'Shepherd leaks outside the deadline night' };
+  const ps = nightSpawnPlan(7, { deadlineNight: 7, ramp: { raidCount: 2 } });
+  if (ps.kind !== 'shepherd' || ps.wave !== 2 || !ps.leaveIfLit) return { ok: false, detail: 'deadline plan wrong: ' + JSON.stringify(ps) };
+  if (!files.story.includes('event:\'week-expired\'') || !files.story.includes('no game over')) return { ok: false, detail: 'story week-expired event / no-game-over line missing' };
+  if (!files.game.includes("if(r.event==='week-expired'){") || !files.game.includes('SHEPHERD_NIGHT_TITLE')) return { ok: false, detail: 'week-expired has no visible Shepherd night card' };
+  if (/weekExpired[^\n]*finishRun|finishRun[^\n]*weekExpired/.test(files.game)) return { ok: false, detail: 'the deadline reaches finishRun (game over)' };
+  if (!files.game.includes("if (kind === 'shepherd') return modelPack.peek(MODEL_IDS.storyNpcs.shepherd)")) return { ok: false, detail: 'Shepherd does not use the Shepherd model' };
+  if (!files.game.includes('isYardLit: () => homeLit(),')) return { ok: false, detail: 'raid does not know if the yard is lit' };
+  if (!files.nightRaid.includes("if (currentMode === 'shepherd' && currentPlan && currentPlan.leaveIfLit")) return { ok: false, detail: 'Shepherd does not leave when the yard is lit' };
+  const hb0 = files.nightRaid.indexOf('function hitBarrier(');
+  const hb1 = files.nightRaid.indexOf('function beginLeaving(');
+  const hb = hb0 > 0 && hb1 > hb0 ? files.nightRaid.slice(hb0, hb1) : '';
+  const litAt = hb.indexOf('currentPlan.leaveIfLit');
+  const dmgAt = hb.indexOf('opts.applyDamage(');
+  if (!(litAt > 0 && dmgAt > 0 && litAt < dmgAt)) return { ok: false, detail: 'the Shepherd light check must run before any damage, in hitBarrier (one hit path, one light check)' };
+  if (hb.slice(dmgAt).includes('currentPlan.leaveIfLit')) return { ok: false, detail: 'a second light check still sits after the damage' };
+  if (!files.game.includes("title: 'NIGHT 3 · 1205', lines: [NIGHT3_EVENT_LINE]") ) return { ok: false, detail: 'night-3 line has no live HUD card' };
+  return { ok: true, detail: 'deadline night = Shepherd kind (wave = raid count), lit yard makes it ride off, visible card at week-expired, no game over' };
+}
+
+// F7: dawn report = three short lines + banked.
+function checkF7DawnThreeLines(files) {
+  const a = dawnReportLines({ kind: 'raider', reason: 'held', damaged: [] });
+  if (a.length !== 3) return { ok: false, detail: 'no-banked report has ' + a.length + ' lines' };
+  if (a[0] !== 'Held: the raiders left at dawn.' || a[1] !== 'Broke: nothing.' || a[2] !== 'Cost: nothing stolen.') return { ok: false, detail: 'report lines wrong: ' + a.join(' | ') };
+  const b = dawnReportLines({ kind: 'raider', reason: 'slain', kills: 2, damaged: [{ label: 'Fence', hp: 34, maxHp: 60, amount: 6 }], summary: 'Damaged: Fence 34/60', banked: 'Banked: 12 wood.' });
+  if (b.length !== 4 || !b[0].includes('2 down') || b[1] !== 'Damaged: Fence 34/60' || !b[2].includes('6 hp off 1 piece') || b[3] !== 'Banked: 12 wood.') return { ok: false, detail: 'full report wrong: ' + b.join(' | ') };
+  if (!files.nightRaid.includes("const reportLines = dawnReportLines({ kind: currentMode, reason: reason || 'raid', damaged, summary, stolen, kills: killsCount });")) return { ok: false, detail: 'night raid does not build the 3-line report' };
+  if (!files.nightRaid.includes('killsCount += 1;') || !files.nightRaid.includes('kills: killsCount,')) return { ok: false, detail: 'kills are not counted in the report' };
+  if (!files.game.includes('if (banked) dawnReport.lines.push(banked);')) return { ok: false, detail: 'dawn report has no banked line' };
+  return { ok: true, detail: 'dawn report: Held / Damaged (what broke) / Cost, plus Banked when anything is held; kills counted' };
+}
+
+// F7: day 10 homestead card, then free roam with the night table held.
+function checkF7HomesteadDay10(files) {
+  if (homesteadCard(9).show) return { ok: false, detail: 'homestead card shows before day 10' };
+  const c = homesteadCard(10, { shown: false });
+  if (!c.show || c.title !== 'DAY 10 · HOMESTEAD' || c.lines.length !== 3) return { ok: false, detail: 'day 10 card wrong' };
+  if (!c.lines.join(' ').includes('Free roam continues') || !c.lines.join(' ').includes('story ending')) return { ok: false, detail: 'card copy missing free roam / story ending' };
+  if (homesteadCard(10, { shown: true }).show) return { ok: false, detail: 'homestead card repeats' };
+  if (!files.game.includes('if (hc.show && !buildMode) showHomesteadCard();') || !files.game.includes('HOMESTEAD_FLAG')) return { ok: false, detail: 'homestead card is not wired at dawn' };
+  if (nightProfile(10).raidCount !== 4 || nightProfile(14).raidCount !== 4 || nightProfile(14).hollowCap !== 16) return { ok: false, detail: 'night table not held after day 10' };
+  return { ok: true, detail: 'day 10 dawn shows DAY 10 · HOMESTEAD once (free roam continues, story ending stays); night table held at 16 Hollow / 4 raiders' };
+}
+
+// F7: day lengths 600 / 660 / 720 / 780 / 840 and docs agree.
+function checkF7DayLengths(files) {
+  const want = [600, 660, 720, 780, 840];
+  for (let d = 1; d <= 5; d++) if (dayLengthFor(d) !== want[d - 1]) return { ok: false, detail: 'day ' + d + ' is ' + dayLengthFor(d) + ' s, expected ' + want[d - 1] };
+  if (dayLengthFor(12) !== 840) return { ok: false, detail: 'day 12 is ' + dayLengthFor(12) + ' s' };
+  const docs = [files.gfp || read('docs/design/STORY_PLOT_DIAGRAM.md'), existsSync(join(ROOT, 'docs/design/FUN_CORE.md')) ? read('docs/design/FUN_CORE.md') : ''];
+  if (/Day 1 is 240 s/.test(docs[0])) return { ok: false, detail: 'STORY_PLOT_DIAGRAM still says Day 1 is 240 s' };
+  if (/dayLengthFor`: 240 s Day 1/.test(docs[1])) return { ok: false, detail: 'FUN_CORE still says dayLengthFor 240 s Day 1' };
+  return { ok: true, detail: 'day lengths match: day 1 600 s, then 660 / 720 / 780 / 840 s; docs agree' };
+}
+
+// F7: a raid stops at the barricade AND at the fence (real night_raid module).
+function checkF7BarricadeStops() {
+  const run = (type, hp, day) => {
+    const state = { pieces: [{ index: 0, type, hp, maxHp: hp, label: type === 'fence' ? 'Fence' : 'Barricade' }], banners: [] };
+    const raid = createNightRaid({
+      THREE, scene: new THREE.Scene(),
+      getPieces: () => state.pieces,
+      footprintOf: () => ({ cx: 0, cy: 0, hw: 1.0, hd: 0.15 }),
+      maxHpOf: (p) => p.maxHp || 100,
+      getSite: () => ({ id: 'site', centre_m: [0, 0], polygon_m: [[-8, -8], [8, -8], [8, 8], [-8, 8]] }),
+      getClaimedSiteId: () => 'site',
+      getPlayer: () => ({ x: 60, y: 60, crouch: false }),
+      onPlayerHit: () => {}, onBanner: () => {},
+      applyDamage: (index, amount) => { const p = state.pieces.find((x) => x.index === index); if (!p) return { ok: false }; const applied = Math.min(p.hp, amount); p.hp -= applied; return { ok: true, index, type: p.type, hp: p.hp, maxHp: p.maxHp, amount: applied, destroyed: p.hp <= 0 }; },
+    });
+    raid.start(day, { kind: 'raider', wave: 1, hitDamage: 3, interval: 0.4 });
+    let stop = null;
+    for (let i = 0; i < 700 && raid.isActive(); i++) {
+      raid.update(0.1);
+      const a = raid.state().actors[0];
+      if (a && a.state === 'attacking') { stop = a; break; }
+    }
+    for (let i = 0; i < 40 && raid.isActive(); i++) raid.update(0.1);
+    const rep = raid.getReport() || (raid.atDawn(), raid.getReport());
+    return { stop, hp: state.pieces[0].hp, rep };
+  };
+  const b = run('barricade', 30, 4);
+  if (!b.stop) return { ok: false, detail: 'barricade: raider never reached and stopped at it' };
+  if (Math.abs(b.stop.y) <= 0.15) return { ok: false, detail: 'barricade: raider walked inside the footprint (y ' + b.stop.y + ')' };
+  if (!(b.hp < 30)) return { ok: false, detail: 'barricade: no hp lost' };
+  if (!b.rep || !b.rep.damaged.length || b.rep.damaged[0].type !== 'barricade' || !b.rep.lines[1].startsWith('Damaged: Barricade')) return { ok: false, detail: 'barricade: report does not list the barricade' };
+  const f = run('fence', 24, 5);
+  if (!f.stop || Math.abs(f.stop.y) <= 0.15 || !(f.hp < 24)) return { ok: false, detail: 'fence: raider did not stop outside and hit it' };
+  if (!f.rep || f.rep.damaged[0].type !== 'fence') return { ok: false, detail: 'fence: report does not list the fence' };
+  return { ok: true, detail: 'raiders stop outside the barricade (y ' + b.stop.y + ', hp 30->' + b.hp + ') and the fence (y ' + f.stop.y + ', hp 24->' + f.hp + '); dawn report lists each' };
+}
+
 function checkF6PhonePlace(files) {
   const lot = { x: 158, y: -681 };
   const phone = baseGroundAt({ grid: () => NaN, fallback: () => 9.5 }, lot.x, lot.y);
@@ -913,7 +1038,98 @@ const CHECKS = [
   { id: 'f6-repair-loop', finding: 'F6', kind: 'module+source', run: (f) => checkF6RepairLoop(f) },
   { id: 'f6-toll-label', finding: 'F6', kind: 'module+source', run: (f) => checkF6TollLabel(f) },
   { id: 'f6-palette-targets', finding: 'F6', kind: 'css+source', run: (f) => checkF6PaletteTargets(f) },
+  { id: 'f7-night1-hallow', finding: 'F7', kind: 'behaviour+source', run: (f) => checkF7Night1Hallow(f) },
+  { id: 'f7-deadline-shepherd', finding: 'F7', kind: 'module+source', run: (f) => checkF7DeadlineShepherd(f) },
+  { id: 'f7-dawn-three-lines', finding: 'F7', kind: 'module+source', run: (f) => checkF7DawnThreeLines(f) },
+  { id: 'f7-homestead-day10', finding: 'F7', kind: 'module+source', run: (f) => checkF7HomesteadDay10(f) },
+  { id: 'f7-day-lengths', finding: 'F7', kind: 'behaviour+docs', run: (f) => checkF7DayLengths(f) },
+  { id: 'f7-barricade-stops', finding: 'F7', kind: 'behaviour', run: (f) => checkF7BarricadeStops(f) },
+  { id: 'f8-no-anywhere-autopick', finding: 'F8', kind: 'behaviour+source', run: (f) => checkF8NoAnywhereAutopick(f) },
+  { id: 'f8-pike-off-hazard', finding: 'F8', kind: 'module+data', run: (f) => checkF8PikeOffHazard(f) },
+  { id: 'f8-no-site-in-hazard', finding: 'F8', kind: 'module+data', run: (f) => checkF8NoSiteInHazard(f) },
+  { id: 'f8-late-cards-fit', finding: 'F8', kind: 'css+module', run: (f) => checkF8LateCardsFit(f) },
 ];
+
+// F8: no anywhere auto-pick — every late Use is a real choice at the site.
+function checkF8NoAnywhereAutopick(files) {
+  const live = files.game.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l));
+  const bad = live.filter((l) => /anywhere\s*:\s*true/.test(l));
+  if (bad.length) return { ok: false, detail: 'game.js still has { anywhere: true }: ' + bad[0].trim().slice(0, 80) };
+  const a = files.game.indexOf('function applyMidLateUse()');
+  const b = files.game.indexOf('function tickWantedHud()', a);
+  const body = (a > 0 && b > a ? files.game.slice(a, b) : '').replace(/\/\/[^\n]*/g, '');
+  if (!body) return { ok: false, detail: 'applyMidLateUse not found' };
+  if (/'pay-toll'|'pike-play-along'|'tell-families'/.test(body)) return { ok: false, detail: 'applyMidLateUse still has pay-toll / pike-play-along / tell-families defaults' };
+  if (!body.includes('return openLateChoiceCard();')) return { ok: false, detail: 'late Use does not open the choice card' };
+  for (const [name, what] of [['checkpoints', 'pay-toll'], ['pike', 'pike-play-along'], ['resolve', 'tell-families']]) {
+    const st = { ...defaultMidLateState(), mid: 'mid-done', late: name, ledgerFound: name === 'resolve', nathanChoice: 'silent' };
+    const r = advanceMidLateStory(st, { chits: 9, letterTaken: true, deadContacts: [], hostileContacts: [], contacts: {}, ledgerBeat: true, anywhere: true, action: what });
+    if (r.event) return { ok: false, detail: `mid_late_arcs still accepts ctx.anywhere for ${what}` };
+    const site = name === 'checkpoints' ? TOLL_CHECKPOINT : PIKE_SITE;
+    const okAt = advanceMidLateStory(st, { chits: 9, letterTaken: true, deadContacts: [], hostileContacts: [], contacts: {}, ledgerBeat: true, x: site.x, y: site.y, action: what });
+    if (!okAt.event) return { ok: false, detail: `${what} at the site no longer advances` };
+  }
+  if (/const at = [^\n]*ctx\.anywhere/.test(files.midLateArcs.replace(/\/\/[^\n]*/g, ''))) return { ok: false, detail: 'a late at-guard still accepts ctx.anywhere' };
+  return { ok: true, detail: 'no { anywhere: true } in game.js; late guards need the player at the site; anywhere alone cannot pay, play along with Pike or resolve' };
+}
+
+// F8: the Pike scene is off the Strip hazards.
+function checkF8PikeOffHazard(files) {
+  const haz = hazardsFromPois(files.pois);
+  const strip = haz.filter((h) => h.poiId === 'strip');
+  if (!strip.some((h) => h.id === 'h_strip_1' && h.radius === 10) || !strip.some((h) => h.id === 'h_strip_2' && h.radius === 12)) return { ok: false, detail: 'Strip fire/noise hazards missing from pois.json' };
+  const n = nearestHazard(PIKE_SITE.x, PIKE_SITE.y, haz);
+  if (!(n && n.clear > 0)) return { ok: false, detail: `PIKE_SITE (${PIKE_SITE.x}, ${PIKE_SITE.y}) is inside hazard ${n && n.hazard} (dist ${n && n.dist}, r ${n && n.radius})` };
+  const dStrip = Math.hypot(PIKE_SITE.x - 2180, PIKE_SITE.y - (-2650));
+  if (!(dStrip > 12 && dStrip <= 28)) return { ok: false, detail: `PIKE_SITE is ${dStrip.toFixed(1)} m from the Strip centre (must be > 12 and <= 28)` };
+  return { ok: true, detail: `PIKE_SITE (${PIKE_SITE.x}, ${PIKE_SITE.y}) is ${dStrip.toFixed(1)} m from the Strip centre, clear of nearest hazard ${n.hazard} by ${n.clear} m` };
+}
+
+// F8: no story site sits inside any hazard radius.
+function checkF8NoSiteInHazard(files) {
+  const haz = hazardsFromPois(files.pois);
+  if (haz.length < 20) return { ok: false, detail: 'hazard list too short: ' + haz.length };
+  const inside = sitesInsideHazards(STORY_SITES, haz);
+  if (inside.length) return { ok: false, detail: 'sites inside hazards: ' + inside.map((x) => `${x.site} in ${x.hazard} (${x.dist}/${x.radius})`).join(', ') };
+  return { ok: true, detail: `${STORY_SITES.length} story sites checked against ${haz.length} hazard radii: none inside` };
+}
+
+// F8: late choice cards fit 390x844 without scrolling and every button is tappable.
+function checkF8LateCardsFit(files) {
+  if (!files.html.includes('body.survival-mode #npc-dialogue.late-card { max-height: min(56vh, 480px); }')) return { ok: false, detail: 'late-card cap rule missing' };
+  if (!files.html.includes('#npc-dialogue button { min-height: 50px; font-size: 18px; }')) return { ok: false, detail: 'late card buttons are under 50 px on phones' };
+  const radioBtn = files.survivalHud.match(/#rsw-survival-hud \.sh-radio-card button \{[^}]*min-height:\s*(\d+)px/);
+  if (!radioBtn || Number(radioBtn[1]) < 46) return { ok: false, detail: 'radio card dismiss buttons are ' + (radioBtn ? radioBtn[1] : 'missing') + ' px, under 46 px' };
+  const CARD_MAX = Math.min(Math.round(VIEW.h * 0.56), 480);
+  const INNER = (VIEW.w - 20) - 24;
+  const glyph = (ch, px) => (ch === ' ' ? 0.28 : /[ilI1.,:;'\u2019!|]/.test(ch) ? 0.30 : /[mwMW]/.test(ch) ? 0.80 : /[A-Z]/.test(ch) ? 0.66 : /[\u2014\u2013\u201c\u201d]/.test(ch) ? 0.9 : 0.53) * px;
+  const linesOf = (s, width, px) => { let lines = 1, cur = 0; for (const w of String(s).split(/\s+/)) { const ww = [...w].reduce((n, ch) => n + glyph(ch, px), 0) + glyph(' ', px); if (cur + ww > width && cur > 0) { lines += 1; cur = ww; } else cur += ww; } return lines; };
+  const hOf = (card) => {
+    const h2 = linesOf(card.name, INNER, 18 * 1.06) * 18 * 1.2 + 6;
+    const p = linesOf(card.prompt, INNER, 18) * 18 * 1.42 + 10;
+    let b = 0;
+    card.choices.forEach((c, i) => { const l = linesOf((i + 1) + '. ' + c.label, INNER - 24, 18); b += Math.max(50, 24 + l * 18 * 1.2) + 8; });
+    b += Math.max(50, 24 + 18 * 1.2) + 8;
+    return Math.round(24 + h2 + p + b);
+  };
+  const live = { deadContacts: [], hostileContacts: [], contacts: {}, letterTaken: true, ledgerBeat: true, wanted: 0 };
+  const dead = { deadContacts: ['npc-nathan', 'npc-vernon-pike'], hostileContacts: [], contacts: { 'npc-nathan': 'dead', 'npc-vernon-pike': 'dead' }, letterTaken: false, ledgerBeat: true, wanted: 4 };
+  const states = [
+    { late: 'checkpoints' }, { late: 'council' }, { late: 'pike' }, { late: 'bounty' },
+    { late: 'resolve' }, { late: 'resolve', ledgerFound: true, nathanChoice: 'unset' }, { late: 'resolve', ledgerFound: true, nathanChoice: 'silent' },
+  ];
+  let worst = 0, worstName = '';
+  for (const ctx of [live, dead]) {
+    for (const s of states) {
+      const card = lateChoiceCard({ ...defaultMidLateState(), mid: 'mid-done', ...s }, ctx);
+      if (!card) return { ok: false, detail: 'late card missing for ' + JSON.stringify(s) };
+      const h = hOf(card);
+      if (h > worst) { worst = h; worstName = card.id + ' (' + card.choices.length + ' choices)'; }
+    }
+  }
+  if (worst > CARD_MAX) return { ok: false, detail: `tallest late card ${worst} px (${worstName}) is over the ${CARD_MAX} px cap` };
+  return { ok: true, detail: `late cards fit 390x844: tallest ${worst} px (${worstName}) under the ${CARD_MAX} px cap; buttons 50 px, radio dismiss buttons ${radioBtn[1]} px, Walk away in the same card` };
+}
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --
 function fixedFixtures(files) {
