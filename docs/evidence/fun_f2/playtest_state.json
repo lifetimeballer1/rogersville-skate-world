@@ -1,0 +1,155 @@
+{
+  "milestone": "F2 mission framework",
+  "date": "2026-12-22",
+  "build": "branch f2-mission-framework (web/ + data/game/missions.json + index.html); head SHA in the PR",
+  "device": "390x844 iframe wrapper (/_f2_probe/wrap.html, a cache-busted copy of index.html with symlinks to the same files; not committed), cloud browser",
+  "pointer": "mouse; wrapper zoomed to 0.76 so the whole 844 px frame sits in the 659 px window (iframe layout stays 390x844). Card, choice and journal buttons were tapped at their real screen position.",
+  "speed_note": "The cloud browser ran at about 0.3-1 fps. Ticks that needed simulation time (hunter walk to the snare, transitions after an action) were advanced with the existing __rsw.stepGame(0.05, 0.05) hook. Player placement used __rsw.setPlayerPos / __rsw.debugSlice.teleport, the clock hook __rsw.survival.cycle, the day hook __rsw.setSurvivalDay, story actions used __rsw.earlyStoryAction, contacts were killed through the real crime path __rsw.commitCrime({kind:'kill', npcId}). One stage rewind (E3 plate/journal) used __rsw.debugSlice.setStory({early:'investigate'}) because the tick after Continue on the E2 card leaves investigate for trap on the same frame when the player stands at the clearing.",
+  "run_a": {
+    "name": "fresh profile, hunter-dead fail-forward path (E1-E4, then week)",
+    "start": "localStorage cleared; title -> Begin; arrival card; Guide owned the E1 plate (story plate off)",
+    "e1": {
+      "ask": "Read Ruth’s letter",
+      "plate_off": true,
+      "journal_now": "Read Ruth’s letter | Skate to the white house at 1205 — 139 m | Arrival card at 1295 Turner Lindsey, then the white house at 1205",
+      "radio_card": "BAG RADIO · STATIC | …help… | OBJECTIVE: Broken “help” — outskirts. Ride out or wait",
+      "card": "E1 · COMPLETE | 1205 is yours | It has no power and no door. | 2 chits | 4 wood | UNLOCKED | 1205 lot and stash | NEXT · E2 Find the voice on the radio",
+      "panel_box_y": [257, 587],
+      "body_scroll": [169, 169],
+      "continue_box_y": [517, 569],
+      "focus": "sh-mission-continue",
+      "wallet_after": {"wood": 14, "cloth": 6, "chits": 2}
+    },
+    "e2": {
+      "plate": "Find the voice on the radio | Ride to the wooded outskirts west of town — 527 m",
+      "plate_box": [8, 50, 215, 118],
+      "guide_mode": "guide-hint (hint chip, no distance)",
+      "card": "E2 · COMPLETE | Someone is out here | The voice does not sound like a person. | 1 chits | 2 cloth | 1 junk | UNLOCKED | Bag radio replay and the clearing cache | NEXT · E3 Go and find the voice",
+      "wallet_after": {"wood": 14, "cloth": 8, "junk": 1, "chits": 3},
+      "learned_after": ["field_repair"]
+    },
+    "e3": {
+      "card": "E3 · COMPLETE | The voice is bait | A note by the bait radio: they come back for it. | 2 chits | 1 food | 1 water | UNLOCKED | The clearing is a known place on the map | NEXT · E4 Set your own trap at the bait radio",
+      "wallet_after": {"food": 1, "water": 1, "chits": 5},
+      "journal_recent": ["The voice again", "The broken “help”", "Arrival"],
+      "note": "E3 completes on the tick after the player reaches the clearing (investigate -> trap). Plate and journal for E3 were recaptured in run B."
+    },
+    "e4": {
+      "path": "set-trap -> hunter-coming; tryHunterMelee at the hunter -> hunter-dead; read-fallback at the trap (fallback-lead); day 2 morning at 1205 (fallback-note) -> week",
+      "ledger": ["The hunter died. I read the torn Shepherd slate and tracks at the trap.", "A Shepherd note at 1205 in the morning: more are coming, one week."],
+      "card": "E4 · COMPLETE | The trap took a life | A torn Shepherd slate says it anyway: more are coming, one week. | 3 chits | 2 metal | 1 cloth | UNLOCKED | Snare kit and a place to hide | NEXT · E5 Make the hunter talk",
+      "outcome": "dead",
+      "wallet_after": {"wood": 14, "metal": 4, "cloth": 9, "chits": 8},
+      "learned_after": ["field_repair", "harden"]
+    }
+  },
+  "fail_forward_run": {
+    "name": "same profile, contacts dead through the reputation module: commitCrime({kind:'kill'}) for npc-nathan, npc-della, npc-may-doss, npc-curtis-hale, npc-leon-ward (wanted 5, deadContacts all five)",
+    "e6_week_nathan_gone": {
+      "plate": "Give Ruth’s letter to Nathan | Read the transmitter repair notes in the cabinet — 2888 m",
+      "step": "Read the transmitter repair notes in the cabinet",
+      "signal": "Transmitter cabinet · repair notes",
+      "failForward": true
+    },
+    "e6_nathan_della_gone": {
+      "plate": "Give Ruth’s letter to Nathan | Read the chalkboard job at the Last Stop — 73 m",
+      "step": "Read the chalkboard job at the Last Stop",
+      "signal": "Chalkboard at the Last Stop",
+      "failForward": true
+    },
+    "e6_card": "E6 · COMPLETE | The tower still stands | The cabinet notes name the next job: panel first, mast next. | 3 chits | 2 cloth | 1 parts | UNLOCKED | The transmitter tower and the cabinet notes | NEXT · E7 Defend Rogersville",
+    "e6_ledger": "Della was gone. I read the chalkboard job at the Last Stop.",
+    "e7_plate_defend_council_gone": "Defend Rogersville | Swing at the Hallows in the square — 31 m",
+    "e7_defend": "four swing-hallow hits at the Hallow positions from __rsw.debugSlice.cast() -> council",
+    "e7_council_gone": "earlyStoryAction('talk-council') with every council member dead -> read-council-notice -> power-out (councilPledge notice); repair-power at the generator -> power -> home",
+    "e7_card": "E7 · COMPLETE | The notice stays up | The council is gone, the street is clear, and the lights come back on. | 4 chits | 6 wood | 2 metal | UNLOCKED | Town lights on — the generator holds | NEXT · E8 Make 1205 your home",
+    "e7_ledger": "The council was gone. I read the council notice on the Town Hall board."
+  },
+  "after_reload": {
+    "how": "page reloaded (wrapper location.reload), title -> load screen tap -> Begin · Survival; profile read from localStorage rsw.survival.v2",
+    "mode": "play",
+    "early": "home",
+    "mission_active": "E8 Make 1205 your home — Make 1205 Turner Lindsey home — own grid — 139 m",
+    "wallet": {"wood": 20, "metal": 6, "cloth": 11, "parts": 1, "food": 1, "water": 1, "fuel": 0, "junk": 1, "chits": 15},
+    "saved_wallet_in_localStorage": {"wood": 20, "metal": 6, "cloth": 11, "parts": 1, "food": 1, "water": 1, "fuel": 0, "junk": 1, "chits": 15},
+    "economy_learned": ["field_repair", "harden", "bandage", "brace_repair"],
+    "trust": {"nathan": 1, "della": 1, "council": 1, "hunter": 0},
+    "missionsDone": [{"id": "E1", "day": 1}, {"id": "E2", "day": 1}, {"id": "E3", "day": 1}, {"id": "E4", "day": 2}, {"id": "E6", "day": 2}, {"id": "E7", "day": 1}],
+    "ledger": [
+      {"id": "fallback-lead", "beat": "hunter-dead", "text": "The hunter died. I read the torn Shepherd slate and tracks at the trap.", "day": 1},
+      {"id": "fallback-note", "beat": "week", "text": "A Shepherd note at 1205 in the morning: more are coming, one week.", "day": 2},
+      {"id": "E6", "beat": "nathan", "text": "Della was gone. I read the chalkboard job at the Last Stop.", "day": 2},
+      {"id": "E7", "beat": "street-fight-power", "text": "The council was gone. I read the council notice on the Town Hall board.", "day": 1}
+    ],
+    "rewardLog": [
+      {"id": "E1", "day": 1, "chits": 2, "items": {"wood": 4}, "recipes": [], "trust": {}},
+      {"id": "E2", "day": 1, "chits": 1, "items": {"cloth": 2, "junk": 1}, "recipes": ["field_repair"], "trust": {}},
+      {"id": "E3", "day": 1, "chits": 2, "items": {"food": 1, "water": 1}, "recipes": [], "trust": {}},
+      {"id": "E4", "day": 2, "chits": 3, "items": {"metal": 2, "cloth": 1}, "recipes": ["harden"], "trust": {}},
+      {"id": "E6", "day": 2, "chits": 3, "items": {"cloth": 2, "parts": 1}, "recipes": ["bandage"], "trust": {"nathan": 1}},
+      {"id": "E7", "day": 1, "chits": 4, "items": {"wood": 6, "metal": 2}, "recipes": ["brace_repair"], "trust": {"council": 1, "della": 1}}
+    ],
+    "journal_open": true,
+    "journal_body_scroll": {"scrollHeight": 907, "clientHeight": 726, "overflowY": "auto"},
+    "journal_close_box": [32, 779, 358, 831],
+    "journal_last_beats": ["The street and the lights", "The transmitter", "The trap"]
+  },
+  "run_b": {
+    "name": "fresh profile (localStorage cleared again), caught path, walks E1 to E5",
+    "start": "title -> Begin; arrival card; Read Ruth’s letter; letter closed",
+    "e1": {
+      "trigger": "clock hook to dusk (cycle 480 of 600); the broken radio call fires",
+      "radio_card": "BAG RADIO · STATIC …help… / OBJECTIVE: Broken “help” — outskirts. Ride out or wait / Play call again / Got it",
+      "order": "radio card first, E1 completion card queued behind it (F1 flow kept)",
+      "journal_now": "Read Ruth’s letter | Skate to the white house at 1205 — 139 m",
+      "card": "E1 · COMPLETE | 1205 is yours | It has no power and no door. | 2 chits | 4 wood | UNLOCKED | 1205 lot and stash | NEXT · E2 Find the voice on the radio"
+    },
+    "e2": {
+      "plate": "Find the voice on the radio | Ride to the wooded outskirts west of town — 566 m (player at 0,-600)",
+      "check": "round(hypot(420-0, -980+600)) = 566",
+      "card": "E2 · COMPLETE (same as run A) -> E3"
+    },
+    "e3": {
+      "plate": "Go and find the voice | Ride to the clearing at the wooded outskirts — 428 m (player at 0,-900, stage rewound to investigate with __rsw.debugSlice.setStory after the E2 card; E3 was already in missionsDone so no second card or reward)",
+      "journal_now": ["Go and find the voice", "Ride to the clearing at the wooded outskirts — 428 m", "The clearing at the wooded outskirts · the bait radio on its loop"],
+      "journal_last_beats": ["The voice again", "The broken “help”"]
+    },
+    "e4": {
+      "path": "set-trap at the clearing -> hunter-coming; player moved to (620,-830) out of sight; 265 __rsw.stepGame(0.05) steps -> hunter walks into the snare -> caught; teleport to town -> town",
+      "steps_ms": 213,
+      "plate_caught": "Walk the hunter to town — 0 m",
+      "card": "E4 · COMPLETE | The trap is sprung | The town has a prisoner, or a slate that says the same thing: more are coming. | 3 chits | 2 metal | 1 cloth | UNLOCKED | Snare kit and a place to hide | NEXT · E5 Make the hunter talk",
+      "outcome": "caught"
+    },
+    "e5": {
+      "plate_town": "Make the hunter talk | Question the hunter in town — 0 m",
+      "dialogue": "Captured hunter | He stares at the dirt. The town waits behind Eli. What does Eli ask first? | 1. “Who sent you?” | 2. “How many more are coming?” | 3. “You fish for towns with power. Why?” | Walk away",
+      "choice_1_tapped": "1. “Who sent you?” -> silent, hunterAsk sent, ledger \"I asked the hunter: “Who sent you?”\"",
+      "plate_silent": "Make the hunter talk | Beat him up — make him talk — 0 m",
+      "journal_now_silent": ["Make the hunter talk", "Beat him up — make him talk — 0 m", "The tied hunter in the town square · the council waits behind Eli"],
+      "hunter_beat_dialogue": "Captured hunter | Silent. The council does not stop Eli. How does he make him talk? | 1. Beat him up — make him talk | 2. Beat him, then ask again | 3. Offer water — then beat him anyway | Walk away",
+      "choice_1_tapped_2": "1. Beat him up — make him talk -> week, ledger \"I beat the hunter until he talked.\"",
+      "card": "E5 · COMPLETE | One week | More hunters are coming. Rogersville has seven days to prepare. | 2 chits | 2 food | UNLOCKED | One week’s warning — the week counter | NEXT · E6 Give Ruth’s letter to Nathan",
+      "rewardLog_E5": {"id": "E5", "day": 1, "chits": 2, "items": {"food": 2}, "recipes": [], "trust": {"hunter": -1}},
+      "trust_after": {"nathan": 0, "della": 0, "council": 0, "hunter": -4},
+      "wallet_after": {"wood": 14, "metal": 4, "cloth": 9, "food": 3, "water": 1, "chits": 10},
+      "missionsDone": ["E1", "E2", "E3", "E4", "E5"],
+      "ledger": ["I asked the hunter: “Who sent you?”", "I beat the hunter until he talked."],
+      "next_plate": "Give Ruth’s letter to Nathan | Ride to the transmitter tower at the edge of town — 42 m",
+      "journal_recent": ["One week", "The trap", "The voice again"]
+    }
+  },
+  "checks": {
+    "missions_test": "missions PASS (25 checks)",
+    "fun_smoke": "11 checks: 1 failed (late-use-no-choice, the only known one), 10 passed",
+    "fun_smoke_selftest": "selftest OK: all checks pass when the regressions are fixed",
+    "pytest": "190 passed, 1 skipped"
+  },
+  "not_proven_here": [
+    "Real iPhone touch HUD, safe-area insets and frame rate: not re-tested in F2.",
+    "Natural play through the hunter snare at 4.2 m/s in the cloud browser: the hunter walk was advanced with __rsw.stepGame, not by waiting in real time.",
+    "E3 plate/journal in run B used a stage rewind (__rsw.debugSlice.setStory) because the stage advances on the frame after Continue.",
+    "E1-E5 were walked in two fresh-profile runs: run A (hunter-dead) covers E1-E4 + fail-forward notes; run B (caught) covers E1-E5 with the town and hunter choice.",
+    "Mid (M1-M6) and late (L1-L6) missions are covered by data shape and missionHud() behaviour tests in tests/js/missions_test.mjs, not by a browser walk."
+  ]
+}

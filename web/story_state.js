@@ -121,7 +121,61 @@ export function defaultStoryState() {
     // power restored (lights stay on), sabotage note read. Old saves default
     // cleanly; a save already past the generator reads as power restored.
     hallowWatcherSeen: false, letterHanded: false, sabotageNoteRead: false, powerRestored: false,
+    // F2 mission framework: completed beats (id + day), the choice ledger in
+    // the player's own words, and the reward log (what each beat paid).
+    // Old saves default to empty lists.
+    missionsDone: [], ledger: [], rewardLog: [],
   };
+}
+
+function normalizeLedger(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const e of raw.slice(-40)) {
+    if (!e || typeof e !== 'object') continue;
+    const text = String(e.text || '').trim().slice(0, 180);
+    if (!text) continue;
+    out.push({
+      id: String(e.id || '').slice(0, 48), beat: String(e.beat || '').slice(0, 40),
+      text, day: clampInt(e.day, 1, 9999),
+    });
+  }
+  return out;
+}
+
+function normalizeMissionLog(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const e of raw.slice(-40)) {
+    if (!e || typeof e !== 'object' || !String(e.id || '').trim()) continue;
+    out.push({ id: String(e.id).slice(0, 16), day: clampInt(e.day, 1, 9999) });
+  }
+  return out;
+}
+
+function normalizeRewardLog(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const e of raw.slice(-40)) {
+    if (!e || typeof e !== 'object' || !String(e.id || '').trim()) continue;
+    const items = {};
+    for (const [k, v] of Object.entries(e.items && typeof e.items === 'object' ? e.items : {})) {
+      const n = clampInt(v, 0, 9999);
+      if (n > 0) items[String(k).slice(0, 24)] = n;
+    }
+    const trust = {};
+    for (const [k, v] of Object.entries(e.trust && typeof e.trust === 'object' ? e.trust : {})) {
+      const n = Math.round(Number(v));
+      if (Number.isFinite(n) && n) trust[String(k).slice(0, 24)] = n;
+    }
+    out.push({
+      id: String(e.id).slice(0, 16), day: clampInt(e.day, 1, 9999),
+      chits: clampInt(e.chits, 0, 9999), items,
+      recipes: Array.isArray(e.recipes) ? e.recipes.map((r) => String(r).slice(0, 60)).filter(Boolean) : [],
+      trust,
+    });
+  }
+  return out;
 }
 
 const EARLY_STAGE_IDS = ['none','help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'];
@@ -162,6 +216,9 @@ export function normalizeStoryState(raw) {
     letterHanded: src.letterHanded === undefined ? LETTER_DONE_STAGES.includes(early) : !!src.letterHanded,
     sabotageNoteRead: !!src.sabotageNoteRead,
     powerRestored: src.powerRestored === undefined ? POWER_DONE_STAGES.includes(early) : !!src.powerRestored,
+    missionsDone: normalizeMissionLog(src.missionsDone),
+    ledger: normalizeLedger(src.ledger),
+    rewardLog: normalizeRewardLog(src.rewardLog),
   };
 }
 

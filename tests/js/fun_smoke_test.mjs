@@ -18,6 +18,7 @@ import { HOME_SITE } from '../../web/story_state.js';
 import {
   defaultMidLateState, advanceMidLateStory,
 } from '../../web/mid_late_arcs.js';
+import { normalizeMissions, missionHud } from '../../web/missions.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VIEW = Object.freeze({ w: 390, h: 844 });
@@ -33,6 +34,8 @@ function loadFiles() {
     game: read('web/game.js'),
     baseBuild: read('web/base_build.js'),
     touchHud: read('web/touch_hud.js'),
+    missions: normalizeMissions(JSON.parse(read('data/game/missions.json'))),
+    journalUi: existsSync(join(ROOT, 'web/journal_ui.js')) ? read('web/journal_ui.js') : '',
     baseSites: JSON.parse(read('data/game/base_sites.json')),
     livePagesPath: 'docs/evidence/fun_audit/live_pages.json',
     livePages: existsSync(join(ROOT, 'docs/evidence/fun_audit/live_pages.json'))
@@ -378,6 +381,186 @@ function checkLateUseHasChoice(files) {
   return { ok: true, detail: `applyMidLateUse() opens a late choice card before advancing${moduleNote}` };
 }
 
+// ---- F2: journal opens ----------------------------------------------------
+// Source + module: #journal-btn lives in the Pause panel, the risk map gets a
+// #rm-journal-btn, both call openJournal() (pause first, then journalUi.open),
+// the sheet body scrolls while the close button sits pinned in the footer
+// (>= 44 px, inside the safe area), and journalModel() gives the sheet an ask.
+function checkF2JournalOpens(files) {
+  const notes = [];
+  const j = files.journalUi;
+  if (!/id="pause"[\s\S]*?id="journal-btn"[\s\S]*?id="story-panel"/.test(files.html)) {
+    return { ok: false, detail: 'index.html: #journal-btn is not in the Pause panel (next to #story-btn)' };
+  }
+  if (!/getElementById\('journal-btn'\)[\s\S]{0,160}?openJournal\(\)/.test(files.game)) {
+    return { ok: false, detail: 'web/game.js: #journal-btn has no openJournal() click handler' };
+  }
+  if (!/id = 'rm-journal-btn'[\s\S]{0,420}?openJournal\(\)/.test(files.game)) {
+    return { ok: false, detail: 'web/game.js: the risk map header has no Journal button wired to openJournal()' };
+  }
+  if (!/function openJournal\(\)\{[\s\S]{0,260}?pauseGame\(\)[\s\S]{0,260}?journalUi\.open\(journalModelNow\(\)\)/.test(files.game)) {
+    return { ok: false, detail: 'web/game.js: openJournal() must pause the game and open the sheet with journalModel()' };
+  }
+  if (!j) return { ok: false, detail: 'web/journal_ui.js is missing' };
+  if (!/\.jr-body \{[^}]*overflow-y:\s*auto/.test(j)) return { ok: false, detail: 'journal body does not scroll (no overflow-y:auto on .jr-body)' };
+  const mh = j.match(/\.jr-close \{[^}]*min-height:\s*(\d+)px/);
+  if (!mh) return { ok: false, detail: 'journal close button has no declared min-height' };
+  if (Number(mh[1]) < 44) return { ok: false, detail: `journal close button is ${mh[1]} px, under 44 px` };
+  if (!/env\(safe-area-inset-top/.test(j) || !/env\(safe-area-inset-bottom/.test(j)) {
+    return { ok: false, detail: 'journal sheet ignores the safe areas (no env(safe-area-inset-*))' };
+  }
+  const foot = j.match(/const foot = el\(doc, 'div', 'jr-foot'\);([\s\S]*?)root\.append\(head, body, foot\)/);
+  if (!foot || !/closeBtn/.test(foot[1]) || !/body\.appendChild|body\.append\(/.test(j)) {
+    return { ok: false, detail: 'journal close button is not pinned in .jr-foot outside the scrolling body' };
+  }
+  // behavioural: the phone sheet gets a real ask from the shipped missions.
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  const e2 = missionHud(files.missions, { early: 'help1', player: { x: 26, y: -630 }, flags: {}, contactsGone: {} });
+  if (!e2 || !e2.ask) return { ok: false, detail: 'journalModel source (missionHud) returned no ask for E2' };
+  const jmSrc = read('web/missions.js');
+  if (!/export function journalModel\(/.test(jmSrc) || !/story\.missionsDone\.slice\(-3\)\.reverse\(\)/.test(jmSrc)) {
+    return { ok: false, detail: 'journalModel() does not cap the recent beats at the last 3' };
+  }
+  return { ok: true, detail: `journal opens from Pause (#journal-btn) and Map (#rm-journal-btn); body scrolls, close ${mh[1]} px pinned in the safe area; E2 ask "${e2.ask}"` };
+}
+
+// ---- F2: completion card fits 844 with its button visible -----------------
+// CSS boxes at 390x844 from the shipped CSS + the DOM order in survival_hud.js:
+// the panel is max-height:100% inside a 12 px safe-area overlay, the body is
+// the only scrolling part (flex:1 1 auto; min-height:0; overflow-y:auto) and
+// the action row is a flex:0 0 auto sibling outside the body, so Continue and
+// Later stay pinned at the bottom inside the 844 px view.
+function checkF2CardFits(files) {
+  const css = files.survivalHud, src = files.survivalHud;
+  const grab = (re, what) => { const m = css.match(re); if (!m) throw new Lack(`cannot read ${what} for the mission card from survival_hud.js`); return m; };
+  const overlayPadT = num(css, /\.sh-mission \{[^}]*padding:\s*calc\((\d+)px \+ env\(safe-area-inset-top/, 'mission overlay top pad');
+  const overlayPadB = num(css, /\.sh-mission \{[^}]*calc\((\d+)px \+ env\(safe-area-inset-bottom/, 'mission overlay bottom pad');
+  const panelPad = grab(/\.sh-mission-panel \{[^}]*padding:\s*(\d+)px \d+px (\d+)px/, 'panel padding');
+  const panelMax = grab(/\.sh-mission-panel \{[^}]*max-height:\s*([^;]+);/, 'panel max-height')[1].trim();
+  grab(/\.sh-mission-body \{[^}]*flex:\s*1 1 auto[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/, 'scrolling body');
+  grab(/\.sh-mission-actions \{[^}]*flex:\s*0 0 auto/, 'pinned action row');
+  const btnH = num(css, /\.sh-mission-actions button \{[^}]*min-height:\s*(\d+)px/, 'button min-height');
+  if (panelMax !== '100%') return { ok: false, detail: `.sh-mission-panel max-height is "${panelMax}", so the card can grow past the view` };
+  if (btnH < 44) return { ok: false, detail: `completion buttons are ${btnH} px, under 44 px` };
+  // DOM: the action row is appended to the panel (not to the scrolling body).
+  if (!/missionPanel\.append\(missionKicker, missionTitle, missionBody, missionActions\);/.test(src)) {
+    return { ok: false, detail: 'mission actions are not a pinned sibling of the scrolling body' };
+  }
+  if (/missionBody\.append\([^)]*missionActions/.test(src)) {
+    return { ok: false, detail: 'mission actions sit inside the scrolling body and can scroll out of view' };
+  }
+  // Geometry estimate at 844: panel max = view - overlay padding; fixed parts
+  // (panel padding, kicker, 2-line title at 23px/1.16, 3 gaps, action row)
+  // must leave a positive scrolling body.
+  const panelMaxH = VIEW.h - overlayPadT - overlayPadB;
+  const fixedH = Number(panelPad[1]) + Number(panelPad[2]) + 11 * 1.2 + 2 * 23 * 1.16 + 3 * 10 + btnH + 2;
+  const bodyH = panelMaxH - fixedH;
+  if (bodyH < 120) return { ok: false, detail: `scrolling body would get ${Math.round(bodyH)} px at 844 (panel ${panelMaxH} px, fixed parts ${Math.round(fixedH)} px)` };
+  if (!/focusEl\(missionContinueBtn\)/.test(src)) return { ok: false, detail: 'Continue is not focused when the card opens' };
+  return { ok: true, detail: `panel max ${panelMaxH} px at 844, fixed parts ${Math.round(fixedH)} px, body scrolls ${Math.round(bodyH)} px, Continue/Later pinned ${btnH} px` };
+}
+
+// ---- F2: the plate shows one step -----------------------------------------
+// Behaviour on the real missions + source: missionHud() gives one ask, one
+// step id, one string and at most one distance; game.js writes mh.ask as the
+// first line and mh.stepText as the second.
+function f2Ctx(early, extra = {}) {
+  return {
+    early, mid: 'none', late: 'none', mainDone: false, day: 1, player: { x: 26, y: -630 },
+    flags: { arrivalSeen: false, letterRead: false, claimed: false, barricaded: false },
+    contactsGone: {}, ...extra,
+  };
+}
+function checkF2PlateOneStep(files) {
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  let n = 0;
+  for (const m of files.missions.filter((x) => x.arc === 'early')) {
+    for (const st of m.stages) {
+      const hud = missionHud(files.missions, f2Ctx(st));
+      if (!hud) return { ok: false, detail: `missionHud() returned nothing for early stage ${st}` };
+      if (hud.id !== m.id) return { ok: false, detail: `stage ${st} shows mission ${hud.id}, expected ${m.id}` };
+      if (typeof hud.step !== 'string' || !hud.stepId) return { ok: false, detail: `${m.id} step is not one step (${hud.stepId})` };
+      const dist = hud.stepText.match(/— \d+ m/g) || [];
+      if (hud.target && dist.length !== 1) return { ok: false, detail: `${m.id} step line carries ${dist.length} distances: "${hud.stepText}"` };
+      if (hud.line !== hud.ask + ' — ' + hud.stepText) return { ok: false, detail: `${m.id} plate line is not ask + one step` };
+      if (m.id === 'E1' && hud.plate !== false) return { ok: false, detail: 'E1 plate must stay off (guide owns it during arrival)' };
+      n++;
+    }
+  }
+  if (!/function storyPlateLine\(\)\{[\s\S]{0,900}?missionHudNow\(\)/.test(files.game)) {
+    return { ok: false, detail: 'web/game.js storyPlateLine() does not read missionHud()' };
+  }
+  if (!/else if \(!night && mh && mh\.plate && storyPlateLine\(\)\) \{ objText = mh\.ask; objSub = mh\.stepText; \}/.test(files.game)) {
+    return { ok: false, detail: 'web/game.js updateSurvivalHud() does not write the mission ask + one step' };
+  }
+  if (!/hud\.setObjective\(objText, objSub\);/.test(files.game)) {
+    return { ok: false, detail: 'the HUD objective only receives one string; the step line is dropped' };
+  }
+  return { ok: true, detail: `${n} early stages each show one ask + one step + one distance (E2 from spawn ${missionHud(files.missions, f2Ctx('help1')).distanceM} m); plate writes mh.ask / mh.stepText` };
+}
+
+// ---- F2: no competing guide distance --------------------------------------
+// Source + behaviour: the guide hint chip text (GUIDE_CHIPS) carries no
+// distance while a story stage is active, the plate keeps exactly one, and
+// the guide hint mode is keyed off the same story plate writer.
+function checkF2NoCompetingDistance(files) {
+  const chips = files.guidedStart.match(/export const GUIDE_CHIPS = \{([\s\S]*?)\};/);
+  if (!chips) throw new Lack('GUIDE_CHIPS not found in web/guided_start.js');
+  if (/\d+\s*m\b/.test(chips[1])) return { ok: false, detail: 'GUIDE_CHIPS contains a distance; the hint chip competes with the plate' };
+  if (!/textEl\.textContent = storyOwnsObjective\(\) && visible \? \('Hint: ' \+ \(GUIDE_CHIPS\[step\.id\] \|\| step\.text\)\) : step\.text;/.test(files.guidedStart)) {
+    return { ok: false, detail: 'the guide hint chip no longer uses GUIDE_CHIPS while the story owns the plate' };
+  }
+  if (!/isStoryPlateActive: \(\) => \{ try \{ return storyPlateActive\(\); \} catch \(e\) \{ return false; \} \}/.test(files.game)) {
+    return { ok: false, detail: 'game.js no longer tells the guide that the story plate is active' };
+  }
+  if (!/function storyPlateActive\(\)\{ return !!storyPlateLine\(\); \}/.test(files.game)) {
+    return { ok: false, detail: 'guide hint mode is not keyed off storyPlateLine()' };
+  }
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  const hud = missionHud(files.missions, f2Ctx('help1'));
+  const dist = (hud.stepText.match(/— \d+ m/g) || []).length;
+  if (dist !== 1) return { ok: false, detail: `the plate carries ${dist} distances on E2, expected 1` };
+  const plateFn = (files.game.match(/function storyPlateLine\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  if (!plateFn) throw new Lack('storyPlateLine() not found in web/game.js');
+  if (!/if\(mh&&mh\.plate\)return mh\.line;/.test(plateFn)) {
+    return { ok: false, detail: 'storyPlateLine() does not return the mission line (ask + one step + distance) when the mission plate is on' };
+  }
+  const distUses = plateFn.match(/earlyDistanceText/g) || [];
+  if (distUses.length !== 1) {
+    return { ok: false, detail: `storyPlateLine() calls earlyDistanceText ${distUses.length} times; only the no-mission fallback may add a distance` };
+  }
+  if (plateFn.indexOf('earlyDistanceText') < plateFn.indexOf('return mh.line;')) {
+    return { ok: false, detail: 'earlyDistanceText is added before the mission branch (double distance on the plate)' };
+  }
+  return { ok: true, detail: `hint chip has no distance (GUIDE_CHIPS clean); the plate carries 1 distance on E2 (${hud.distanceM} m)` };
+}
+
+// ---- F2: fail-forward text names the thing --------------------------------
+// Behaviour: when a contact is dead, hostile or missing the step swaps to the
+// mission's fail-forward note and the ask/signal name the thing, not the person.
+function checkF2FailForwardText(files) {
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  const people = /\b(Nathan|Della|May|Curtis|Leon|Sam|Vernon|Pike|Ruth|Eli)\b/;
+  const probes = [
+    ['E6', 'week', 'npc-nathan', 'Read the transmitter repair notes in the cabinet'],
+    ['E6', 'nathan', 'npc-della', null],
+    ['E7', 'council', 'npc-may-doss', null],
+  ];
+  for (const [id, stage, contact, wantAsk] of probes) {
+    const hud = missionHud(files.missions, f2Ctx(stage, { contactsGone: { [contact]: true } }));
+    if (!hud || hud.id !== id) return { ok: false, detail: `no mission for stage ${stage}` };
+    if (!hud.failForward) return { ok: false, detail: `${id} stage ${stage} did not fail forward when ${contact} is gone` };
+    if (wantAsk && hud.step !== wantAsk) return { ok: false, detail: `${id} fail-forward step is "${hud.step}", expected "${wantAsk}"` };
+    if (people.test(hud.step + ' ' + hud.signal)) {
+      return { ok: false, detail: `${id} fail-forward names a person: ask "${hud.step}", signal "${hud.signal}"` };
+    }
+  }
+  for (const m of files.missions) for (const f of m.failForward) {
+    if (people.test(f.ask) || people.test(f.signal)) return { ok: false, detail: `${m.id} fail-forward entry names a person: "${f.ask}" / "${f.signal}"` };
+  }
+  return { ok: true, detail: 'E6 nathan gone -> "Read the transmitter repair notes in the cabinet" / "Transmitter cabinet · repair notes"; no fail-forward text names a person' };
+}
+
 // ---- registry -------------------------------------------------------------
 const CHECKS = [
   { id: 'guide-home-target', finding: 1, kind: 'behaviour', run: (f, o) => checkGuideHomeTarget(f, o) },
@@ -386,6 +569,11 @@ const CHECKS = [
   { id: 'toast-clipped', finding: 10, kind: 'css-box-estimate', run: (f, o) => checkToastFits(f, o) },
   { id: 'pill-over-needs', finding: 9, kind: 'css-box', run: (f) => checkPillOverNeeds(f) },
   { id: 'late-use-no-choice', finding: 3, kind: 'source+module', run: (f) => checkLateUseHasChoice(f) },
+  { id: 'f2-journal-opens', finding: 'F2', kind: 'source+module', run: (f) => checkF2JournalOpens(f) },
+  { id: 'f2-completion-card-fits', finding: 'F2', kind: 'css-box', run: (f) => checkF2CardFits(f) },
+  { id: 'f2-plate-one-step', finding: 'F2', kind: 'behaviour', run: (f) => checkF2PlateOneStep(f) },
+  { id: 'f2-no-competing-distance', finding: 'F2', kind: 'behaviour', run: (f) => checkF2NoCompetingDistance(f) },
+  { id: 'f2-fail-forward-names-thing', finding: 'F2', kind: 'behaviour', run: (f) => checkF2FailForwardText(f) },
 ];
 
 // ---- fixed fixtures for --selftest (provably pass when the code is fixed) --
