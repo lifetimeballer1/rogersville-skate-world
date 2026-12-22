@@ -79,6 +79,15 @@ const KEEP_CLEAR = [
   { x: 154, y: -683, mature: 18, brush: 7 },
   ...STORY_CLEARINGS,
 ];
+// Wave E: the downtown strip reads as a town street, not a forest tunnel.
+// Thin the roadside canopy inside the downtown core so the Layout A
+// storefronts, self-storage and apartment blocks stay in view.
+const DOWNTOWN_CORE = Object.freeze({ x: 2279, y: -3050, r: 230, fade: 90 });
+function downtownThin(x, y) {
+  const d = Math.hypot(x - DOWNTOWN_CORE.x, y - DOWNTOWN_CORE.y);
+  if (d >= DOWNTOWN_CORE.r + DOWNTOWN_CORE.fade) return 0;
+  return d <= DOWNTOWN_CORE.r ? 1 : 1 - (d - DOWNTOWN_CORE.r) / DOWNTOWN_CORE.fade;
+}
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function mulberry32(seed) {
@@ -171,7 +180,7 @@ function trunk(h, r0, r1, lean = 0) {
 // Greens lifted ~30% from slice 1: at dawn exposure the old palette
 // crushed to near-black silhouettes in the in-game frame.
 function matureGeometry(variant) {
-  const greens = variant ? ['#3d6631', '#4a7a38', '#375c2c'] : ['#426e34', '#52823d', '#3a6330'];
+  const greens = variant ? ['#47573b', '#556648', '#3f4e36'] : ['#4c5c3e', '#5a6c4a', '#44533a'];
   const geoms = [trunk(6.8, 0.4, 0.18, variant ? 0.09 : -0.07)];
   const branch = new THREE.CylinderGeometry(0.07, 0.14, 3.6, 4, 1, true);
   branch.translate(0, 1.6, 0); branch.rotateZ(0.7); branch.translate(0.4, 5.2, 0);
@@ -187,17 +196,17 @@ function matureGeometry(variant) {
 function saplingGeometry() {
   return merge([
     trunk(2.2, 0.07, 0.035, 0.06),
-    lobe(0.15, 2.7, 0, 0.85, '#55823d'),
-    lobe(-0.45, 2.15, 0.25, 0.55, '#4a7434'),
-    lobe(0.55, 2.3, -0.2, 0.5, '#5f8c42'),
+    lobe(0.15, 2.7, 0, 0.85, '#5a6c4a'),
+    lobe(-0.45, 2.15, 0.25, 0.55, '#4f6040'),
+    lobe(0.55, 2.3, -0.2, 0.5, '#647650'),
   ]);
 }
 function brushGeometry() {
   return merge([
-    lobe(0, 0.55, 0, 0.85, '#487033'),
-    lobe(0.65, 0.42, 0.3, 0.58, '#527d3a'),
-    lobe(-0.6, 0.4, -0.25, 0.52, '#40652e'),
-    lobe(0.1, 0.95, -0.35, 0.5, '#5a853e'),
+    lobe(0, 0.55, 0, 0.85, '#4c5c3e'),
+    lobe(0.65, 0.42, 0.3, 0.58, '#566848'),
+    lobe(-0.6, 0.4, -0.25, 0.52, '#445338'),
+    lobe(0.1, 0.95, -0.35, 0.5, '#5e704c'),
   ]);
 }
 // Vine curtain: flattened lobes stacked, placed against building walls.
@@ -205,7 +214,7 @@ function vineGeometry() {
   // Refined: small flat lobes hugging the wall (was burying houses in
   // huge circles); density comes from more patches, not bigger lobes.
   const geoms = [];
-  const cols = ['#456c32', '#4f7838', '#3b5e2c', '#58823d'];
+  const cols = ['#48583c', '#526446', '#3e4d35', '#5c6e4c'];
   for (let i = 0; i < 6; i++) {
     const g = new THREE.OctahedronGeometry(0.58 - i * 0.04, 0);
     g.scale(1.05, 1.1, 0.26);
@@ -215,7 +224,7 @@ function vineGeometry() {
   const tendril = new THREE.OctahedronGeometry(0.3, 0);
   tendril.scale(0.6, 1.8, 0.25);
   tendril.translate(0.55, 1.1, 0.05);
-  geoms.push(addColor(tendril, '#3b5e2c'));
+  geoms.push(addColor(tendril, '#3e4d35'));
   return merge(geoms);
 }
 // Moss patch: two flattened lobes hugging a wall (16 tris).
@@ -223,10 +232,10 @@ function mossGeometry() {
   const geoms = [];
   const a = new THREE.OctahedronGeometry(0.6, 0);
   a.scale(1.4, 0.8, 0.12); a.translate(0, 0, 0);
-  geoms.push(addColor(a, '#58823d'));
+  geoms.push(addColor(a, '#5c6e4c'));
   const b = new THREE.OctahedronGeometry(0.42, 0);
   b.scale(1.25, 0.75, 0.12); b.translate(0.55, -0.28, 0.02);
-  geoms.push(addColor(b, '#4a6e32'));
+  geoms.push(addColor(b, '#4e5e40'));
   return merge(geoms);
 }
 // Sagging green roof cap: three flattened lobes, centre dipped (24 tris).
@@ -236,13 +245,13 @@ function roofGeometry() {
   const geoms = [];
   const c = new THREE.OctahedronGeometry(1, 0);
   c.scale(1, 0.1, 1); c.translate(0, -0.06, 0);
-  geoms.push(addColor(c, '#4f7234'));
+  geoms.push(addColor(c, '#526446'));
   const l = new THREE.OctahedronGeometry(0.72, 0);
   l.scale(1, 0.11, 1); l.translate(-0.8, 0.03, 0.2);
-  geoms.push(addColor(l, '#5a813d'));
+  geoms.push(addColor(l, '#5c6e4c'));
   const r = new THREE.OctahedronGeometry(0.66, 0);
   r.scale(1, 0.11, 1); r.translate(0.85, 0.01, -0.25);
-  geoms.push(addColor(r, '#466632'));
+  geoms.push(addColor(r, '#4a5a3e'));
   return merge(geoms);
 }
 // Grass tuft: three open cones + a low lobe (20 tris), knee-high max.
@@ -251,9 +260,9 @@ function grassGeometry() {
   for (const [x, z, tilt] of [[-0.28, 0.1, 0.35], [0.05, -0.15, -0.2], [0.32, 0.18, 0.5]]) {
     const g = new THREE.ConeGeometry(0.24, 0.72, 4, 1, true);
     g.translate(0, 0.34, 0); g.rotateZ(tilt); g.translate(x, 0, z);
-    geoms.push(addColor(g, '#649040'));
+    geoms.push(addColor(g, '#66784f'));
   }
-  geoms.push(lobe(0, 0.16, 0, 0.42, '#55823d', 0.55));
+  geoms.push(lobe(0, 0.16, 0, 0.42, '#586a48', 0.55));
   return merge(geoms);
 }
 // Fallen century log: mossy trunk on the ground, stub branches up.
@@ -267,8 +276,8 @@ function logGeometry() {
     stub.translate(0, 0.65, 0); stub.rotateZ(rz); stub.translate(x, 0.45, 0.1);
     geoms.push(addColor(stub, '#4a3826'));
   }
-  geoms.push(lobe(-0.8, 0.55, 0.25, 0.85, '#4b7338', 0.5));
-  geoms.push(lobe(1.4, 0.5, -0.2, 0.7, '#55823d', 0.5));
+  geoms.push(lobe(-0.8, 0.55, 0.25, 0.85, '#4e5e40', 0.5));
+  geoms.push(lobe(1.4, 0.5, -0.2, 0.7, '#586a48', 0.5));
   return merge(geoms);
 }
 // Dead snag: bare grey trunk, broken crown, no leaves — a century of rot.
@@ -282,7 +291,7 @@ function snagGeometry() {
     br.translate(0, len / 2, 0); br.rotateZ(rz); br.translate(0, y, 0);
     geoms.push(addColor(br, '#5d554b'));
   }
-  geoms.push(lobe(0.5, 0.4, 0.3, 0.65, '#456c32', 0.6));
+  geoms.push(lobe(0.5, 0.4, 0.3, 0.65, '#48583c', 0.6));
   return merge(geoms);
 }
 // Shade pool: flat octagon disc (24 tris, same as the old roof-mesh
@@ -448,6 +457,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
         const patch = patchNoise(x, y);
         if (rng() > accept(patch)) continue;
         const rg = roadEdgeGap(x, y), bg = buildingGap(x, y);
+        const thin = downtownThin(x, y);
         if (kind === 'mature' && (rg < 1.6 || bg < 2.6)) continue;
         if (kind === 'sapling' && (rg < 0.2 || bg < 0.5)) continue;
         if (kind === 'brush' && (rg < 0.1 || bg < 0.3)) continue;
@@ -462,6 +472,16 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
         if (kind === 'mature') boost = rg < 10 ? 1 : 0.62;
         if (kind === 'sapling') boost = (rg < 2.6 || (bg > 0.5 && bg < 8)) ? 1 : 0.45;
         if (kind === 'brush') boost = rg < 4 ? 1 : 0.7;
+        // Wave E downtown thinning: fewer mature/sapling/brush in the core,
+        // and no mature trunk on the sidewalk or against a storefront wall.
+        // The boost draw still runs so the tile rng stream stays identical.
+        if (thin > 0) {
+          if (kind === 'mature') {
+            boost *= 1 - 0.62 * thin;
+            if (thin > 0.5 && (rg < 3.4 || bg < 6)) boost = 0;
+          } else if (kind === 'sapling') boost *= 1 - 0.45 * thin;
+          else if (kind === 'brush') boost *= 1 - 0.4 * thin;
+        }
         if (rng() > boost) continue;
         out[kind].push({ x, y, wy: h - 0.05, yaw, scaleR, tint });
       }

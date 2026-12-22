@@ -631,9 +631,18 @@ export function createLayoutVisualConsumer({
   try { applySurface(skirtMat, 'concrete', { repeat: 2, bumpScale: 0.03 }); } catch (e) { /* node tests have no canvas */ }
   // Far-range shells: one box per building, shown when the cell drops to
   // low LOD so the skyline stays solid without submitting the full GLB.
+  // Wave E: warm paper-grey shells at each model's real height so the
+  // distant storefronts, apartment blocks and church steeple read through
+  // the fog instead of dark 4.2 m boxes.
+  const SHELL_HEIGHT_M = Object.freeze({
+    'apartment-block': 7.9, 'commercial-storefront': 6.0, 'deli-mile': 5.1,
+    'self-storage': 3.7, 'country-church': 17.3, 'metal-barn': 7.0,
+    'garage-shed': 4.0, 'lakeside-cabin': 4.9, 'ranch-house': 4.6,
+    'orchard-coop-stand': 4.1, 'mobile-home': 3.8,
+  });
   const shellGeo = new THREE.BoxGeometry(1, 1, 1);
   const shellMat = new THREE.MeshStandardMaterial({
-    color: 0x8a8174, roughness: 0.95, metalness: 0, fog: true,
+    color: 0xa89b86, roughness: 0.95, metalness: 0, fog: true,
   });
   const shellMesh = active.length
     ? new THREE.InstancedMesh(shellGeo, shellMat, active.length)
@@ -751,9 +760,10 @@ export function createLayoutVisualConsumer({
           const fw = (p.footprint && p.footprint[0]) || 10;
           const fd = (p.footprint && p.footprint[1]) || 8;
           const g = entryGround(entry);
-          pos.makeTranslation(p.anchor[0], g.seatY + 2.1, -p.anchor[1]);
+          const sh = (SHELL_HEIGHT_M[p.modelId] || 4.2) * entry.scale;
+          pos.makeTranslation(p.anchor[0], g.seatY + sh * 0.5, -p.anchor[1]);
           rot.makeRotationY(p.yaw * Math.PI / 180);
-          scl.makeScale(fw * entry.scale, 4.2, fd * entry.scale);
+          scl.makeScale(fw * entry.scale, sh, fd * entry.scale);
           shellM.multiplyMatrices(pos, rot).multiply(scl);
           shellMesh.setMatrixAt(shellCount++, shellM);
         }

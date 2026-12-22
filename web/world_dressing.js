@@ -81,7 +81,7 @@ export const TREE_CAP = 2300;
 
 export const TREE_KINDS = Object.freeze(['oak', 'gnarl-oak', 'tall-pine', 'cluster-pine']);
 export const TREE_PALETTE = Object.freeze({
-  light: '#90a268', mid: '#627a50', dark: '#465c40', underside: '#364838',
+  light: '#9aab74', mid: '#6c8458', dark: '#4e6446', underside: '#3c4e3e',
   bark: '#74563a', barkDark: '#4e3928', ink: '#14110e',
 });
 export const LAMP_PALETTE = Object.freeze({
@@ -1633,8 +1633,10 @@ export function createWorldDressing({
   });
   // S4: tall clumps lift with a lighter emissive term so sage/moss keeps its
   // hue under the dawn grade instead of washing out to pale cyan-white.
-  const tallMat = makeGrassMaterial('rsw-world-grass-tall-s4', true, 0.30);
-  const dryMat = makeGrassMaterial('rsw-world-grass-dry-v2', false);
+  // Wave E: the 0.85 dry lift read as pale mint-white clumps on the phone
+  // composite; both clumps now keep their sage/straw hue with a low lift.
+  const tallMat = makeGrassMaterial('rsw-world-grass-tall-s4', true, 0.16);
+  const dryMat = makeGrassMaterial('rsw-world-grass-dry-v2', false, 0.32);
   addDisposable(treeMat); addDisposable(lampMat); addDisposable(lensMat);
   addDisposable(glowMat); addDisposable(tallMat); addDisposable(dryMat);
 
