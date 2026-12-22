@@ -44,7 +44,8 @@ ok(!game.includes('gun-pistol') && !game.includes('gun-shotgun') && !game.includ
   'boot source never names firearm GLBs');
 ok(game.includes('findHandR') && game.includes('attachFirearmToHandR'), 'guns attach to hand.R');
 ok(game.includes('playerCycleWeapon') && game.includes('playerReload'), 'cycle/reload live');
-ok(game.includes('SHADER_WARM_BUDGET_MS = 8'), 'shader warm stays on an 8 ms budget');
+ok(game.includes('SHADER_WARM_BUDGET_MS = PHONE_SUSTAINED ? 2 : 8'),
+  'shader warm stays on an 8 ms budget, 2 ms on sustained phones');
 ok(game.includes('tickShaderWarm'), 'spawn frames stagger shader compiles');
 ok(game.includes('yieldTrickleFrame'), 'boot trickle yields between models');
 ok(!game.includes('createOscillator') && !game.includes('noiseBurst'), 'no synth beep audio');

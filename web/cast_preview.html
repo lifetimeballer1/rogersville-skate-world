@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cast preview</title>
+<style>
+  html,body{margin:0;height:100%;background:#e8dfc8;color:#2a1c14;font:16px system-ui,sans-serif;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #bar{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;padding:8px;flex-wrap:wrap}
+  select{font:inherit;padding:8px;background:#fbf6e8;border:2px solid #2a1c14;border-radius:8px}
+  #hud{position:fixed;left:8px;right:8px;bottom:8px}
+</style>
+<script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c" aria-label="Character preview. Drag to turn."></canvas>
+<div id="bar"><select id="group" aria-label="Group"></select><select id="clip" aria-label="Animation"></select></div>
+<div id="hud" role="status"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './examples/jsm/loaders/GLTFLoader.js';
+import { createModelPack } from './model_pack.js';
+import { loadAnimPack, ANIM_PACK_PATH } from './anim_pack.js';
+import { spawnCharacter, CAST, castByGroup } from './cast.js';
+
+const $ = (id) => document.getElementById(id);
+const hud = $('hud');
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#e8dfc8');
+scene.add(new THREE.HemisphereLight('#fff6e0', '#8a7a64', 2.2));
+const sun = new THREE.DirectionalLight('#ffffff', 1.4);
+sun.position.set(-2, 3, 3);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+
+const pack = createModelPack({ GLTFLoader, baseUrl: '../models/', maxConcurrent: 3 });
+let actors = [], turn = 0, ticket = 0, cols = 4, rows = 1;
+
+for (const g of new Set(CAST.map((c) => c.group))) $('group').add(new Option(g, g));
+for (const n of ['Idle', 'Walk', 'Run', 'Sit', 'EmoteWave', 'Point', 'SkateGlide', 'MeleeSwing']) $('clip').add(new Option(n, n));
+const q = new URLSearchParams(location.search);
+if (q.get('group')) $('group').value = q.get('group');
+if (q.get('clip')) $('clip').value = q.get('clip');
+
+function frame() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const needH = rows * 2.3 + 1, needW = cols * 1.25 + 0.4;
+  const dist = Math.max(needH / 2 / half, needW / 2 / (half * camera.aspect));
+  camera.position.set(0, 1.1, dist);
+  camera.lookAt(0, 0.95, 0);
+  camera.updateProjectionMatrix();
+}
+
+async function show() {
+  const mine = ++ticket;
+  for (const a of actors) a.remove();
+  actors = [];
+  const list = castByGroup($('group').value);
+  cols = Math.min(list.length, innerWidth < innerHeight ? 3 : 6);
+  rows = Math.ceil(list.length / cols);
+  frame();
+  hud.textContent = 'Loading…';
+  for (const [i, c] of list.entries()) {
+    const position = { x: (i % cols - (cols - 1) / 2) * 1.25, y: ((rows - 1) / 2 - Math.floor(i / cols)) * 2.3, z: 0 };
+    const actor = await spawnCharacter(pack, c.id, scene, { position, heading: turn });
+    if (mine !== ticket) { if (actor) actor.remove(); return; }
+    if (actor) { actor.play($('clip').value); actors.push(actor); }
+  }
+  hud.textContent = actors.length === list.length
+    ? list.map((c) => c.name).join(' · ')
+    : `${list.length - actors.length} model(s) failed to load`;
+  document.body.dataset.ready = '1';
+}
+
+$('group').onchange = show;
+$('clip').onchange = () => actors.forEach((a) => a.play($('clip').value));
+let dragX = null;
+$('c').onpointerdown = (e) => { dragX = e.clientX; };
+addEventListener('pointerup', () => { dragX = null; });
+addEventListener('pointermove', (e) => {
+  if (dragX === null) return;
+  turn += (e.clientX - dragX) * 0.01; dragX = e.clientX;
+  actors.forEach((a) => { a.figure.rotation.y = turn; });
+});
+addEventListener('resize', frame);
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  actors.forEach((a) => a.update(dt));
+  renderer.render(scene, camera);
+});
+
+await loadAnimPack(new GLTFLoader(), { url: '../' + ANIM_PACK_PATH });
+show();
+</script>
+</body>
+</html>

@@ -69,6 +69,37 @@ export function validateClipTracks(clip, boneNames = BONE_NAMES_19) {
   return { ok: missing.length === 0 && bad.length === 0, missing, bad };
 }
 
+// The pack is authored for hips at this height. Shorter or taller characters
+// need the hips translation scaled, or they float above (or sink into) the road.
+const PACK_HIPS_Y = 0.92;
+const fitted = new WeakMap(); // pack clip -> Map(scale -> refitted clone)
+
+function hipsScale(mixer) {
+  if (typeof mixer.getRoot !== 'function') return 1;
+  const root = mixer.getRoot();
+  const hips = root && root.getObjectByName && root.getObjectByName('hips');
+  if (!hips) return 1;
+  if (hips.userData.restY === undefined) hips.userData.restY = hips.position.y;
+  const k = hips.userData.restY / PACK_HIPS_Y;
+  return k > 0 && Math.abs(k - 1) > 0.01 ? Math.round(k * 1000) / 1000 : 1;
+}
+
+function fitClip(clip, k) {
+  if (k === 1 || typeof clip.clone !== 'function') return clip;
+  let byScale = fitted.get(clip);
+  if (!byScale) fitted.set(clip, byScale = new Map());
+  let out = byScale.get(k);
+  if (!out) {
+    out = clip.clone();
+    for (const track of out.tracks) {
+      if (track.name !== 'hips.position') continue;
+      for (let i = 0; i < track.values.length; i++) track.values[i] *= k;
+    }
+    byScale.set(k, out);
+  }
+  return out;
+}
+
 // Bind pack clips onto a mixer. Pack clips override same-named character
 // clips so polished locomotion wins; missing pack clips leave the GLB clip.
 export function bindAnimPack(mixer, actions, clips, opts = {}) {
@@ -76,11 +107,12 @@ export function bindAnimPack(mixer, actions, clips, opts = {}) {
   const override = opts.override !== false;
   const list = Array.isArray(clips) ? clips : (cached && cached.clips) || [];
   let bound = 0, skipped = 0;
+  const k = hipsScale(mixer);
   for (const clip of list) {
     if (!clip || !clip.name) { skipped++; continue; }
     if (!override && actions[clip.name]) { skipped++; continue; }
     try {
-      const action = mixer.clipAction(clip);
+      const action = mixer.clipAction(fitClip(clip, k));
       actions[clip.name] = action;
       const alias = CLIP_ALIAS[clip.name];
       if (alias) actions[alias] = action;

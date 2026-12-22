@@ -268,9 +268,19 @@
       "bytes": 988824
     },
     {
+      "id": "hollow-child",
+      "file": "hollow-child/hollow-child.glb",
+      "bytes": 332428
+    },
+    {
       "id": "hollow-swarm",
       "file": "hollow-swarm/hollow-swarm.glb",
-      "bytes": 1300472
+      "bytes": 488032
+    },
+    {
+      "id": "hollow-woman",
+      "file": "hollow-woman/hollow-woman.glb",
+      "bytes": 423720
     },
     {
       "id": "item-food",
@@ -398,59 +408,129 @@
       "bytes": 90852
     },
     {
+      "id": "npc-annie",
+      "file": "npc-annie/npc-annie.glb",
+      "bytes": 405376
+    },
+    {
       "id": "npc-curtis-hale",
       "file": "npc-curtis-hale/npc-curtis-hale.glb",
-      "bytes": 1858484
+      "bytes": 466628
+    },
+    {
+      "id": "npc-deacon-reyes",
+      "file": "npc-deacon-reyes/npc-deacon-reyes.glb",
+      "bytes": 611052
     },
     {
       "id": "npc-della",
       "file": "npc-della/npc-della.glb",
-      "bytes": 1629416
+      "bytes": 373316
+    },
+    {
+      "id": "npc-hollis-ferryman",
+      "file": "npc-hollis-ferryman/npc-hollis-ferryman.glb",
+      "bytes": 502304
     },
     {
       "id": "npc-hunter",
       "file": "npc-hunter/npc-hunter.glb",
-      "bytes": 1753352
+      "bytes": 484032
+    },
+    {
+      "id": "npc-june",
+      "file": "npc-june/npc-june.glb",
+      "bytes": 425104
     },
     {
       "id": "npc-leon-ward",
       "file": "npc-leon-ward/npc-leon-ward.glb",
-      "bytes": 1723192
+      "bytes": 432440
+    },
+    {
+      "id": "npc-lila",
+      "file": "npc-lila/npc-lila.glb",
+      "bytes": 406452
+    },
+    {
+      "id": "npc-mara",
+      "file": "npc-mara/npc-mara.glb",
+      "bytes": 460952
     },
     {
       "id": "npc-may-doss",
       "file": "npc-may-doss/npc-may-doss.glb",
-      "bytes": 1476648
+      "bytes": 435920
     },
     {
       "id": "npc-nathan",
       "file": "npc-nathan/npc-nathan.glb",
-      "bytes": 1925424
+      "bytes": 612696
+    },
+    {
+      "id": "npc-old-june",
+      "file": "npc-old-june/npc-old-june.glb",
+      "bytes": 426328
+    },
+    {
+      "id": "npc-pip",
+      "file": "npc-pip/npc-pip.glb",
+      "bytes": 483028
+    },
+    {
+      "id": "npc-ray",
+      "file": "npc-ray/npc-ray.glb",
+      "bytes": 415244
     },
     {
       "id": "npc-red-hollis",
       "file": "npc-red-hollis/npc-red-hollis.glb",
-      "bytes": 1791124
+      "bytes": 497528
+    },
+    {
+      "id": "npc-ruth",
+      "file": "npc-ruth/npc-ruth.glb",
+      "bytes": 394256
+    },
+    {
+      "id": "npc-sable",
+      "file": "npc-sable/npc-sable.glb",
+      "bytes": 557180
     },
     {
       "id": "npc-sam",
       "file": "npc-sam/npc-sam.glb",
-      "bytes": 1632680
+      "bytes": 391148
     },
     {
       "id": "npc-shepherd",
       "file": "npc-shepherd/npc-shepherd.glb",
-      "bytes": 1908024
+      "bytes": 471084
     },
     {
       "id": "npc-tollman",
       "file": "npc-tollman/npc-tollman.glb",
-      "bytes": 1565252
+      "bytes": 454924
+    },
+    {
+      "id": "npc-tomas",
+      "file": "npc-tomas/npc-tomas.glb",
+      "bytes": 489720
     },
     {
       "id": "npc-vernon-pike",
       "file": "npc-vernon-pike/npc-vernon-pike.glb",
-      "bytes": 1712160
+      "bytes": 419332
+    },
+    {
+      "id": "npc-wes",
+      "file": "npc-wes/npc-wes.glb",
+      "bytes": 509888
+    },
+    {
+      "id": "npc-wren",
+      "file": "npc-wren/npc-wren.glb",
+      "bytes": 595836
     },
     {
       "id": "orchard-coop-stand",
@@ -540,17 +620,17 @@
     {
       "id": "raider-night",
       "file": "raider-night/raider-night.glb",
-      "bytes": 3207212
+      "bytes": 567716
     },
     {
       "id": "raider-night-b",
       "file": "raider-night-b/raider-night-b.glb",
-      "bytes": 3335920
+      "bytes": 619360
     },
     {
       "id": "raider-night-c",
       "file": "raider-night-c/raider-night-c.glb",
-      "bytes": 3145292
+      "bytes": 526000
     },
     {
       "id": "ranch-house",
@@ -565,27 +645,27 @@
     {
       "id": "rider-a-slate",
       "file": "rider-a-slate/rider-a-slate.glb",
-      "bytes": 2478360
+      "bytes": 607208
     },
     {
       "id": "rider-b-flannel",
       "file": "rider-b-flannel/rider-b-flannel.glb",
-      "bytes": 1135584
+      "bytes": 437656
     },
     {
       "id": "rider-c-hoodie",
       "file": "rider-c-hoodie/rider-c-hoodie.glb",
-      "bytes": 1096720
+      "bytes": 422184
     },
     {
       "id": "rider-d-workwear",
       "file": "rider-d-workwear/rider-d-workwear.glb",
-      "bytes": 1140448
+      "bytes": 455016
     },
     {
       "id": "rider-e-summer",
       "file": "rider-e-summer/rider-e-summer.glb",
-      "bytes": 1196824
+      "bytes": 430248
     },
     {
       "id": "road-fire-hydrant",
@@ -688,9 +768,74 @@
       "bytes": 253224
     },
     {
+      "id": "town-archivist",
+      "file": "town-archivist/town-archivist.glb",
+      "bytes": 603208
+    },
+    {
+      "id": "town-clerk",
+      "file": "town-clerk/town-clerk.glb",
+      "bytes": 394344
+    },
+    {
+      "id": "town-courier-junior",
+      "file": "town-courier-junior/town-courier-junior.glb",
+      "bytes": 555952
+    },
+    {
+      "id": "town-courier-lead",
+      "file": "town-courier-lead/town-courier-lead.glb",
+      "bytes": 483664
+    },
+    {
+      "id": "town-courier-mechanic",
+      "file": "town-courier-mechanic/town-courier-mechanic.glb",
+      "bytes": 509576
+    },
+    {
+      "id": "town-gardener",
+      "file": "town-gardener/town-gardener.glb",
+      "bytes": 398648
+    },
+    {
       "id": "town-hall",
       "file": "town-hall/town-hall.glb",
       "bytes": 687476
+    },
+    {
+      "id": "town-harvester",
+      "file": "town-harvester/town-harvester.glb",
+      "bytes": 574716
+    },
+    {
+      "id": "town-kid-gardener",
+      "file": "town-kid-gardener/town-kid-gardener.glb",
+      "bytes": 407068
+    },
+    {
+      "id": "town-runner",
+      "file": "town-runner/town-runner.glb",
+      "bytes": 531996
+    },
+    {
+      "id": "town-steward",
+      "file": "town-steward/town-steward.glb",
+      "bytes": 437004
+    },
+    {
+      "id": "town-trader",
+      "file": "town-trader/town-trader.glb",
+      "bytes": 381132
+    },
+    {
+      "id": "town-traveler",
+      "file": "town-traveler/town-traveler.glb",
+      "bytes": 410856
+    },
+    {
+      "id": "town-weigher",
+      "file": "town-weigher/town-weigher.glb",
+      "bytes": 387132
     },
     {
       "id": "trail-suv",
