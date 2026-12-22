@@ -1028,8 +1028,9 @@ export function createNightRaid(opts = {}) {
       }
     }
 
-    for (let ai = actors.length - 1; ai >= 0; ai--) {
-      const a = actors[ai];
+    const roster = actors.slice();
+    for (const a of roster) {
+      if (!a || actors.indexOf(a) < 0) continue;
       if (a.slowT > 0) a.slowT = Math.max(0, a.slowT - step);
       if (a.kvx || a.kvy) {
         moveBodyWithCollision(a, a.kvx * step, a.kvy * step, ACTOR_CLEARANCE, collideBody);
@@ -1135,6 +1136,7 @@ export function createNightRaid(opts = {}) {
               a.pointT = (clip && clip.duration) || 1.2;
             }
             hitBarrier(a, target);
+            if (actors.indexOf(a) < 0) continue;
           }
           syncActorPosition(a, step);
         }
@@ -1170,8 +1172,9 @@ export function createNightRaid(opts = {}) {
         face(a, a.leaveX, a.leaveY, step);
         syncActorPosition(a, step);
         if (remain <= 0.4 || a.leaveT > 22) {
+          const at = actors.indexOf(a);
+          if (at >= 0) actors.splice(at, 1);
           disposeActor(a);
-          actors.splice(ai, 1);
         }
       }
     }

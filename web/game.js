@@ -6087,6 +6087,19 @@ const extraColliders = [];
 const buildingEntry = createBuildingEntry();
 let buildingWallColliders = [];
 let doorBook = createDoorBook(1);
+let doorBookHydrated = false;
+function hydrateDoorBook() {
+  const seed = (survivalProfile && survivalProfile.seed) || 1;
+  doorBook = createDoorBook(seed);
+  const savedDoors = survivalProfile && survivalProfile.flags && survivalProfile.flags.doors;
+  if (Array.isArray(savedDoors) && savedDoors.length) {
+    try { doorBook.load(savedDoors); doorBookHydrated = true; }
+    catch (e) { doorBookHydrated = false; }
+  } else {
+    doorBookHydrated = true;
+  }
+}
+hydrateDoorBook();
 let lockpickCount = 0;
 let lockpickGame = null; // { index, t, window }
 let doorShakeT = 0;
@@ -10018,7 +10031,7 @@ function saveProfileNow() {
   }
   syncBaseToProfile();
   syncLootHaulToProfile();
-  if (doorBook && typeof doorBook.serialize === 'function') {
+  if (doorBook && doorBookHydrated && typeof doorBook.serialize === 'function') {
     if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
     try { survivalProfile.flags.doors = doorBook.serialize(); } catch (e) { /* keep last doors */ }
   }
@@ -15321,11 +15334,7 @@ function startSurvivalMode(deathRespawn = null) {
     } catch (e) {}
   }
   if (survival.loot.refreshGround) survival.loot.refreshGround(); // seat on the final ground/road surface
-  doorBook = createDoorBook(survivalProfile.seed);
-  try {
-    const savedDoors = survivalProfile.flags && survivalProfile.flags.doors;
-    if (Array.isArray(savedDoors) && savedDoors.length) doorBook.load(savedDoors);
-  } catch (e) { /* keep seeded doors */ }
+  hydrateDoorBook();
   setLockpickTotal((survivalProfile.flags && survivalProfile.flags.lockpicks) || 0);
   hideLockpickHud();
   try { reseatInteriorLoot(); } catch (e) { /* doors/loot reseat is best effort */ }
@@ -15563,6 +15572,7 @@ function quitToTitle() {
   leaveCompare();
   if (social) social.clear();
   if (state.survival) {
+    try { saveProfileNow(); } catch (e) { /* keep last saved snapshot */ }
     stopSurvivalMode();
     state.survival = false;
     document.body.classList.remove('survival-mode');
