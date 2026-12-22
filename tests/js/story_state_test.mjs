@@ -73,7 +73,8 @@ ok(!/chemical/i.test(game.split('\n').filter((l) => !l.trim().startsWith('//')).
 
 // First Bible early arc order/timing
 let e=defaultStoryState();
-e=advanceEarlyStory(e,{day:1,progress:.6}).state; eq(e.early,'help1'); eq(e.helpDay,1);
+eq(advanceEarlyStory(e,{day:1,progress:.6}).event,null);
+e=advanceEarlyStory(e,{day:1,progress:.6,barricaded:true}).state; eq(e.early,'help1'); eq(e.helpDay,1);
 eq(earlyTarget(e),HELP_SITE);
 eq(advanceEarlyStory(e,{day:2,progress:.9}).event,null);
 eq(advanceEarlyStory({...e},{day:1,x:HELP_SITE.x,y:HELP_SITE.y}).state.early,'investigate');

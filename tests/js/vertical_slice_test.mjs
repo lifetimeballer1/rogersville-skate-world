@@ -66,7 +66,7 @@ const off = dodgeOffset(0, 1);
 ok(Math.hypot(off.dx, off.dy) > 2, 'dodge steps away');
 
 let s = defaultStoryState();
-s = advanceEarlyStory(s, { day: 1, progress: 0.6 }).state;
+s = advanceEarlyStory(s, { day: 1, progress: 0.6, barricaded: true }).state;
 eq(s.early, 'help1');
 eq(earlyTarget(s), HELP_SITE, 'help1 wayfinding points outskirts');
 s = advanceEarlyStory(s, { day: 1, x: HELP_SITE.x, y: HELP_SITE.y }).state;
@@ -113,7 +113,7 @@ s = advanceEarlyStory(s, { day: 1, action: 'make-home', x: HOME_SITE.x, y: HOME_
 eq(s.early, 'early-done');
 
 const wait = defaultStoryState();
-const h1 = advanceEarlyStory(wait, { day: 1, progress: 0.6 }).state;
+const h1 = advanceEarlyStory(wait, { day: 1, progress: 0.6, barricaded: true }).state;
 eq(advanceEarlyStory(h1, { day: 2, progress: 0.9 }).event, null, 'old wait path still holds');
 
 const game = readFileSync('web/game.js', 'utf8');

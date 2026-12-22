@@ -13446,7 +13446,7 @@ function tickEarlyStory(dt=0.016){
  if(target){placeEarly(earlyMarker,target.x,target.y);
   earlyMarker.rotation.y+=dt*1.4;
   const pulse=1+Math.sin(performance.now()*.004)*.08; earlyMarker.scale.set(pulse,1,pulse);}
- const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y});
+ const r=advanceEarlyStory(storyState,{day:raidDayNow(),progress:dayProgressNow(),x:player.x,y:player.y,barricaded:homeBarricaded()});
  applyEarlyEvent(r);
  syncWeekHud();
  tickTownLife(dt);
@@ -14111,6 +14111,29 @@ function syncWeekHud(){
  survival.hud.setWeek(wc);
 }
 function earlyDistanceText(){const t=earlyTarget(storyState, raidDayNow());if(!t)return'';const d=Math.round(Math.hypot(player.x-t.x,player.y-t.y));return ' — '+d+' m';}
+// F1: one objective authority. While a story stage is active the story beat
+// (with its own distance) owns the plate; the guide is a hint chip only.
+const EARLY_PLATE_STAGES=['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home'];
+function storyPlateLine(){
+ try{
+  if(EARLY_PLATE_STAGES.includes(storyState.early))return storyObjective(storyState, starterCar.unlocked, raidDayNow())+earlyDistanceText();
+  return midLateObjective(midLateArcs.getState(), midLateWorldCtx())||'';
+ }catch(e){ return ''; }
+}
+function storyPlateActive(){ return !!storyPlateLine(); }
+// F1: the barricade beat is the last day-1 task before the radio call.
+function homeBarricaded(){
+ try{
+  const ops=(baseHouse&&baseHouse.getOpenings)?baseHouse.getOpenings():((baseHouse&&baseHouse.openings)||[]);
+  if(ops.some(o=>o&&o.tier>0))return true;
+ }catch(e){}
+ try{
+  const pieces=(base&&base.listPieces)?base.listPieces():[];
+  let wall=false,door=false;
+  for(const p of pieces){ if(!p||(p.hp!==undefined&&!(p.hp>0)))continue; if(p.type==='wall')wall=true; else if(p.type==='door')door=true; }
+  return wall&&door;
+ }catch(e){ return false; }
+}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   const storyAct = earlyUseAction(); if (storyAct) return storyAct;
@@ -14379,8 +14402,9 @@ function updateSurvivalHud() {
   if (raidLine) objText = raidLine;
   else if (helpObjectiveHold) objText = helpObjectiveHold;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
-  else if (guideOn) objText = guide.currentText();
-  else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
+  else if (!night && storyPlateLine()) objText = storyPlateLine();
+  else if (guideOn && !guide.hintOnly()) objText = guide.currentText();
+  else if (!night && ['early-done'].includes(storyState.early) && storyObjective(storyState, starterCar.unlocked, raidDayNow())) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
   else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
   else if (!night && storyObjective(storyState, starterCar.unlocked, raidDayNow())) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow());
   else if (guideOwns) objText = night ? nightObjectiveText(swarm)
@@ -14847,7 +14871,9 @@ function startSurvivalMode(deathRespawn = null) {
   const guideOn = !!(survival.guide && survival.guide.isActive());
   const guideOwns = !!(survival.guide && survival.guide.ownsObjective());
   const first = survival.objectives.current();
-  hud.setObjective(guideOn ? survival.guide.currentText()
+  const storyLine = storyPlateLine();
+  hud.setObjective(storyLine ? storyLine
+    : (guideOn && !survival.guide.hintOnly()) ? survival.guide.currentText()
     : (guideOwns ? 'Survive the swarm — build and hold' : (first ? first.text : '')));
   hud.prompt(null);
   syncUseButton();
@@ -17788,6 +17814,7 @@ function initSurvival(poisData, siteData) {
     getSites: () => (base && base.listSites ? base.listSites() : []),
     getActiveSite: () => (base && base.getSite ? base.getSite() : null),
     getClaimedSiteId: () => (baseBuildUi && baseBuildUi.getClaimedSiteId ? baseBuildUi.getClaimedSiteId() : null),
+    isStoryPlateActive: () => { try { return storyPlateActive(); } catch (e) { return false; } },
     getPieces: () => (base && base.listPieces ? base.listPieces() : []),
     getDay: () => survivalDay,
     getBoardTemplate: () => vehicleTemplates.skate || null,
@@ -17944,8 +17971,11 @@ function frame(t) {
     });
     const hitStopping = !!(weapons && state.survival && weapons.isHitStopping())
       || (juiceSimDt <= 1e-6 && gameJuice.hitStop.isFrozen());
-    const simDt = hitStopping ? 0 : dt;
-    const simClockDt = hitStopping ? 0 : clockDt;
+    // F1: reading an arrival or letter card is not punished. While a modal
+    // story card is open the simulation (day clock, needs, story timer) holds.
+    const cardHold = storyCardOpen();
+    const simDt = (hitStopping || cardHold) ? 0 : dt;
+    const simClockDt = (hitStopping || cardHold) ? 0 : clockDt;
     if (!(PHONE_SUSTAINED && state.mode === 'play' && fpsEma && fpsEma < (govLocked30 ? 28 : 52))) tickShaderWarm();
     pollGamepad(dt);
     update(simDt, simClockDt);
