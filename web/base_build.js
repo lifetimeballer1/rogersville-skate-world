@@ -117,7 +117,7 @@ const ART = {
 };
 
 const STYLE = `
-#bb-action{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(204px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:52px;padding:6px 22px;border-radius:26px;border:1px solid #ffd88a;background:rgba(22,26,23,.95);color:#fff6dc;font:800 16px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
+#bb-action{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(340px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:52px;padding:6px 22px;border-radius:26px;border:1px solid #ffd88a;background:rgba(22,26,23,.95);color:#fff6dc;font:800 16px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
 #bb-action.bb-on{display:block}
 #bb-action small{display:block;font-weight:600;font-size:11.5px;color:#ffd88a;margin-top:2px}
 #bb-action[data-mode="claim"]{background:#ffbe46;color:#20180a;border-color:#fff1c2}
@@ -129,7 +129,7 @@ const STYLE = `
 #bb-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
 #bb-panel.bb-on{display:flex}
 #bb-controls{flex:0 0 auto;margin-top:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}
-#bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(272px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
+#bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(408px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
 #bb-repair-all.bb-on{display:block}
 #bb-repair-all small{display:block;font-weight:700;font-size:11px;color:#ffb894;margin-top:2px}
 body:has(.overlay.open) #bb-panel,body:has(.overlay.open) #bb-action,body:has(.overlay.open) #bb-repair-all,body.photo-mode #bb-panel,body.photo-mode #bb-action,body.photo-mode #bb-repair-all{display:none !important}
@@ -149,7 +149,7 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 .bb-opening{min-height:56px;min-width:44px;padding:4px 3px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#242b27;color:#ece9df;font-family:system-ui,sans-serif;cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
 .bb-opening[aria-pressed="true"]{border-color:#ffbe46;background:#3a2d17;box-shadow:0 0 0 1px #ffbe46 inset}
 .bb-opening .bb-oname{font-size:11px;font-weight:800;line-height:1.1}
-.bb-opening .bb-ometa{font-size:9.5px;font-weight:700;line-height:1.1;color:#c9d3c3}
+.bb-opening .bb-ometa{font-size:11px;font-weight:700;line-height:1.1;color:#c9d3c3}
 #bb-house-actions{display:flex;gap:5px;margin-top:5px}
 #bb-house-actions .bb-ctl{flex:1 1 0;min-width:0;min-height:46px;padding:0 4px;font-size:12px}
 #bb-house-actions .bb-ctl[hidden]{display:none}
@@ -163,7 +163,7 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-tiles .bb-tile[hidden]{display:none}
 .bb-tile svg{width:54px;height:38px;display:block}
 .bb-tile .bb-name{font-size:12px;font-weight:800;line-height:1.1;text-align:center}
-.bb-tile .bb-cost{font-size:10.5px;font-weight:700;line-height:1.1;color:#c9d3c3;text-align:center}
+.bb-tile .bb-cost{font-size:11px;font-weight:700;line-height:1.1;color:#c9d3c3;text-align:center}
 .bb-tile[aria-pressed="true"]{border-color:#ffbe46;background:#3a2d17;box-shadow:0 0 0 1px #ffbe46 inset}
 .bb-tile.bb-poor{opacity:.45}
 .bb-tile.bb-poor .bb-cost{color:#ff9c8c}
@@ -178,7 +178,7 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-craft-row.bb-hidden{display:none}
 #bb-panel:has(#bb-detail.bb-on) .bb-hint{display:none}
 #bb-craft-row .bb-recipe{flex:1 1 0;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 3px;font-size:11px;font-weight:800;line-height:1.15;white-space:normal;text-align:center}
-#bb-craft-row .bb-rcost{font-size:10px;font-weight:700;color:#cbd5c9;line-height:1.1}
+#bb-craft-row .bb-rcost{font-size:11px;font-weight:700;color:#cbd5c9;line-height:1.1}
 #bb-place-row{display:grid;grid-template-columns:repeat(4,44px) 52px minmax(64px,1fr);gap:5px}
 #bb-select-row{display:flex;gap:5px}
 #bb-place-row.bb-hidden,#bb-select-row.bb-hidden{display:none}
@@ -191,7 +191,7 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 .bb-ctl.bb-danger{background:#4a2620;border-color:#e08a5a;color:#ffe9d6}
 .bb-ctl:disabled{opacity:.35;cursor:default}
 #bb-select-row .bb-ctl{flex:1;min-width:0}
-.bb-hint{font-size:10.5px;line-height:1.3;color:#9fa9a0;margin:6px 2px 0}
+.bb-hint{font-size:11px;line-height:1.3;color:#9fa9a0;margin:6px 2px 0}
 @keyframes bbFlash{0%{filter:brightness(1);transform:scale(1)}35%{filter:brightness(1.35);transform:scale(1.02)}100%{filter:brightness(1);transform:scale(1)}}
 .bb-flash{animation:bbFlash .32s ease}
 @media (prefers-reduced-motion:reduce){.bb-flash{animation:none}}
@@ -199,8 +199,8 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
   #bb-panel{max-height:58vh}
   .bb-tile{min-height:82px;flex-basis:80px}
   .bb-hint{display:none}
-  #bb-action{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
-  #bb-repair-all{bottom:calc(214px + env(safe-area-inset-bottom,0px))}
+  #bb-action{bottom:calc(260px + env(safe-area-inset-bottom,0px))}
+  #bb-repair-all{bottom:calc(324px + env(safe-area-inset-bottom,0px))}
 }
 `;
 

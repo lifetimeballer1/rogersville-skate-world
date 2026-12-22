@@ -30,6 +30,29 @@ const ROOT_ID = 'rsw-survival-hud';
 const LOW_CLOCK_SECONDS = 30;
 const IDLE_AFTER_MS = 6000; // unchanged panels recede; alerts never do
 const NEED_KEYS = ['health', 'stamina', 'hunger', 'thirst'];
+const HAUL_KEYS = ['wood', 'metal', 'meds', 'food', 'water', 'fuel', 'parts'];
+const HAUL_KEY_ORDER = ['meds', 'food', 'water', 'wood', 'metal', 'fuel', 'parts'];
+const HAUL_RECENT_MS = 12000;
+const HAUL_MAX_CHIPS = 4;
+
+// Collapse the resource bar to key/changed resources: recently changed chips
+// surface first, then key supplies, capped at maxChips with a +N overflow chip.
+export function selectHaulChips(state, changedAt = {}, now = 0, maxChips = HAUL_MAX_CHIPS) {
+  const value = (k) => Math.max(0, Math.round(Number(state && state[k]) || 0));
+  const recent = HAUL_KEYS
+    .filter((k) => value(k) > 0 && Number.isFinite(changedAt[k]) && now - changedAt[k] < HAUL_RECENT_MS)
+    .sort((a, b) => (changedAt[b] || 0) - (changedAt[a] || 0));
+  const visible = [];
+  for (const k of recent) { if (visible.length < maxChips) visible.push(k); }
+  for (const k of HAUL_KEY_ORDER) {
+    if (visible.length < maxChips && value(k) > 0 && !visible.includes(k)) visible.push(k);
+  }
+  for (const k of HAUL_KEYS) {
+    if (visible.length < maxChips && value(k) > 0 && !visible.includes(k)) visible.push(k);
+  }
+  const hidden = HAUL_KEYS.filter((k) => value(k) > 0 && !visible.includes(k));
+  return { visible, hidden, recent: recent.filter((k) => visible.includes(k)) };
+}
 const PHASES = {
   dawn: { label: 'Dawn', colour: '#f0b56a' },
   noon: { label: 'Noon', colour: '#ffd76a' },
@@ -54,7 +77,7 @@ const ICONS={
 
 const CSS = `
 #rsw-survival-hud {
-  position: fixed; inset: 0; z-index: 7; display: none;
+  position: fixed; inset: 0; z-index: 16; display: none;
   pointer-events: none; color: #f6f3ec;
   font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
   text-shadow: 0 1px 3px rgba(0, 0, 0, .82);
@@ -100,8 +123,8 @@ const CSS = `
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 #rsw-survival-hud .sh-day {
-  grid-column: 1 / -1; font-size: 9px; font-weight: 700;
-  letter-spacing: .22em; color: #e9dcba; opacity: .96;
+  grid-column: 1 / -1; font-size: 11px; font-weight: 700;
+  letter-spacing: .16em; color: #e9dcba; opacity: .96;
 }
 #rsw-survival-hud .sh-time {
   font-size: 21px; line-height: 1.02; font-weight: 700;
@@ -110,7 +133,7 @@ const CSS = `
 #rsw-survival-hud .sh-time.sh-low { color: #ffb59d; }
 #rsw-survival-hud .sh-phase {
   display: flex; align-items: center; gap: 4px; padding-bottom: 2px;
-  font-size: 11.5px; font-style: italic; font-weight: 700; color: #f0dfae;
+  font-size: 12px; font-style: italic; font-weight: 700; color: #f0dfae;
 }
 #rsw-survival-hud .sh-dot {
   width: 6px; height: 6px; border-radius: 50%;
@@ -122,10 +145,14 @@ const CSS = `
   display: flex; gap: 9px; padding: 5px 10px 6px;
 }
 #rsw-survival-hud .sh-item { text-align: center; min-width: 27px; }
-#rsw-survival-hud .sh-item.sh-zero { display: none; }
+#rsw-survival-hud .sh-item.sh-zero,
+#rsw-survival-hud .sh-item.sh-trim { display: none; }
+#rsw-survival-hud .sh-item.sh-more { flex: 0 0 auto; min-width: 34px; justify-content: center; padding: 0 8px; }
+#rsw-survival-hud .sh-item.sh-more::after { display: none; }
+#rsw-survival-hud .sh-item.sh-recent { box-shadow: inset 0 -2px 0 #b5502a; }
 #rsw-survival-hud .sh-k {
-  display: block; font-size: 9px; font-weight: 800;
-  letter-spacing: .09em; color: #cfd8ce;
+  display: block; font-size: 11px; font-weight: 800;
+  letter-spacing: .06em; color: #cfd8ce;
 }
 #rsw-survival-hud .sh-v {
   display: block; font-size: 15px; font-weight: 800;
@@ -151,12 +178,13 @@ const CSS = `
 #rsw-survival-hud .sh-raid {
   position: absolute; left: calc(50% - 28px); top: calc(136px + env(safe-area-inset-top, 0px));
   transform: translateX(-50%); width: min(58vw, 420px); padding: 4px 10px;
-  text-align: center; font-size: 11.5px; font-weight: 700;
+  text-align: center; font-size: 12px; font-weight: 700;
   line-height: 1.3; color: #ffd7c2; background: rgba(64, 12, 8, .72);
   border: 1px solid rgba(255, 120, 90, .48); border-radius: 9px; display: none;
 }
 #rsw-survival-hud .sh-raid.sh-on { display: block; }
 body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
+body.guide-active #rsw-survival-hud .sh-raid { top: calc(152px + env(safe-area-inset-top, 0px)); }
 #rsw-survival-hud .sh-needs {
   position: absolute; left: calc(12px + env(safe-area-inset-left, 0px));
   bottom: calc(94px + env(safe-area-inset-bottom, 0px));
@@ -165,7 +193,7 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
 #rsw-survival-hud .sh-need {
   display: grid; grid-template-columns: 52px 1fr 24px;
   align-items: center; gap: 6px; height: 14px;
-  font-size: 10px; font-weight: 700;
+  font-size: 11px; font-weight: 700;
 }
 #rsw-survival-hud .sh-nk { letter-spacing: .06em; color: #d5dde3; }
 #rsw-survival-hud .sh-bar {
@@ -175,7 +203,7 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
 #rsw-survival-hud .sh-fill { height: 100%; width: 100%; border-radius: 3px; transition: width .18s linear; }
 #rsw-survival-hud .sh-nv {
   text-align: right; font-variant-numeric: tabular-nums;
-  font-size: 10px; opacity: .92;
+  font-size: 11px; opacity: .92;
 }
 #rsw-survival-hud .sh-health { background: #e86154; }
 #rsw-survival-hud .sh-need.sh-low .sh-nk,
@@ -186,7 +214,7 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
 #rsw-survival-hud .sh-hunger { background: #e8953f; }
 #rsw-survival-hud .sh-thirst { background: #57a9d6; }
 #rsw-survival-hud .sh-storage {
-  margin-top: 5px; padding-top: 4px; font-size: 10.5px; font-weight: 700;
+  margin-top: 5px; padding-top: 4px; font-size: 11px; font-weight: 700;
   line-height: 1.35; color: #d9e2d5;
   border-top: 1px solid rgba(247, 241, 228, .16);
 }
@@ -237,7 +265,10 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   background: rgba(4, 7, 10, .62);
   pointer-events: auto; text-shadow: none;
 }
-#rsw-survival-hud .sh-arrival { z-index: 5; }
+#rsw-survival-hud .sh-arrival { z-index: 5; align-items: flex-start;
+  padding-top: calc(56px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(180deg, rgba(4, 7, 10, .62), rgba(4, 7, 10, .28) 55%, rgba(4, 7, 10, .12));
+}
 #rsw-survival-hud .sh-letter { z-index: 6; background: rgba(4, 7, 10, .84); }
 #rsw-survival-hud .sh-arrival.sh-on, #rsw-survival-hud .sh-letter.sh-on { display: flex; }
 #rsw-survival-hud .sh-arrival-panel, #rsw-survival-hud .sh-letter-panel {
@@ -249,7 +280,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   border-radius: 6px 18px 6px 16px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
 }
-#rsw-survival-hud .sh-arrival-panel { overflow-y: auto; }
+#rsw-survival-hud .sh-arrival-panel { overflow-y: auto; max-height: min(46vh, 440px); }
 #rsw-survival-hud .sh-arrival-title, #rsw-survival-hud .sh-letter-title,
 #rsw-survival-hud .sh-letter-call-line {
   font-family: Georgia, "Times New Roman", serif; font-weight: 800; color: #8c3a22; line-height: 1.2;
@@ -298,7 +329,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   left: calc(8px + env(safe-area-inset-left, 0px));
   top: calc(150px + env(safe-area-inset-top, 0px));
   width: min(calc(100vw - 84px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 306px);
-  max-height: 300px; overflow-y: auto; box-sizing: border-box;
+  max-height: 230px; overflow-y: auto; box-sizing: border-box;
   display: none; flex-direction: column; gap: 6px;
   padding: 10px 12px; text-align: left; text-shadow: none;
   background: linear-gradient(170deg, #f8f0da, #e7d8b4);
@@ -332,8 +363,8 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 }
 #rsw-survival-hud .sh-week.sh-on { display: flex; }
 #rsw-survival-hud .sh-week-k {
-  font: 800 11px/1.2 -apple-system, system-ui, sans-serif;
-  letter-spacing: .12em; color: #8c3a22;
+  font: 800 11.5px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: .1em; color: #8c3a22;
 }
 #rsw-survival-hud .sh-week-v {
   font: 800 18px/1.15 Georgia, "Times New Roman", serif;
@@ -345,6 +376,9 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   #rsw-survival-hud .sh-radio-card { top: calc(104px + env(safe-area-inset-top, 0px)); max-height: 180px; }
   #rsw-survival-hud .sh-arrival-panel, #rsw-survival-hud .sh-letter-panel { padding: 12px 14px; gap: 8px; }
   #rsw-survival-hud .sh-week { top: calc(104px + env(safe-area-inset-top, 0px)); width: 196px; }
+}
+@media (max-width: 380px) {
+  #rsw-survival-hud .sh-radio-card { max-height: 160px; }
 }
 #rsw-survival-hud .sh-error {
   position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
@@ -358,14 +392,14 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
      the right-hand button rail, needs above the pad. No two boxes share
      space even with all seven resources showing. */
   #rsw-survival-hud .sh-clock { padding: 4px 8px 5px 9px; column-gap: 6px; max-width: 124px; }
-  #rsw-survival-hud .sh-day { font-size: 8.5px; }
+  #rsw-survival-hud .sh-day { font-size: 11px; }
   #rsw-survival-hud .sh-time { font-size: 19px; }
-  #rsw-survival-hud .sh-phase { font-size: 11px; }
+  #rsw-survival-hud .sh-phase { font-size: 11.5px; }
   #rsw-survival-hud .sh-haul { top: calc(60px + env(safe-area-inset-top, 0px));
     right: calc(10px + env(safe-area-inset-right, 0px)); gap: 5px; padding: 4px 7px 5px;
     max-width: calc(100vw - 20px); }
   #rsw-survival-hud .sh-item { min-width: 23px; }
-  #rsw-survival-hud .sh-k { font-size: 8.5px; letter-spacing: .04em; }
+  #rsw-survival-hud .sh-k { font-size: 11px; letter-spacing: .04em; }
   #rsw-survival-hud .sh-v { font-size: 14px; }
   #rsw-survival-hud .sh-objective { top: calc(106px + env(safe-area-inset-top, 0px));
     left: calc(50% - 34px); width: min(60vw, 300px); font-size: 12.5px; }
@@ -375,11 +409,11 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
     left: calc(50% - 34px); width: min(60vw, 300px); font-size: 11px; }
   #rsw-survival-hud .sh-needs { width: 168px; left: calc(10px + env(safe-area-inset-left, 0px));
     bottom: calc(76px + env(safe-area-inset-bottom, 0px)); padding: 6px 9px 7px; }
-  #rsw-survival-hud .sh-need { grid-template-columns: 52px 1fr 24px; gap: 5px; font-size: 10px; }
+  #rsw-survival-hud .sh-need { grid-template-columns: 52px 1fr 24px; gap: 5px; font-size: 11px; }
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
-  #rsw-survival-hud .sh-nv { font-size: 11px; }
+  #rsw-survival-hud .sh-nv { font-size: 12px; }
   #rsw-survival-hud .sh-storage {
-  margin-top: 5px; padding-top: 4px; font-size: 10.5px; font-weight: 700;
+  margin-top: 5px; padding-top: 4px; font-size: 11px; font-weight: 700;
   line-height: 1.35; color: #d9e2d5;
   border-top: 1px solid rgba(247, 241, 228, .16);
 }
@@ -393,7 +427,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   /* Landscape phones: move the prompt clear of the pad and keep the toast
      below the top row so it cannot cover the objective or the prompt. */
   #rsw-survival-hud .sh-day, #rsw-survival-hud .sh-phase { font-size: 12px; }
-  #rsw-survival-hud .sh-k { font-size: 10px; letter-spacing: .08em; }
+  #rsw-survival-hud .sh-k { font-size: 11px; letter-spacing: .06em; }
   #rsw-survival-hud .sh-need { grid-template-columns: 54px 1fr 26px; font-size: 11px; }
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
   #rsw-survival-hud .sh-nv { font-size: 11px; }
@@ -405,7 +439,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   /* Landscape: top-centre under the clock/haul row, clear of the objective,
      needs panel, Use button and touch pad. */
   #rsw-survival-hud .sh-storage {
-  margin-top: 5px; padding-top: 4px; font-size: 10.5px; font-weight: 700;
+  margin-top: 5px; padding-top: 4px; font-size: 11px; font-weight: 700;
   line-height: 1.35; color: #d9e2d5;
   border-top: 1px solid rgba(247, 241, 228, .16);
 }
@@ -535,6 +569,9 @@ export function createSurvivalHud() {
     const haulValues = {};
     const haulItems = {};
     const haulState = {};
+    const haulChangedAt = {};
+    let haulTimer = null;
+    const nowMs = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
     for (const [key, label] of [['wood', 'WOOD'], ['metal', 'METAL'], ['meds', 'MEDS'],
                                 ['food', 'FOOD'], ['water', 'WATER'], ['fuel', 'FUEL'],
                                 ['parts', 'PARTS']]) {
@@ -547,6 +584,10 @@ export function createSurvivalHud() {
       const ic=make('span','sh-ic'); ic.innerHTML=ICONS[key]||''; item.append(ic,k,v);
       haul.appendChild(item);
     }
+    const moreEl = make('div', 'sh-item sh-more sh-zero');
+    const moreV = make('span', 'sh-v', '+0');
+    moreEl.appendChild(moreV);
+    haul.appendChild(moreEl);
 
     // Top-centre: objective, plus optional goal and raid lines below it.
     const objective = make('div', 'sh-objective');
@@ -790,16 +831,46 @@ export function createSurvivalHud() {
         NEED_KEYS.some((k) => needRows[k].el.classList.contains('sh-low')));
     };
 
+    function refreshHaulSelection() {
+      const now = nowMs();
+      const sel = selectHaulChips(haulState, haulChangedAt, now, HAUL_MAX_CHIPS);
+      for (const key of HAUL_KEYS) {
+        const item = haulItems[key];
+        const n = haulState[key];
+        item.classList.toggle('sh-zero', n === 0);
+        item.classList.toggle('sh-trim', n > 0 && !sel.visible.includes(key));
+        item.classList.toggle('sh-recent', sel.recent.includes(key));
+      }
+      const hidden = sel.hidden;
+      moreEl.classList.toggle('sh-zero', hidden.length === 0);
+      moreV.textContent = '+' + hidden.length;
+      const hiddenLabel = hidden.map((k) => k + ' ' + haulState[k]).join(', ');
+      moreEl.setAttribute('aria-label', hidden.length ? hidden.length + ' more carried: ' + hiddenLabel : '');
+      moreEl.title = hiddenLabel;
+    }
+
     api.setHaul = function setHaul(values) {
       if (!mounted || !values) return;
+      const now = nowMs();
       for (const key of Object.keys(haulValues)) {
         if (!(key in values)) continue;
         const n = Math.max(0, Math.round(Number(values[key]) || 0));
-        if (haulState[key] !== n) wake();
+        if (haulState[key] !== n) {
+          wake();
+          haulChangedAt[key] = now;
+        }
         haulState[key] = n;
         haulValues[key].textContent = String(n);
-        haulItems[key].classList.toggle('sh-zero', n === 0);
       }
+      refreshHaulSelection();
+      if (haulTimer !== null) {
+        window.clearTimeout(haulTimer);
+        timers.delete(haulTimer);
+      }
+      haulTimer = later(() => {
+        haulTimer = null;
+        refreshHaulSelection();
+      }, HAUL_RECENT_MS + 60);
       haul.setAttribute('aria-label', 'Carried: ' + Object.keys(haulState)
         .map((k) => k + ' ' + haulState[k]).join(', '));
     };
@@ -1040,6 +1111,18 @@ export function createSurvivalHud() {
     arrivalDismissBtn.addEventListener('click', () => {
       const cb = arrivalCbs.onDismiss;
       api.closeArrival();
+      if (cb) safeCall(cb);
+    });
+    arrival.addEventListener('click', (e) => {
+      if (e.target !== arrival) return;
+      const cb = arrivalCbs.onDismiss;
+      api.closeArrival();
+      if (cb) safeCall(cb);
+    });
+    letter.addEventListener('click', (e) => {
+      if (e.target !== letter) return;
+      const cb = letterCbs.onClose;
+      api.closeLetter();
       if (cb) safeCall(cb);
     });
     letterCloseBtn.addEventListener('click', () => {

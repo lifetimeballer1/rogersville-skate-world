@@ -1,5 +1,13 @@
 # SWARM3 — Mobile accessibility audit (390×844 touch)
 
+> **Superseded in part (2026-12-22, Wave D).** The HUD font floor (≥11 px),
+> overlay stacking/tap-to-dismiss, car-family dead-control removal and ≥44 px
+> target check are now covered by `docs/coverage/PHONE_AUDIT_20261222.md`,
+> `tests/js/touch_hud_v3_test.mjs` and the headless touch smoke
+> (`tests/js/touch_smoke.mjs`). Items still open from this Dec 14 audit
+> (contrast over the 3D scene, zoom lock, reduced-motion, remapping) are listed
+> in the new audit.
+
 Date: 2026-12-14 · Repo HEAD noted by boss: game code `9a35bbd` (docs-only swarm on top)
 Scope: shipped page + game HUD/menus/build UI. Static audit only — no browser run, no code edits.
 Path note: task said `web/index.html`; that file does not exist. The shipped page is root

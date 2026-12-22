@@ -6,12 +6,15 @@
 //
 // What stays visible while riding:
 //   • the stick, with a speed ring drawn around its base (no separate dial)
-//   • Go and Ollie
+//   • Go and Ollie (Ollie hides in the car family where it does nothing)
+//   • Cruise, a throttle latch so the right thumb can drag-look while riding
 //   • one compact score/time pill, top right
 //   • pause, the minimap, and the momentary combo/toast/spot lines
 // What steps out of the way until it is wanted:
 //   • the control hint line, the credit line, the photo/time/build buttons
 //     (dimmed to a whisper until touched), and the whole old button bar
+// Survival adds a contextual slice rail: Use / Radio / Swing are primary,
+// Sneak / Dodge are secondary, and Cycle / Reload appear only with a firearm.
 //
 // The module only ever writes the game's own `input` object, so gameplay code
 // is untouched: steer is the new analog value, and left/right stay live for
@@ -35,6 +38,8 @@ const SPEED_RING_R = 62;     // px, just outside the base disc
 const SPEED_RING_C = 2 * Math.PI * SPEED_RING_R;
 const SPEED_MAX_MPH = 40;    // full ring
 
+const CAR_FAMILY = ['car', 'pickup', 'suv', 'police', 'taxi', 'farm', 'trail', 'atv'];
+
 const STYLE = `
 /* ---------------------------------------------------------------- frame -- */
 /* The stick and buttons own the bottom of the screen now; the old bar steps
@@ -48,7 +53,7 @@ body.rsw-touch #hint { display: none !important; }
 /* Credit sits under the pause menu instead of permanently on the glass. */
 body.rsw-touch #credit {
   bottom: calc(6px + env(safe-area-inset-bottom, 0px)); opacity: .30;
-  font-size: 9.5px;
+  font-size: 11px;
 }
 body.rsw-touch:not(:has(.overlay.open)) #credit { display: none; }
 
@@ -82,7 +87,7 @@ body.rsw-touch #hud-time {
   color: #b9c4c9; font-variant-numeric: tabular-nums;
 }
 body.rsw-touch #hud-veh { font-size: 11px; line-height: 1.25; letter-spacing: .03em; }
-body.rsw-touch #hud-speed { font-size: 10.5px; line-height: 1.2; color: #a8b6bd; }
+body.rsw-touch #hud-speed { font-size: 11px; line-height: 1.2; color: #a8b6bd; }
 
 /* Combo and guidance ride under the pill, aligned to it. */
 body.rsw-touch #hud-combo {
@@ -128,14 +133,14 @@ body.rsw-touch.rsw-touching #minimap { opacity: .92; }
 /* --------------------------------------------------- corner button rail --- */
 /* Photo / time of day / build stay reachable but stop competing for the eye. */
 body.rsw-touch #photo-btn, body.rsw-touch #tod-btn, body.rsw-touch #build-btn {
-  opacity: .40; transform: scale(.9);
-  transition: opacity .22s ease, transform .22s ease;
+  opacity: .40;
+  transition: opacity .22s ease;
 }
 body.rsw-touch #photo-btn:active, body.rsw-touch #tod-btn:active,
 body.rsw-touch #build-btn:active,
 body.rsw-touch #photo-btn.rsw-hot, body.rsw-touch #tod-btn.rsw-hot,
 body.rsw-touch #build-btn.rsw-hot {
-  opacity: 1; transform: scale(1);
+  opacity: 1;
 }
 
 /* -------------------------------------------------------------- survival -- */
@@ -263,27 +268,47 @@ body.npc-talking #rsw-touch { display: none !important; }
 }
 .rsw-orb.rsw-slice {
   width: 52px; height: 52px;
-  font-size: 10px; letter-spacing: .04em;
+  font-size: 11px; letter-spacing: .02em;
   text-transform: none;
 }
+.rsw-orb.rsw-secondary { opacity: .86; border-color: rgba(255,255,255,.16); }
 body:not(.survival-mode) #rsw-slice { display: none; }
 body.rsw-touch.survival-mode #use-btn { display: none !important; }
 body.rsw-touch.survival-mode #rsw-slice { display: block; position: static; width: 0; height: 0; max-width: none; }
-body.rsw-touch.survival-mode #rsw-use { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; font-size: 10px; }
-body.rsw-touch.survival-mode #rsw-swing { right: calc(70px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; font-size: 10px; }
-body.rsw-touch.survival-mode #rsw-dodge { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
-body.rsw-touch.survival-mode #rsw-crouch { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
-body.rsw-touch.survival-mode #rsw-radio { right: calc(70px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 10px; }
-body.rsw-touch.survival-mode #rsw-cycle { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 10px; }
-body.rsw-touch.survival-mode #rsw-reload { display: none; right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 10px; }
+/* Primary row (Use / Swing / Radio), secondary row (Sneak / Dodge), and the
+   firearm row (Cycle / Reload) only while a gun is equipped. */
+body.rsw-touch.survival-mode #rsw-use { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; font-size: 11px; }
+body.rsw-touch.survival-mode #rsw-swing { right: calc(70px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; font-size: 11px; }
+body.rsw-touch.survival-mode #rsw-radio { right: calc(126px + env(safe-area-inset-right, 0px)); bottom: calc(138px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 11px; }
+body.rsw-touch.survival-mode #rsw-crouch { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(198px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 11px; }
+body.rsw-touch.survival-mode #rsw-dodge { right: calc(66px + env(safe-area-inset-right, 0px)); bottom: calc(198px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 11px; }
+body.rsw-touch.survival-mode #rsw-cycle { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(252px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 11px; }
+body.rsw-touch.survival-mode #rsw-reload { right: calc(66px + env(safe-area-inset-right, 0px)); bottom: calc(252px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 11px; }
 body.rsw-touch.survival-mode #rsw-attack-btn { display: none !important; }
+#rsw-touch:not(.rsw-gun) #rsw-cycle,
+#rsw-touch:not(.rsw-gun) #rsw-reload { display: none !important; }
+#rsw-touch.rsw-gun #rsw-cycle,
+#rsw-touch.rsw-gun #rsw-reload { display: flex; }
+#rsw-touch.rsw-car #rsw-ollie,
+#rsw-touch.rsw-car #rsw-crouch,
+#rsw-touch.rsw-car #rsw-dodge { display: none !important; }
 
 /* Walk is the small mode switch above the two action orbs; it lights when
    the rider is on foot. */
 .rsw-orb.rsw-small {
   width: 54px; height: 54px;
-  font-size: 10px; letter-spacing: .06em;
+  font-size: 11px; letter-spacing: .04em;
   opacity: .88;
+}
+/* Cruise latches the throttle so the right thumb can drag-look while riding. */
+.rsw-orb.rsw-cruise {
+  width: 60px; height: 44px; border-radius: 22px;
+  font-size: 11px; letter-spacing: .03em;
+}
+body.rsw-touch.survival-mode #rsw-cruise {
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  bottom: calc(306px + env(safe-area-inset-bottom, 0px));
+  width: 60px; height: 44px; border-radius: 22px; font-size: 11px;
 }
 .rsw-orb.rsw-on {
   border-color: #ffe19a; color: #ffe19a;
@@ -350,14 +375,15 @@ export function createTouchHud({ input, status } = {}) {
     </div>
     <div id="rsw-actions">
       <div id="rsw-slice">
-        <button id="rsw-radio" class="rsw-orb rsw-slice c-control" aria-label="Radio and letter — read Ruth's letter and replay the last radio call">Radio</button>
-        <button id="rsw-use" class="rsw-orb rsw-slice c-control" aria-label="Use or interact">Use</button>
-        <button id="rsw-crouch" class="rsw-orb rsw-slice c-control" aria-label="Crouch and sneak">Sneak</button>
-        <button id="rsw-dodge" class="rsw-orb rsw-slice c-control" aria-label="Dodge">Dodge</button>
-        <button id="rsw-swing" class="rsw-orb rsw-slice c-control" aria-label="Swing">Swing</button>
-        <button id="rsw-cycle" class="rsw-orb rsw-slice c-control" aria-label="Cycle weapon">Cycle</button>
-        <button id="rsw-reload" class="rsw-orb rsw-slice c-control" aria-label="Reload firearm">Reload</button>
+        <button id="rsw-radio" class="rsw-orb rsw-slice rsw-primary-slice c-control" aria-label="Radio and letter — read Ruth's letter and replay the last radio call">Radio</button>
+        <button id="rsw-use" class="rsw-orb rsw-slice rsw-primary-slice c-control" aria-label="Use or interact">Use</button>
+        <button id="rsw-crouch" class="rsw-orb rsw-slice rsw-secondary c-control" aria-label="Crouch and sneak">Sneak</button>
+        <button id="rsw-dodge" class="rsw-orb rsw-slice rsw-secondary c-control" aria-label="Dodge">Dodge</button>
+        <button id="rsw-swing" class="rsw-orb rsw-slice rsw-primary-slice c-control" aria-label="Swing">Swing</button>
+        <button id="rsw-cycle" class="rsw-orb rsw-slice rsw-gun-only c-control" aria-label="Cycle weapon">Cycle</button>
+        <button id="rsw-reload" class="rsw-orb rsw-slice rsw-gun-only c-control" aria-label="Reload firearm">Reload</button>
       </div>
+      <button id="rsw-cruise" class="rsw-orb rsw-small rsw-cruise c-control" aria-label="Cruise — latch the throttle so the right thumb can look around" aria-pressed="false">Cruise</button>
       <button id="rsw-walk" class="rsw-orb rsw-small c-control" aria-label="Walk on foot" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><circle cx="15" cy="4" r="2" fill="#2e2419"/><path d="M13 8l-3 5 3 3 1 5M10 13l-4 2M13 16l4 2 1 4M13 8l4 3 3 1"/></svg></button>
       <button id="rsw-ollie" class="rsw-orb c-control" aria-label="Ollie"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V6M6 11l6-6 6 6"/><path d="M4 21h16" stroke="#b5502a"/></svg></button>
       <button id="rsw-go" class="rsw-orb rsw-primary c-control" aria-label="Push off"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="1.8" stroke-linecap="round"><path d="M2 13c1 2 4 3 8 3h7c3 0 5-1 5-3-4 1-8 1-12 0-3-1-6-1-8 0z" fill="#b5502a"/><circle cx="7" cy="19" r="2" fill="#f4ead3"/><circle cx="17" cy="19" r="2" fill="#f4ead3"/><path d="M7 16v1M17 16v1"/></svg></button>
@@ -371,6 +397,7 @@ export function createTouchHud({ input, status } = {}) {
   const goBtn = stage.querySelector('#rsw-go');
   const ollieBtn = stage.querySelector('#rsw-ollie');
   const walkBtn = stage.querySelector('#rsw-walk');
+  const cruiseBtn = stage.querySelector('#rsw-cruise');
   const useBtnHud = stage.querySelector('#rsw-use');
   const crouchBtn = stage.querySelector('#rsw-crouch');
   const dodgeBtn = stage.querySelector('#rsw-dodge');
@@ -386,6 +413,19 @@ export function createTouchHud({ input, status } = {}) {
   // keeps its own capture, so both thumbs always work together.
   let stickPointer = null;
   let stickVX = 0, stickVY = 0;
+  let stickGas = false, stickBrake = false;
+  let goHeld = false, cruiseOn = false;
+
+  function syncGas() {
+    input.gas = !stickBrake && (stickGas || goHeld || cruiseOn);
+  }
+
+  function setCruise(on) {
+    cruiseOn = !!on;
+    cruiseBtn.classList.toggle('rsw-on', cruiseOn);
+    cruiseBtn.setAttribute('aria-pressed', String(cruiseOn));
+    syncGas();
+  }
 
   function paintKnob() {
     knobEl.style.transform = `translate(${(stickVX * STICK_RADIUS).toFixed(2)}px, ${(stickVY * STICK_RADIUS).toFixed(2)}px)`;
@@ -403,8 +443,10 @@ export function createTouchHud({ input, status } = {}) {
 
     const braking = vertical > BRAKE_AT;
     const gas = vertical < -GAS_AT;
-    input.brake = braking;
-    input.gas = gas;
+    stickBrake = braking;
+    stickGas = gas;
+    if (braking && cruiseOn) setCruise(false);
+    syncGas();
 
     stickEl.classList.toggle('rsw-brake', braking);
   }
@@ -416,8 +458,9 @@ export function createTouchHud({ input, status } = {}) {
     input.steer = null;
     input.left = false;
     input.right = false;
-    input.brake = false;
-    input.gas = false;
+    stickBrake = false;
+    stickGas = false;
+    syncGas();
     stickEl.classList.remove('rsw-live', 'rsw-brake');
     document.body.classList.remove('rsw-touching');
   }
@@ -472,14 +515,18 @@ export function createTouchHud({ input, status } = {}) {
   // ------------------------------------------------------------- buttons --
   // Capture makes the release land on the button even if the thumb slides off,
   // which is the difference between a held key and a key stuck on.
-  function bindOrb(el, key) {
+  function bindOrb(el, key, hooks = {}) {
     let held = null;
+    const apply = (on) => {
+      if (!hooks.manual) input[key] = on;
+      if (hooks.onChange) hooks.onChange(on);
+    };
     const press = e => {
       if (held !== null) return;
       e.preventDefault();
       held = e.pointerId;
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* older browser */ }
-      input[key] = true;
+      apply(true);
       el.classList.add('rsw-held');
       document.body.classList.add('rsw-touching');
     };
@@ -487,36 +534,44 @@ export function createTouchHud({ input, status } = {}) {
       if (held !== e.pointerId) return;
       e.preventDefault();
       held = null;
-      input[key] = false;
+      apply(false);
       el.classList.remove('rsw-held');
     };
     el.addEventListener('pointerdown', press);
-    for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, release);
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, release);
     // Keyboard accessibility: Space/Enter on a focused orb presses and releases.
     el.addEventListener('keydown', e => {
       if (e.key !== ' ' && e.key !== 'Enter') return;
       if (held !== null) return;
       e.preventDefault();
       held = 'key';
-      input[key] = true;
+      apply(true);
       el.classList.add('rsw-held');
     });
     el.addEventListener('keyup', e => {
       if (e.key !== ' ' && e.key !== 'Enter' || held !== 'key') return;
       e.preventDefault();
       held = null;
-      input[key] = false;
+      apply(false);
       el.classList.remove('rsw-held');
     });
     el.addEventListener('blur', () => {
       if (held !== 'key') return;
       held = null;
-      input[key] = false;
+      apply(false);
       el.classList.remove('rsw-held');
     });
+    return {
+      cancel() {
+        if (held === null) return;
+        held = null;
+        apply(false);
+        el.classList.remove('rsw-held');
+      },
+    };
   }
-  bindOrb(goBtn, 'gas');
-  bindOrb(ollieBtn, 'ollie');
+  const goHold = bindOrb(goBtn, 'gas', { manual: true, onChange: (on) => { goHeld = on; syncGas(); } });
+  const ollieHold = bindOrb(ollieBtn, 'ollie');
   bindOrb(crouchBtn, 'crouch');
   function tapOrb(el, fn) {
     if (!el) return;
@@ -557,6 +612,17 @@ export function createTouchHud({ input, status } = {}) {
     const rsw = window.__rsw;
     if (rsw && typeof rsw.playerReload === 'function') rsw.playerReload();
   });
+  // Cruise: tap to latch the throttle, tap again or brake to release. Frees
+  // the right thumb for canvas drag-look while the left thumb steers.
+  cruiseBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    setCruise(!cruiseOn);
+  });
+  cruiseBtn.addEventListener('keydown', e => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    e.preventDefault();
+    setCruise(!cruiseOn);
+  });
   // The old pad's Walk button goes with the pad, so the mode switch lives
   // here: a tap toggles on foot and the button lights while walking.
   walkBtn.addEventListener('pointerdown', e => {
@@ -572,6 +638,15 @@ export function createTouchHud({ input, status } = {}) {
       walkBtn.setAttribute('aria-pressed', String(walkBtn.classList.contains('rsw-on')));
     }
   });
+  // Clear the touching flag once the last held control lets go, so the minimap
+  // does not stay in its pressed state after a tap.
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    document.addEventListener(ev, () => {
+      if (stickPointer === null && !document.querySelector('#rsw-touch .rsw-held')) {
+        document.body.classList.remove('rsw-touching');
+      }
+    });
+  }
 
   // The speed ring: the only readout the stick needs, drawn where the thumb
   // already is so it costs no screen space. Throttled to ~8 Hz.
@@ -608,14 +683,22 @@ export function createTouchHud({ input, status } = {}) {
       walkBtn.setAttribute('aria-pressed', String(rsw.onFoot));
     }
     if (crouchBtn) crouchBtn.classList.toggle('rsw-on', !!input.crouch);
+    // Mode-adaptive controls: cars hide Ollie (canOllie is false) and the
+    // dead sneak/dodge orbs; firearms reveal Cycle and Reload.
+    const vehType = (rsw && (rsw.vehType || (rsw.player && rsw.player.type))) || 'skate';
+    const carFamily = CAR_FAMILY.includes(vehType);
+    stage.classList.toggle('rsw-car', carFamily);
+    if (carFamily) ollieHold.cancel();
     const weapons = rsw && rsw.weapons;
     const def = weapons && weapons.activeDef ? weapons.activeDef() : null;
     const gun = !!(def && def.kind === 'gun');
+    stage.classList.toggle('rsw-gun', gun);
     if (swingBtn) {
       swingBtn.textContent = gun ? 'Fire' : 'Swing';
       swingBtn.setAttribute('aria-label', gun ? 'Fire firearm' : 'Swing');
     }
-    if (reloadBtn) reloadBtn.style.display = gun ? 'flex' : 'none';
+    // Pause/title owns the screen: never leave the throttle latched behind it.
+    if (cruiseOn && document.querySelector('.overlay.open')) setCruise(false);
   }
 
   const tickId = setInterval(tick, 125);
@@ -654,6 +737,9 @@ export function createTouchHud({ input, status } = {}) {
     stage.style.display = enabled ? '' : 'none';
     if (!enabled) {
       releaseStick();
+      setCruise(false);
+      ollieHold.cancel();
+      goHold.cancel();
       input.ollie = false;
       input.gas = false;
       goBtn.classList.remove('rsw-held');
@@ -667,6 +753,9 @@ export function createTouchHud({ input, status } = {}) {
     document.removeEventListener('click', wakeCorner);
     for (const el of removeGuards) el.removeEventListener('click', markPlaying);
     releaseStick();
+    setCruise(false);
+    ollieHold.cancel();
+    goHold.cancel();
     document.body.classList.remove('rsw-touch', 'rsw-playing', 'rsw-touching');
     stage.remove();
     style.remove();

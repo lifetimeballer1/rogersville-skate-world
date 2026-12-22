@@ -32,7 +32,7 @@ The script prints one line per check (`PASS`, `PASS*`, `FAIL`, `ERROR`) and a
 summary, and starts with the live Pages record:
 
 ```
-[FAIL ] guide-home-target (finding 1, behaviour): guide step "home" targets lee-st-house at 2196,-2446 ...
+[PASS ] guide-home-target (finding 1, behaviour): guide step "home" targets turner-1205-white-house ...
 [PASS*] toast-clipped (finding 10, css-box-estimate): CANNOT SEE the clipped toast ...
 ```
 
@@ -45,11 +45,11 @@ summary, and starts with the live Pages record:
 
 | Check id | Plan finding | Kind | What it reads | Today |
 |---|---|---|---|---|
-| `guide-home-target` | #1 guide sends the player 3.4 km to Lee St | behaviour: runs the real `createGuidedStart()` headless with stub DOM/THREE and the real `data/game/base_sites.json`, with the profile default site `lee-st-house` (as `survival_save.js` defaultProfile hands it in) | expects step "home" to target `turner-1205-white-house` at HOME_SITE (154, −683) | FAIL: targets `lee-st-house` (2196, −2446), 2830 m straight line, plate "Step 3 of 12 · 2.8 km" |
-| `objective-hidden-by-guide` | #2 story objective hidden while a story stage is active | CSS guard over `web/guided_start.js`, `index.html`, `web/survival_hud.js` | no rule may hide `.sh-objective` while `body.guide-active` is set | FAIL: `guided_start.js` ships `body.guide-active #rsw-survival-hud .sh-objective{display:none !important;}` |
-| `side-buttons-over-cards` | #6 build/map/kit over story cards | CSS boxes at 390×844 from declared values | side rail right 10, 46×46, tops 150/204/258, z 7 (Build, `cornerButton`) and 14 (Map/Kit inline); arrival/letter overlays are inset 0 inside the HUD stacking context (z 7); card z 5/6; `#npc-dialogue` top 160, width min(560px, 92vw), max-height min(48vh, 400px), z 60 | FAIL: arrival and letter overlap all three buttons and stack under them (Build is an equal z tie and paints later in the body; visible on top in `phone_letter_390x844.png`). Dialogue card does not fail: z 60 is above the rail |
-| `pill-over-needs` | #9 "Move base here" pill over the health bar | CSS boxes at 390×844 | `#bb-action` bottom 204, min-height 52, 16 px bold, padding 22; pointer-fine `.sh-needs` left 8, width min(54vw, 208), bottom 128, 4 rows × 24 + 3 gaps × 5 | FAIL: pill x 116..274, y 588..640 covers the health + stamina rows of the needs stack (y 605..716) |
-| `late-use-no-choice` | #3 late arc consumes a Use with no choice | source guard on `applyMidLateUse()` in `web/game.js` + module probe on `web/mid_late_arcs.js` | no literal late action (`pay-toll`, `run-roadblock`, `pike-play-along`, `tell-families`, `read-notice`, `read-bounty`, …), no `{ anywhere: true }` without a late choice opener | FAIL: 4 literal actions, `anywhere: true`, no choice opener; probe: `advanceMidLateStory({anywhere:true, action:'pike-play-along'})` moves pike → bounty |
+| `guide-home-target` | #1 guide sends the player 3.4 km to Lee St | behaviour: runs the real `createGuidedStart()` headless with stub DOM/THREE and the real `data/game/base_sites.json`, with the profile default site `turner-1205-white-house` (as `survival_save.js` defaultProfile hands it in) | expects step "home" to target `turner-1205-white-house` at HOME_SITE (154, −683) | **PASS** (Wave D): guide resolves 1205 as home; profile default and legacy migration now use `turner-1205-white-house` |
+| `objective-hidden-by-guide` | #2 story objective hidden while a story stage is active | CSS guard over `web/guided_start.js`, `index.html`, `web/survival_hud.js` | no rule may hide `.sh-objective` while `body.guide-active` is set | **PASS** (Wave D): hiding rule removed; the objective stacks under the guide plate at top 108 px |
+| `side-buttons-over-cards` | #6 build/map/kit over story cards | CSS boxes at 390×844 from declared values | side rail right 10, 46×46, tops 150/204/258, z 7 (Build, `cornerButton`) and 14 (Map/Kit inline); arrival/letter overlays are inset 0 inside the HUD stacking context (z 16); card z 5/6; `#npc-dialogue` top 160, width min(560px, 92vw), max-height min(48vh, 400px), z 60 | **PASS** (Wave D): survival HUD raised to z 16 above the rail; arrival/letter are top sheets (panel max-height 46vh, 160 px at ≤380 px) with backdrop tap-to-dismiss; rail no longer overlapped |
+| `pill-over-needs` | #9 "Move base here" pill over the health bar | CSS boxes at 390×844 | `#bb-action` bottom 340, min-height 52, 16 px bold, padding 22; pointer-fine `.sh-needs` left 8, width min(54vw, 208), bottom 128, 4 rows × 24 + 3 gaps × 5 | **PASS** (Wave D): pill moved to bottom 340 (repair-all 408; short-screen 260/324); pill y 452..504 clears the needs stack (y 605..716) |
+| `late-use-no-choice` | #3 late arc consumes a Use with no choice | source guard on `applyMidLateUse()` in `web/game.js` + module probe on `web/mid_late_arcs.js` | no literal late action (`pay-toll`, `run-roadblock`, `pike-play-along`, `tell-families`, `read-notice`, `read-bounty`, …), no `{ anywhere: true }` without a late choice opener | **PASS** (Wave D): `applyMidLateUse()` opens the choice card first (`openLateChoiceCard()`), then advances with `midLateUseChoice(st)`; `run-roadblock` records a witnessed `toll-run` crime |
 | `toast-clipped` | #10 toast clipped left ("ound 2 cloth") | CSS box + approximate Georgia-bold metric | `body.survival-mode #toast` max-width min(56vw, 224px), padding 14, 17 px; line "Found 2 cloth · Common" | **PASS\* — cannot see the bug.** Estimate 189 px against a 190.4 px content box (1.4 px margin). A CSS box check cannot confirm or rule out the clip; it needs a rendered text measurement in a browser |
 
 Why some checks are guards and not playtests: the browser-only code
@@ -62,9 +62,10 @@ record + phone screenshots required by the plan.
 
 ### Known-failures baseline
 
-`tests/js/fun_smoke_known_failures.json` lists the five checks that fail on
-today's build. `tests/test_fun_smoke.py` asserts that the live run fails
-**exactly** that list:
+`tests/js/fun_smoke_known_failures.json` is now empty: Wave D (2026-12-22)
+fixed the five live regressions above, and `tests/test_fun_smoke.py` asserts
+that the live run fails **exactly** the recorded list (none). The baseline can
+only shrink:
 
 - a new failure (or an `ERROR`) fails pytest;
 - a live run passes everything in the list → pytest fails with "fixed now,
