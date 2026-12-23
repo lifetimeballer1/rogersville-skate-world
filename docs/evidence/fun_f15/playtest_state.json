@@ -1,0 +1,610 @@
+{
+  "rig": "390x844 phone rig, coarse-pointer probe copy of index.html, fresh profile (localStorage.clear), real mouse taps for card buttons / Pause / Resume; hooks only set the day/progress/position pre-state (setSurvivalDay, setDayProgress, setPlayerPos, raidEvent, atDawn, claimLot)",
+  "pre_state": {
+    "fresh_profile": "body rsw-touch -> survive-btn tap -> rsw-playing survival-mode; f15().state {v:1, found:[], weapons:[]}",
+    "claim": "baseBuild().claimLot(baseBuild().playerLot()) -> true, claimed turner-1205-white-house",
+    "raid_for_dawn_report": "raidEvent('hallow', 3) -> started true; nightRaid.atDawn() -> report {reason:'held', lines:['Held: the hallow left at dawn.','Broke: nothing.','Cost: nothing stolen.']}"
+  },
+  "waking_summary": {
+    "day_02_no_report": [
+      "Last night: the night passed quietly.",
+      "Today: Ride to the wooded outskirts west of town.",
+      "Dark in 10 min."
+    ],
+    "day_06_live_rollover_card": {
+      "shot": "f15_wake_day06.png",
+      "title": "DAY 6 · DAWN REPORT",
+      "card_text": "DAY 6 · DAWN REPORT / Held: the raiders left at dawn. / Broke: nothing. / Cost: nothing stolen. / Banked: 14 wood · 2 metal · 8 cloth · 1 junk. / Last night: the raiders left at dawn. / Today: Raiders are leaving. / Dark in 11 min.",
+      "waking": [
+        "Last night: the raiders left at dawn.",
+        "Today: Raiders are leaving.",
+        "Dark in 11 min."
+      ],
+      "rect": [
+        0,
+        0,
+        390,
+        844
+      ]
+    },
+    "day_07_after_rollover": {
+      "waking": [
+        "Last night: the night passed quietly.",
+        "Today: Raiders are leaving.",
+        "Dark in 11 min."
+      ],
+      "plate_goal": "Raiders are leaving."
+    },
+    "day_08_after_rollover": {
+      "waking": [
+        "Last night: the night passed quietly.",
+        "Today: Ride to the clearing at the wooded outskirts.",
+        "Dark in 11 min."
+      ],
+      "plate_goal": "Go and find the voiceRide to the clearing at the wooded outskirts — 399 m"
+    },
+    "note": "The waking lines are appended to the DAWN REPORT intro card by the real rollover (setDayProgress(0.9995) + stepGame). The intro card lasts 8 s and expires before a slow call can screenshot every day; day 6 was captured. The plate (#sh-goal) keeps the mission ask alongside (day 7/8 reads above)."
+  },
+  "discoveries": [
+    {
+      "id": "note",
+      "name": "THE FOLDED NOTE",
+      "use_label": "Read the folded note",
+      "card": {
+        "cls": "open late-card",
+        "title": "THE FOLDED NOTE",
+        "line": "A supply list in pencil, tucked under a fence staple on Turner Lindsey: \"wood, cloth, chits — lock the door, leave a light.\"",
+        "rect": [
+          8,
+          56,
+          374,
+          258
+        ],
+        "scroll": [
+          256,
+          256
+        ],
+        "buttons": [
+          {
+            "text": "Take it — +1 chit, taped to the paper.",
+            "h": 50
+          },
+          {
+            "text": "Leave it",
+            "h": 50
+          }
+        ]
+      },
+      "reward": {
+        "chits": "+1"
+      },
+      "inv_before": {
+        "wood": 14,
+        "metal": 2,
+        "cloth": 8,
+        "parts": 0,
+        "food": 0,
+        "water": 0,
+        "fuel": 0,
+        "junk": 1,
+        "chits": 3
+      },
+      "inv_after": {
+        "wood": 14,
+        "metal": 2,
+        "cloth": 8,
+        "parts": 0,
+        "food": 0,
+        "water": 0,
+        "fuel": 0,
+        "junk": 1,
+        "chits": 4
+      },
+      "found_after": [
+        "note"
+      ],
+      "second_use": "no prompt (f15Use null)",
+      "shot": "f15_disc_note_card.png"
+    },
+    {
+      "id": "cache",
+      "name": "THE TURNAROUND CACHE",
+      "use_label": "Open the turnaround cache",
+      "card": {
+        "cls": "open late-card",
+        "title": "THE TURNAROUND CACHE",
+        "rect": [
+          8,
+          56,
+          374,
+          283
+        ],
+        "scroll": [
+          281,
+          281
+        ],
+        "buttons": [
+          {
+            "text": "Take it — +2 wood, +1 cloth.",
+            "h": 50
+          },
+          {
+            "text": "Leave it",
+            "h": 50
+          }
+        ]
+      },
+      "reward": {
+        "wood": "+2",
+        "cloth": "+1"
+      },
+      "inv_before": {
+        "wood": 14,
+        "cloth": 8,
+        "chits": 4
+      },
+      "inv_after": {
+        "wood": 16,
+        "cloth": 9,
+        "chits": 4
+      },
+      "found_after": [
+        "note",
+        "cache"
+      ],
+      "second_use": "no prompt (f15Use null)",
+      "shot": "f15_disc_cache_card.png"
+    },
+    {
+      "id": "yard",
+      "name": "THE QUIET YARD",
+      "use_label": "Rest in the quiet yard",
+      "card": {
+        "cls": "open late-card",
+        "title": "THE QUIET YARD",
+        "rect": [
+          8,
+          56,
+          374,
+          258
+        ],
+        "scroll": [
+          256,
+          256
+        ],
+        "buttons": [
+          {
+            "text": "Take it — +1 food, +1 water.",
+            "h": 50
+          },
+          {
+            "text": "Leave it",
+            "h": 50
+          }
+        ]
+      },
+      "reward": {
+        "food": "+1",
+        "water": "+1"
+      },
+      "inv_before": {
+        "food": 0,
+        "water": 0
+      },
+      "inv_after": {
+        "food": 1,
+        "water": 1
+      },
+      "found_after": [
+        "note",
+        "cache",
+        "yard"
+      ],
+      "second_use": "no prompt (f15Use null)",
+      "shot": "f15_disc_yard_card.png"
+    },
+    {
+      "id": "view",
+      "name": "THE STRIP OVERLOOK",
+      "use_label": "Look out from the strip overlook",
+      "card": {
+        "cls": "open late-card",
+        "title": "THE STRIP OVERLOOK",
+        "line": "From the rise above US-72 you can see the whole strip: the checkpoint, the poles, the long road west. Two chits sit on the rail, left for whoever climbs up.",
+        "rect": [
+          8,
+          56,
+          374,
+          283
+        ],
+        "scroll": [
+          281,
+          281
+        ],
+        "buttons": [
+          {
+            "text": "Take it — +2 chits.",
+            "h": 50
+          },
+          {
+            "text": "Leave it",
+            "h": 50
+          }
+        ]
+      },
+      "reward": {
+        "chits": "+2"
+      },
+      "inv_before": {
+        "chits": 4
+      },
+      "inv_after": {
+        "chits": 6
+      },
+      "found_after": [
+        "note",
+        "cache",
+        "yard",
+        "view"
+      ],
+      "second_use": "no prompt (f15Use null)",
+      "shot": "f15_disc_view_card.png"
+    }
+  ],
+  "weapon_spawn_day8": {
+    "use_label": "Take the crowbar",
+    "card": {
+      "cls": "open late-card",
+      "title": "TAKE THE CROWBAR",
+      "line": "Crowbar at US-72 strip west — nobody has claimed it. It still works.",
+      "rect": [
+        8,
+        56,
+        374,
+        233
+      ],
+      "scroll": [
+        231,
+        231
+      ],
+      "buttons": [
+        {
+          "text": "Take the crowbar",
+          "h": 50
+        },
+        {
+          "text": "Leave it",
+          "h": 50
+        }
+      ]
+    },
+    "cardOpen": true,
+    "audit": {
+      "ok": true,
+      "overlaps": [],
+      "checked": 2
+    },
+    "after_tap": {
+      "weapons": [
+        "w-d8"
+      ],
+      "w8": {
+        "day": 8,
+        "weapon": "crowbar",
+        "x": 2110,
+        "y": -2655,
+        "taken": true
+      }
+    },
+    "shot": "f15_day08_weapon_card.png"
+  },
+  "route_cache_boss_call": {
+    "declared": {
+      "id": "f15-route-cache",
+      "kind": "house",
+      "x": 88,
+      "y": -657,
+      "risk": 2,
+      "noiseRadius": 15,
+      "label": "The Leaning Oak cache",
+      "visualKind": "duffel",
+      "noLock": true,
+      "respawn": 3
+    },
+    "live_place_from_lootDirector": {
+      "id": "f15-route-cache",
+      "x": 110.33,
+      "y": -675.48,
+      "access": "interior",
+      "label": "Check Cupboard",
+      "risk": 2,
+      "noiseRadius": 15,
+      "kind": "house",
+      "container": "cupboard",
+      "buildingIndex": 370,
+      "children": [
+        {
+          "id": "f15-route-cache:c1",
+          "x": 105.7,
+          "y": -679.9,
+          "access": "interior",
+          "label": "Open Refrigerator"
+        }
+      ]
+    },
+    "places_near_88_-657": [
+      {
+        "id": "container:9b790a95",
+        "x": 126.9,
+        "y": -652.6,
+        "risk": 1,
+        "access": "ground",
+        "kind": "container"
+      },
+      {
+        "id": "f15-route-cache",
+        "x": 110.3,
+        "y": -675.5,
+        "risk": 2,
+        "access": "interior",
+        "label": "Check Cupboard"
+      },
+      {
+        "id": "f15-route-cache:c1",
+        "x": 105.7,
+        "y": -679.9,
+        "risk": 2,
+        "access": "interior",
+        "label": "Open Refrigerator"
+      }
+    ],
+    "prompt_at_88_-657": "none (#sh-prompt display:none, text '') after 2.2 s and 2.5 s waits",
+    "prompt_at_door_108.5_-693.2": "none",
+    "prompt_near_110,-679_and_110.3,-675.5": "none (player pushed out of the building footprint to ~111.5,-675.6)",
+    "finding": "The risk-2 cache on the spawn->1205 walk is NOT a ground duffel at (88,-657). The loot director placed it in a house interior as a cupboard / refrigerator ('Check Cupboard' at 110.3,-675.5, buildingIndex 370, access interior); the road spot shows no prop and no scavenge prompt. Boss call not met live. Shots: f15_route_cache_at_road_no_prompt.png, f15_route_cache_live_relocated.png.",
+    "fix_pass": {
+      "status": "FIXED and re-checked live at 390x844 (fresh profile, day 1)",
+      "root_cause": "kind:'house' on the fixed place made relocateLootIndoors (web/loot_interiors.js) move it into building 370 as an interior cupboard with a :c1 child",
+      "fix": "relocateLootIndoors skips places with fixed:true; ROUTE_CACHE is kind:'container' (duffel, risk 2 via the fixed-place entry)",
+      "declared_after_fix": {
+        "id": "f15-route-cache",
+        "kind": "container",
+        "x": 88,
+        "y": -657,
+        "risk": 2,
+        "noiseRadius": 15,
+        "label": "Leaning Oak cache",
+        "visualKind": "duffel",
+        "fixed": true,
+        "access": "ground"
+      },
+      "live_place_after_fix": {
+        "id": "f15-route-cache",
+        "x": 88,
+        "y": -657,
+        "access": "ground",
+        "risk": 2,
+        "noiseRadius": 15,
+        "label": "Leaning Oak cache",
+        "visualKind": "duffel",
+        "fixed": true,
+        "buildingIndex": null,
+        "container": null,
+        "children": []
+      },
+      "live_prompt_at_88_-657": "Search the Leaning Oak cache · LOUD 15 m · find metal, wood, cloth",
+      "use_orb_rect": {
+        "x": 328,
+        "y": 658,
+        "w": 48,
+        "h": 48
+      },
+      "taken": {
+        "how": "__rsw.pressUse() (the handler behind the #rsw-use orb; raw mouse click in the cloud rig did not reach the iframe orb)",
+        "toast": "Found 1 parts, 2 fuel · Rare",
+        "search_seconds": 0.4,
+        "nearby_after": null,
+        "prompt_after": "Use"
+      },
+      "shots": [
+        "f15_fix_route_cache_prompt.png",
+        "f15_fix_route_cache_taken.png",
+        "f15_fix_leaning_oak.png (framing not judged)"
+      ],
+      "tests": "f15_pacing_test.mjs 615 checks incl. planner -> relocateLootIndoors regression; smoke f15-route-cache-landmark extended (70/70)"
+    }
+  },
+  "landmark": {
+    "id": "oak",
+    "name": "The Leaning Oak",
+    "x": 84,
+    "y": -661,
+    "journal_line": "Landmark on the walk: The Leaning Oak, between 1295 and 1205 on Turner Lindsey.",
+    "shot": "f15_landmark_leaning_oak.png (earlier probe: the dark leaning tree prop on the walk, 06:32 DAY 1, no prompt nearby)"
+  },
+  "journal": {
+    "sections": [
+      {
+        "head": "NOW",
+        "h": 143
+      },
+      {
+        "head": "LAST BEATS",
+        "h": 218
+      },
+      {
+        "head": "WHAT CAME BACK",
+        "h": 349
+      },
+      {
+        "head": "FOUND ALONG THE WAY",
+        "h": 256
+      },
+      {
+        "head": "TEN DAYS — ONE NEW THING A DAY",
+        "h": 996,
+        "id": "rsw-journal-ten-days"
+      },
+      {
+        "head": "WHAT I CHOSE",
+        "h": 361
+      }
+    ],
+    "found_head": "FOUND ALONG THE WAYThe Folded NoteFound the folded note pinned by Turner Lindsey: lock the door, leave a light.The Turnaround CacheFound the turnaround cache by the 1205 drive: someone traded two boards for a dry place.The Quiet YardFound the quiet yard past 1205: a fenced place nobody has broken into.The Strip Overlook ...",
+    "has_ten_days": true,
+    "has_found": true,
+    "has_landmark": true,
+    "audit": {
+      "ok": true,
+      "overlaps": [],
+      "checked": 1,
+      "w": 390,
+      "h": 844,
+      "note": "journal sheet open; other controls reported as occluded under the sheet"
+    },
+    "shots": [
+      "f15_journal_ten_days.png",
+      "f15_journal_found.png"
+    ]
+  },
+  "ten_day_unlock_check": {
+    "source": "ten_day_run.json (earlier in this run)",
+    "rows": 10,
+    "mismatches": [],
+    "note": "days 1-10 live vs docs/design/F15_UNLOCK_TABLE.md all match; tenOpen = day, tenTotal = 10"
+  },
+  "difficulty": {
+    "source": "difficulty.json (node web/f15_sim.js via the F15 test; not the browser)",
+    "per_night": [
+      {
+        "night": 1,
+        "kind": "hallow",
+        "yard": "fresh",
+        "blade": "skateboard",
+        "hpLost": 0,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "held",
+        "pieceLoss": 6
+      },
+      {
+        "night": 2,
+        "kind": "hallow",
+        "yard": "fresh",
+        "blade": "crowbar",
+        "hpLost": 0,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 16
+      },
+      {
+        "night": 3,
+        "kind": "hallow",
+        "yard": "fresh",
+        "blade": "crowbar",
+        "hpLost": 0,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 16
+      },
+      {
+        "night": 4,
+        "kind": "raider",
+        "yard": "fence",
+        "blade": "crowbar",
+        "hpLost": 0,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 48
+      },
+      {
+        "night": 5,
+        "kind": "raider",
+        "yard": "fence",
+        "blade": "hatchet",
+        "hpLost": 0,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 48
+      },
+      {
+        "night": 6,
+        "kind": "raider",
+        "yard": "fence",
+        "blade": "hatchet",
+        "hpLost": 9,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 96
+      },
+      {
+        "night": 7,
+        "kind": "raider",
+        "yard": "fence",
+        "blade": "hatchet",
+        "hpLost": 9,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 96
+      },
+      {
+        "night": 8,
+        "kind": "raider",
+        "yard": "prepared",
+        "blade": "hatchet",
+        "hpLost": 45,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 144
+      },
+      {
+        "night": 9,
+        "kind": "raider",
+        "yard": "prepared",
+        "blade": "hatchet",
+        "hpLost": 45,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 144
+      },
+      {
+        "night": 10,
+        "kind": "raider",
+        "yard": "prepared",
+        "blade": "hatchet",
+        "hpLost": 90,
+        "ammoSpent": 0,
+        "survived": true,
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 384
+      }
+    ],
+    "verdicts": {
+      "fresh1to3": true,
+      "fence4to7": true,
+      "prepared8to10": true,
+      "freshFails4to7": true,
+      "fenceAloneFails4to7": true,
+      "fenceT1FailsFinale": true,
+      "freshFails8to10": true
+    }
+  }
+}

@@ -49,7 +49,7 @@ export const GUIDE_DESTINATIONS = Object.freeze({
 export const GUIDE_HINTS = {
   board: 'Walk to the board. Step on it.',
   loot: 'First cache by the 1295 drive. Tap Use.',
-  home: 'Follow Turner Lindsey about 140 m to 1205.',
+  home: 'Follow Turner Lindsey about 140 m to 1205. Pass The Leaning Oak on your right.',
   claim: 'Stand on the white house lot. Tap the gold lot button: Claim this lot (or Move base here if you still have the old lot).',
   build: 'Tap Build base, then Barricade on the front door (or place a wall and door).',
   'car-tire': 'The sedan at 1295 is locked until it has a spare tire, a battery and fuel. The tire is inside the barn beside the white house. Tap Use at the barn.',

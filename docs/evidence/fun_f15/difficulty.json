@@ -1,0 +1,356 @@
+{
+  "source": "node web/f15_sim.js (scripted day-step sim on the real night raid) — run 2026-12-23 in the cloud VM",
+  "yardPresets": {
+    "fresh": {
+      "label": "barricade T1 + campfire",
+      "barricadeTier": 1,
+      "fences": 0,
+      "fenceTier": 1,
+      "campfire": true,
+      "stash": true
+    },
+    "fence": {
+      "label": "barricade T1 + 4-fence ring T1 + campfire",
+      "barricadeTier": 1,
+      "fences": 4,
+      "fenceTier": 1,
+      "campfire": true,
+      "stash": true
+    },
+    "prepared": {
+      "label": "barricade T3 + 4-fence ring T2 + campfire",
+      "barricadeTier": 3,
+      "fences": 4,
+      "fenceTier": 2,
+      "campfire": true,
+      "stash": true
+    }
+  },
+  "pieceBaseHp": {
+    "barricade": 45,
+    "fence": 80,
+    "gate": 120,
+    "campfire": 60,
+    "stash": 80
+  },
+  "wakeWindowS": 8,
+  "raiderHitDamage": {
+    "mid": 12,
+    "finale": 24
+  },
+  "curve": [
+    {
+      "night": 1,
+      "kind": "hallow",
+      "wave": 1,
+      "yard": "fresh",
+      "blade": "skateboard",
+      "hpLost": 0,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "held",
+      "kills": 0,
+      "pieceLoss": 6,
+      "broken": []
+    },
+    {
+      "night": 2,
+      "kind": "hallow",
+      "wave": 1,
+      "yard": "fresh",
+      "blade": "crowbar",
+      "hpLost": 0,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 1,
+      "pieceLoss": 16,
+      "broken": []
+    },
+    {
+      "night": 3,
+      "kind": "hallow",
+      "wave": 1,
+      "yard": "fresh",
+      "blade": "crowbar",
+      "hpLost": 0,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 1,
+      "pieceLoss": 16,
+      "broken": []
+    },
+    {
+      "night": 4,
+      "kind": "raider",
+      "wave": 1,
+      "yard": "fence",
+      "blade": "crowbar",
+      "hpLost": 0,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 1,
+      "pieceLoss": 48,
+      "broken": []
+    },
+    {
+      "night": 5,
+      "kind": "raider",
+      "wave": 1,
+      "yard": "fence",
+      "blade": "hatchet",
+      "hpLost": 0,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 1,
+      "pieceLoss": 48,
+      "broken": []
+    },
+    {
+      "night": 6,
+      "kind": "raider",
+      "wave": 2,
+      "yard": "fence",
+      "blade": "hatchet",
+      "hpLost": 9,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 2,
+      "pieceLoss": 96,
+      "broken": []
+    },
+    {
+      "night": 7,
+      "kind": "raider",
+      "wave": 2,
+      "yard": "fence",
+      "blade": "hatchet",
+      "hpLost": 9,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 2,
+      "pieceLoss": 96,
+      "broken": []
+    },
+    {
+      "night": 8,
+      "kind": "raider",
+      "wave": 3,
+      "yard": "prepared",
+      "blade": "hatchet",
+      "hpLost": 45,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 3,
+      "pieceLoss": 144,
+      "broken": []
+    },
+    {
+      "night": 9,
+      "kind": "raider",
+      "wave": 3,
+      "yard": "prepared",
+      "blade": "hatchet",
+      "hpLost": 45,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 3,
+      "pieceLoss": 144,
+      "broken": []
+    },
+    {
+      "night": 10,
+      "kind": "raider",
+      "wave": 4,
+      "yard": "prepared",
+      "blade": "hatchet",
+      "hpLost": 90,
+      "ammoSpent": 0,
+      "survived": true,
+      "held": true,
+      "reason": "slain",
+      "kills": 4,
+      "pieceLoss": 384,
+      "broken": []
+    }
+  ],
+  "baselines": {
+    "noFence": [
+      {
+        "night": 4,
+        "yard": "fresh",
+        "blade": "crowbar",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 5,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 6,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 7,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      }
+    ],
+    "noPlan": [
+      {
+        "night": 4,
+        "yard": "fence",
+        "blade": null,
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 80
+      },
+      {
+        "night": 5,
+        "yard": "fence",
+        "blade": null,
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 80
+      },
+      {
+        "night": 6,
+        "yard": "fence",
+        "blade": null,
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 152
+      },
+      {
+        "night": 7,
+        "yard": "fence",
+        "blade": null,
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 152
+      }
+    ],
+    "fenceT1Hard": [
+      {
+        "night": 8,
+        "yard": "fence",
+        "blade": "hatchet",
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 144
+      },
+      {
+        "night": 9,
+        "yard": "fence",
+        "blade": "hatchet",
+        "held": true,
+        "reason": "slain",
+        "pieceLoss": 144
+      },
+      {
+        "night": 10,
+        "yard": "fence",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 296
+      }
+    ],
+    "freshOut": [
+      {
+        "night": 4,
+        "yard": "fresh",
+        "blade": "crowbar",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 5,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 6,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 7,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 8,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 9,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      },
+      {
+        "night": 10,
+        "yard": "fresh",
+        "blade": "hatchet",
+        "held": false,
+        "reason": "breach",
+        "pieceLoss": 45
+      }
+    ]
+  },
+  "verdicts": {
+    "fresh1to3": true,
+    "fence4to7": true,
+    "prepared8to10": true,
+    "freshFails4to7": true,
+    "fenceAloneFails4to7": true,
+    "fenceT1FailsFinale": true,
+    "freshFails8to10": true
+  }
+}

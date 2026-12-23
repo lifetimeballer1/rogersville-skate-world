@@ -82,6 +82,11 @@ const CSS = `
   font: 800 10.5px/1.2 -apple-system, system-ui, sans-serif;
   letter-spacing: .1em; color: #4F5E45;
 }
+#rsw-journal .jr-ten-row { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 4px 8px; border-left: 3px solid rgba(46, 43, 38, .25); }
+#rsw-journal .jr-ten-row.jr-ten-open { border-left-color: #7A8B6B; }
+#rsw-journal .jr-ten-row.jr-ten-today { border-left-color: #B35C3E; background: rgba(179, 92, 62, .08); }
+#rsw-journal .jr-ten-row.jr-ten-later { opacity: .55; }
+#rsw-journal .jr-found-row { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; border-left: 3px solid #7A8B6B; }
 #rsw-journal .jr-foot {
   flex: 0 0 auto; padding: 10px 18px 0; margin: 0 14px;
   border-top: 2px solid rgba(46, 43, 38, .55);
@@ -210,6 +215,32 @@ export function createJournalUi(opts = {}) {
       const sam = section('SAM');
       const lines = [m.sam.trustLine, m.sam.lastLine, m.sam.coatTag, m.sam.room].filter(Boolean);
       for (const ln of lines) sam.appendChild(el(doc, 'div', 'jr-beat-line jr-sam-line', ln));
+    }
+    // 2c. F15: what was found along the way + the ten-day table.
+    if (Array.isArray(m.found) && m.found.length) {
+      const foundSec = section('FOUND ALONG THE WAY');
+      for (const f of m.found) {
+        const row = el(doc, 'div', 'jr-found-row');
+        row.dataset.found = f.id || '';
+        row.appendChild(el(doc, 'div', 'jr-cons-label', f.name || ''));
+        row.appendChild(el(doc, 'div', 'jr-cons-line', f.journal || ''));
+        foundSec.appendChild(row);
+      }
+    }
+    if (Array.isArray(m.tenDays) && m.tenDays.length) {
+      const ten = section('TEN DAYS — ONE NEW THING A DAY');
+      ten.id = 'rsw-journal-ten-days';
+      for (const r of m.tenDays) {
+        const row = el(doc, 'div', 'jr-ten-row' + (r.today ? ' jr-ten-today' : (r.open ? ' jr-ten-open' : ' jr-ten-later')));
+        row.dataset.day = String(r.day);
+        const top = el(doc, 'div', 'jr-beat-top');
+        top.appendChild(el(doc, 'span', 'jr-beat-title', 'DAY ' + r.day));
+        top.appendChild(el(doc, 'span', 'jr-beat-day', r.today ? 'TODAY' : (r.open ? 'OPEN' : 'LATER')));
+        row.appendChild(top);
+        row.appendChild(el(doc, 'div', 'jr-beat-line', r.line || ''));
+        ten.appendChild(row);
+      }
+      if (m.landmark) ten.appendChild(el(doc, 'div', 'jr-signal', m.landmark.line || ''));
     }
     // 3. Choice ledger, in the player's own words.
     const choices = section('WHAT I CHOSE');

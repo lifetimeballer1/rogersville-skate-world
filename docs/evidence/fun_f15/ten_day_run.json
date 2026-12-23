@@ -1,0 +1,196 @@
+{
+  "source": "390x844 phone rig, __rsw.setSurvivalDay(1..10) + __rsw.f15() read after each set; table parsed from docs/design/F15_UNLOCK_TABLE.md; code returns night.event null where the doc says none (same meaning)",
+  "rows": [
+    {
+      "day": 1,
+      "expected": {
+        "piece": "piece barricade",
+        "weapon": "skateboard at spawn1295",
+        "side": "S_OWH",
+        "night": "hallow / hallow-bump"
+      },
+      "live": {
+        "piece": "piece barricade",
+        "weapon": "skateboard at spawn1295",
+        "side": "S_OWH",
+        "night": "hallow / hallow-bump"
+      },
+      "label": "Barricade · Skateboard at 1295 Turner Lindsey · Della's On the Way Home · Hallow — one slow Hallow",
+      "tenOpen": 1,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 2,
+      "expected": {
+        "piece": "piece fence",
+        "weapon": "crowbar at barn1205",
+        "side": "S_CHALK_2",
+        "night": "hallow / none"
+      },
+      "live": {
+        "piece": "piece fence",
+        "weapon": "crowbar at barn1205",
+        "side": "S_CHALK_2",
+        "night": "hallow / none"
+      },
+      "label": "Fence · Crowbar at 1205 barn · Della's chalkboard: hold the 1205 door · Hallow — a little quiet",
+      "tenOpen": 2,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 3,
+      "expected": {
+        "piece": "recipe bandage",
+        "weapon": "knife at house1205",
+        "side": "S_CHALK_3",
+        "night": "hallow / door-silhouette"
+      },
+      "live": {
+        "piece": "recipe bandage",
+        "weapon": "knife at house1205",
+        "side": "S_CHALK_3",
+        "night": "hallow / door-silhouette"
+      },
+      "label": "Bandage · Kitchen knife at 1205 front yard · Della's chalkboard: carry the note · Hallow — something at the door",
+      "tenOpen": 3,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 4,
+      "expected": {
+        "piece": "piece workbench",
+        "weapon": "wrench at barn1205",
+        "side": "S_CHALK_1",
+        "night": "raider / none"
+      },
+      "live": {
+        "piece": "piece workbench",
+        "weapon": "wrench at barn1205",
+        "side": "S_CHALK_1",
+        "night": "raider / none"
+      },
+      "label": "Workbench · Adjustable wrench at 1205 barn · Della's chalkboard: clear the ridge cache · Raider — first raider",
+      "tenOpen": 4,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 5,
+      "expected": {
+        "piece": "recipe field_repair",
+        "weapon": "hatchet at barn1205",
+        "side": "S_SCRAP",
+        "night": "raider / none"
+      },
+      "live": {
+        "piece": "recipe field_repair",
+        "weapon": "hatchet at barn1205",
+        "side": "S_SCRAP",
+        "night": "raider / none"
+      },
+      "label": "Field repair · Hatchet at 1205 barn · Workbench scrap run · Raider — pressure builds",
+      "tenOpen": 5,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 6,
+      "expected": {
+        "piece": "recipe harden",
+        "weapon": "hammer-claw at yard1205",
+        "side": "S_CHALK_3",
+        "night": "raider / none"
+      },
+      "live": {
+        "piece": "recipe harden",
+        "weapon": "hammer-claw at yard1205",
+        "side": "S_CHALK_3",
+        "night": "raider / none"
+      },
+      "label": "Harden barrier · Claw hammer at 1205 back yard · Della's chalkboard: carry the note · Raider — pressure builds",
+      "tenOpen": 6,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 7,
+      "expected": {
+        "piece": "piece water_collector",
+        "weapon": "bat at strip",
+        "side": "S_CHALK_1",
+        "night": "raider / none"
+      },
+      "live": {
+        "piece": "piece water_collector",
+        "weapon": "bat at strip",
+        "side": "S_CHALK_1",
+        "night": "raider / none"
+      },
+      "label": "Water collector · Baseball bat at US-72 strip · Della's chalkboard: clear the ridge cache · Raider — hard nights",
+      "tenOpen": 7,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 8,
+      "expected": {
+        "piece": "recipe temper_barrier",
+        "weapon": "crowbar at stripW",
+        "side": "S_COURIER",
+        "night": "raider / none"
+      },
+      "live": {
+        "piece": "recipe temper_barrier",
+        "weapon": "crowbar at stripW",
+        "side": "S_COURIER",
+        "night": "raider / none"
+      },
+      "label": "Temper barrier · Crowbar at US-72 strip west · Relay courier run · Raider — hard nights",
+      "tenOpen": 8,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 9,
+      "expected": {
+        "piece": "recipe brace_repair",
+        "weapon": "hatchet at strip",
+        "side": "S_CHALK_3",
+        "night": "raider / none"
+      },
+      "live": {
+        "piece": "recipe brace_repair",
+        "weapon": "hatchet at strip",
+        "side": "S_CHALK_3",
+        "night": "raider / none"
+      },
+      "label": "Brace repair · Hatchet at US-72 strip · Della's chalkboard: carry the note · Raider — hard nights",
+      "tenOpen": 9,
+      "tenTotal": 10,
+      "match": true
+    },
+    {
+      "day": 10,
+      "expected": {
+        "piece": "piece beacon",
+        "weapon": "bat at barn1205",
+        "side": "S_CHALK_1",
+        "night": "raider / none"
+      },
+      "live": {
+        "piece": "piece beacon",
+        "weapon": "bat at barn1205",
+        "side": "S_CHALK_1",
+        "night": "raider / none"
+      },
+      "label": "Beacon · Baseball bat at 1205 barn · Della's chalkboard: clear the ridge cache · Raider — the long dark",
+      "tenOpen": 10,
+      "tenTotal": 10,
+      "match": true
+    }
+  ],
+  "mismatches": []
+}

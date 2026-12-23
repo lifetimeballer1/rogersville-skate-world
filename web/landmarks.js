@@ -33,9 +33,15 @@ export const LANDMARK_SITES = Object.freeze({
     id: 'help', name: 'Highway 72 / Outskirts Roadblock',
     x: HELP_SITE.x, y: HELP_SITE.y, radius: 14, height: 3.4,
   }),
+  // F15 (boss call from F12): the one landmark on the spawn -> 1205 walk.
+  // Scene metres, same frame as HOME_SITE; 10.9 m off Turner Lindsey Road.
+  oak: Object.freeze({
+    id: 'oak', name: 'The Leaning Oak',
+    x: 84, y: -661, radius: 8, height: 8.4,
+  }),
 });
 
-export const LANDMARK_IDS = Object.freeze(['nathan', 'della', 'home', 'help']);
+export const LANDMARK_IDS = Object.freeze(['nathan', 'della', 'home', 'help', 'oak']);
 export const LANDMARK_DRAW_BUDGET = 10;
 export const LANDMARK_TRI_BUDGET = 4200;
 export const LANDMARK_INK = '#14110e';
@@ -266,11 +272,28 @@ function buildHelp(soup, c) {
   addBox(soup, 4.6, 0.22, 0.8, 1.4, 0.18, 0.7, c.canvas, c.ink, 0.04);
 }
 
+// F15: The Leaning Oak — a wind-bent oak on the south shoulder of Turner
+// Lindsey between 1295 and 1205, right beside the risk-2 route cache.
+function buildOak(soup, c) {
+  const inkT = 0.05;
+  addBox(soup, 0, 0.12, 0, 1.5, 0.24, 1.2, c.woodDark, c.ink, inkT);
+  addLimb(soup, [0, 0.1, 0], [1.7, 4.7, 0.2], 0.44, 0.26, 5, c.wood, c.woodDark, c.ink, inkT);
+  addLimb(soup, [1.35, 3.6, 0.1], [3.3, 5.6, 0.6], 0.2, 0.1, 4, c.wood, c.woodDark, c.ink, 0.04);
+  addLimb(soup, [1.7, 4.6, 0.2], [0.5, 6.3, -0.4], 0.2, 0.1, 4, c.wood, c.woodDark, c.ink, 0.04);
+  addBox(soup, 2.2, 5.9, 0.2, 2.6, 1.5, 2.2, c.rust, c.ink, 0.05, 0.3);
+  addBox(soup, 0.7, 6.8, -0.2, 2.0, 1.2, 1.8, c.rust, c.ink, 0.05, 0.2);
+  addBox(soup, 3.3, 5.2, 0.7, 1.5, 1.0, 1.4, c.woodDark, c.ink, 0.05, 0.35);
+  addBox(soup, 1.9, 7.5, 0.1, 1.4, 0.7, 1.3, c.rust, c.ink, 0.04, 0.25);
+  // A pale blaze mark on the trunk facing the road (north side).
+  addBox(soup, 0.92, 2.35, -0.26, 0.3, 0.42, 0.06, c.paint, c.ink, 0.02);
+}
+
 const BUILDERS = {
   nathan: buildNathan,
   della: buildDella,
   home: buildHome,
   help: buildHelp,
+  oak: buildOak,
 };
 
 export function buildLandmarkGeometry(id) {

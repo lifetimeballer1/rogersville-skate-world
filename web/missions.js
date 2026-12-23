@@ -423,5 +423,14 @@ export function journalModel(missions, ctx = {}) {
   const side = ctx.side && typeof ctx.side === 'object' ? {
     job: text(ctx.side.job, 16), title: text(ctx.side.title, 80), ask: text(ctx.side.ask, 160), step: text(ctx.side.step, 160),
   } : null;
-  return { active, recent, ledger, sam: sj, consequences: cons, side, day: Math.max(1, Math.round(Number(ctx.day) || 1)) };
+  // F15: the ten-day unlock table + what was found on the road (same rows as
+  // docs/design/F15_UNLOCK_TABLE.md and web/f15_pacing.js).
+  const f15raw = ctx.f15 && typeof ctx.f15 === 'object' ? ctx.f15 : null;
+  const tenDays = f15raw && Array.isArray(f15raw.tenDays) ? f15raw.tenDays.map((r) => ({
+    day: Math.max(1, Math.round(Number(r.day) || 1)), open: !!r.open, today: !!r.today,
+    piece: text(r.piece, 40), weapon: text(r.weapon, 60), sideJob: text(r.sideJob, 48), night: text(r.night, 48), line: text(r.line, 200),
+  })) : [];
+  const found = f15raw && Array.isArray(f15raw.found) ? f15raw.found.map((f) => ({ id: text(f.id, 24), name: text(f.name, 60), journal: text(f.journal, 200) })) : [];
+  const landmark = f15raw && f15raw.landmark && f15raw.landmark.name ? { name: text(f15raw.landmark.name, 40), line: text(f15raw.landmark.line, 160) } : null;
+  return { active, recent, ledger, sam: sj, consequences: cons, side, tenDays, found, landmark, day: Math.max(1, Math.round(Number(ctx.day) || 1)) };
 }

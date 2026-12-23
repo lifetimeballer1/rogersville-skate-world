@@ -38,7 +38,7 @@ eq(HOME_SITE.x, 154, 'canon home x');
 eq(HELP_SITE.x, 420, 'canon help x');
 
 const placed = landmarkPlacements();
-eq(placed.length, 4, 'four exterior landmarks');
+eq(placed.length, 5, 'five exterior landmarks');
 for (const p of placed) {
   const b = landmarkBounds(p.id);
   ok(b && p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY,
@@ -49,7 +49,7 @@ for (const p of placed) {
 const plan = landmarkDrawPlan();
 ok(plan.drawCalls <= LANDMARK_DRAW_BUDGET, `draw plan ${plan.drawCalls} <= ${LANDMARK_DRAW_BUDGET}`);
 eq(plan.signCards, 1, 'sign atlas is one batched mesh');
-eq(plan.drawCalls, 6, 'four sites + glow + signs');
+eq(plan.drawCalls, 7, 'five sites + glow + signs');
 eq(LANDMARK_SIGN_CARDS.length, 5, 'five readable sign faces');
 for (const card of LANDMARK_SIGN_CARDS) {
   const site = LANDMARK_SITES[card.id];
@@ -88,7 +88,7 @@ const layer = createLandmarks({
   scene, groundHeight: () => 1.5, quality: 1,
 });
 ok(scene.children.includes(layer.group), 'group added to scene');
-eq(layer.group.children.filter(o => o.name && o.name.startsWith('landmark-') && o.isMesh && !o.isInstancedMesh).length, 4,
+eq(layer.group.children.filter(o => o.name && o.name.startsWith('landmark-') && o.isMesh && !o.isInstancedMesh).length, 5,
   'one mesh per site');
 const nathan = layer.group.getObjectByName('landmark-nathan');
 ok(nathan && Math.abs(nathan.position.x - 2359.7) < 1e-6, 'nathan seated at canon x');
@@ -102,7 +102,7 @@ ok(LANDMARK_DRAW_BUDGET <= 10, 'landmark draw budget stays phone-small');
 ok(dbgNight.triangles <= LANDMARK_TRI_BUDGET, 'runtime triangle budget');
 layer.setNight(0);
 const dbgDay = layer.debug();
-ok(dbgDay.drawCalls <= 4, `day draws stay at the four opaque sites (${dbgDay.drawCalls})`);
+ok(dbgDay.drawCalls <= 5, `day draws stay at the five opaque sites (${dbgDay.drawCalls})`);
 layer.dispose();
 ok(!scene.children.includes(layer.group), 'dispose removes the group');
 

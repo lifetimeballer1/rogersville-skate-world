@@ -99,6 +99,9 @@ export function relocateLootIndoors(places, buildings, opts = {}) {
   for (const place of list) {
     if (!place || !finite(place.x) || !finite(place.y)) continue;
     if (place.access === 'roof' || place.home || place.id === HOME_CACHE_ID) continue;
+    // F15: a fixed ground place (the risk-2 cache on the spawn -> 1205 walk)
+    // stays where the planner put it. Never relocate a fixed place indoors.
+    if (place.fixed) continue;
     if (place.kind !== 'house' && place.kind !== 'store' && place.kind !== 'shed') continue;
     if (place.container) {
       delete place.container;

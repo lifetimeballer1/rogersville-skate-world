@@ -19,6 +19,12 @@ export const HOMESTEAD_LINES = Object.freeze([
 export const SHEPHERD_NIGHT_TITLE = 'SHEPHERDS RIDE THE RIDGE';
 export const SHEPHERD_NIGHT_LINE = 'The week is up. Shepherds ride the ridge tonight — hold the fence line and the barricade. No walls fall, no game over.';
 
+// F15: the player's wake-up window in seconds (asleep inside -> out at the
+// barrier). The scripted sim in web/f15_sim.js uses the same number.
+export const WAKE_WINDOW_S = 8;
+export const RAIDER_HIT_DAMAGE_MID = 12;
+export const RAIDER_HIT_DAMAGE_FINALE = 24;
+
 export const NIGHT_KINDS = Object.freeze({
   hallow: Object.freeze({ kind: 'hallow', label: 'Hallow', foe: 'Hallow', when: 'early' }),
   raider: Object.freeze({ kind: 'raider', label: 'Raider', foe: 'Raiders', when: 'mid' }),
@@ -62,7 +68,13 @@ export function nightSpawnPlan(day, { deadlineNight = 0, ramp = null } = {}) {
   if (kind === 'shepherd') {
     return { kind: 'shepherd', label: 'Shepherd', wave: Math.max(1, rc || 1), hitDamage: 6, interval: 2.6, maxHits: 0, leaveIfLit: true };
   }
-  return { kind: 'raider', label: 'Raider', wave: Math.max(1, rc || 1) };
+  // F15 measured tuning (docs/design/F15_PACING_RESULTS.md): raiders hit a
+  // barrier for 12 from night 4 (24 on the night-10 finale), so a bare
+  // barricade (45 hp) breaks during the player's wake-up window while a fence
+  // ring (80 hp a side) holds, and a T1 ring breaks on the finale while a
+  // prepared yard (T2 ring, T3 barricade) holds.
+  const hitDamage = d >= 10 ? 24 : 12;
+  return { kind: 'raider', label: 'Raider', wave: Math.max(1, rc || 1), hitDamage, interval: 2.5 };
 }
 
 // Evening line (golden hour): what tonight is and the one thing to prepare.

@@ -595,6 +595,33 @@ function planLootPlacesInternal(opts = {}) {
     }
   }
 
+  // 0.5 F15: fixed places with an explicit risk (the risk-2 cache on the
+  // spawn -> 1205 walk). Explicit risk / noiseRadius / label are honoured;
+  // the spots are validated like any ground place, no lock, no spacing claim.
+  for (const fx of Array.isArray(opts.fixedPlaces) ? opts.fixedPlaces : []) {
+    if (!fx || typeof fx !== 'object' || !fx.id || placed.length >= ctx.limit) continue;
+    const rx = Math.round(Number(fx.x) * 10) / 10;
+    const ry = Math.round(Number(fx.y) * 10) / 10;
+    if (!Number.isFinite(rx) || !Number.isFinite(ry)) continue;
+    if (!validGround(rx, ry)) continue;
+    const id = String(fx.id);
+    if (usedIds.has(id)) continue;
+    const kind = PLACE_TYPES.includes(fx.kind) ? fx.kind : 'container';
+    const place = {
+      id, kind, x: rx, y: ry, access: 'ground',
+      risk: Math.max(1, Math.min(5, Math.round(Number(fx.risk) || 1))),
+      noiseRadius: Math.max(1, Number(fx.noiseRadius) || 12),
+      respawn: fx.respawn === undefined ? (tables.respawn[kind] ?? 3) : fx.respawn,
+      locked: null,
+      odds: oddsObjectFor(kind),
+      fixed: true,
+    };
+    if (fx.label) place.label = String(fx.label);
+    if (fx.visualKind) place.visualKind = String(fx.visualKind);
+    usedIds.add(id);
+    placed.push(place);
+  }
+
   // 1. Guarantee roof access places on eligible buildings first.
   const roof = tables.roof || {};
   const roofCandidates = ctx.buildingRecs

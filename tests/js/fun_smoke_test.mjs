@@ -23,6 +23,8 @@ import {
 import { storyClipFor } from '../../web/story_actors.js';
 import * as F11 from '../../web/f11_endings.js';
 import * as F14 from '../../web/f14_sound.js';
+import * as F15 from '../../web/f15_pacing.js';
+import { LANDMARK_SITES } from '../../web/landmarks.js';
 import * as F10 from '../../web/f10_choices.js';
 import {
   STORY_SITES, hazardsFromPois, sitesInsideHazards, nearestHazard,
@@ -86,7 +88,12 @@ function loadFiles() {
     f12: existsSync(join(ROOT, 'web/f12_tutorial.js')) ? read('web/f12_tutorial.js') : '',
     f13: existsSync(join(ROOT, 'web/f13_phone_ui.js')) ? read('web/f13_phone_ui.js') : '',
     f14: existsSync(join(ROOT, 'web/f14_sound.js')) ? read('web/f14_sound.js') : '',
+    f15: existsSync(join(ROOT, 'web/f15_pacing.js')) ? read('web/f15_pacing.js') : '',
+    f15Doc: existsSync(join(ROOT, 'docs/design/F15_UNLOCK_TABLE.md')) ? read('docs/design/F15_UNLOCK_TABLE.md') : '',
+    f15PaceDoc: existsSync(join(ROOT, 'docs/design/F15_PACING_RESULTS.md')) ? read('docs/design/F15_PACING_RESULTS.md') : '',
+    f15Test: existsSync(join(ROOT, 'tests/js/f15_pacing_test.mjs')) ? read('tests/js/f15_pacing_test.mjs') : '',
     gameAudio: read('web/game_audio.js'),
+    lootInteriors: read('web/loot_interiors.js'),
   };
 }
 
@@ -1288,7 +1295,107 @@ const CHECKS = [
   { id: 'f14-event-map', finding: 'F14', kind: 'module+source', run: (f) => checkF14EventMap(f) },
   { id: 'f14-duck-under-card', finding: 'F14', kind: 'module+source', run: (f) => checkF14Duck(f) },
   { id: 'f14-haptics-switch', finding: 'F14', kind: 'module+source', run: (f) => checkF14Haptics(f) },
+  { id: 'f15-unlock-keys', finding: 'F15', kind: 'module+source', run: (f) => checkF15UnlockKeys(f) },
+  { id: 'f15-waking-summary', finding: 'F15', kind: 'module+source', run: (f) => checkF15WakingSummary(f) },
+  { id: 'f15-discoveries-safe', finding: 'F15', kind: 'module+source', run: (f) => checkF15DiscoveriesSafe(f) },
+  { id: 'f15-route-cache-landmark', finding: 'F15', kind: 'module+source', run: (f) => checkF15RouteCacheLandmark(f) },
+  { id: 'f15-difficulty-tiers', finding: 'F15', kind: 'module+doc', run: (f) => checkF15DifficultyTiers(f) },
 ];
+
+// F15: ten unlock rows, every key a real key; the doc mirror and the journal match.
+function checkF15UnlockKeys(files) {
+  if (!files.f15) return { ok: false, detail: 'web/f15_pacing.js missing' };
+  const table = F15.UNLOCK_TABLE;
+  if (!Array.isArray(table) || table.length !== 10) return { ok: false, detail: 'unlock table has ' + (table && table.length) + ' rows, want 10' };
+  const base = JSON.parse(read('data/game/base_pieces.json')).pieces.map((p) => p.type);
+  const rec = JSON.parse(read('data/game/recipes.json')).recipes.map((r) => r.id);
+  const ms = JSON.parse(read('data/game/missions.json')).missions;
+  const side = new Set(ms.filter((m) => m.arc === 'side').map((m) => m.id));
+  const docRows = files.f15Doc.split('\n').filter((l) => /^\| \d+ \|/.test(l));
+  if (docRows.length !== 10) return { ok: false, detail: 'docs/design/F15_UNLOCK_TABLE.md table rows: ' + docRows.length + ', want 10' };
+  for (const r of table) {
+    if (r.piece.kind === 'piece' && !base.includes(r.piece.id)) return { ok: false, detail: 'piece key not in base_pieces.json: ' + r.piece.id };
+    if (r.piece.kind === 'recipe' && !rec.includes(r.piece.id)) return { ok: false, detail: 'recipe key not in recipes.json: ' + r.piece.id };
+    if (!/^[a-z0-9-]+$/.test(r.weapon.weapon)) return { ok: false, detail: 'weapon key missing on day ' + r.day };
+    if (['pistol', 'shotgun', 'rifle'].includes(r.weapon.weapon)) return { ok: false, detail: 'firearm in unlock table: ' + r.weapon.weapon };
+    if (!side.has(r.sideJob.id)) return { ok: false, detail: 'side job key not a side mission: ' + r.sideJob.id };
+    if (!F15.UNLOCK_TABLE[r.day - 1] || F15.UNLOCK_TABLE[r.day - 1].day !== r.day) return { ok: false, detail: 'day rows out of order at ' + r.day };
+    if (!docRows[r.day - 1].includes(r.piece.id) || !docRows[r.day - 1].includes(r.weapon.weapon) || !docRows[r.day - 1].includes(r.sideJob.id)) return { ok: false, detail: 'doc row ' + r.day + ' does not match the code table' };
+  }
+  if (!files.journalUi.includes("section('TEN DAYS — ONE NEW THING A DAY')")) return { ok: false, detail: 'journal does not render the TEN DAYS section' };
+  if (!files.game.includes('f15: f15JournalInfo(raidDayNow(), f15State)')) return { ok: false, detail: 'game does not pass the ten days to the journal' };
+  return { ok: true, detail: '10 day rows; piece/recipe, weapon (no firearm), side job and night keys all real; doc + journal show the same rows' };
+}
+
+// F15: waking summary is three lines (last night, today's ask, dark in X min) on the dawn card only.
+function checkF15WakingSummary(files) {
+  const m = F15.wakingSummary({ lastNight: 'the raiders left at dawn', todayAsk: 'Ride to 1205', darkInMin: 8 });
+  if (m.length !== 3) return { ok: false, detail: 'waking summary has ' + m.length + ' lines, want 3' };
+  if (!/^Last night: /.test(m[0]) || !/^Today: /.test(m[1]) || !/^Dark in \d+ min\.$/.test(m[2])) return { ok: false, detail: 'waking lines: ' + JSON.stringify(m) };
+  if (F15.darkInMinutes(1, 0) !== 8 || F15.darkInMinutes(1, 0.8) !== 0) return { ok: false, detail: 'dark-in minutes wrong: ' + F15.darkInMinutes(1, 0) };
+  if (!files.game.includes('lines: dawnReport.lines.concat(wakingLinesNow(survivalDay, dawnReport.lines, 0))')) return { ok: false, detail: 'waking lines not appended to the dawn card' };
+  if (!/function wakingLinesNow\(day, reportLines, day01\)\{[\s\S]*?wakingCard\(day, \{ report: \{ lines: reportLines \|\| \[\] \}/.test(files.game)) return { ok: false, detail: 'wakingLinesNow missing' };
+  if (!/function wakingLinesNow[\s\S]*?helpModelNow\(\)/.test(files.game)) return { ok: false, detail: 'today line is not the live mission ask' };
+  const fn = files.game.slice(files.game.indexOf('function wakingLinesNow'), files.game.indexOf('function wakingLinesNow') + 500);
+  if (/setObjective|sh-goal/.test(fn)) return { ok: false, detail: 'waking lines touch the objective plate' };
+  return { ok: true, detail: '3 lines (last night / today ask / dark in X min) ride the dawn card; plate untouched' };
+}
+
+// F15: four discoveries along Turner Lindsey and the strip, clear of hazards, each pays back once.
+function checkF15DiscoveriesSafe(files) {
+  const d = F15.DISCOVERIES;
+  if (!Array.isArray(d) || d.length !== 4) return { ok: false, detail: 'discoveries: ' + (d && d.length) + ', want 4' };
+  const hz = hazardsFromPois(files.pois);
+  const inside = sitesInsideHazards(d.map((x) => ({ id: x.id, x: x.x, y: x.y })), hz);
+  if (inside.length) return { ok: false, detail: 'discovery in a hazard radius: ' + JSON.stringify(inside[0]) };
+  const keys = ['chits', 'wood', 'metal', 'cloth', 'food', 'water'];
+  for (const x of d) {
+    if (!x.name || !x.prompt || !x.line || !x.journal) return { ok: false, detail: 'discovery text missing: ' + x.id };
+    if (!Object.keys(x.reward).length || !Object.keys(x.reward).every((k) => keys.includes(k))) return { ok: false, detail: 'discovery reward uses something outside the existing economy: ' + x.id };
+    if (Object.keys(x.reward).some((k) => /ammo|gun/i.test(k))) return { ok: false, detail: 'discovery gives ammo or a gun: ' + x.id };
+  }
+  if (!files.game.includes('const f15Act = f15UseAction();') || !files.game.includes("if (action === 'f15') return applyF15Use();")) return { ok: false, detail: 'F15 Use is not wired into the Use chain' };
+  if (!/function applyF15Use\(\)\{[\s\S]*?Math\.hypot|function f15CandidateNow\(\)\{[\s\S]*?Math\.hypot\(player\.x - d\.x, player\.y - d\.y\)/.test(files.game)) return { ok: false, detail: 'discovery Use does not need the player at the site' };
+  if (!files.game.includes('survivalProfile.flags.f15 = normalizeF15State(f15State);')) return { ok: false, detail: 'F15 state is not saved' };
+  if (!files.journalUi.includes("section('FOUND ALONG THE WAY')")) return { ok: false, detail: 'journal has no FOUND section' };
+  return { ok: true, detail: '4 discoveries outside every hazard radius, existing-economy rewards, real Use card at the site, saved once, journal FOUND section' };
+}
+
+// F15: the boss's call from F12 — risk-2 cache + named landmark on the spawn -> 1205 walk.
+function checkF15RouteCacheLandmark(files) {
+  const c = F15.ROUTE_CACHE, l = F15.LEANING_OAK;
+  if (!c || c.risk !== 2) return { ok: false, detail: 'route cache risk is ' + (c && c.risk) + ', want 2' };
+  if (!/Leaning Oak/.test(c.label)) return { ok: false, detail: 'route cache label: ' + c.label };
+  const ax = 26, ay = -630, bx = 154, by = -683;
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.y - ay) * dy) / L));
+  const off = Math.hypot(c.x - (ax + t * dx), c.y - (ay + t * dy));
+  if (off > 6) return { ok: false, detail: 'route cache is ' + off.toFixed(1) + ' m off the spawn -> 1205 line, want <= 6' };
+  if (!LANDMARK_SITES.oak || LANDMARK_SITES.oak.name !== 'The Leaning Oak') return { ok: false, detail: 'The Leaning Oak is not a landmark site' };
+  if (Math.hypot(l.x - c.x, l.y - c.y) > 10) return { ok: false, detail: 'landmark is not beside the cache' };
+  if (!files.guidedStart.includes('Pass The Leaning Oak on your right.')) return { ok: false, detail: 'guide home hint does not name the landmark' };
+  if (!files.game.includes('fixedPlaces: F15_FIXED_PLACES')) return { ok: false, detail: 'game does not hand the route cache to the planner' };
+  if (c.kind !== 'container' || c.x !== 88 || c.y !== -657) return { ok: false, detail: 'route cache must be a ground container at (88, -657), got ' + c.kind + ' at (' + c.x + ', ' + c.y + ')' };
+  if (!/if \(place\.fixed\) continue;/.test(files.lootInteriors)) return { ok: false, detail: 'relocateLootIndoors does not skip fixed ground places (cache would be moved indoors)' };
+  if (!/after indoor relocation the fixed cache is still at its roadside spot/.test(files.f15Test)) return { ok: false, detail: 'f15 test has no relocation regression for the route cache' };
+  if (!files.game.includes('relocateLootIndoors(lootPlaces, town.buildings')) return { ok: false, detail: 'indoor relocation call missing in game' };
+  if (!files.game.includes('landmark: LEANING_OAK')) return { ok: false, detail: 'landmark missing from the F15 probe' };
+  return { ok: true, detail: 'risk-2 cache ' + c.label + ' on the walk (' + off.toFixed(1) + ' m off the line) + The Leaning Oak beside it, named in the guide, the card and the journal' };
+}
+
+// F15: difficulty tiers measured by the scripted sim (numbers in the pacing doc).
+function checkF15DifficultyTiers(files) {
+  const f7 = read('web/f7_nights.js');
+  if (!/WAKE_WINDOW_S = 8/.test(f7)) return { ok: false, detail: 'WAKE_WINDOW_S not 8' };
+  if (!/d >= 10 \? 24 : 12/.test(f7)) return { ok: false, detail: 'raider barrier damage tuning missing in nightSpawnPlan (12 mid / 24 finale)' };
+  const doc = files.f15PaceDoc;
+  const rows = doc.split('\n').filter((x) => /^\| \d+ \| (hallow|raider|shepherd) \|/.test(x));
+  if (rows.length !== 10) return { ok: false, detail: 'pacing doc night rows: ' + rows.length + ', want 10' };
+  if (!doc.includes('**PASS**') || doc.includes('**FAIL**')) return { ok: false, detail: 'pacing doc verdicts are not all PASS' };
+  if (!files.f15Test || !files.f15Test.includes('tierVerdicts()')) return { ok: false, detail: 'tests/js/f15_pacing_test.mjs does not assert tierVerdicts()' };
+  if (!/fresh player holds nights 1–3/.test(doc) || !/nights 4–7 need a fence and a plan/.test(doc) || !/nights 8–10 need a prepared yard/.test(doc)) return { ok: false, detail: 'pacing doc does not state the three tiers' };
+  return { ok: true, detail: 'tuned 12/24 barrier damage + 8 s wake window; 10 measured night rows; all three tiers PASS (sim run in f15_pacing_test.mjs)' };
+}
 
 // F14: one event map (13 events, each a clip + priority + fire site in game.js).
 function checkF14EventMap(files) {

@@ -41,6 +41,7 @@ import {
   applyOptionClasses, haptic, helpAnswer, pickTeach, OPTIONS_KEY,
 } from './f12_tutorial.js';
 import { phoneUiCss as f13PhoneUiCss, layoutAudit as f13LayoutAudit, reachableTargets as f13ReachableTargets } from './f13_phone_ui.js';
+import { DISCOVERIES, F15_FIXED_PLACES, f15IsFound, f15WeaponTaken, f15JournalInfo, markFound, markWeaponTaken, normalizeF15State, unlockForDay, unlocksUpTo, wakingCard, weaponSpawnsOpen, tenDaysJournal, ROUTE_CACHE, LEANING_OAK, F15_WEAPON_SPAWNS } from './f15_pacing.js';
 import { SOUND_EVENTS, EVENT_KEYS, eventFor, cueGainDb, playbackSpec, isImportant, PRIORITY_DUCK_MS, createEventGate, hapticFor, mixState as f14MixState } from './f14_sound.js';
 import {
   normalizeMissions, missionHud, missionForStage, findMission, completeMission,
@@ -71,7 +72,7 @@ import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStash
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { nightProfile, isRaidNightRamp, lootSearchAttracts, canSleep, sleepNeedsDrain, SLEEP_BED_RADIUS_M, createNight3Event, eveningPrompt, nightfallLine, NIGHT3_EVENT_LINE, NIGHT3_GONE_LINE } from './night_ramp.js';
 import { nightKindFor, nightSpawnPlan, duskWarning, goldenWarning, homesteadCard, HOMESTEAD_FLAG, SHEPHERD_NIGHT_LINE, SHEPHERD_NIGHT_TITLE } from './f7_nights.js';
-import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision, FIREARM_IDS, findHandR, attachFirearmToHandR } from './weapons.js';
+import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision, FIREARM_IDS, findHandR, attachFirearmToHandR, WEAPON_DEFS } from './weapons.js';
 import { createGameJuice } from './game_juice.js';
 import {
   SKATE_FEEL, ollieChargeForPop, ollieAirSpeed, canStartOllie,
@@ -241,6 +242,8 @@ let choiceLedger = migrateChoiceLedger(
 // F11: post-game flag. Free roam keeps the world state after the ending;
 // nothing resets on reload. New game resets story state only.
 let postGame = normalizePostGame(survivalProfile.flags && survivalProfile.flags.postGame);
+// F15: discoveries found and route weapon spawns taken (world progress).
+let f15State = normalizeF15State(survivalProfile.flags && survivalProfile.flags.f15);
 function persistStory() {
   if (!survivalProfile.flags) survivalProfile.flags = {};
   storyState = mergeWantedIntoStory(storyState, reputationWanted.getState());
@@ -250,6 +253,7 @@ function persistStory() {
   survivalProfile.flags.midLate = midLateArcs.getState();
   survivalProfile.flags.choiceLedger = normalizeChoiceLedger(choiceLedger);
   survivalProfile.flags.postGame = normalizePostGame(postGame);
+  survivalProfile.flags.f15 = normalizeF15State(f15State);
   return saveProfileNow();
 }
 // Storage wiring (slice 2): backpack = scavenge haul, trunk = starter
@@ -13378,6 +13382,8 @@ function earlyUseAction(){
  if (midAct) return midAct;
  const sideAct = sideJobUseAction();
  if (sideAct) return sideAct;
+ const f15Act = f15UseAction();
+ if (f15Act) return f15Act;
  return null;
 }
 function radioStaticBurst(secs){try{/* F14: radio-new cue owns the squelch */ if(typeof f14Fire==='function') f14Fire('radio-new'); else if(gameAudio&&gameAudio.playRadioStatic)gameAudio.playRadioStatic(secs);}catch(e){}}
@@ -13875,6 +13881,7 @@ function earlyStoryAction(action){
  ensureEarlyWorld();
  if (action === 'midlate') return applyMidLateUse();
  if (action === 'side') return applySideJobUse();
+ if (action === 'f15') return applyF15Use();
  // F3 (E3): the Shepherd sign and bait-radio note read as world props (no advance).
  if(action==='read-sign'||action==='read-bait'){
   const c=action==='read-sign'?EDGE_SIGN:EDGE_BAIT_NOTE;
@@ -15306,6 +15313,82 @@ function applySideJobUse(){
  bindDialogueTap(close,()=>{ closeNpcDialogue(); });
  box.appendChild(close); syncUseButton(); return true;
 }
+// ---- F15: discoveries, route weapon spawns, waking summary ---------------
+function f15CandidateNow(){
+ if(npcDialogueOpen||!state.survival) return null;
+ const day = raidDayNow();
+ let best = null, bestD = 3.6;
+ for(const d of DISCOVERIES){
+  if(f15IsFound(f15State, d.id)) continue;
+  const dist = Math.hypot(player.x - d.x, player.y - d.y);
+  if(dist < bestD){ best = { type: 'discovery', data: d }; bestD = dist; }
+ }
+ for(const sp of weaponSpawnsOpen(day)){
+  if(f15WeaponTaken(f15State, sp.id)) continue;
+  const dist = Math.hypot(player.x - sp.x, player.y - sp.y);
+  if(dist < bestD){ best = { type: 'weapon', data: sp }; bestD = dist; }
+ }
+ return best;
+}
+function f15UseAction(){
+ if(buildMode) return null;
+ const c = f15CandidateNow();
+ if(!c) return null;
+ return { kind: 'story-f15', label: c.data.prompt };
+}
+function grantF15Reward(reward){
+ for(const [k, v] of Object.entries(reward || {})){
+  const n = Math.max(0, Math.round(Number(v) || 0));
+  if(n) inventory[k] = (Number(inventory[k]) || 0) + n;
+ }
+ try{ saveInventory(); }catch(e){}
+}
+function applyF15Use(){
+ if(npcDialogueOpen || !state.survival) return false;
+ const c = f15CandidateNow(); if(!c) return false;
+ const box = document.getElementById('npc-dialogue'); if(!box) return false;
+ if(buildMode) exitBuildMode();
+ if(survival && survival.hud && survival.hud.closeRadioCall) survival.hud.closeRadioCall();
+ const isD = c.type === 'discovery';
+ const data = c.data;
+ const wName = isD ? '' : ((WEAPON_DEFS[data.weapon] && WEAPON_DEFS[data.weapon].label) || data.weapon).toLowerCase();
+ npcDialogueOpen = true; box.className = 'open late-card'; box.textContent = '';
+ const h = document.createElement('h2'); h.textContent = isD ? data.title : data.prompt.toUpperCase(); box.appendChild(h);
+ const p = document.createElement('p'); p.textContent = isD ? data.line : (data.label + ' — nobody has claimed it. It still works.'); box.appendChild(p);
+ const b = document.createElement('button'); b.type = 'button';
+ b.textContent = isD ? ('Take it — ' + data.rewardLine) : ('Take the ' + wName);
+ b.dataset.f15Take = data.id;
+ bindDialogueTap(b, () => {
+  if(isD){
+   f15State = markFound(f15State, data.id).state;
+   grantF15Reward(data.reward);
+   noteLedger('f15:' + data.id, data.journal);
+   persistStory();
+   if(survival && survival.hud) survival.hud.toast(data.rewardLine, 3.4);
+   closeNpcDialogue(); syncUseButton(); return;
+  }
+  f15State = markWeaponTaken(f15State, data.id).state;
+  try{ if(weapons && weapons.addItem) weapons.addItem(data.weapon); }catch(e){}
+  noteLedger('f15:' + data.id, 'Picked up the ' + wName + ' at ' + data.label + '.');
+  persistStory();
+  if(survival && survival.hud) survival.hud.toast('Took the ' + wName + '.', 3.2);
+  closeNpcDialogue(); syncUseButton();
+ });
+ box.appendChild(b);
+ const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Leave it';
+ bindDialogueTap(close, () => { closeNpcDialogue(); });
+ box.appendChild(close);
+ syncUseButton();
+ return true;
+}
+// F15 waking summary: three lines (last night, today's ask, dark in X min).
+// It rides on the dawn intro card with the report; it never touches the plate.
+function wakingLinesNow(day, reportLines, day01){
+ try{
+  const a = helpModelNow();
+  return wakingCard(day, { report: { lines: reportLines || [] }, todayAsk: a && a.line ? a.line : '', day01: Number(day01) || 0 }).waking;
+ }catch(e){ return []; }
+}
 function missionOutcomeToken(mission){
  if(mission.id==='E4'){ if(storyState.hunterOutcome==='dead')return 'hunter-dead'; if(storyState.hunterOutcome==='escaped')return 'hunter-escaped'; return null; }
  // F3 (E5): the dead-hunter step ends at the week banner; its card says how the warning came.
@@ -15378,7 +15461,7 @@ function tickMissionCard(){
   try{ f14Fire('mission-done'); }catch(e){}
  }catch(e){ missionCardShowing=null; pendingMissionCard=job; }
 }
-function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState, sam:samJournal(midLateArcs.getState()), consequences: consequencesNow(), side: sideStateInfo() }); }catch(e){ return {active:null,recent:[],ledger:[],sam:null,consequences:[],side:null,day:raidDayNow()}; } }
+function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState, sam:samJournal(midLateArcs.getState()), consequences: consequencesNow(), side: sideStateInfo(), f15: f15JournalInfo(raidDayNow(), f15State) }); }catch(e){ return {active:null,recent:[],ledger:[],sam:null,consequences:[],side:null,day:raidDayNow()}; } }
 function openJournal(){
  if(!journalUi)return false;
  try{ if(state.mode==='play')pauseGame(); }catch(e){}
@@ -17401,7 +17484,7 @@ function update(dt, clockDt) {
           } else {
             if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
               try { f14Fire('dawn'); } catch (e) {}
-              survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
+              survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines.concat(wakingLinesNow(survivalDay, dawnReport.lines, 0)), seconds: 8 });
             }
             survival.hud.toast('Dawn — day ' + survivalDay + '.' + (comfortNow.buff ? ' Comfortable base: board buff today.' : '')
               + (yieldLine && !(dawnReport && dawnReport.lines && dawnReport.lines.length) ? ' ' + yieldLine : '')
@@ -17424,7 +17507,7 @@ function update(dt, clockDt) {
       survival.night.setProgress(Math.round(day01 * 1000) / 1000, { offsetOnly: true });
       raidTelegraphTick(day01);
       if (pendingDawn && !buildMode && state.mode === 'play') {
-        if (pendingDawn.lines) survival.hud.intro({ title: 'DAY ' + pendingDawn.day + ' · DAWN REPORT', lines: pendingDawn.lines, seconds: 6 });
+        if (pendingDawn.lines) survival.hud.intro({ title: 'DAY ' + pendingDawn.day + ' · DAWN REPORT', lines: pendingDawn.lines.concat(wakingLinesNow(pendingDawn.day, pendingDawn.lines, 0)), seconds: 8 });
         survival.hud.toast('Dawn — day ' + pendingDawn.day + '.', 4);
         pendingDawn = null;
         lastRaidReport = null;
@@ -19249,6 +19332,7 @@ function initSurvival(poisData, siteData) {
       baseSites: baseSitesList,
       entrance: START_1295, // guarantee first cache within 50m of 1295 spawn
       routeStops: ROUTE_STOPS, // searchable travel beats on the drive to town
+      fixedPlaces: F15_FIXED_PLACES, // F15: the risk-2 cache on the spawn -> 1205 walk
       seed: survivalProfile.seed,
       groundHeight: (x, y) => { const z = sampleGroundGrid(x, y); return Number.isFinite(z) ? z : undefined; },
       max: 60,
@@ -19700,6 +19784,10 @@ function initSurvival(poisData, siteData) {
   window.__rsw.missions = () => missionSet;
   window.__rsw.journalModel = () => journalModelNow();
   window.__rsw.openJournal = () => openJournal();
+  // F15 probes: unlock table row for today, state, waking summary, world bits.
+  window.__rsw.f15 = () => ({ day: raidDayNow(), state: normalizeF15State(f15State), unlock: unlockForDay(raidDayNow()), unlocksUpTo: unlocksUpTo(raidDayNow()).pieces.length, tenDays: tenDaysJournal(raidDayNow()), discoveries: DISCOVERIES.map((d) => ({ id: d.id, name: d.name, x: d.x, y: d.y, found: f15IsFound(f15State, d.id) })), weaponSpawns: F15_WEAPON_SPAWNS.map((w) => ({ id: w.id, day: w.day, weapon: w.weapon, x: w.x, y: w.y, taken: f15WeaponTaken(f15State, w.id) })), routeCache: ROUTE_CACHE, landmark: LEANING_OAK });
+  window.__rsw.f15Use = () => f15UseAction();
+  window.__rsw.waking = () => { try { const a = helpModelNow(); const day = raidDayNow(); const p = (survival && typeof dayProgressNow === 'function') ? dayProgressNow() : 0; return wakingCard(day, { report: { lines: [] }, todayAsk: a && a.line ? a.line : '', day01: p }); } catch (e) { return null; } };
   // F10 probes: choice ledger, consequences (what + world), side job, walker.
   window.__rsw.choiceLedger = () => normalizeChoiceLedger(choiceLedger);
   window.__rsw.consequences = () => consequencesNow();
