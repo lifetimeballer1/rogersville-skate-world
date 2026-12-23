@@ -1,0 +1,616 @@
+{
+ "probe": {
+  "viewport": "390x844",
+  "pointer": "coarse (matchMedia patched in the probe copy)",
+  "profile": "fresh (localStorage.clear()) per run where stated",
+  "taps": "real Use button pointer hold + card button clicks; pressUse for late Use path"
+ },
+ "unresolved_tmp": null,
+ "sideJobs": {
+  "board": {
+   "day": 1,
+   "card": "LAST STOP · CHALKBOARD",
+   "rect": [
+    10,
+    160,
+    370,
+    374.73
+   ],
+   "scroll": [
+    373,
+    373
+   ],
+   "buttons": [
+    [
+     "1. Take “On the Way Home”",
+     50
+    ],
+    [
+     "2. Take tonight’s chalkboard job: Clear a cache",
+     68
+    ],
+    [
+     "Walk away",
+     50
+    ]
+   ],
+   "chalk": "S_CHALK_1"
+  },
+  "rotation": {
+   "day1": "S_CHALK_1",
+   "day2": "S_CHALK_2",
+   "day3": "S_CHALK_3"
+  },
+  "owh": {
+   "card": "ON THE WAY HOME",
+   "rect": [
+    10,
+    160,
+    370,
+    407.19
+   ],
+   "scroll": [
+    405,
+    405
+   ],
+   "buttons": [
+    [
+     "Later",
+     52,
+     161
+    ],
+    [
+     "Continue",
+     52,
+     161
+    ]
+   ],
+   "result": "S_OWH · COMPLETE",
+   "outcome": "The patrol turns back",
+   "reward": "3 chits, 1 cloth, 1 food",
+   "unlocked": "The escort road is checked",
+   "choice": "move-patrol",
+   "ledger": [
+    "s-owh",
+    "s-owh-move-patrol"
+   ]
+  },
+  "scrap": {
+   "takeCard": "WORKBENCH · 1205",
+   "takeRect": [
+    10,
+    160,
+    370,
+    247.64
+   ],
+   "takeScroll": [
+    246,
+    246
+   ],
+   "takeButtons": [
+    [
+     "1. Take the scrap run",
+     50
+    ],
+    [
+     "Walk away",
+     50
+    ]
+   ],
+   "turnInCard": "WORKBENCH · SCRAP RUN",
+   "turnInRect": [
+    10,
+    160,
+    370,
+    280.09
+   ],
+   "turnInScroll": [
+    278,
+    278
+   ],
+   "turnInButtons": [
+    [
+     "1. Hand over 6 metal and 4 cloth",
+     50
+    ],
+    [
+     "2. Not yet — keep the job open",
+     50
+    ],
+    [
+     "Walk away",
+     50
+    ]
+   ],
+   "stockBefore": "metal 10, cloth 14 (grantResources top-up)",
+   "result": "S_SCRAP · COMPLETE",
+   "outcome": "The workbench has stock",
+   "reward": "2 chits, 1 metal",
+   "unlocked": "The workbench is stocked",
+   "buttons": [
+    [
+     "Later",
+     52
+    ],
+    [
+     "Continue",
+     52
+    ]
+   ],
+   "ledger": [
+    "s-scrap"
+   ]
+  },
+  "courier": {
+   "takeCard": "RELAY · FIRST LIGHT EDGE",
+   "takeRect": [
+    10,
+    160,
+    370,
+    247.64
+   ],
+   "takeScroll": [
+    246,
+    246
+   ],
+   "takeButtons": [
+    [
+     "1. Take the toll-run courier job",
+     50
+    ],
+    [
+     "Walk away",
+     50
+    ]
+   ],
+   "packetCard": "RELAY · TOLL-RUN COURIER",
+   "packetRect": [
+    10,
+    160,
+    370,
+    305.64
+   ],
+   "packetScroll": [
+    304,
+    304
+   ],
+   "packetButtons": [
+    [
+     "1. Take the packet",
+     50
+    ],
+    [
+     "2. Not now",
+     50
+    ],
+    [
+     "Walk away",
+     50
+    ]
+   ],
+   "checkpointCard": "RELAY · TOLL-RUN COURIER",
+   "checkpointRect": [
+    10,
+    160,
+    370,
+    298.09
+   ],
+   "checkpointScroll": [
+    296,
+    296
+   ],
+   "checkpointButtons": [
+    [
+     "1. Show the pass and ride through Redrock",
+     68
+    ],
+    [
+     "2. Ride the ditch road around",
+     50
+    ],
+    [
+     "Walk away",
+     50
+    ]
+   ],
+   "result": "S_COURIER · COMPLETE",
+   "outcome": "The packet reaches Relay",
+   "reward": "3 chits, 1 parts",
+   "unlocked": "Relay has a pass through Redrock",
+   "choice": "ditch",
+   "ledger": [
+    "s-courier",
+    "s-courier-take",
+    "s-courier-ditch"
+   ]
+  },
+  "chalk": {
+   "shots": [
+    "f10_side_chalk_card.png",
+    "f10_side_chalk_complete.png"
+   ],
+   "note": "captured in the first part of the run; sizes not recorded"
+  },
+  "lockOpen": {
+   "shots": [
+    "f10_side_note_locked.png",
+    "f10_side_note_open.png"
+   ],
+   "note": "run-roadblock locks Deliver a note; pay-toll opens the Relay courier run (first part of the run)"
+  }
+ },
+ "ledgerAfterSideRun": [
+  "turn-in-sam",
+  "job-fence",
+  "job-wood",
+  "job-water",
+  "keep-drawing",
+  "read-note",
+  "s-owh",
+  "s-owh-move-patrol",
+  "s-scrap",
+  "s-courier",
+  "s-courier-take",
+  "s-courier-ditch"
+ ],
+ "combinedFailure": [
+  {
+   "ok": true,
+   "resolveChoice": "confront",
+   "complete": true,
+   "beats": {
+    "early": true,
+    "mid": true,
+    "late": true,
+    "ending": true,
+    "ledgerRead": true
+   },
+   "endingCard": {
+    "title": "MAIN STORY COMPLETE · FREE ROAM",
+    "line": "Main story complete — free roam continues"
+   },
+   "mismatches": [],
+   "steps": 38,
+   "failures": {
+    "chits": 0,
+    "money": 0,
+    "wanted": 5,
+    "letter": false,
+    "letterTaken": false,
+    "items": [],
+    "keys": [],
+    "pack": [],
+    "deadContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ],
+    "hostileContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ]
+   },
+   "phases": {
+    "early": "early-done",
+    "mid": "mid-done",
+    "late": "late-done"
+   },
+   "resolveChoiceSet": "confront"
+  },
+  {
+   "ok": true,
+   "resolveChoice": "families",
+   "complete": true,
+   "beats": {
+    "early": true,
+    "mid": true,
+    "late": true,
+    "ending": true,
+    "ledgerRead": true
+   },
+   "endingCard": {
+    "title": "MAIN STORY COMPLETE · FREE ROAM",
+    "line": "Main story complete — free roam continues"
+   },
+   "mismatches": [],
+   "steps": 38,
+   "failures": {
+    "chits": 0,
+    "money": 0,
+    "wanted": 5,
+    "letter": false,
+    "letterTaken": false,
+    "items": [],
+    "keys": [],
+    "pack": [],
+    "deadContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ],
+    "hostileContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ]
+   },
+   "phases": {
+    "early": "early-done",
+    "mid": "mid-done",
+    "late": "late-done"
+   },
+   "resolveChoiceSet": "families"
+  },
+  {
+   "ok": true,
+   "resolveChoice": "cut",
+   "complete": true,
+   "beats": {
+    "early": true,
+    "mid": true,
+    "late": true,
+    "ending": true,
+    "ledgerRead": true
+   },
+   "endingCard": {
+    "title": "MAIN STORY COMPLETE · FREE ROAM",
+    "line": "Main story complete — free roam continues"
+   },
+   "mismatches": [],
+   "steps": 38,
+   "failures": {
+    "chits": 0,
+    "money": 0,
+    "wanted": 5,
+    "letter": false,
+    "letterTaken": false,
+    "items": [],
+    "keys": [],
+    "pack": [],
+    "deadContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ],
+    "hostileContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ]
+   },
+   "phases": {
+    "early": "early-done",
+    "mid": "mid-done",
+    "late": "late-done"
+   },
+   "resolveChoiceSet": "cut"
+  },
+  {
+   "ok": true,
+   "resolveChoice": "leave",
+   "complete": true,
+   "beats": {
+    "early": true,
+    "mid": true,
+    "late": true,
+    "ending": true,
+    "ledgerRead": true
+   },
+   "endingCard": {
+    "title": "MAIN STORY COMPLETE · FREE ROAM",
+    "line": "Main story complete — free roam continues"
+   },
+   "mismatches": [],
+   "steps": 38,
+   "failures": {
+    "chits": 0,
+    "money": 0,
+    "wanted": 5,
+    "letter": false,
+    "letterTaken": false,
+    "items": [],
+    "keys": [],
+    "pack": [],
+    "deadContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ],
+    "hostileContacts": [
+     "npc-nathan",
+     "npc-della",
+     "npc-may-doss",
+     "npc-curtis-hale",
+     "npc-leon-ward",
+     "npc-red-hollis",
+     "npc-sam",
+     "npc-vernon-pike",
+     "npc-hunter"
+    ]
+   },
+   "phases": {
+    "early": "early-done",
+    "mid": "mid-done",
+    "late": "late-done"
+   },
+   "resolveChoiceSet": "leave"
+  }
+ ],
+ "combinedFailureRealTap": {
+  "setup": "fresh profile; day 15; commitCrime kill on npc-nathan, npc-della, npc-may-doss, npc-curtis-hale, npc-leon-ward, npc-red-hollis, npc-sam, npc-vernon-pike; setWanted(5); chits 0; no letter",
+  "beats": [
+   {
+    "card": "Sam — 1205 doorstep",
+    "tapped": "2. Hand Sam to the Shepherds",
+    "mid": "defend"
+   },
+   {
+    "card": "1205 — the yard work",
+    "tapped": "1. Mend the fence line alone",
+    "yardJobs": [
+     "job-fence"
+    ]
+   },
+   {
+    "card": "1205 — the yard work",
+    "tapped": "1. Split wood for the stove alone",
+    "yardJobs": [
+     "job-fence",
+     "job-wood"
+    ]
+   },
+   {
+    "card": "1205 — the yard work",
+    "tapped": "1. Haul water to the barn alone",
+    "yardJobs": [
+     "job-fence",
+     "job-wood",
+     "job-water"
+    ],
+    "mid": "secret"
+   },
+   {
+    "card": "Sam’s coat — the drawing",
+    "tapped": "1. Keep the drawing",
+    "mid": "kinship"
+   },
+   {
+    "card": "1205 — the coat tag",
+    "tapped": "1. Read the coat tag",
+    "mid": "mid-done"
+   },
+   {
+    "use": "seals at Highway 72 East",
+    "result": "late checkpoints, sealsSeen true"
+   },
+   {
+    "card": "REDROCK TOLL CHECKPOINT",
+    "buttons": [
+     "1. Pay the toll (6 chits)",
+     "2. Run the roadblock on the skate",
+     "3. Ally with the Tollmen",
+     "4. Go criminal — fight the Tollmen",
+     "Walk away"
+    ],
+    "tapped": "4. Go criminal — fight the Tollmen",
+    "checkpoint": "locked",
+    "roadblockColour": "#7a1f1a",
+    "noticeColour": "#7a1f1a",
+    "wantedHeat": 5,
+    "ledger": "criminal-path"
+   },
+   {
+    "card": "NEW TOLL SIGNS · US-72",
+    "tapped": "1. Read the toll signs and move on",
+    "ledger": "pike-leave"
+   },
+   {
+    "card": "CYPRESS VAULT · TOLLMEN LEDGER",
+    "tapped": "1. Read the Tollmen ledger",
+    "radio": "Ruth Bell died 3 October — before Eli arrived. … Close the ledger",
+    "ledgerFound": true
+   },
+   {
+    "card": "CYPRESS VAULT · TOLLMEN LEDGER",
+    "text": "… Nathan is gone.",
+    "buttons": [
+     "1. Say nothing",
+     "Walk away"
+    ],
+    "tapped": "1. Say nothing",
+    "ledger": "keep-silent"
+   },
+   {
+    "card": "THE ROAD · RESOLVE",
+    "tapped": "1. Confront Pike",
+    "ledger": "confront-pike"
+   },
+   {
+    "ending": "MAIN STORY COMPLETE · FREE ROAM | The road is yours. | The Tollmen beat is settled. Free roam and the whole sandbox continue. No ending screen locks the save.",
+    "buttons": [
+     "Play call again",
+     "Keep riding"
+    ],
+    "late": "late-done",
+    "mainDone": true
+   }
+  ],
+  "finalLedger": [
+   "turn-in-sam",
+   "job-fence",
+   "job-wood",
+   "job-water",
+   "keep-drawing",
+   "read-note",
+   "criminal-path",
+   "pike-leave",
+   "read-ledger",
+   "keep-silent",
+   "confront-pike"
+  ],
+  "endingCardNote": "the live card was read in the DOM right after tapping Confront Pike; its PNG (f10_combined_ending_card.png) was re-shown with the same text through survival.hud.radioCall because the card timed out before the screenshot in the slow browser (the day-rollover load screen covered the first attempt, and the card was dismissed).",
+  "endingCardMeasure": {
+   "rect": [
+    8,
+    150,
+    306,
+    300
+   ],
+   "scroll": true,
+   "button": [
+    "Keep riding",
+    46,
+    263
+   ],
+   "note": "F3/F8 radio card component: body scrolls, dismiss button 46 px — reported as a finding"
+  }
+ },
+ "findings": [
+  "Radio card (ending, council notice) scrolls at 390x844 and its dismiss button is 46 px, not 50 px; guide hint overlaps the card.",
+  "Resolver: resolve Use target is PIKE_SITE once ledgerFound, LEDGER_SITE before.",
+  "stageLate does not reset mainDone; pass mainDone:false when re-staging a late beat on a done save."
+ ]
+}

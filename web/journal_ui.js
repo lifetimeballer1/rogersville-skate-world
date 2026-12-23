@@ -72,6 +72,9 @@ const CSS = `
 }
 #rsw-journal .jr-beat-line { font-size: 15px; line-height: 1.36; color: #2E2B26; }
 #rsw-journal .jr-beat-reward { font-size: 13px; line-height: 1.34; color: #8C4630; }
+#rsw-journal .jr-cons-row { display: flex; flex-direction: column; gap: 2px; padding: 6px 0 6px 10px; border-left: 3px solid #B35C3E; }
+#rsw-journal .jr-cons-label { font: 800 10.5px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .12em; color: #8C4630; }
+#rsw-journal .jr-cons-line { font-size: 15px; line-height: 1.34; color: #2E2B26; }
 #rsw-journal .jr-choice { display: flex; flex-direction: column; gap: 2px; padding: 7px 0 8px; border-bottom: 1px dashed rgba(46, 43, 38, .35); }
 #rsw-journal .jr-choice:last-child { border-bottom: 0; }
 #rsw-journal .jr-choice-text { font-size: 16.5px; line-height: 1.36; color: #2E2B26; }
@@ -183,6 +186,24 @@ export function createJournalUi(opts = {}) {
       if (r.storyLine) card.appendChild(el(doc, 'div', 'jr-beat-line', r.storyLine));
       if (r.rewardLine) card.appendChild(el(doc, 'div', 'jr-beat-reward', r.rewardLine));
       beats.appendChild(card);
+    }
+    // 2a. F10: what came back from the player's choices.
+    if (Array.isArray(m.consequences) && m.consequences.length) {
+      const cons = section('WHAT CAME BACK');
+      for (const row of m.consequences) {
+        const r = el(doc, 'div', 'jr-cons-row');
+        r.dataset.slot = row.slot || '';
+        if (row.colour) r.style.borderLeftColor = row.colour;
+        r.appendChild(el(doc, 'div', 'jr-cons-label', row.label || ''));
+        r.appendChild(el(doc, 'div', 'jr-cons-line', row.line || ''));
+        cons.appendChild(r);
+      }
+    }
+    // 2a2. F10: the side job in hand.
+    if (m.side && m.side.job && m.side.job !== 'none') {
+      const sideSec = section('SIDE JOB');
+      if (m.side.title) sideSec.appendChild(el(doc, 'div', 'jr-beat-title', m.side.title));
+      if (m.side.step) sideSec.appendChild(el(doc, 'div', 'jr-step', m.side.step));
     }
     // 2b. Sam: trust and outcome in words only (never a number in the HUD).
     if (m.sam) {

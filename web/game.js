@@ -41,6 +41,12 @@ import {
   addLedger, choiceLedgerText, journalModel,
 } from './missions.js';
 import { createJournalUi } from './journal_ui.js';
+import {
+  migrateChoiceLedger, normalizeChoiceLedger, recordChoice, catalogChoice, consequences,
+  sideJobCard, sideOfferCard, sideJobPrompt, sideJobTargetSite, sideJobEffects,
+  applySideChoice, normalizeSideState, boardModel, combinedFailureSummary, walkCombinedFailureAllChoices,
+  chalkboardJobForDay,
+} from './f10_choices.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
@@ -69,7 +75,7 @@ import {
   samOutcome, samPresence, shepherdSearch, midChoiceCard, samJournal,
   SAM_BARN_SITE, SAM_TRUST_KINSHIP, SAM_YARD_JOBS,
   BOUNTY_MARKER, LEDGER_MARKER, TOLL_SEALS, TOLL_CHECKPOINT, PIKE_SITE, BOUNTY_SITE,
-  LEDGER_SITE, HIGHWAY_72_WEST, HIGHWAY_72_EAST, RUN_SPEED_MIN, TOLL_COST,
+  LEDGER_SITE, RELAY_SITE, HIGHWAY_72_WEST, HIGHWAY_72_EAST, RUN_SPEED_MIN, TOLL_COST,
   tollCostFor, lateChoiceCard, canTellNathan, RUTH_DEATH, LEDGER_ENTRIES,
   LATE_DONE_CARD, TOLL_SEAL_CARD, CHECKPOINT_CARD, PIKE_CARD, PIKE_SIGN_CARD,
   COUNCIL_NOTICE_CARD, BOUNTY_CARD, LEDGER_CARD, RESOLVE_CARD,
@@ -216,6 +222,10 @@ const midLateArcs = createMidLateArcs(
 const townSchedules = createTownSchedules();
 storyState = mergeWantedIntoStory(storyState, reputationWanted.getState());
 storyState = mergeArcIntoStory(storyState, midLateArcs.getState());
+// F10: the choice ledger (choice id, label, day, two payoffs). Old saves
+// rebuild it from the arc + story fields on first load.
+let choiceLedger = migrateChoiceLedger(
+  survivalProfile.flags && survivalProfile.flags.choiceLedger, storyState, midLateArcs.getState(), 1);
 function persistStory() {
   if (!survivalProfile.flags) survivalProfile.flags = {};
   storyState = mergeWantedIntoStory(storyState, reputationWanted.getState());
@@ -223,6 +233,7 @@ function persistStory() {
   survivalProfile.flags.story = { ...storyState };
   survivalProfile.flags.reputation = reputationWanted.getState();
   survivalProfile.flags.midLate = midLateArcs.getState();
+  survivalProfile.flags.choiceLedger = normalizeChoiceLedger(choiceLedger);
   return saveProfileNow();
 }
 // Storage wiring (slice 2): backpack = scavenge haul, trunk = starter
@@ -12905,7 +12916,7 @@ const samWorld={ ready:false, tracks:null, slate:null, doorNote:null, bootPrints
   ridgeT:0, yardT:0, searchT:0, lastDefense:null, lastStage:'' };
 // Slice 5: Tollmen and Ruth (L1–L6). Simple world props, no new art pipeline.
 let lateProps=null;
-const lateWorld={ ready:false, seals:[], roadblock:null, notice:null, posters:[], signs:[], ledger:null };
+const lateWorld={ ready:false, seals:[], roadblock:null, notice:null, posters:[], signs:[], ledger:null, roadblockPosts:[], posterHorns:[], noticeBoard:null, crew:[], exposed:[] };
 const watcherPos={x:WATCHER_SITE.x,y:WATCHER_SITE.y};
 let watcherT=0, watcherLeaveT=0;
 // F3 (E2–E8): scene state for the early arc pass.
@@ -13348,6 +13359,8 @@ function earlyUseAction(){
  if(st3==='home'&&nearSite(HOME_SITE,14))return{kind:'story-make-home',label:'Make 1205 home'};
  const midAct = midLateUseAction();
  if (midAct) return midAct;
+ const sideAct = sideJobUseAction();
+ if (sideAct) return sideAct;
  return null;
 }
 function radioStaticBurst(secs){try{if(gameAudio&&gameAudio.playRadioStatic)gameAudio.playRadioStatic(secs);}catch(e){}}
@@ -13571,6 +13584,7 @@ function earlyStoryAction(action){
  if(!npcAlive&&(action==='meet-nathan'||action==='meet-della'||action==='talk-council')) action={'meet-nathan':'read-transmitter','meet-della':'read-chalkboard','talk-council':'read-council-notice'}[action];
  ensureEarlyWorld();
  if (action === 'midlate') return applyMidLateUse();
+ if (action === 'side') return applySideJobUse();
  // F3 (E3): the Shepherd sign and bait-radio note read as world props (no advance).
  if(action==='read-sign'||action==='read-bait'){
   const c=action==='read-sign'?EDGE_SIGN:EDGE_BAIT_NOTE;
@@ -13955,8 +13969,10 @@ function openMidChoiceCard(){
     syncUseButton();
     return; // keep the card open so Eli can pick another way
    }
+   recordLedgerChoice(MID_CHOICE_LEDGER_ID[c.id] || c.id);
    closeNpcDialogue();
    applyMidLateEvent(r);
+   applyConsequencesToWorld();
    syncUseButton();
   });
   box.appendChild(b);
@@ -14067,18 +14083,21 @@ function ensureLateWorld(){
   const seal=mkPaper(0x7a1f1a,0.46,0.2); seal.position.set(s*3.3,0.9,0.05); rb.add(seal);
  }
  placeEarly(rb,TOLL_CHECKPOINT.x,TOLL_CHECKPOINT.y); rb.visible=false; lateProps.add(rb); lateWorld.roadblock=rb;
+ for(const o of rb.children){ if(o.isMesh && o.material && o.material.color && o.material.color.getHex()===0xb5502a) lateWorld.roadblockPosts.push(o); }
  // L2: council notice on the Town Hall board. It stays if the council is gone.
  const notice=new THREE.Group(); notice.name='council-notice';
  const nBoard=mkPaper(0xf4ead3,1.1,0.8); nBoard.position.y=1.35; notice.add(nBoard);
  const nPost=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.2,0.1),new THREE.MeshBasicMaterial({color:0x6b4a2c})); nPost.position.y=0.6; notice.add(nPost);
  const nLine=mkPaper(0x2e2419,0.72,0.06); nLine.position.set(0,1.42,0.06); notice.add(nLine);
- placeEarly(notice,BOUNTY_MARKER.x,BOUNTY_MARKER.y); notice.visible=false; lateProps.add(notice); lateWorld.notice=notice;
+ placeEarly(notice,BOUNTY_MARKER.x,BOUNTY_MARKER.y); notice.visible=false; lateProps.add(notice); lateWorld.notice=notice; lateWorld.noticeBoard=nBoard;
  // L4: bounty posters with the bull-horn mark at the board and checkpoints.
  for(const [name,x,y] of [['board',BOUNTY_MARKER.x-1.2,BOUNTY_MARKER.y+0.4],['checkpoint',TOLL_CHECKPOINT.x+3.2,TOLL_CHECKPOINT.y-2.2]]){
   const p=new THREE.Group(); p.name='bounty-poster-'+name;
   const sheet=mkPaper(0xefe4cc,0.8,1.0); sheet.position.y=1.25; p.add(sheet);
   const post=new THREE.Mesh(new THREE.BoxGeometry(0.09,1.4,0.09),new THREE.MeshBasicMaterial({color:0x6b4a2c})); post.position.y=0.7; p.add(post);
   const horn=mkHorn(0x2a1c14,0.9); horn.position.set(0,1.35,0.06); p.add(horn);
+  horn.traverse((o)=>{ if(o.isMesh && o.material && o.material.color && o.material.color.getHex()===0x2a1c14) lateWorld.posterHorns.push(o); });
+  const ex=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.18,0.05),new THREE.MeshBasicMaterial({color:0x7A8B6B})); ex.position.set(0,1.42,0.09); ex.visible=false; p.add(ex); lateWorld.exposed.push(ex);
   placeEarly(p,x,y); p.visible=false; lateProps.add(p); lateWorld.posters.push(p);
  }
  // L3: new toll signs on every road name the occupation and the claim.
@@ -14095,6 +14114,13 @@ function ensureLateWorld(){
  const book=mkPaper(0xefe4cc,0.56,0.42); book.rotation.x=-0.5; book.position.y=1.06; ledger.add(book);
  const ink=mkPaper(0x2a1c14,0.3,0.05); ink.rotation.x=-0.5; ink.position.set(0,1.08,0.1); ledger.add(ink);
  placeEarly(ledger,LEDGER_MARKER.x,LEDGER_MARKER.y); ledger.visible=false; lateProps.add(ledger); lateWorld.ledger=ledger;
+ // F10: Pike crew presence at the roadside stop — three simple figures.
+ for(const [ox,oy] of [[2.4,1.4],[-1.8,2.2],[0.9,-2.0]]){
+  const f=new THREE.Group(); f.name='pike-crew';
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.42,1.1,0.3),new THREE.MeshBasicMaterial({color:0x7a1f1a})); body.position.y=0.55; f.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.26,0.26),new THREE.MeshBasicMaterial({color:0xe8d9a8})); head.position.y=1.24; f.add(head);
+  placeEarly(f,PIKE_SITE.x+ox,PIKE_SITE.y+oy); f.visible=false; lateProps.add(f); lateWorld.crew.push(f);
+ }
 }
 function tickLateWorld(dt){
  if(!state.survival||storyState.early!=='early-done') return;
@@ -14106,8 +14132,17 @@ function tickLateWorld(dt){
  for(const s of lateWorld.signs) s.visible=arrived;
  if(lateWorld.roadblock) lateWorld.roadblock.visible=['checkpoints','council','pike','bounty','resolve','late-done'].includes(late);
  if(lateWorld.notice) lateWorld.notice.visible=['council','pike','bounty','resolve','late-done'].includes(late);
- for(const p of lateWorld.posters) p.visible=['bounty','resolve','late-done'].includes(late);
+ const cq=consequencesNow();
+ for(const p of lateWorld.posters) p.visible=['bounty','resolve','late-done'].includes(late)||!!cq.pikePosters.posters;
  if(lateWorld.ledger) lateWorld.ledger.visible=['resolve','late-done'].includes(late);
+ // F10: choices come back. The roadblock colour, the Pike crew, the EXPOSED
+ // strip and the council board colour are all read from the choice ledger.
+ for(const o of lateWorld.roadblockPosts) o.material.color.set(cq.checkpoint.colour);
+ lateWorld.crew.forEach((f,i)=>{ f.visible=arrived&&!!cq.pikeCrew.visible&&i<cq.pikeCrew.count; });
+ const exposed=cq.pikePosters.mode==='exposed';
+ for(const x of lateWorld.exposed) x.visible=exposed;
+ for(const o of lateWorld.posterHorns) o.material.color.set(exposed?0x7A8B6B:0x2a1c14);
+ if(lateWorld.noticeBoard) lateWorld.noticeBoard.material.color.set(cq.councilTone.colour);
 }
 // Slice 4 fix: a real in-play trigger that can kill Sam. During hide/defend a
 // night-raid or swarm actor that reaches Sam at the 1205 door or yard kills
@@ -14182,7 +14217,7 @@ function applyMidLateEvent(r) {
     survival.hud.radioCall({ title: TOLL_SEAL_CARD.title, line: TOLL_SEAL_CARD.line, body: TOLL_SEAL_CARD.body, objective: TOLL_SEAL_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
   }
   if (r.event === 'council' && survival && survival.hud && survival.hud.radioCall) {
-    survival.hud.radioCall({ title: COUNCIL_NOTICE_CARD.title, line: COUNCIL_NOTICE_CARD.line, body: COUNCIL_NOTICE_CARD.body, objective: COUNCIL_NOTICE_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
+    survival.hud.radioCall({ title: COUNCIL_NOTICE_CARD.title, line: COUNCIL_NOTICE_CARD.line, body: COUNCIL_NOTICE_CARD.body + ' ' + consequencesNow().councilTone.line, objective: COUNCIL_NOTICE_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
   }
   if (r.event === 'bounty' && survival && survival.hud && survival.hud.radioCall) {
     survival.hud.radioCall({ title: BOUNTY_CARD.title, line: BOUNTY_CARD.line, body: BOUNTY_CARD.body, objective: BOUNTY_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
@@ -14348,6 +14383,10 @@ function openLateChoiceCard(opts={}){
  const card=lateChoiceCard(st, ctx);
  const box=document.getElementById('npc-dialogue');
  if(!card||!box) return false;
+ const cq=consequencesNow();
+ if(card.id==='council') card.prompt += ' ' + cq.councilTone.line;
+ if(card.id==='pike') card.prompt += ' ' + cq.pikePosters.line;
+ if(card.id==='checkpoints') card.prompt += ' ' + cq.checkpoint.line;
  if(buildMode) exitBuildMode();
  if(survival&&survival.hud&&survival.hud.closeRadioCall&&!opts.keepRadio) survival.hud.closeRadioCall();
  npcDialogueOpen=true; box.className='open late-card'; box.textContent='';
@@ -14364,6 +14403,11 @@ function openLateChoiceCard(opts={}){
     return; // keep the card open so Eli can pick another way
    }
    box.className=''; npcDialogueOpen=false;
+   {
+    const lid=c.id==='leave'?(st.late==='resolve'?'leave-pike':'pike-leave'):(LATE_CHOICE_LEDGER_ID[c.id]||c.id);
+    recordLedgerChoice(lid);
+    applyConsequencesToWorld();
+   }
    // L2 consequences stand: chits spent, wanted rises, faction moves.
    if(c.id==='pay'){
     const cost=tollCostFor(reputationWanted.getState().wanted);
@@ -14805,6 +14849,91 @@ function noteLedger(id, text){
  }catch(e){}
  return false;
 }
+// ---- F10: choice ledger, consequences, side jobs --------------------------
+const MID_CHOICE_LEDGER_ID={hide:'hide-sam','turn-in':'turn-in-sam','send-away':'send-sam-away',fences:'build-fence',torches:'light-torch','skip-defense':'skip-defense','defend-sam':'defend-sam','hand-over':'hand-sam-over','show-brand':'show-brand','hide-brand':'hide-brand','keep-drawing':'keep-drawing','talk-sam':'talk-sam','read-note':'read-note'};
+const LATE_CHOICE_LEDGER_ID={pay:'pay-toll',run:'run-roadblock',ally:'ally-tollmen',criminal:'criminal-path',contradict:'pike-contradict','play-along':'pike-play-along','pike-leave':'pike-leave','read-notice':'read-notice','read-bounty':'read-bounty','read-ledger':'read-ledger','tell-nathan':'tell-nathan','keep-silent':'keep-silent',confront:'confront-pike',families:'tell-families',cut:'take-cut'};
+function recordLedgerChoice(id, opts={}){
+ const cat=catalogChoice(id);
+ choiceLedger=recordChoice(choiceLedger, id, { day: raidDayNow(), ...opts });
+ const words=opts.words||(cat?cat.words:'');
+ if(words) noteLedger('choice:'+id, words);
+ persistStory();
+ return choiceLedger;
+}
+function consequencesNow(){
+ return consequences(choiceLedger, { arcState: midLateArcs.getState(), wanted: reputationWanted.getState().wanted });
+}
+function sideStateInfo(){
+ const side=normalizeSideState(storyState.side);
+ if(side.job==='none') return null;
+ const card=sideJobCard(storyState, choiceLedger, raidDayNow(), { stock:{ metal:inventory.metal||0, cloth:inventory.cloth||0 } });
+ if(!card) return null;
+ return { job: side.job, title: card.name||'', ask: card.prompt||'', step: card.choices&&card.choices[0]?card.choices[0].label:'' };
+}
+function applyConsequencesToWorld(){ try{ if(lateWorld.ready) tickLateWorld(0.016); }catch(e){} }
+function sideJobWhere(){
+ if(storyState.early!=='early-done') return null;
+ const side=normalizeSideState(storyState.side);
+ if(side.job!=='none'){
+  const site=sideJobTargetSite(side.job, side.step); if(!site) return null;
+  const r=(side.job==='S_COURIER'&&side.step>=2)?22:18;
+  return Math.hypot(player.x-site.x,player.y-site.y)<=r ? 'job' : null;
+ }
+ if(Math.hypot(player.x-RELAY_SITE.x,player.y-RELAY_SITE.y)<=12) return 'relay';
+ if(Math.hypot(player.x-DELLA_SITE.x,player.y-DELLA_SITE.y)<=6) return 'board';
+ if(Math.hypot(player.x-HOME_SITE.x,player.y-HOME_SITE.y)<=8) return 'scrap';
+ return null;
+}
+function sideJobUseAction(){
+ const where=sideJobWhere(); if(!where) return null;
+ const ctx={ stock:{ metal:inventory.metal||0, cloth:inventory.cloth||0 } };
+ const card=sideOfferCard(where, storyState, choiceLedger, raidDayNow(), ctx);
+ if(!card) return null;
+ if(where==='job'){ const pr=sideJobPrompt(storyState, choiceLedger, raidDayNow(), ctx); return { kind:'story-side', label: pr?pr.label:'Side job' }; }
+ const labels={ board:'Read the Last Stop chalkboard', relay:'Relay courier run', scrap:'Workbench scrap run' };
+ return { kind:'story-side', label: labels[where] };
+}
+function applySideJobUse(){
+ const where=sideJobWhere(); if(!where) return false;
+ if(npcDialogueOpen) return false;
+ const ctx={ stock:{ metal:inventory.metal||0, cloth:inventory.cloth||0 } };
+ const card=sideOfferCard(where, storyState, choiceLedger, raidDayNow(), ctx);
+ const box=document.getElementById('npc-dialogue'); if(!card||!box) return false;
+ if(buildMode) exitBuildMode();
+ if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall();
+ npcDialogueOpen=true; box.className='open late-card'; box.textContent='';
+ const h=document.createElement('h2'); h.textContent=card.name; box.appendChild(h);
+ const p=document.createElement('p'); p.textContent=card.prompt; box.appendChild(p);
+ card.choices.forEach((c,i)=>{
+  const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.label; b.dataset.sideChoice=c.id;
+  bindDialogueTap(b,()=>{
+   const before=JSON.stringify(storyState.side||{});
+   const res=applySideChoice(storyState.side, choiceLedger, raidDayNow(), c.id, ctx);
+   if(!res.line){ if(survival&&survival.hud) survival.hud.toast('Not now.',3); return; }
+   storyState=normalizeStoryState({ ...storyState, side: res.side });
+   if(res.done&&res.cost){ for(const [k,v] of Object.entries(res.cost)) inventory[k]=Math.max(0,(inventory[k]||0)-v); try{ saveInventory(); }catch(e){} }
+   if(res.choice) recordLedgerChoice(res.choice, { words: res.words });
+   noteLedger('side:'+(res.missionId||res.side.job||'job'), res.line);
+   persistStory();
+   if(res.done&&res.missionId){
+    closeNpcDialogue();
+    const m=findMission(missionSet, res.missionId);
+    const outcome=(res.side.choice==='move-patrol'||res.side.choice==='leave-bed')?res.side.choice:null;
+    if(m) missionComplete(m, outcome, res.line);
+    if(survival&&survival.hud) survival.hud.toast(res.line,3.4); else raidSay(res.line,3.4);
+    applyConsequencesToWorld(); syncUseButton(); return;
+   }
+   const changed=JSON.stringify(storyState.side||{})!==before;
+   if(changed){ if(survival&&survival.hud) survival.hud.toast(res.line,3.2); closeNpcDialogue(); applyConsequencesToWorld(); if(sideJobWhere()) applySideJobUse(); syncUseButton(); return; }
+   if(survival&&survival.hud) survival.hud.toast(res.line,3);
+   syncUseButton();
+  });
+  box.appendChild(b);
+ });
+ const close=document.createElement('button'); close.textContent='Walk away';
+ bindDialogueTap(close,()=>{ closeNpcDialogue(); });
+ box.appendChild(close); syncUseButton(); return true;
+}
 function missionOutcomeToken(mission){
  if(mission.id==='E4'){ if(storyState.hunterOutcome==='dead')return 'hunter-dead'; if(storyState.hunterOutcome==='escaped')return 'hunter-escaped'; return null; }
  // F3 (E5): the dead-hunter step ends at the week banner; its card says how the warning came.
@@ -14876,7 +15005,7 @@ function tickMissionCard(){
   });
  }catch(e){ missionCardShowing=null; pendingMissionCard=job; }
 }
-function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState, sam:samJournal(midLateArcs.getState()) }); }catch(e){ return {active:null,recent:[],ledger:[],sam:null,day:raidDayNow()}; } }
+function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState, sam:samJournal(midLateArcs.getState()), consequences: consequencesNow(), side: sideStateInfo() }); }catch(e){ return {active:null,recent:[],ledger:[],sam:null,consequences:[],side:null,day:raidDayNow()}; } }
 function openJournal(){
  if(!journalUi)return false;
  try{ if(state.mode==='play')pauseGame(); }catch(e){}
@@ -18960,7 +19089,9 @@ function initSurvival(poisData, siteData) {
     // every beat is then played through the real Use + card path at the site).
     window.__rsw.stageLate = (late = 'seals', extra = {}, flags = {}) => {
       storyState = { ...storyState, early: 'early-done', ...flags };
-      midLateArcs.load({ ...midLateArcs.getState(), mid: 'mid-done', late, ...extra });
+      // F10 fix: re-staging a late beat on a late-done save must work without
+      // passing mainDone:false (the beat sets it again when it resolves).
+      midLateArcs.load({ ...midLateArcs.getState(), mid: 'mid-done', mainDone: false, ...extra, late });
       persistStory();
       try { if (typeof syncUseButton === 'function') syncUseButton(); } catch (e) {}
       return midLateArcs.getState();
@@ -19033,6 +19164,44 @@ function initSurvival(poisData, siteData) {
   window.__rsw.missions = () => missionSet;
   window.__rsw.journalModel = () => journalModelNow();
   window.__rsw.openJournal = () => openJournal();
+  // F10 probes: choice ledger, consequences (what + world), side job, walker.
+  window.__rsw.choiceLedger = () => normalizeChoiceLedger(choiceLedger);
+  window.__rsw.consequences = () => consequencesNow();
+  window.__rsw.worldConsequences = () => {
+    const cq=consequencesNow();
+    return {
+      rows: cq.rows, checkpoint: cq.checkpoint, pikePosters: cq.pikePosters, pikeCrew: cq.pikeCrew,
+      councilTone: cq.councilTone, samLine: cq.samLine, wantedHeat: cq.wantedHeat, sideJob: cq.sideJob,
+      world: {
+        roadblockColour: lateWorld.roadblockPosts[0] ? '#'+lateWorld.roadblockPosts[0].material.color.getHexString() : null,
+        postersVisible: lateWorld.posters.filter((p)=>p.visible).length,
+        exposed: lateWorld.exposed.filter((x)=>x.visible).length,
+        crewVisible: lateWorld.crew.filter((f)=>f.visible).length,
+        noticeColour: lateWorld.noticeBoard ? '#'+lateWorld.noticeBoard.material.color.getHexString() : null,
+        sealsVisible: lateWorld.seals.filter((g)=>g.visible).length,
+      },
+    };
+  };
+  window.__rsw.sideJob = () => {
+    const side=normalizeSideState(storyState.side);
+    const ctx={ stock:{ metal:inventory.metal||0, cloth:inventory.cloth||0 } };
+    const where=sideJobWhere();
+    return { side, where, board: boardModel(storyState, choiceLedger, raidDayNow()),
+      card: sideOfferCard(where||'board', storyState, choiceLedger, raidDayNow(), ctx),
+      effects: sideJobEffects(choiceLedger), info: sideStateInfo() };
+  };
+  window.__rsw.stageSide = (job='none', step=0, choice='unset') => {
+    storyState=normalizeStoryState({ ...storyState, early:'early-done', side:{ v:1, job, step, choice } });
+    persistStory(); try{ syncUseButton(); }catch(e){}
+    return storyState.side;
+  };
+  window.__rsw.stageChoiceLedger = (ids=[]) => {
+    choiceLedger=normalizeChoiceLedger({ v:1, entries: (Array.isArray(ids)?ids:[]).map((id)=>({ id, day: raidDayNow() })) });
+    persistStory(); applyConsequencesToWorld();
+    return normalizeChoiceLedger(choiceLedger);
+  };
+  window.__rsw.contactsWalker = (choice='confront') => combinedFailureSummary(choice);
+  window.__rsw.contactsWalkerAll = () => walkCombinedFailureAllChoices();
   window.__rsw.journalOpen = () => !!(journalUi && journalUi.isOpen());
   window.__rsw.closeJournal = () => { if (journalUi) journalUi.close(); };
   window.__rsw.pendingMissionCard = () => (pendingMissionCard ? pendingMissionCard.mission.id : null);

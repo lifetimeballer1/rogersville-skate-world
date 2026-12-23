@@ -42,10 +42,11 @@ function ctx(early, x = 26, y = -630, extra = {}) {
 }
 
 // ---- 1. one Mission shape for early, mid and late ---------------------------
-check('data: 20 missions, E1-E8, M1-M6, L1-L6 in file order', () => {
-  assert.deepStrictEqual(missions.map((m) => m.id),
-    ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6']);
-  assert.strictEqual(new Set(missions.map((m) => m.id)).size, 20);
+check('data: 20 main missions E1-E8, M1-M6, L1-L6 in file order, then the F10 side missions', () => {
+  const mainIds = ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
+  assert.deepStrictEqual(missions.filter((m) => m.arc !== 'side').map((m) => m.id), mainIds);
+  assert.deepStrictEqual(missions.filter((m) => m.arc === 'side').map((m) => m.id), ['S_OWH', 'S_CHALK_1', 'S_CHALK_2', 'S_CHALK_3', 'S_SCRAP', 'S_COURIER']);
+  assert.strictEqual(new Set(missions.map((m) => m.id)).size, 26);
 });
 check('data: every mission has the shape {id, beat, ask, signal, steps[], failForward[], reward{material, capability, story}, next}', () => {
   for (const m of missions) {
@@ -57,7 +58,7 @@ check('data: every mission has the shape {id, beat, ask, signal, steps[], failFo
     assert.ok(m.reward.story.title && m.reward.story.line, `${m.id} reward story text missing`);
     for (const s of m.steps) assert.ok(s.ask && typeof s.ask === 'string', `${m.id} step without ask`);
     assert.strictEqual(typeof m.plate, 'boolean');
-    assert.strictEqual(m.arc, m.id[0] === 'E' ? 'early' : m.id[0] === 'M' ? 'mid' : 'late');
+    assert.strictEqual(m.arc, m.id[0] === 'E' ? 'early' : m.id[0] === 'M' ? 'mid' : m.id[0] === 'S' ? 'side' : 'late');
   }
 });
 check('data: next chains run E1->E8->M1->...->M6->L1->...->L6->null and every next resolves', () => {
@@ -66,12 +67,13 @@ check('data: next chains run E1->E8->M1->...->M6->L1->...->L6->null and every ne
     assert.strictEqual(findMission(missions, chain[i]).next, chain[i + 1], `${chain[i]}.next`);
   }
   assert.strictEqual(findMission(missions, 'L6').next, null, 'L6.next');
+  for (const m of missions) if (m.arc === 'side') assert.strictEqual(m.next, null, `${m.id}.next`);
   for (const m of missions) if (m.next) assert.ok(findMission(missions, m.next), `${m.id}.next ${m.next} does not exist`);
 });
 check('data: every mission stage is owned by exactly one early/mid mission', () => {
   const seen = new Map();
   for (const m of missions) for (const st of m.stages) {
-    if (m.arc === 'late') continue; // late stages can repeat a name across arcs
+    if (m.arc === 'late' || m.arc === 'side') continue; // late stages repeat a name across arcs; side jobs have no stage
     const key = m.arc + ':' + st; // 'none' exists in each arc; add 'council' is shared by design
     if (st === 'council') continue;
     assert.ok(!seen.has(key), `stage ${st} in both ${seen.get(key)} and ${m.id}`);

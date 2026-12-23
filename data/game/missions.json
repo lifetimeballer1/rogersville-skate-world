@@ -1355,6 +1355,314 @@
         }
       },
       "next": null
+    },
+    {
+      "id": "S_OWH",
+      "beat": "side-owh",
+      "arc": "side",
+      "stages": [],
+      "plate": false,
+      "title": "On the Way Home",
+      "ask": "Check the escort road before dusk",
+      "signal": "Della at the Last Stop · the chalkboard job",
+      "steps": [
+        {
+          "id": "owh-escort",
+          "ask": "Ride the escort road and decide for the child",
+          "target": {
+            "x": 1284,
+            "y": -1657
+          },
+          "radius": 18,
+          "contact": "npc-della"
+        }
+      ],
+      "failForward": [
+        {
+          "when": "Della is dead, hostile or missing",
+          "contact": "npc-della",
+          "signal": "Chalkboard at the Last Stop: ON THE WAY HOME",
+          "ask": "Read the chalkboard at the Last Stop",
+          "ledger": "Della was gone. The chalkboard at the Last Stop said ON THE WAY HOME."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 3,
+          "items": {
+            "cloth": 1,
+            "food": 1
+          }
+        },
+        "capability": {
+          "id": "escort-road",
+          "label": "The escort road is checked"
+        },
+        "story": {
+          "title": "A child eats breakfast at the Last Stop",
+          "line": "One child sleeps warm either way. Della nods at Eli from behind the bar.",
+          "outcomes": {
+            "move-patrol": {
+              "title": "The patrol turns back",
+              "line": "The last patrol turns back off the escort road. The road is clear before dusk."
+            },
+            "leave-bed": {
+              "title": "A bed at the bar",
+              "line": "The Last Stop keeps a bed for the child. The patrol never sees them."
+            }
+          }
+        }
+      },
+      "next": null
+    },
+    {
+      "id": "S_CHALK_1",
+      "beat": "side-chalk",
+      "arc": "side",
+      "stages": [],
+      "plate": false,
+      "title": "Clear a cache",
+      "ask": "Clear the ridge cache for Della",
+      "signal": "Last Stop chalkboard · Della · “Clear a cache”",
+      "steps": [
+        {
+          "id": "chalk-cache",
+          "ask": "Clear the cache under the ridge slate",
+          "target": {
+            "x": 420,
+            "y": -980
+          },
+          "radius": 20,
+          "contact": "npc-della"
+        }
+      ],
+      "failForward": [
+        {
+          "when": "Della is dead, hostile or missing",
+          "contact": "npc-della",
+          "signal": "The chalkboard still lists the ridge cache",
+          "ask": "Read the chalkboard and clear the ridge cache",
+          "ledger": "Della was gone. The chalkboard still listed the ridge cache."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 2,
+          "items": {
+            "cloth": 1
+          }
+        },
+        "capability": {
+          "id": "chalk-cache",
+          "label": "The ridge cache is cleared"
+        },
+        "story": {
+          "title": "The cache is empty and quietly logged",
+          "line": "Della wipes one line off the chalkboard."
+        }
+      },
+      "next": null
+    },
+    {
+      "id": "S_CHALK_2",
+      "beat": "side-chalk",
+      "arc": "side",
+      "stages": [],
+      "plate": false,
+      "title": "Hold a door for a night",
+      "ask": "Hold the 1205 door until morning for Della",
+      "signal": "Last Stop chalkboard · Della · “Hold a door for a night”",
+      "steps": [
+        {
+          "id": "chalk-door",
+          "ask": "Hold the door at 1205 until morning",
+          "target": {
+            "x": 154,
+            "y": -683
+          },
+          "radius": 14,
+          "contact": "npc-della"
+        }
+      ],
+      "failForward": [
+        {
+          "when": "Della is dead, hostile or missing",
+          "contact": "npc-della",
+          "signal": "The chalkboard still lists the 1205 door",
+          "ask": "Hold the 1205 door and read the chalkboard later",
+          "ledger": "Della was gone. The chalkboard still listed the 1205 door."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 2,
+          "items": {
+            "food": 1
+          }
+        },
+        "capability": {
+          "id": "chalk-door",
+          "label": "A door held and a night passed"
+        },
+        "story": {
+          "title": "One quiet night",
+          "line": "Nothing tested the door. The morning comes anyway."
+        }
+      },
+      "next": null
+    },
+    {
+      "id": "S_CHALK_3",
+      "beat": "side-chalk",
+      "arc": "side",
+      "stages": [],
+      "plate": false,
+      "title": "Deliver a note",
+      "ask": "Carry Della’s note to Nathan’s wall",
+      "signal": "Last Stop chalkboard · Della · “Deliver a note”",
+      "steps": [
+        {
+          "id": "chalk-note",
+          "ask": "Leave Della’s note at Nathan’s wall",
+          "target": {
+            "x": 2359.7,
+            "y": -2547.1
+          },
+          "radius": 12,
+          "contact": "npc-della"
+        }
+      ],
+      "failForward": [
+        {
+          "when": "Della is dead, hostile or missing",
+          "contact": "npc-della",
+          "signal": "The chalkboard still lists the note",
+          "ask": "Deliver the note from the chalkboard tray",
+          "ledger": "Della was gone. The note stayed in the chalkboard tray."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 3,
+          "items": {
+            "cloth": 1
+          }
+        },
+        "capability": {
+          "id": "chalk-note",
+          "label": "The note is on Nathan’s wall"
+        },
+        "story": {
+          "title": "A note delivered",
+          "line": "Della’s paper is pinned at Nathan’s wall, folded small."
+        }
+      },
+      "next": null
+    },
+    {
+      "id": "S_SCRAP",
+      "beat": "side-scrap",
+      "arc": "side",
+      "stages": [],
+      "plate": false,
+      "title": "Scrap run",
+      "ask": "Bring 6 metal and 4 cloth to the workbench",
+      "signal": "The 1205 workbench note: 6 METAL · 4 CLOTH",
+      "steps": [
+        {
+          "id": "scrap-hand-in",
+          "ask": "Hand 6 metal and 4 cloth to the workbench",
+          "target": {
+            "x": 154,
+            "y": -683
+          },
+          "radius": 12
+        }
+      ],
+      "failForward": [
+        {
+          "when": "the pack has no metal or cloth",
+          "contact": null,
+          "signal": "The workbench note: 6 METAL · 4 CLOTH",
+          "ask": "Read the workbench note at 1205",
+          "ledger": "No metal, no cloth. The workbench note still said 6 METAL · 4 CLOTH."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 2,
+          "items": {
+            "metal": 1
+          }
+        },
+        "capability": {
+          "id": "scrap-run",
+          "label": "The workbench is stocked"
+        },
+        "story": {
+          "title": "The workbench has stock",
+          "line": "6 metal and 4 cloth became a full shelf and a quiet morning."
+        }
+      },
+      "next": null
+    },
+    {
+      "id": "S_COURIER",
+      "beat": "side-courier",
+      "arc": "side",
+      "stages": [],
+      "plate": false,
+      "title": "Toll-run courier",
+      "ask": "Carry a Relay packet past the Redrock checkpoint",
+      "signal": "Relay contact at the First Light edge · a sealed packet for Waterloo",
+      "steps": [
+        {
+          "id": "courier-relay",
+          "ask": "Take the sealed packet from the Relay contact",
+          "target": {
+            "x": 1075,
+            "y": -1103
+          },
+          "radius": 14,
+          "contact": "npc-red-hollis"
+        },
+        {
+          "id": "courier-checkpoint",
+          "ask": "Carry the packet past the Redrock checkpoint",
+          "target": {
+            "x": 2276,
+            "y": -2690
+          },
+          "radius": 20,
+          "contact": "npc-red-hollis"
+        }
+      ],
+      "failForward": [
+        {
+          "when": "the Relay contact is dead, hostile or missing",
+          "contact": "npc-red-hollis",
+          "signal": "Relay drop box: PACKET FOR WATERLOO",
+          "ask": "Take the packet from the Relay drop box",
+          "ledger": "The Relay contact was gone. The drop box still held the packet for Waterloo."
+        }
+      ],
+      "reward": {
+        "material": {
+          "chits": 3,
+          "items": {
+            "parts": 1
+          }
+        },
+        "capability": {
+          "id": "relay-pass",
+          "label": "Relay has a pass through Redrock"
+        },
+        "story": {
+          "title": "The packet reaches Relay",
+          "line": "Chits, Relay’s trust, and a pass token through Redrock."
+        }
+      },
+      "next": null
     }
   ]
 }

@@ -18,7 +18,7 @@ export const MISSION_SHAPE = Object.freeze([
   'id', 'beat', 'ask', 'signal', 'steps', 'failForward', 'reward', 'next',
 ]);
 export const REWARD_SHAPE = Object.freeze(['material', 'capability', 'story']);
-export const ARCS = Object.freeze(['early', 'mid', 'late']);
+export const ARCS = Object.freeze(['early', 'mid', 'late', 'side']);
 
 const TRUST_FIELD = Object.freeze({
   nathan: 'trustNathan', della: 'trustDella', council: 'trustCouncil',
@@ -415,5 +415,13 @@ export function journalModel(missions, ctx = {}) {
     outcome: text(ctx.sam.outcome, 24),
     nameEarned: !!ctx.sam.nameEarned,
   } : null;
-  return { active, recent, ledger, sam: sj, day: Math.max(1, Math.round(Number(ctx.day) || 1)) };
+  // F10: what came back from the player's choices (one row per consequence
+  // slot) and the side job in hand. Pure pass-through; game.js builds both.
+  const cons = Array.isArray(ctx.consequences && ctx.consequences.rows)
+    ? ctx.consequences.rows.map((r) => ({ slot: text(r.slot, 24), label: text(r.label, 24), line: text(r.line, 200), colour: text(r.colour, 16) }))
+    : [];
+  const side = ctx.side && typeof ctx.side === 'object' ? {
+    job: text(ctx.side.job, 16), title: text(ctx.side.title, 80), ask: text(ctx.side.ask, 160), step: text(ctx.side.step, 160),
+  } : null;
+  return { active, recent, ledger, sam: sj, consequences: cons, side, day: Math.max(1, Math.round(Number(ctx.day) || 1)) };
 }

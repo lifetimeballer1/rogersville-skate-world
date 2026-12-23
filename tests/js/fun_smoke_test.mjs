@@ -35,6 +35,11 @@ import * as THREE from '../../web/three.module.js';
 import {
   nightKindFor, nightSpawnPlan, duskWarning, dawnReportLines, homesteadCard,
 } from '../../web/f7_nights.js';
+import {
+  normalizeChoiceLedger, recordChoice, consequences, sideOfferCard, sideJobCard, sideJobEffects,
+  applySideChoice, combinedFailureSummary, defaultSideState, SIDE_JOB_IDS, chalkboardJobForDay,
+} from '../../web/f10_choices.js';
+import { RESOLVE_CHOICES_ALL } from '../../web/mid_late_arcs.js';
 import { nightProfile } from '../../web/night_ramp.js';
 import { dayLengthFor } from '../../web/day_cycle.js';
 import { createNightRaid } from '../../web/night_raid.js';
@@ -70,6 +75,7 @@ function loadFiles() {
     livePages: existsSync(join(ROOT, 'docs/evidence/fun_audit/live_pages.json'))
       ? JSON.parse(read('docs/evidence/fun_audit/live_pages.json')) : null,
     pois: JSON.parse(read('data/game/pois.json')),
+    f10: read('web/f10_choices.js'),
   };
 }
 
@@ -1056,7 +1062,106 @@ const CHECKS = [
   { id: 'f9-sam-actor-per-stage', finding: 'F9', kind: 'module+source', run: (f) => checkF9SamActor(f) },
   { id: 'f9-trust-not-in-hud', finding: 'F9', kind: 'module+source', run: (f) => checkF9TrustNotInHud(f) },
   { id: 'f9-mid-cards-fit', finding: 'F9', kind: 'css+module', run: (f) => checkF9MidCardsFit(f) },
+  { id: 'f10-ledger-visible', finding: 'F10', kind: 'module+source', run: (f) => checkF10LedgerVisible(f) },
+  { id: 'f10-side-jobs-fit', finding: 'F10', kind: 'css+module', run: (f) => checkF10SideJobsFit(f) },
+  { id: 'f10-contacts-walk-ends', finding: 'F10', kind: 'module+source', run: (f) => checkF10ContactsWalkEnds(f) },
+  { id: 'f10-radio-cards-fit', finding: 'F10', kind: 'css+source', run: (f) => checkF10RadioCardsFit(f) },
 ];
+
+// F10 fix pass: radio cards (ending, council notice, Ruth reveal, bounty, toll
+// seal) fit 390x844 without an inner scroll, clear the stick, and every button
+// is >= 50 px. The guide hint chip hides while a radio card is up.
+function checkF10RadioCardsFit(files) {
+  const hud = files.survivalHud, html = files.html, game = files.game;
+  const btn = hud.match(/#rsw-survival-hud \.sh-radio-card button \{[^}]*min-height:\s*(\d+)px/);
+  if (!btn || Number(btn[1]) < 50) return { ok: false, detail: 'radio card buttons are ' + (btn ? btn[1] : 'missing') + ' px, under 50 px' };
+  const phone = hud.match(/@media \(max-width: 520px\) and \(min-height: 700px\) \{([\s\S]*?)\n\}/);
+  if (!phone) return { ok: false, detail: 'portrait phone radio card block missing' };
+  const cap = phone[1].match(/max-height:\s*min\(calc\(100vh - (\d+)px\), (\d+)px\)/);
+  if (!cap) return { ok: false, detail: 'phone radio card max-height cap missing' };
+  const H = VIEW.h, stickTop = H - 222 - 104; // same stick geometry as slice-1 check
+  const maxH = Math.min(H - Number(cap[1]), Number(cap[2]));
+  const bottom = 150 + 59 + maxH; // top 150 + max safe-area top
+  if (bottom > stickTop) return { ok: false, detail: 'phone radio card cap ' + maxH + ' px reaches y ' + bottom + ', past the stick top ' + stickTop };
+  if (!/\.sh-radio-actions \{[^}]*position: static/.test(phone[1])) return { ok: false, detail: 'phone radio actions still sticky (inner scroll)' };
+  if (!/sh-radio-body \{[^}]*font-size:\s*15px/.test(phone[1])) return { ok: false, detail: 'phone radio body text rule missing' };
+  if (!html.includes('body:has(#rsw-survival-hud.sh-radio-on) #guide-hud')) return { ok: false, detail: 'guide hint chip is not hidden while a radio card is up' };
+  if (!hud.includes('radioCard.scrollTop = 0;')) return { ok: false, detail: 'radio call does not reset its scroll on open' };
+  if (!game.includes("midLateArcs.load({ ...midLateArcs.getState(), mid: 'mid-done', mainDone: false, ...extra, late });")) return { ok: false, detail: 'stageLate does not reset mainDone' };
+  return { ok: true, detail: `radio cards fit 390x844: cap ${maxH} px (bottom ${bottom} <= stick ${stickTop}), buttons ${btn[1]} px, actions static, hint chip hidden while a radio card is up` };
+}
+
+// F10: the choice ledger, consequences and side jobs.
+function checkF10LedgerVisible(files) {
+  if (!/let choiceLedger = migrateChoiceLedger\(/.test(files.game)) return { ok: false, detail: 'game.js does not keep a choice ledger in the save' };
+  if (!/survivalProfile\.flags\.choiceLedger = normalizeChoiceLedger\(choiceLedger\)/.test(files.game)) return { ok: false, detail: 'the choice ledger is not persisted' };
+  if (!/recordLedgerChoice\(MID_CHOICE_LEDGER_ID\[c\.id\]/.test(files.game)) return { ok: false, detail: 'mid choices do not reach the ledger' };
+  if (!/recordLedgerChoice\(lid\)/.test(files.game)) return { ok: false, detail: 'late choices do not reach the ledger' };
+  if (!/WHAT CAME BACK/.test(files.journalUi)) return { ok: false, detail: 'the journal does not show what came back' };
+  if (!/window\.__rsw\.choiceLedger = /.test(files.game)) return { ok: false, detail: 'no choiceLedger probe' };
+  let l = normalizeChoiceLedger(null);
+  if (l.entries.length !== 0) return { ok: false, detail: 'a fresh ledger is not empty' };
+  l = recordChoice(l, 'run-roadblock', { day: 15 });
+  l = recordChoice(l, 'tell-families', { day: 16 });
+  const cq = consequences(l, { arcState: {}, wanted: 2 });
+  if (cq.rows.length !== 6) return { ok: false, detail: 'six consequence slots expected, got ' + cq.rows.length };
+  if (cq.checkpoint.mode !== 'watched') return { ok: false, detail: 'run-roadblock did not set the checkpoint to watched' };
+  if (cq.pikePosters.mode !== 'exposed' || cq.councilTone.tone !== 'warm') return { ok: false, detail: 'tell-families did not expose Pike and warm the council' };
+  return { ok: true, detail: 'choice ledger saved + six consequence rows (checkpoint ' + cq.checkpoint.mode + ', pike ' + cq.pikePosters.mode + ', council ' + cq.councilTone.tone + ')' };
+}
+
+function checkF10SideJobsFit(files) {
+  if (!files.html.includes('#npc-dialogue button { min-height: 50px; font-size: 18px; }')) return { ok: false, detail: 'side card buttons are under 50 px on phones' };
+  if (!files.html.includes('body.survival-mode #npc-dialogue.late-card { max-height: min(56vh, 480px); }')) return { ok: false, detail: 'side cards use the late-card cap rule' };
+  const CARD_MAX = Math.min(Math.round(VIEW.h * 0.56), 480);
+  const INNER = (VIEW.w - 20) - 24;
+  const glyph = (ch) => (ch === ' ' ? 0.28 : /[ilI1.,:;'\u2019!|]/.test(ch) ? 0.30 : /[mwMW]/.test(ch) ? 0.80 : /[A-Z]/.test(ch) ? 0.66 : /[\u2014\u2013\u201c\u201d]/.test(ch) ? 0.9 : 0.52);
+  const linesOf = (s, width, px) => { let lines = 1, cur = 0; for (const w of String(s).split(/\s+/)) { const ww = [...w].reduce((n, ch) => n + glyph(ch), 0) * px + glyph(' ') * px; if (cur + ww > width && cur > 0) { lines++; cur = ww; } else cur += ww; } return lines; };
+  const hOf = (card) => {
+    const h2 = linesOf(card.name, INNER, 18) * 18 * 1.2 + 6;
+    const p = linesOf(card.prompt, INNER, 18) * 18 * 1.42 + 10;
+    let b = 0;
+    card.choices.forEach((c, i) => { const l = linesOf((i + 1) + '. ' + c.label, INNER - 24, 18); b += Math.max(50, 24 + l * 18 * 1.2) + 8; });
+    b += Math.max(50, 24 + 18 * 1.2) + 8;
+    return Math.round(24 + h2 + p + b);
+  };
+  const story0 = { early: 'early-done', side: defaultSideState(), missionsDone: [] };
+  const cards = [];
+  for (const day of [1, 2, 3]) cards.push(sideOfferCard('board', story0, [], day, {}));
+  cards.push(sideOfferCard('relay', story0, [], 1, {}), sideOfferCard('scrap', story0, [], 1, {}));
+  for (const job of SIDE_JOB_IDS) {
+    for (const step of [1, 2]) {
+      for (const stock of [{ metal: 0, cloth: 0 }, { metal: 9, cloth: 9 }]) {
+        const c = sideJobCard({ early: 'early-done', side: { v: 1, job, step, choice: 'unset' } }, [], 1, { stock });
+        if (c) cards.push(c);
+      }
+    }
+  }
+  let worst = 0, worstName = '';
+  for (const c of cards) {
+    if (!c || !c.choices || !c.choices.length) return { ok: false, detail: 'a side card has no choices: ' + JSON.stringify(c && c.id) };
+    const h = hOf(c);
+    if (h > worst) { worst = h; worstName = c.id + ' (' + c.choices.length + ' choices)'; }
+    if (h > CARD_MAX) return { ok: false, detail: `side card ${c.id} ${h} px is over the ${CARD_MAX} px phone cap` };
+  }
+  if (chalkboardJobForDay(1) === chalkboardJobForDay(2) || chalkboardJobForDay(2) === chalkboardJobForDay(3)) return { ok: false, detail: 'chalkboard jobs do not rotate by day' };
+  const locked = applySideChoice(defaultSideState(), recordChoice(normalizeChoiceLedger(null), 'run-roadblock', { day: 4 }), 3, 'take-chalk', {});
+  if (locked.side.job === 'S_CHALK_3') return { ok: false, detail: 'the note job opened while the Tollmen watch the road' };
+  const open = applySideChoice(defaultSideState(), recordChoice(normalizeChoiceLedger(null), 'pay-toll', { day: 4 }), 3, 'take-chalk', {});
+  if (open.side.job !== 'S_CHALK_3') return { ok: false, detail: 'the note job did not open with a pass' };
+  return { ok: true, detail: `side cards fit 390x844: tallest ${worst} px (${worstName}) under the ${CARD_MAX} px cap; 3 chalk jobs rotate by day; note job locks on run, opens on pay` };
+}
+
+function checkF10ContactsWalkEnds(files) {
+  if (!/window\.__rsw\.contactsWalker = /.test(files.game)) return { ok: false, detail: 'no contactsWalker probe in game.js' };
+  const out = RESOLVE_CHOICES_ALL.map((c) => combinedFailureSummary(c));
+  for (const r of out) {
+    if (!r.ok) return { ok: false, detail: 'combined-failure walk failed for ' + r.resolveChoice + ': ' + r.mismatches.join('; ') };
+    if (!r.beats.early || !r.beats.mid || !r.beats.late || !r.beats.ending) return { ok: false, detail: 'walk missed a phase for ' + r.resolveChoice + ' ' + JSON.stringify(r.beats) };
+    if (r.resolveChoiceSet !== r.resolveChoice) return { ok: false, detail: 'resolve choice not recorded for ' + r.resolveChoice };
+  }
+  return { ok: true, detail: `all contacts dead + 0 chits + no letter + Sam gone + wanted 5: ${out.length}/${out.length} resolve paths reach the ending (early-done, mid-done, late-done, mainDone)` };
+}
 
 // F8: no anywhere auto-pick — every late Use is a real choice at the site.
 function checkF8NoAnywhereAutopick(files) {
@@ -1107,7 +1212,7 @@ function checkF8LateCardsFit(files) {
   if (!files.html.includes('body.survival-mode #npc-dialogue.late-card { max-height: min(56vh, 480px); }')) return { ok: false, detail: 'late-card cap rule missing' };
   if (!files.html.includes('#npc-dialogue button { min-height: 50px; font-size: 18px; }')) return { ok: false, detail: 'late card buttons are under 50 px on phones' };
   const radioBtn = files.survivalHud.match(/#rsw-survival-hud \.sh-radio-card button \{[^}]*min-height:\s*(\d+)px/);
-  if (!radioBtn || Number(radioBtn[1]) < 46) return { ok: false, detail: 'radio card dismiss buttons are ' + (radioBtn ? radioBtn[1] : 'missing') + ' px, under 46 px' };
+  if (!radioBtn || Number(radioBtn[1]) < 50) return { ok: false, detail: 'radio card dismiss buttons are ' + (radioBtn ? radioBtn[1] : 'missing') + ' px, under 50 px' };
   const CARD_MAX = Math.min(Math.round(VIEW.h * 0.56), 480);
   const INNER = (VIEW.w - 20) - 24;
   const glyph = (ch, px) => (ch === ' ' ? 0.28 : /[ilI1.,:;'\u2019!|]/.test(ch) ? 0.30 : /[mwMW]/.test(ch) ? 0.80 : /[A-Z]/.test(ch) ? 0.66 : /[\u2014\u2013\u201c\u201d]/.test(ch) ? 0.9 : 0.53) * px;

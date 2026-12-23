@@ -365,7 +365,7 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
 }
 #rsw-survival-hud .sh-radio-actions { display: flex; gap: 8px; position: sticky; bottom: -10px; z-index: 1;
   padding: 6px 0 10px; margin-bottom: -10px; background: #efe2c2; border-radius: 0 0 8px 8px; }
-#rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 46px; padding: 8px 10px; font-size: 18px; border-radius: 10px; }
+#rsw-survival-hud .sh-radio-card button { flex: 1 1 0; min-height: 50px; padding: 10px 10px; font-size: 18px; border-radius: 10px; }
 /* F2 completion card: modal like the letter card. The panel never grows past
    the viewport; the body scrolls; the reward row, capability, the next ask and
    the two buttons stay readable at 390x844. Muted palette: cream, rust, sage,
@@ -576,6 +576,17 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
      poke out behind it on a short screen. */
   #rsw-survival-hud.sh-intro-on .sh-prompt,
   #rsw-survival-hud.sh-intro-on .sh-toast { visibility: hidden; }
+}
+@media (max-width: 520px) and (min-height: 700px) {
+  /* F10: portrait-phone radio cards (ending, council notice, Ruth reveal,
+     bounty, toll seal) read in full at 390x844 with no inner scroll, clear of
+     the stick, and every button >= 50 px. */
+  #rsw-survival-hud .sh-radio-card { max-height: min(calc(100vh - 535px), 344px); gap: 4px; padding: 7px 11px; }
+  #rsw-survival-hud .sh-radio-actions { position: static; padding: 4px 0 0; margin-bottom: 0; background: transparent; border-radius: 0; }
+  #rsw-survival-hud .sh-radio-label { font-size: 15px; }
+  #rsw-survival-hud .sh-radio-line { font-size: 16.5px; line-height: 1.12; }
+  #rsw-survival-hud .sh-radio-body { font-size: 15px; line-height: 1.2; }
+  #rsw-survival-hud .sh-radio-objective { font-size: 14.5px; line-height: 1.15; padding-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #rsw-survival-hud .sh-panel, #rsw-survival-hud .sh-objective { transition: none; }
@@ -1312,6 +1323,7 @@ export function createSurvivalHud() {
 
     api.radioCall = function radioCall({ title, label, line, body, objective, seconds, replayLabel, dismissLabel, onReplay, onDismiss, replay } = {}) {
       if (!mounted) return;
+      radioCard.scrollTop = 0;
       radioLabel.textContent = (title || label || 'BAG RADIO \u00b7 STATIC') + (replay ? ' \u00b7 REPLAY' : '');
       radioLine.textContent = line || '\u2026help\u2026';
       radioBody.textContent = body || '';

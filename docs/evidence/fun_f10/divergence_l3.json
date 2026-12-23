@@ -1,0 +1,757 @@
+{
+ "what": "Same mid-done save, diverge at L3 (Pike): real Use + card taps at PIKE_SITE (2190,-2666), coarse-pointer probe 390x844.",
+ "armP_play_along_then_take_cut": {
+  "pikeCard": {
+   "cls": "open late-card",
+   "h2": "VERNON PIKE · ROADSIDE STOP",
+   "btns": [
+    "1. Contradict him: “You never let me go.”",
+    "2. Play along: “You let me go.”",
+    "3. Leave — the signs told the story",
+    "Walk away"
+   ]
+  },
+  "afterPike": {
+   "ledger": [
+    {
+     "id": "pike-play-along",
+     "label": "Play along with Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "checkpoint"
+     ]
+    }
+   ],
+   "pikePosters": {
+    "mode": "power",
+    "posters": true,
+    "crew": 3,
+    "label": "Pike keeps the Strip — posters and a crew of three",
+    "line": "Pike posters are on the posts and three of his crew stand at the roadside stop."
+   },
+   "pikeCrew": {
+    "count": 3,
+    "visible": true,
+    "label": "3 Pike crew at the roadside stop"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "checkpoint": {
+    "mode": "toll",
+    "label": "Redrock toll — 4 chits, or run it",
+    "line": "The Redrock barriers stand at the toll setting. Two posts, a board, a painted seal.",
+    "passToken": false
+   },
+   "wantedHeat": {
+    "level": 0,
+    "came": null,
+    "label": "Wanted heat: quiet",
+    "hot": false
+   },
+   "sideJob": {
+    "courierOpen": false,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: closed until Eli has a way past Redrock"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "Pike keeps the Strip — posters and a crew of three"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam has not spoken a last line yet."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "world": {
+    "roadblockColour": "#b5502a",
+    "postersVisible": 2,
+    "exposed": 0,
+    "crewVisible": 3,
+    "noticeColour": "#b5502a",
+    "sealsVisible": 3
+   }
+  },
+  "keeperCard": {
+   "cls": "open late-card",
+   "h2": "THE ROAD · RESOLVE",
+   "rect": {
+    "x": 10,
+    "y": 160,
+    "width": 370,
+    "height": 396.09375,
+    "top": 160,
+    "right": 380,
+    "bottom": 556.09375,
+    "left": 10
+   },
+   "text": "THE ROAD · RESOLVE | The ledger is out. Pike, the families, a cut, or the road. Eli picks. | 1. Confront Pike | 2. Tell the families | 3. Take a cut | 4. Leave the road | Walk away",
+   "btns": [
+    {
+     "t": "1. Confront Pike",
+     "h": 50,
+     "id": "confront"
+    },
+    {
+     "t": "2. Tell the families",
+     "h": 50,
+     "id": "families"
+    },
+    {
+     "t": "3. Take a cut",
+     "h": 50,
+     "id": "cut"
+    },
+    {
+     "t": "4. Leave the road",
+     "h": 50,
+     "id": "leave"
+    },
+    {
+     "t": "Walk away",
+     "h": 50,
+     "id": ""
+    }
+   ],
+   "sh": 394,
+   "ch": 394
+  },
+  "tapped": "cut",
+  "afterCut": {
+   "ledger": [
+    {
+     "id": "pike-play-along",
+     "label": "Play along with Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "checkpoint"
+     ]
+    },
+    {
+     "id": "keep-silent",
+     "label": "Say nothing about Ruth",
+     "day": 6,
+     "payoff": [
+      "sam-line",
+      "council-tone"
+     ]
+    },
+    {
+     "id": "take-cut",
+     "label": "Take a cut",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "wanted-heat"
+     ]
+    }
+   ],
+   "pikePosters": {
+    "mode": "paid",
+    "posters": true,
+    "crew": 2,
+    "label": "Pike paid — posters and a crew of two",
+    "line": "Pike posters are on the posts and two paid men stand at the roadside stop."
+   },
+   "pikeCrew": {
+    "count": 2,
+    "visible": true,
+    "label": "2 Pike crew at the roadside stop"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "checkpoint": {
+    "mode": "toll",
+    "label": "Redrock toll — 4 chits, or run it",
+    "line": "The Redrock barriers stand at the toll setting. Two posts, a board, a painted seal.",
+    "passToken": false
+   },
+   "wantedHeat": {
+    "level": 0,
+    "came": "take-cut",
+    "label": "Wanted heat: quiet for now, but on the record",
+    "hot": false
+   },
+   "sideJob": {
+    "courierOpen": false,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: closed until Eli has a way past Redrock"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "Pike paid — posters and a crew of two"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam has not spoken a last line yet."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet for now, but on the record"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "world": {
+    "roadblockColour": "#b5502a",
+    "postersVisible": 2,
+    "exposed": 0,
+    "crewVisible": 2,
+    "noticeColour": "#b5502a",
+    "sealsVisible": 3
+   }
+  },
+  "late": "late-done",
+  "mainDone": true,
+  "afterReload": {
+   "ledger": [
+    {
+     "id": "pike-play-along",
+     "label": "Play along with Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "checkpoint"
+     ]
+    },
+    {
+     "id": "keep-silent",
+     "label": "Say nothing about Ruth",
+     "day": 6,
+     "payoff": [
+      "sam-line",
+      "council-tone"
+     ]
+    },
+    {
+     "id": "take-cut",
+     "label": "Take a cut",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "wanted-heat"
+     ]
+    }
+   ],
+   "pikePosters": {
+    "mode": "paid",
+    "posters": true,
+    "crew": 2,
+    "label": "Pike paid — posters and a crew of two",
+    "line": "Pike posters are on the posts and two paid men stand at the roadside stop."
+   },
+   "pikeCrew": {
+    "count": 2,
+    "visible": true,
+    "label": "2 Pike crew at the roadside stop"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "wantedHeat": {
+    "level": 0,
+    "came": "take-cut",
+    "label": "Wanted heat: quiet for now, but on the record",
+    "hot": false
+   },
+   "sideJob": {
+    "courierOpen": false,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: closed until Eli has a way past Redrock"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "Pike paid — posters and a crew of two"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam has not spoken a last line yet."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet for now, but on the record"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "world": {
+    "roadblockColour": "#b5502a",
+    "postersVisible": 2,
+    "exposed": 0,
+    "crewVisible": 2,
+    "noticeColour": "#b5502a",
+    "sealsVisible": 3
+   },
+   "late": "late-done",
+   "mainDone": true
+  }
+ },
+ "armC_contradict_then_confront": {
+  "pikeCard": {
+   "cls": "open late-card",
+   "h2": "VERNON PIKE · ROADSIDE STOP",
+   "rect": {
+    "x": 10,
+    "y": 160,
+    "width": 370,
+    "height": 432.734375,
+    "top": 160,
+    "right": 380,
+    "bottom": 592.734375,
+    "left": 10
+   },
+   "text": "VERNON PIKE · ROADSIDE STOP | Vernon Pike remembers Eli escaped Waterloo and stayed free. He claims he released him. Contradict him, play along, or leave. The Strip roadside stop is quiet. No posters, no crew. | 1. Contradict him: “You never let me go.” | 2. Play along: “You let me go.” | 3. Leave — the signs told the story | Walk away",
+   "btns": [
+    {
+     "t": "1. Contradict him: “You never let me go.”",
+     "h": 68,
+     "id": "contradict"
+    },
+    {
+     "t": "2. Play along: “You let me go.”",
+     "h": 50,
+     "id": "play-along"
+    },
+    {
+     "t": "3. Leave — the signs told the story",
+     "h": 50,
+     "id": "leave"
+    },
+    {
+     "t": "Walk away",
+     "h": 50,
+     "id": ""
+    }
+   ],
+   "sh": 431,
+   "ch": 431
+  },
+  "afterContradict": {
+   "ledger": [
+    {
+     "id": "pike-contradict",
+     "label": "Contradict Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "council-tone"
+     ]
+    }
+   ],
+   "pikePosters": {
+    "mode": "stay",
+    "posters": true,
+    "crew": 1,
+    "label": "Pike stays — posters and one man at the stop",
+    "line": "Pike posters are on the posts and one man stands at the roadside stop."
+   },
+   "pikeCrew": {
+    "count": 1,
+    "visible": true,
+    "label": "1 Pike crew at the roadside stop"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "checkpoint": {
+    "mode": "toll",
+    "label": "Redrock toll — 4 chits, or run it",
+    "line": "The Redrock barriers stand at the toll setting. Two posts, a board, a painted seal.",
+    "passToken": false
+   },
+   "wantedHeat": {
+    "level": 0,
+    "came": null,
+    "label": "Wanted heat: quiet",
+    "hot": false
+   },
+   "sideJob": {
+    "courierOpen": false,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: closed until Eli has a way past Redrock"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "Pike stays — posters and one man at the stop"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam has not spoken a last line yet."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "world": {
+    "roadblockColour": "#b5502a",
+    "postersVisible": 2,
+    "exposed": 0,
+    "crewVisible": 1,
+    "noticeColour": "#b5502a",
+    "sealsVisible": 3
+   }
+  },
+  "ledgerCard": {
+   "cls": "open late-card",
+   "h2": "CYPRESS VAULT · TOLLMEN LEDGER",
+   "rect": {
+    "x": 10,
+    "y": 160,
+    "width": 370,
+    "height": 294.1875,
+    "top": 160,
+    "right": 380,
+    "bottom": 454.1875,
+    "left": 10
+   },
+   "text": "CYPRESS VAULT · TOLLMEN LEDGER | Ledger: Ruth Bell died 3 October, before Eli came. Families were charged for letters to the dead: Bell 6, Tate 4, Mercer 5. The letter never reached Nathan. | 1. Say nothing | Walk away",
+   "btns": [
+    {
+     "t": "1. Say nothing",
+     "h": 50,
+     "id": "keep-silent"
+    },
+    {
+     "t": "Walk away",
+     "h": 50,
+     "id": ""
+    }
+   ],
+   "sh": 292,
+   "ch": 292
+  },
+  "resolveCard": {
+   "cls": "open late-card",
+   "h2": "THE ROAD · RESOLVE",
+   "rect": {
+    "x": 10,
+    "y": 160,
+    "width": 370,
+    "height": 396.09375,
+    "top": 160,
+    "right": 380,
+    "bottom": 556.09375,
+    "left": 10
+   },
+   "text": "THE ROAD · RESOLVE | The ledger is out. Pike, the families, a cut, or the road. Eli picks. | 1. Confront Pike | 2. Tell the families | 3. Take a cut | 4. Leave the road | Walk away",
+   "btns": [
+    {
+     "t": "1. Confront Pike",
+     "h": 50,
+     "id": "confront"
+    },
+    {
+     "t": "2. Tell the families",
+     "h": 50,
+     "id": "families"
+    },
+    {
+     "t": "3. Take a cut",
+     "h": 50,
+     "id": "cut"
+    },
+    {
+     "t": "4. Leave the road",
+     "h": 50,
+     "id": "leave"
+    },
+    {
+     "t": "Walk away",
+     "h": 50,
+     "id": ""
+    }
+   ],
+   "sh": 394,
+   "ch": 394
+  },
+  "afterConfront": {
+   "ledger": [
+    {
+     "id": "pike-contradict",
+     "label": "Contradict Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "council-tone"
+     ]
+    },
+    {
+     "id": "keep-silent",
+     "label": "Say nothing about Ruth",
+     "day": 6,
+     "payoff": [
+      "sam-line",
+      "council-tone"
+     ]
+    },
+    {
+     "id": "confront-pike",
+     "label": "Confront Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "council-tone"
+     ]
+    }
+   ],
+   "pikePosters": {
+    "mode": "exposed",
+    "posters": true,
+    "crew": 0,
+    "label": "Pike exposed — posters with no crew",
+    "line": "Pike posters are on the posts with the word EXPOSED across the horns. No crew stands at the stop."
+   },
+   "pikeCrew": {
+    "count": 0,
+    "visible": false,
+    "label": "No Pike crew on the Strip"
+   },
+   "councilTone": {
+    "tone": "warm",
+    "label": "The council stands with Eli and the families",
+    "line": "The council notice reads: “The families know. Redrock will answer for it.”"
+   },
+   "checkpoint": {
+    "mode": "toll",
+    "label": "Redrock toll — 4 chits, or run it",
+    "line": "The Redrock barriers stand at the toll setting. Two posts, a board, a painted seal.",
+    "passToken": false
+   },
+   "wantedHeat": {
+    "level": 0,
+    "came": null,
+    "label": "Wanted heat: quiet",
+    "hot": false
+   },
+   "sideJob": {
+    "courierOpen": true,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: OPEN — Eli has a way past Redrock"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "Pike exposed — posters with no crew"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council stands with Eli and the families"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam has not spoken a last line yet."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: OPEN — Eli has a way past Redrock"
+    }
+   ],
+   "world": {
+    "roadblockColour": "#b5502a",
+    "postersVisible": 2,
+    "exposed": 2,
+    "crewVisible": 0,
+    "noticeColour": "#7a8b6b",
+    "sealsVisible": 3
+   }
+  },
+  "late": "late-done",
+  "mainDone": true,
+  "afterReload": {
+   "ledger": [
+    {
+     "id": "pike-contradict",
+     "label": "Contradict Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "council-tone"
+     ]
+    },
+    {
+     "id": "keep-silent",
+     "label": "Say nothing about Ruth",
+     "day": 6,
+     "payoff": [
+      "sam-line",
+      "council-tone"
+     ]
+    },
+    {
+     "id": "confront-pike",
+     "label": "Confront Pike",
+     "day": 6,
+     "payoff": [
+      "pike-posters",
+      "council-tone"
+     ]
+    }
+   ],
+   "pikePosters": {
+    "mode": "exposed",
+    "posters": true,
+    "crew": 0,
+    "label": "Pike exposed — posters with no crew",
+    "line": "Pike posters are on the posts with the word EXPOSED across the horns. No crew stands at the stop."
+   },
+   "pikeCrew": {
+    "count": 0,
+    "visible": false,
+    "label": "No Pike crew on the Strip"
+   },
+   "councilTone": {
+    "tone": "warm",
+    "label": "The council stands with Eli and the families",
+    "line": "The council notice reads: “The families know. Redrock will answer for it.”"
+   },
+   "wantedHeat": {
+    "level": 0,
+    "came": null,
+    "label": "Wanted heat: quiet",
+    "hot": false
+   },
+   "sideJob": {
+    "courierOpen": true,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: OPEN — Eli has a way past Redrock"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "Pike exposed — posters with no crew"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council stands with Eli and the families"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam has not spoken a last line yet."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: OPEN — Eli has a way past Redrock"
+    }
+   ],
+   "world": {
+    "roadblockColour": "#b5502a",
+    "postersVisible": 2,
+    "exposed": 2,
+    "crewVisible": 0,
+    "noticeColour": "#7a8b6b",
+    "sealsVisible": 3
+   },
+   "late": "late-done",
+   "mainDone": true
+  }
+ },
+ "divergence": {
+  "ledgerP": [
+   "pike-play-along",
+   "keep-silent",
+   "take-cut"
+  ],
+  "ledgerC": [
+   "pike-contradict",
+   "keep-silent",
+   "confront-pike"
+  ],
+  "postersP": "paid",
+  "postersC": "exposed",
+  "crewP": 2,
+  "crewC": 0,
+  "councilToneP": "neutral",
+  "councilToneC": "warm",
+  "noticeColourP": "#b5502a",
+  "noticeColourC": "#7a8b6b",
+  "exposedP": 0,
+  "exposedC": 2
+ },
+ "reloadProof": "both arms: ledger + consequences + world colours read back after page reload and re-entering survival"
+}

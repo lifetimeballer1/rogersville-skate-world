@@ -125,6 +125,8 @@ export function defaultStoryState() {
     // the player's own words, and the reward log (what each beat paid).
     // Old saves default to empty lists.
     missionsDone: [], ledger: [], rewardLog: [],
+    // F10: the active side job ({v, job, step, choice}); old saves default cleanly.
+    side: { v: 1, job: 'none', step: 0, choice: 'unset' },
   };
 }
 
@@ -178,6 +180,15 @@ function normalizeRewardLog(raw) {
   return out;
 }
 
+const SIDE_JOBS = ['none','S_OWH','S_CHALK_1','S_CHALK_2','S_CHALK_3','S_SCRAP','S_COURIER'];
+function normalizeSide(raw) {
+  const x = raw && typeof raw === 'object' ? raw : {};
+  const job = SIDE_JOBS.includes(x.job) ? x.job : 'none';
+  return {
+    v: 1, job, step: job === 'none' ? 0 : clampInt(x.step, 0, 3),
+    choice: ['unset','move-patrol','leave-bed','pass','ditch'].includes(x.choice) ? x.choice : 'unset',
+  };
+}
 const EARLY_STAGE_IDS = ['none','help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home','early-done'];
 const POWER_DONE_STAGES = ['power','home','early-done'];
 const LETTER_DONE_STAGES = ['nathan','della','defend','council','power-out','power','home','early-done'];
@@ -219,6 +230,7 @@ export function normalizeStoryState(raw) {
     missionsDone: normalizeMissionLog(src.missionsDone),
     ledger: normalizeLedger(src.ledger),
     rewardLog: normalizeRewardLog(src.rewardLog),
+    side: normalizeSide(src.side),
   };
 }
 

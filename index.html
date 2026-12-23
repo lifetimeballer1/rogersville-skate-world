@@ -525,6 +525,10 @@
   body.npc-talking #rsw-survival-hud .sh-raid,
   body.npc-talking #rsw-survival-hud .sh-goal,
   body.npc-talking #rsw-survival-hud .sh-radio-card { display: none !important; }
+  /* F10: the guide hint chip steps aside while a radio card is up, so text
+     never draws on top of the card. */
+  body:has(#rsw-survival-hud.sh-radio-on) #guide-hud,
+  body:has(#rsw-survival-hud.sh-radio-on) #hint { display: none !important; }
   /* F8: late choice cards (up to 5 tap targets) fit 390x844 without scrolling. */
   @media (max-width: 430px) and (min-height: 800px) {
     body.survival-mode #npc-dialogue.late-card { max-height: min(56vh, 480px); }

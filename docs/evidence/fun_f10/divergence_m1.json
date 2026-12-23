@@ -1,0 +1,334 @@
+{
+ "what": "Two runs from the same save, diverge at M1 (hide choice): real Use + card taps at the 1205 door (154.8,-683), coarse-pointer probe 390x844.",
+ "armA_hide_and_trust": {
+  "card": {
+   "cls": "open",
+   "h2": "Sam — 1205 doorstep",
+   "btns": [
+    "1. Hide Sam inside 1205",
+    "2. Hand Sam to the Shepherds",
+    "3. Send Sam away",
+    "Walk away"
+   ],
+   "ids": [
+    "hide",
+    "turn-in",
+    "send-away",
+    ""
+   ]
+  },
+  "afterHide": {
+   "ledger": [
+    {
+     "id": "hide-sam",
+     "label": "Hide Sam inside 1205",
+     "day": 4,
+     "payoff": [
+      "sam-line",
+      "side-job"
+     ]
+    }
+   ],
+   "samLine": {
+    "line": "Sam: “I stay my own. I am not a follower.”",
+    "source": "hidden"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "No Pike posters yet"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam: “I stay my own. I am not a follower.”"
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "sideJob": {
+    "courierOpen": false,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: closed until Eli has a way past Redrock"
+   }
+  },
+  "kinshipCard": {
+   "cls": "open",
+   "h2": "Sam — the yard",
+   "btns": [
+    "1. Ask Sam for his name",
+    "2. Read the coat tag",
+    "Walk away"
+   ],
+   "ids": [
+    "talk-sam",
+    "read-note",
+    ""
+   ]
+  },
+  "afterTalk": {
+   "ledger": [
+    {
+     "id": "hide-sam",
+     "label": "Hide Sam inside 1205",
+     "day": 4,
+     "payoff": [
+      "sam-line",
+      "side-job"
+     ]
+    },
+    {
+     "id": "talk-sam",
+     "label": "Ask Sam for his name",
+     "day": 4,
+     "payoff": [
+      "sam-line",
+      "side-job"
+     ]
+    }
+   ],
+   "samLine": {
+    "line": "Sam: “Samuel Thadberry.” He said his own name.",
+    "source": "name"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "No Pike posters yet"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam: “Samuel Thadberry.” He said his own name."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "sideJob": {
+    "courierOpen": false,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: closed until Eli has a way past Redrock"
+   }
+  },
+  "mid": "mid-done",
+  "afterReload": {
+   "ledger": [
+    {
+     "id": "hide-sam",
+     "label": "Hide Sam inside 1205",
+     "day": 4,
+     "payoff": [
+      "sam-line",
+      "side-job"
+     ]
+    },
+    {
+     "id": "talk-sam",
+     "label": "Ask Sam for his name",
+     "day": 4,
+     "payoff": [
+      "sam-line",
+      "side-job"
+     ]
+    }
+   ],
+   "samLine": {
+    "line": "Sam: “Samuel Thadberry.” He said his own name.",
+    "source": "name"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "No Pike posters yet"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam: “Samuel Thadberry.” He said his own name."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "mid": "mid-done"
+  }
+ },
+ "armB_handed_over": {
+  "card": {
+   "cls": "open",
+   "h2": "Sam — 1205 doorstep",
+   "btns": [
+    "1. Hide Sam inside 1205",
+    "2. Hand Sam to the Shepherds",
+    "3. Send Sam away",
+    "Walk away"
+   ]
+  },
+  "afterTurnIn": {
+   "ledger": [
+    {
+     "id": "turn-in-sam",
+     "label": "Hand Sam to the Shepherds",
+     "day": 4,
+     "payoff": [
+      "sam-line",
+      "council-tone"
+     ]
+    }
+   ],
+   "samLine": {
+    "line": "Sam goes with the Shepherds. He does not look at Eli.",
+    "source": "handed-over"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "No Pike posters yet"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam goes with the Shepherds. He does not look at Eli."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ],
+   "sideJob": {
+    "courierOpen": false,
+    "noteLocked": false,
+    "passToken": false,
+    "label": "Relay courier run: closed until Eli has a way past Redrock"
+   }
+  },
+  "mid": "defend",
+  "afterReload": {
+   "ledger": [
+    {
+     "id": "turn-in-sam",
+     "label": "Hand Sam to the Shepherds",
+     "day": 4,
+     "payoff": [
+      "sam-line",
+      "council-tone"
+     ]
+    }
+   ],
+   "samLine": {
+    "line": "Sam goes with the Shepherds. He does not look at Eli.",
+    "source": "handed-over"
+   },
+   "councilTone": {
+    "tone": "neutral",
+    "label": "The council keeps its tone",
+    "line": "The council notice reads: “The Tollmen hold Redrock. Stay off the road at dusk.”"
+   },
+   "rows": [
+    {
+     "slot": "checkpoint",
+     "line": "Redrock toll — 4 chits, or run it"
+    },
+    {
+     "slot": "pike-posters",
+     "line": "No Pike posters yet"
+    },
+    {
+     "slot": "council-tone",
+     "line": "The council keeps its tone"
+    },
+    {
+     "slot": "sam-line",
+     "line": "Sam goes with the Shepherds. He does not look at Eli."
+    },
+    {
+     "slot": "wanted-heat",
+     "line": "Wanted heat: quiet"
+    },
+    {
+     "slot": "side-job",
+     "line": "Relay courier run: closed until Eli has a way past Redrock"
+    }
+   ]
+  }
+ },
+ "divergence": {
+  "ledgerA": [
+   "hide-sam",
+   "talk-sam"
+  ],
+  "ledgerB": [
+   "turn-in-sam"
+  ],
+  "samLineA": "name",
+  "samLineB": "handed-over",
+  "councilToneB": "neutral"
+ },
+ "reloadProof": "both arms: ledger + consequences read back after page reload and re-entering survival"
+}

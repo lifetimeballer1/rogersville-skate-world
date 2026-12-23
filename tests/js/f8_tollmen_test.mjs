@@ -254,6 +254,6 @@ ok(nathanReveal.includes("onDismiss: () => { openLateCardAfterReveal(); }") && n
 const hudSrc = read('web/survival_hud.js');
 ok(hudSrc.includes('const cb = radioCbs.onDismiss;') && /radioCbs = \{\};\s*\n\s*if \(cb\) safeCall\(cb\);/.test(hudSrc), 'radio card timeout also closes through onDismiss so the reveal never strands the player');
 const radioCss = hudSrc.match(/#rsw-survival-hud \.sh-radio-card button \{[^}]*min-height:\s*(\d+)px/);
-ok(radioCss && Number(radioCss[1]) >= 46, 'radio card dismiss buttons are at least 46 px on phones: ' + (radioCss && radioCss[1]) + ' px');
+ok(radioCss && Number(radioCss[1]) >= 50, 'radio card dismiss buttons are at least 50 px on phones: ' + (radioCss && radioCss[1]) + ' px');
 
 console.log('f8 PASS (' + passed + ' checks)');
