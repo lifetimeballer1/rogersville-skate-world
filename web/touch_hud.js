@@ -313,6 +313,17 @@ body.rsw-touch.survival-mode #rsw-attack-btn { display: none !important; }
 }
 `;
 
+// F12: haptics off means no navigator.vibrate call at all. The game owns the
+// option through window.__rswHaptic (options panel) so one switch covers all.
+function rswVibrate(ms) {
+  try {
+    if (typeof window.__rswHaptic === 'function' && !window.__rswHaptic()) return false;
+    if (window.__rswHaptic === undefined) return false;
+    if (navigator && typeof navigator.vibrate === 'function') return navigator.vibrate(ms) !== false;
+  } catch (e) { /* no vibration on this device */ }
+  return false;
+}
+
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
 // Rescale past the deadzone so the first degree of travel is still gentle but
@@ -485,6 +496,7 @@ export function createTouchHud({ input, status } = {}) {
       input[key] = true;
       el.classList.add('rsw-held');
       document.body.classList.add('rsw-touching');
+      rswVibrate(8);
     };
     const release = e => {
       if (held !== e.pointerId) return;
@@ -527,6 +539,7 @@ export function createTouchHud({ input, status } = {}) {
       e.preventDefault();
       el.classList.add('rsw-held');
       document.body.classList.add('rsw-touching');
+      rswVibrate(6);
       try { fn(); } catch (err) { /* game hook optional */ }
     });
     for (const ev of ['pointerup', 'pointercancel']) {

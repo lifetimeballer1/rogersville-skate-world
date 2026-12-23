@@ -18,7 +18,7 @@ assert.deepEqual(ids, [
   'church', 'strip',
 ], 'F1 order: morning right after the barricade, sedan parts after the first night');
 checks += 1;
-ok(GUIDE_STATE_VERSION === 3, 'guide state version is 3');
+ok(GUIDE_STATE_VERSION === 4, 'guide state version is 4 (F12 adds control-taught flags)');
 ok(ids.indexOf('morning') === ids.indexOf('build') + 1, 'morning starts right after the barricade');
 ok(ids.indexOf('car-tire') === ids.indexOf('morning') + 1, 'sedan hunt starts after the first night');
 ok(ids.indexOf('car-install') === ids.indexOf('church') - 1, 'install before the chapel ride');

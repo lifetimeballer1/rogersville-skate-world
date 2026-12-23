@@ -37,6 +37,10 @@ import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { createGuidedStart } from './guided_start.js';
 import {
+  createTeach, teachCss, createOptionsPanel, optionsCss, sanitizeOptions, toggleOption,
+  applyOptionClasses, haptic, helpAnswer, pickTeach, OPTIONS_KEY,
+} from './f12_tutorial.js';
+import {
   normalizeMissions, missionHud, missionForStage, findMission, completeMission,
   addLedger, choiceLedgerText, journalModel,
 } from './missions.js';
@@ -13410,6 +13414,141 @@ function openArrivalCard() {
   });
   return true;
 }
+// ---- F12: one tutorial, one voice ----------------------------------------
+let f12Options = (() => {
+  try { return sanitizeOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY) || 'null')); } catch (e) { return sanitizeOptions(null); }
+})();
+let f12Teach = null;
+let f12PlayT = 0;
+let f12OptionsPanel = null;
+function f12SaveOptions() {
+  try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(f12Options)); } catch (e) { /* in-memory only */ }
+}
+function f12ApplyOptions() {
+  try { applyOptionClasses(document.body, f12Options); } catch (e) { /* no body */ }
+  window.__rswHaptic = () => f12Options.haptics === true;
+  try { if (gameJuice && typeof gameJuice.setReducedMotion === 'function') gameJuice.setReducedMotion(f12Options.reducedMotion); } catch (e) { /* optional */ }
+  if (f12OptionsPanel && f12OptionsPanel.render) f12OptionsPanel.render();
+}
+function f12SetOption(next) {
+  f12Options = sanitizeOptions(next);
+  f12SaveOptions();
+  f12ApplyOptions();
+  return { ...f12Options };
+}
+// F12: the guide's own plate shows only in free roam after the early arc.
+// Early story done and the main story finished: free roam, post-game included.
+function guideFreeRoamNow() {
+  try {
+    if (!storyState || storyState.early !== 'early-done') return false;
+    const m = midLateArcs.getState();
+    return !!(m.mainDone || m.late === 'late-done');
+  } catch (e) { return false; }
+}
+function f12CardOpen() {
+  try {
+    if (document.body.classList.contains('ending-open') || document.body.classList.contains('npc-talking')) return true;
+    const h = document.getElementById('rsw-survival-hud');
+    if (h && (h.classList.contains('sh-card-on') || h.classList.contains('sh-radio-on') || h.classList.contains('sh-intro-on'))) return true;
+    const d = document.getElementById('npc-dialogue');
+    if (d && d.classList.contains('open')) return true;
+  } catch (e) { /* optional */ }
+  return false;
+}
+function helpModelNow() {
+  const mh = missionHudNow();
+  const g = survival && survival.guide;
+  let side = null;
+  try { side = (typeof sideStateInfo === 'function') ? sideStateInfo() : null; } catch (e) { side = null; }
+  const raidLine = (survival && survival.nightRaid && typeof survival.nightRaid.hudLine === 'function') ? survival.nightRaid.hudLine() : '';
+  return helpAnswer({
+    // The raid line wins while a raid is live: it is the line on the plate.
+    night: raidLine,
+    mission: (mh && mh.plate) ? { id: mh.id, ask: mh.ask, step: mh.step, line: mh.line } : null,
+    plate: (() => { try { return storyPlateLine(); } catch (e) { return ''; } })(),
+    guide: (g && g.isActive && g.isActive() && g.freeRoamPlate && g.freeRoamPlate()) ? g.currentText() : '',
+    side: side && (side.step || side.ask) ? { step: side.step, ask: side.ask } : null,
+  });
+}
+function showHelpCardNow() {
+  if (!survival || !survival.hud || !survival.hud.radioCall) return false;
+  if (f12CardOpen()) return true; // a card is already up: never stack hints
+  const a = helpModelNow();
+  survival.hud.radioCall({
+    title: a.title,
+    line: a.line,
+    body: '', objective: '', seconds: 14, dismissLabel: 'Got it',
+  });
+  return true;
+}
+function tickF12Teach(dt) {
+  if (!f12Teach) return;
+  f12Teach.update(dt);
+  if (!survival || !state.survival || state.mode !== 'play') return;
+  if (f12CardOpen() || buildMode) return;
+  f12PlayT += dt;
+  const g = survival.guide;
+  if (!g || !g.taught) return;
+  const promptEl = document.getElementById('sh-prompt');
+  const hasPrompt = !!(promptEl && promptEl.classList.contains('sh-on'));
+  const night = !!(survival.swarm && survival.swarm.active)
+    || !!(survival.nightRaid && survival.nightRaid.isActive && survival.nightRaid.isActive());
+  let claimed = false;
+  try { claimed = !!claimedBaseId(); } catch (e) { claimed = false; }
+  const next = pickTeach({ elapsed: f12PlayT, taught: g.taught(), hasPrompt, night, claimed, buildMode: !!buildMode });
+  if (next) f12Teach.show(next, {});
+}
+function initF12Tutorial() {
+  try {
+    if (!document.getElementById('f12-style')) {
+      const st = document.createElement('style');
+      st.id = 'f12-style';
+      st.textContent = teachCss() + optionsCss();
+      document.head.appendChild(st);
+    }
+  } catch (e) { /* optional */ }
+  f12Teach = createTeach({
+    doc: document,
+    getTaught: () => (survival && survival.guide && survival.guide.taught ? survival.guide.taught() : {}),
+    markTaught: (id) => { try { if (survival && survival.guide && survival.guide.markTaught) survival.guide.markTaught(id); } catch (e) { /* optional */ } },
+  });
+  f12OptionsPanel = createOptionsPanel({
+    doc: document,
+    getOptions: () => f12Options,
+    onChange: (next) => { f12SetOption(next); },
+  });
+  const optBtn = document.getElementById('options-btn');
+  if (optBtn && !optBtn.dataset.f12bound) {
+    optBtn.dataset.f12bound = '1';
+    optBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (f12OptionsPanel) f12OptionsPanel.open(); });
+  }
+  const helpBtn = document.getElementById('f12-help-btn');
+  if (helpBtn && !helpBtn.dataset.f12bound) {
+    helpBtn.dataset.f12bound = '1';
+    helpBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); showHelpCardNow(); });
+  }
+  f12ApplyOptions();
+  if (window.__rsw) {
+    window.__rsw.options = () => ({ ...f12Options });
+    window.__rsw.setOption = (which, val) => {
+      const cur = { ...f12Options };
+      if (val === undefined) return f12SetOption(toggleOption(cur, which));
+      if (which === 'stickSize' || which === 'textSize') cur[which] = val === 'large' ? 'large' : 'normal';
+      else cur[which] = !!val;
+      return f12SetOption(cur);
+    };
+    window.__rsw.openOptions = () => { if (f12OptionsPanel) f12OptionsPanel.open(); return true; };
+    window.__rsw.openHelp = () => showHelpCardNow();
+    window.__rsw.helpAnswer = () => helpModelNow();
+    window.__rsw.teachState = () => ({
+      ...(survival && survival.guide && survival.guide.taught ? survival.guide.taught() : {}),
+      active: f12Teach ? f12Teach.active() : null,
+    });
+    window.__rsw.teachControl = (id, opts = {}) => (f12Teach ? f12Teach.show(id, { force: opts.force === true }) : false);
+    window.__rsw.guideFreeRoam = () => guideFreeRoamNow();
+    window.__rsw.f12CardOpen = () => f12CardOpen();
+  }
+}
 function showRadioCallCard(event, opts = {}) {
   if (!survival || !survival.hud || !survival.hud.radioCall) return false;
   const card = helpCardFor(storyState, event);
@@ -19134,6 +19273,8 @@ function initSurvival(poisData, siteData) {
     getActiveSite: () => (base && base.getSite ? base.getSite() : null),
     getClaimedSiteId: () => (baseBuildUi && baseBuildUi.getClaimedSiteId ? baseBuildUi.getClaimedSiteId() : null),
     isStoryPlateActive: () => { try { return storyPlateActive(); } catch (e) { return false; } },
+    isFreeRoamGuide: () => guideFreeRoamNow(),
+    onHelpCard: () => showHelpCardNow(),
     getPieces: () => (base && base.listPieces ? base.listPieces() : []),
     getDay: () => survivalDay,
     getBoardTemplate: () => vehicleTemplates.skate || null,
@@ -19155,6 +19296,7 @@ function initSurvival(poisData, siteData) {
   survival = { hud, entrance, night, loot, objectives, spawn: START_1295,
     lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide, risk: riskMap, siege: siegeDirector, riskUi, lootPlaces };
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
+  initF12Tutorial();
   weapons = createWeaponSystem({
     THREE, scene, modelPack,
     getPlayer: () => player,
@@ -19475,6 +19617,7 @@ function frame(t) {
     if (survival && survival.guide && state.survival) {
       const cardHold = storyCardOpen();
       survival.guide.update(cardHold ? 0 : dt, cardHold ? 0 : clockDt);
+      tickF12Teach(cardHold ? 0 : dt);
     }
     updateHud();
     tickAtmosphere(dt);

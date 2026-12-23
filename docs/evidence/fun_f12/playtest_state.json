@@ -1,0 +1,69 @@
+{
+  "rig": "390x844 iframe in _f12_probe/wrap.html (coarse-pointer shim), fresh profile, cloud browser ~2 fps",
+  "note_viewport": "outer page viewport default 1024x659; bottom of the 844 frame not clickable until setViewportSize(1000x1000); final shots at default viewport with captureBeyondViewport:true",
+  "first10": {
+    "arrival": {"title": "DAY 1 · THE QUIET", "buttons": [{"id": "sh-arrival-read", "text": "Read Ruth’s letter", "h": 52}, {"id": "sh-arrival-dismiss", "text": "Ride on", "h": 52}]},
+    "letter_settled": {"panel": {"x": 12, "y": 12, "w": 366, "h": 820}, "close": {"x": 30, "y": 762, "w": 330, "h": 52, "text": "Back to the road"}, "body_scroll": {"clientHeight": 687, "scrollHeight": 790}},
+    "board": {"setPlayerPos": [28.1, -632.2], "guideProgress": {"step": 1, "total": 12}, "plate": "Find a loot spot", "guide_hud_class": "", "teach": {"stick": true, "go": true, "use": false, "sneak": false, "dodge": false, "build": false, "active": "go"}},
+    "first_cache": {"at": [14.7, -621.8], "prompt": "TAP USE · Search the First cache · QUIET 10 m · find metal, wood, cloth", "result_toast": "Found 3 wood · Common", "plate_after": "Ride to the white house at 1205", "guideStep_after": 2, "clock_seen": "06:34"},
+    "lot": {"pill": {"id": "bb-action-main", "text": "Claim this lot", "rect": [97, 518, 195, 552]}, "tap": "real tap at (195,533) → toast 'Lot claimed.'", "base": "turner-1205-white-house", "plate_after_claim": "Barricade the front door", "teach_active_natural": "build (#build-btn)"},
+    "barricade": {"tap_bb_house_barricade_at_scrollTop0_hit": "bb-select-row (blocked)", "after_scroll_bottom_hit": "bb-house-barricade", "applied_via": "__rsw.baseHouseBarricade('front_door')", "tier": 2, "tierName": "Mended", "hp": 160, "maxHp": 160, "plate_after": "Survive until morning"},
+    "mission_card_E1": {"title": "E1 · COMPLETE", "line": "1205 is yours", "rewards": "2 chits, 4 wood", "unlocked": "1205 lot and stash", "next": "E2 Find the voice on the radio", "buttons": ["Later", "Continue"]},
+    "mission_E2": {"id": "E2", "title": "The broken “help”", "ask": "Find the voice on the radio", "step": "Ride to the wooded outskirts west of town", "distanceM": 398, "signal": "Bag radio · static …help… · wooded outskirts west of town"},
+    "guide_free_roam": false
+  },
+  "conditions_1_2": [
+    {"minute": "0-1", "mark": "PASS (probe-observed)", "tester_part": "not measured by probe"},
+    {"minute": "1-3", "mark": "PASS (probe-observed)", "note": "post-loot haul figure not captured in a shot; toast + plate recorded"},
+    {"minute": "3-6", "mark": "PASS (probe-observed)", "note": "no radio help card on screen at shot time"},
+    {"minute": "6-8", "mark": "NOT EXERCISED", "note": "no second-cache or fight-or-slip choice reached in this run"},
+    {"minute": "8-10", "mark": "PASS (probe-observed)", "note": "barricade applied via hook after build panel overlap"}
+  ],
+  "teach": {
+    "TEACH_MS": 1500,
+    "natural_taught": ["stick", "go", "use", "sneak", "dodge", "build"],
+    "natural_first_seen_wall": {"stick": "t+8.6 s after letter closed", "go": "t+30.8 s"},
+    "force_shots": {
+      "stick": {"els": ["rsw-stick"], "rect": [10, 512, 110, 110]},
+      "go": {"els": ["rsw-go"], "rect": [316, 770, 64, 64]},
+      "use": {"els": ["rsw-use", "rsw-swing"], "rect": [[328, 658, 48, 48], [272, 658, 48, 48]]},
+      "sneak": {"els": ["rsw-crouch"], "rect": [330, 604, 46, 46]},
+      "dodge": {"els": ["rsw-dodge"], "rect": [218, 716, 46, 46]},
+      "build": {"els": ["build-btn"], "rect": [334, 150, 46, 46]}
+    },
+    "no_stack": "teachControl while another active returns false; active stays",
+    "after_1500ms": {"active": null, "sh_teach_count": 0},
+    "reload": {"teachState": {"stick": true, "go": true, "use": true, "sneak": true, "dodge": true, "build": true, "active": null}, "highlight_fired_in_5s": null}
+  },
+  "help": {
+    "button": {"id": "f12-help-btn", "rect": [334, 312, 46, 46]},
+    "card": {"w": 306, "h": 139, "x": 8, "y": 150, "scrollHeight": 135, "clientHeight": 135, "dismiss": "Got it", "dismiss_h": 50},
+    "missions": [
+      {"shot": "f12_help_mission1.png", "mission": "L1", "plate": "Skate Highway 72 and read the toll seals", "line": "Skate Highway 72 — read the toll seals"},
+      {"shot": "f12_help_mission2.png", "mission": "M4", "plate": "Work the yard — three small jobs", "line": "Work the yard — three small jobs"},
+      {"shot": "f12_help_mission3.png", "mission": "L2", "plate": "Face the toll checkpoint at Redrock", "line": "Read the council notice about the seals"}
+    ],
+    "earlier_e2": "Ride to the wooded outskirts west of town",
+    "while_open": {"help_display": "none", "guide_display": "none", "teach_count": 0, "cardOn": true},
+    "after_close": {"help_display": "flex", "cardOn": false},
+    "never_no_goal": true
+  },
+  "options": {
+    "panel": {"w": 360, "h": 403, "scrollHeight": 401, "clientHeight": 401, "row_btn": [104, 50], "done": [330, 50]},
+    "left_handed": {"geo_before": {"stick": [10, 512, 110, 110], "go": [316, 770, 64, 64], "use": [328, 658, 48, 48], "help": [334, 312, 46, 46]}, "geo_after_large": {"stick": [242, 484, 138, 138], "go": [10, 770, 64, 64], "use": [14, 658, 48, 48], "swing": [70, 658, 48, 48], "crouch": [14, 604, 46, 46], "dodge": [126, 716, 46, 46], "help": [10, 312, 46, 46], "strip": [336, 630, 44, 46], "pause": [346, 7, 36, 36]}, "overlaps": [], "out_of_view": []},
+    "stick_size": {"normal_w": 110, "large_w": 138},
+    "haptics": {"after": false, "btn": "Off", "__rswHaptic": false, "note": "no vibration hardware in cloud browser"},
+    "reduced_motion": {"after": true, "go_animationName": "none", "transitionDuration": "0s"},
+    "text_size": {"after": "large", "sh_goal": "16px", "toast": "18px", "guide_text": "15px", "prompt": "14.5px"},
+    "stored_key": "rsw.options.v1",
+    "after_reload": {"ls": "{\"v\":1,\"leftHanded\":true,\"stickSize\":\"large\",\"haptics\":false,\"reducedMotion\":true,\"textSize\":\"large\"}", "body_at_title": "rsw-touch opt-left opt-stick-large opt-haptics-off opt-reduce-motion opt-text-large", "resumed": {"body": "rsw-touch opt-left opt-stick-large opt-haptics-off opt-reduce-motion opt-text-large rsw-playing survival-mode", "stick": [242, 484, 138, 138], "help": [10, 312, 46, 46], "go_animationName": "none", "toast_fontSize": "18px"}},
+    "final_saved": {"leftHanded": false, "stickSize": "normal", "haptics": true, "reducedMotion": false, "textSize": "normal"}
+  },
+  "free_roam_guide": {"guideFreeRoam": true, "guide_hud_class": "guide-on", "guide_text": "Survive until morning", "guide_progress": {"step": 5, "total": 12}, "plate": "Free roam — the main story stays open", "body": "rsw-touch rsw-playing survival-mode guide-active"},
+  "findings": [
+    "base build panel: #bb-select-row covers #bb-house-barricade at scrollTop 0 (elementFromPoint = bb-select-row); after scrolling the panel to the bottom the Barricade button is on top and hit-testable",
+    "front door barricade applied via __rsw.baseHouseBarricade('front_door') after the tap did not land; tier 2 Mended 160 HP",
+    "first letter shot was mid-animation; retaken settled (close button in view 762..814)",
+    "radio card auto-dismisses after a few seconds; clean-state reads and help shots taken 0.7-0.8 s after the tap"
+  ]
+}

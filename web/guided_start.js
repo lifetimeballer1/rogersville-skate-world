@@ -4,6 +4,10 @@
 // marker and an arrow. Steps finish by themselves with one short confirmation.
 // State lives in its own key (rsw.guide.v1); base, raid and survival stores are
 // read-only from here.
+// F12 (v4): the guide folds into the story/mission plate. While a story beat or
+// a mission owns the plate the guide shows no line, no chip and no marker; its
+// own plate survives only for free roam after the early arc. v4 also saves the
+// control-taught flags (stick, go, use, sneak, dodge, build) once each.
 
 import { CAR_PARTS, STARTER_CAR_HOME } from './starter_car.js';
 import { collapseStaticClone } from './static_batch.js';
@@ -14,7 +18,9 @@ export const GUIDE_STORAGE_KEY = 'rsw.guide.v1';
 // keep meaning exactly what they meant, nobody replays or skips a beat.
 // v3 moves 'morning' ahead of the sedan parts: day 1 ends at the barricade
 // and the radio call, the sedan is a day-2 job. A v2 save is remapped by id.
-export const GUIDE_STATE_VERSION = 3;
+export const GUIDE_STATE_VERSION = 4;
+// Controls taught once each by a 1.5 s highlight on the real on-screen button.
+export const GUIDE_TAUGHT_IDS = Object.freeze(['stick', 'go', 'use', 'sneak', 'dodge', 'build']);
 export const GUIDE_HOME_SITE_ID = 'turner-1205-white-house';
 const V2_TO_V3_STEP = [0, 1, 2, 3, 4, 6, 7, 8, 9, 5, 10, 11, 12];
 const CAR_PART_STEP_IDS = Object.freeze({
@@ -145,6 +151,17 @@ export function sanitizeGuideState(raw) {
   if (Number(s.v) < 3) step = V2_TO_V3_STEP[Math.max(0, Math.min(12, step))] ?? step;
   step = Math.max(0, Math.min(GUIDE_STEPS.length, step));
   const day = Math.round(Number(s.armedDay));
+  // v3 -> v4: control-taught flags. An old save already knows the controls, so
+  // every control starts taught; only a fresh v4 save teaches them.
+  let taught;
+  if (s.taught && typeof s.taught === 'object') {
+    taught = {};
+    for (const id of GUIDE_TAUGHT_IDS) taught[id] = s.taught[id] === true;
+  } else {
+    taught = {};
+    const legacy = Number(s.v) < 4;
+    for (const id of GUIDE_TAUGHT_IDS) taught[id] = legacy;
+  }
   return {
     v: GUIDE_STATE_VERSION,
     step,
@@ -153,6 +170,7 @@ export function sanitizeGuideState(raw) {
     // True only for a save that began the guided start: it keeps the old
     // objective chain's HUD/toasts off even after the guide is finished.
     owns: s.owns === true,
+    taught,
   };
 }
 
@@ -168,14 +186,8 @@ function readState(storage) {
 const STYLE = `
 #guide-hud{position:fixed;left:50%;top:calc(98px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,380px);box-sizing:border-box;display:none;align-items:center;gap:8px;padding:0 5px 0 6px;border-radius:14px;background:rgba(12,16,20,.82);border:1px solid rgba(255,190,70,.62);box-shadow:0 4px 16px rgba(0,0,0,.38);color:#f7f3ea;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none;z-index:8;min-height:46px;}
 #guide-hud.guide-on{display:flex;}
-/* Hint chip (story owns the plate): small, right side under the button rail,
-   text only. No arrow, no step number, no distance. */
-body.survival-mode #guide-hud.guide-chip{left:auto!important;right:calc(10px + env(safe-area-inset-right,0px))!important;top:calc(316px + env(safe-area-inset-top,0px))!important;bottom:auto!important;transform:none!important;width:auto!important;max-width:min(64vw,240px)!important;min-height:0!important;padding:4px 6px 4px 10px!important;border-radius:14px!important;gap:5px!important;background:rgba(12,16,20,.72)!important;border:1px dashed rgba(255,190,70,.55)!important;box-shadow:none!important;clip-path:none!important;filter:none!important;}
-body.survival-mode #guide-hud.guide-chip #guide-arrow,body.survival-mode #guide-hud.guide-chip #guide-meta{display:none!important;}
-body.survival-mode #guide-hud.guide-chip #guide-text{font:700 11px/1.2 system-ui,-apple-system,sans-serif!important;color:#ffe9bd!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-transform:none!important;}
-body.survival-mode #guide-hud.guide-chip #guide-help{flex:0 0 28px!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;font-size:12px!important;}
-body.survival-mode #guide-hud.guide-chip.guide-pulse{animation:none!important;}
-body.guide-hint #rsw-survival-hud .sh-goal{display:none!important;}
+/* F12: no hint chip and no guide-hint class. While the story or a mission
+   owns the plate the guide panel is fully hidden (one objective line). */
 #guide-arrow{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#ffbe46;color:#20180a;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;line-height:1;box-shadow:0 0 10px rgba(255,190,70,.4);will-change:transform;}
 #guide-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;}
 #guide-text{font-size:13px;font-weight:800;line-height:1.15;letter-spacing:.1px;color:#fff7e6;overflow-wrap:break-word;}
@@ -209,7 +221,11 @@ export function createGuidedStart(opts) {
     // An existing save keeps the old HUD chain; only a new player sees the guide.
     let prior = false;
     try { prior = !!(opts.hasPriorProgress && opts.hasPriorProgress()); } catch (e) { prior = false; }
-    state = sanitizeGuideState(prior ? { v: GUIDE_STATE_VERSION, step: GUIDE_STEPS.length, owns: false } : { v: GUIDE_STATE_VERSION, step: 0, owns: true });
+    const legacyTaught = {};
+    for (const id of GUIDE_TAUGHT_IDS) legacyTaught[id] = true;
+    state = sanitizeGuideState(prior
+      ? { v: GUIDE_STATE_VERSION, step: GUIDE_STEPS.length, owns: false, taught: legacyTaught }
+      : { v: GUIDE_STATE_VERSION, step: 0, owns: true, taught: {} });
   }
   const save = () => {
     try { if (storage) storage.setItem(GUIDE_STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* in-memory only */ }
@@ -433,8 +449,16 @@ export function createGuidedStart(opts) {
     return resolveSite();
   }
 
+  // F12: the guide shows its own plate only in free roam after the early arc.
+  // Everywhere else the story or the mission plate is the one objective line.
+  function freeRoamGuide() {
+    try { return !!(opts.isFreeRoamGuide && opts.isFreeRoamGuide()); } catch (e) { return false; }
+  }
   function storyOwnsObjective() {
-    try { return !!(opts.isStoryPlateActive && opts.isStoryPlateActive()); } catch (e) { return false; }
+    try {
+      if (opts.isFreeRoamGuide) return !freeRoamGuide();
+      return !!(opts.isStoryPlateActive && opts.isStoryPlateActive());
+    } catch (e) { return false; }
   }
 
   function helpText() {
@@ -455,6 +479,9 @@ export function createGuidedStart(opts) {
 
   function onHelp(ev) {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    // F12: help is the goal-first help card (the same card the "?" button by
+    // the rail opens). Fall back to the old toast only if no card is wired.
+    try { if (opts.onHelpCard && opts.onHelpCard()) { pulsePanel(); return; } } catch (e) { /* fall through */ }
     if (!active() || !visible) return;
     const step = currentStep();
     const hint = helpText();
@@ -559,28 +586,32 @@ export function createGuidedStart(opts) {
     }
     const buildOpen = !!(opts.isBuildMode && opts.isBuildMode());
     // One objective authority: while the story owns the plate there is no
-    // second distance and no second world marker from the guide.
-    const on = visible && active() && !buildOpen && !storyOwnsObjective() && target && finite(target.x) && finite(target.y);
+    // second distance, no second world marker and no guide panel.
+    const on = visible && active() && !buildOpen && freeRoamGuide() && !storyOwnsObjective() && target && finite(target.x) && finite(target.y);
     marker.visible = !!on;
     if (!on) return;
     marker.position.set(target.x, groundAt(target.x, target.y), -target.y);
   }
 
   function syncHighlight() {
-    const on = !!visible && active();
+    const on = !!visible && active() && freeRoamGuide();
     document.body.classList.toggle('guide-build-step', on && state.step === 4);
     document.body.classList.toggle('guide-claim-step', on && state.step === 3);
   }
 
   function syncVisibility() {
     const on = !!visible && active();
-    const hintOnly = on && storyOwnsObjective();
-    panel.classList.toggle('guide-on', on && !hintOnly);
-    panel.classList.toggle('guide-chip', hintOnly);
+    // F12: folded while the story/mission plate is live: panel, marker and
+    // hint chip all hide, and neither guide-active nor guide-hint is set, so
+    // the story objective plate stays visible as the one line.
+    const own = on && freeRoamGuide() && !storyOwnsObjective();
+    panel.classList.toggle('guide-on', own);
+    panel.classList.remove('guide-chip');
     panel.setAttribute('aria-hidden', on ? 'false' : 'true');
-    document.body.classList.toggle('guide-active', on && !hintOnly);
-    document.body.classList.toggle('guide-hint', hintOnly);
-    if (!on) {
+    document.body.classList.toggle('guide-active', own);
+    document.body.classList.toggle('guide-free-roam', own);
+    document.body.classList.remove('guide-hint');
+    if (!own) {
       document.body.classList.remove('guide-build-step', 'guide-claim-step');
     }
     syncMarker();
@@ -772,8 +803,9 @@ export function createGuidedStart(opts) {
   function syncText() {
     const step = currentStep();
     if (!step) return;
-    // Chip mode (story owns the plate): hint text only, no step counter.
-    textEl.textContent = storyOwnsObjective() && visible ? ('Hint: ' + (GUIDE_CHIPS[step.id] || step.text)) : step.text;
+    // One objective line: the guide's own text is shown only in free roam;
+    // elsewhere the panel is hidden and the story/mission plate carries the line.
+    textEl.textContent = step.text;
     if (lastStepShown !== state.step) {
       lastStepShown = state.step;
       metaEl.textContent = 'Step ' + (state.step + 1) + ' of ' + GUIDE_STEPS.length;
@@ -871,7 +903,16 @@ export function createGuidedStart(opts) {
     currentText,
     helpText,
     hintChipText: () => { const s = currentStep(); return s ? (GUIDE_CHIPS[s.id] || s.text) : ''; },
-    hintOnly: () => !!(visible && active() && storyOwnsObjective()),
+    hintOnly: () => false,
+    freeRoamPlate: () => !!(visible && active() && freeRoamGuide() && !storyOwnsObjective()),
+    taught: () => ({ ...state.taught }),
+    isTaught: (id) => state.taught[id] === true,
+    markTaught: (id) => {
+      if (!(id in state.taught) || state.taught[id]) return false;
+      state.taught[id] = true;
+      save();
+      return true;
+    },
     progress: () => ({ step: state.step, total: GUIDE_STEPS.length, homeSiteId: state.homeSiteId, armedDay: state.armedDay }),
     targetInfo: () => (target ? { ...target } : null),
     debugForceStep: (n) => {

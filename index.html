@@ -1018,8 +1018,17 @@
  body.survival-mode #rsw-survival-hud .sh-v{font:800 12.5px/1 Georgia,serif;color:var(--ink2);font-variant-numeric:tabular-nums}
  body.survival-mode #pause-btn{top:calc(7px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fffaf0,var(--paper2))!important;color:var(--ink2)!important;border:2px solid var(--ink2)!important;font-size:12px;box-shadow:0 3px 0 rgba(46,36,25,.55)}
  /* --- objective / guide plate (survivor plate in ref) --- */
- body.survival-mode #guide-hud,body.survival-mode #rsw-survival-hud .sh-objective{top:calc(50px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(56vw,218px,calc(100vw - 182px))!important;min-height:52px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px!important;background:linear-gradient(170deg,rgba(248,240,218,.96),rgba(231,216,180,.94))!important;border:0!important;border-radius:4px 14px 4px 12px!important;clip-path:polygon(0 8%,4% 0,97% 3%,100% 30%,98% 94%,90% 100%,3% 97%,0 70%);color:var(--ink2)!important;filter:drop-shadow(0 3px 3px rgba(30,20,10,.45));text-align:left}
+ body.survival-mode #guide-hud.guide-on,body.survival-mode #rsw-survival-hud .sh-objective{top:calc(50px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(56vw,218px,calc(100vw - 182px))!important;min-height:52px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px!important;background:linear-gradient(170deg,rgba(248,240,218,.96),rgba(231,216,180,.94))!important;border:0!important;border-radius:4px 14px 4px 12px!important;clip-path:polygon(0 8%,4% 0,97% 3%,100% 30%,98% 94%,90% 100%,3% 97%,0 70%);color:var(--ink2)!important;filter:drop-shadow(0 3px 3px rgba(30,20,10,.45));text-align:left}
  body.survival-mode #rsw-survival-hud .sh-objective{display:none}
+ /* F12 fix: the folded guide plate must stay hidden in survival — the mobile
+    rule above forces display:flex, so without .guide-on it would sit over the
+    story objective plate at 390x844 (two competing objective lines). */
+ body.survival-mode #guide-hud:not(.guide-on){display:none}
+ /* F12 fix: in free roam the guide plate is the one line, so the flat
+    "Free roam" story plate stands down while the guide owns the plate
+    (body.guide-free-roam, set only in free roam after the story). Story
+    beats keep the story plate: guide-active alone never hides it. */
+ body.survival-mode.guide-free-roam #rsw-survival-hud .sh-objective{display:none !important}
  body.survival-mode #rsw-survival-hud .sh-objective.sh-on{display:flex}
  body.survival-mode #guide-arrow{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a6b4c,#33402a);border:2.5px solid var(--ink2);color:#f4ead3;box-shadow:inset 0 0 0 2px rgba(244,234,211,.5)}
  body.survival-mode #guide-text{font:800 12px/1.15 Georgia,serif;color:var(--ink2);letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1124,6 +1133,7 @@ body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-a
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cmp-info"></div>
 <button id="pause-btn" hidden aria-label="Pause">II</button>
+<button id="f12-help-btn" type="button" aria-label="What am I meant to do?" title="What am I meant to do?">?</button>
 <div id="hint">Drag to look · arrows/WASD to move · Walk/G on foot · Space to ollie · C photo spots · P to pause</div>
 
 <div id="pad">
@@ -1187,6 +1197,7 @@ body.survival-mode:not(.rsw-touch) #rsw-weapon-strip{left:calc(12px + env(safe-a
   <div class="panel">
     <h1>Paused</h1>
     <button class="big" id="resume-btn">Resume</button>
+    <button id="options-btn">Options</button>
     <button id="restart-btn">Restart</button>
     <button id="quit-btn">Quit to title</button>
     <button id="mute-btn" aria-pressed="false">Sound: on</button>

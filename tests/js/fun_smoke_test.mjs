@@ -42,6 +42,7 @@ import {
   applySideChoice, combinedFailureSummary, defaultSideState, SIDE_JOB_IDS, chalkboardJobForDay,
 } from '../../web/f10_choices.js';
 import { RESOLVE_CHOICES_ALL } from '../../web/mid_late_arcs.js';
+import * as F12 from '../../web/f12_tutorial.js';
 import { nightProfile } from '../../web/night_ramp.js';
 import { dayLengthFor } from '../../web/day_cycle.js';
 import { createNightRaid } from '../../web/night_raid.js';
@@ -79,6 +80,7 @@ function loadFiles() {
     pois: JSON.parse(read('data/game/pois.json')),
     f10: read('web/f10_choices.js'),
     f11: existsSync(join(ROOT, 'web/f11_endings.js')) ? read('web/f11_endings.js') : '',
+    f12: existsSync(join(ROOT, 'web/f12_tutorial.js')) ? read('web/f12_tutorial.js') : '',
   };
 }
 
@@ -538,16 +540,27 @@ function checkF2PlateOneStep(files) {
   return { ok: true, detail: `${n} early stages each show one ask + one step + one distance (E2 from spawn ${missionHud(files.missions, f2Ctx('help1')).distanceM} m); plate writes mh.ask / mh.stepText` };
 }
 
-// ---- F2: no competing guide distance --------------------------------------
-// Source + behaviour: the guide hint chip text (GUIDE_CHIPS) carries no
-// distance while a story stage is active, the plate keeps exactly one, and
-// the guide hint mode is keyed off the same story plate writer.
+// ---- F2/F12: no competing guide line --------------------------------------
+// Source + behaviour: F12 folds the guide into the story/mission plate. No
+// hint chip, no guide-hint override: while a story plate is active the guide
+// panel, marker and hint are hidden, and the guide's own plate shows only in
+// free roam after the early arc. The plate keeps exactly one ask + step.
 function checkF2NoCompetingDistance(files) {
   const chips = files.guidedStart.match(/export const GUIDE_CHIPS = \{([\s\S]*?)\};/);
   if (!chips) throw new Lack('GUIDE_CHIPS not found in web/guided_start.js');
   if (/\d+\s*m\b/.test(chips[1])) return { ok: false, detail: 'GUIDE_CHIPS contains a distance; the hint chip competes with the plate' };
-  if (!/textEl\.textContent = storyOwnsObjective\(\) && visible \? \('Hint: ' \+ \(GUIDE_CHIPS\[step\.id\] \|\| step\.text\)\) : step\.text;/.test(files.guidedStart)) {
-    return { ok: false, detail: 'the guide hint chip no longer uses GUIDE_CHIPS while the story owns the plate' };
+  const g = files.guidedStart;
+  if (g.includes("classList.toggle('guide-chip'") || g.includes("classList.toggle('guide-hint'") || g.includes('#guide-hud.guide-chip{') || g.includes('body.guide-hint #')) {
+    return { ok: false, detail: 'the guide still runs a hint chip / guide-hint override beside the story plate (two objective lines)' };
+  }
+  if (!/const own = on && freeRoamGuide\(\) && !storyOwnsObjective\(\);/.test(g) || !/panel\.classList\.toggle\('guide-on', own\);/.test(g)) {
+    return { ok: false, detail: 'the guide panel is not gated to free roam (guide-on must follow freeRoamGuide)' };
+  }
+  if (!/textEl\.textContent = step\.text;/.test(g)) return { ok: false, detail: 'the guide still writes a chip line beside the plate' };
+  if (!/hintOnly: \(\) => false,/.test(g)) return { ok: false, detail: 'guide hintOnly still reports a chip' };
+  if (!/isFreeRoamGuide: \(\) => guideFreeRoamNow\(\),/.test(files.game)) return { ok: false, detail: 'game.js does not tell the guide when free roam starts' };
+  if (!/function guideFreeRoamNow\(\) \{[\s\S]*?storyState\.early !== 'early-done'[\s\S]*?m\.mainDone \|\| m\.late === 'late-done'/.test(files.game)) {
+    return { ok: false, detail: 'free roam guide gate is not early-done + main story finished' };
   }
   if (!/isStoryPlateActive: \(\) => \{ try \{ return storyPlateActive\(\); \} catch \(e\) \{ return false; \} \}/.test(files.game)) {
     return { ok: false, detail: 'game.js no longer tells the guide that the story plate is active' };
@@ -571,7 +584,7 @@ function checkF2NoCompetingDistance(files) {
   if (plateFn.indexOf('earlyDistanceText') < plateFn.indexOf('return mh.line;')) {
     return { ok: false, detail: 'earlyDistanceText is added before the mission branch (double distance on the plate)' };
   }
-  return { ok: true, detail: `hint chip has no distance (GUIDE_CHIPS clean); the plate carries 1 distance on E2 (${hud.distanceM} m)` };
+  return { ok: true, detail: `guide folded into the plate (no chip, panel only in free roam after early arc); the plate carries 1 distance on E2 (${hud.distanceM} m)` };
 }
 
 // ---- F2: fail-forward text names the thing --------------------------------
@@ -1020,6 +1033,189 @@ function checkF5NoGunInLoot(files) {
   return { ok: true, detail: 'no gun or ammo key in any loot bundle; survival slice does not use the old weapon-spot list; the chit shop sells ammo, not guns' };
 }
 
+// ---- F12: one tutorial, one voice -----------------------------------------
+function fakeTeachDoc() {
+  const classes = new Map();
+  const makeEl = (sel) => {
+    const set = new Set();
+    classes.set(sel, set);
+    return { sel, classList: { add: (c) => set.add(c), remove: (c) => set.delete(c), contains: (c) => set.has(c) } };
+  };
+  const els = {};
+  for (const sel of ['#rsw-stick', '#rsw-go', '#rsw-use', '#rsw-swing', '#rsw-crouch', '#rsw-dodge', '#build-btn']) els[sel] = makeEl(sel);
+  const bodyAttrs = {};
+  return {
+    els, classes, bodyAttrs,
+    body: { setAttribute: (k, v) => { bodyAttrs[k] = v; }, removeAttribute: (k) => { delete bodyAttrs[k]; } },
+    querySelector: (sel) => els[sel] || null,
+  };
+}
+function checkF12OneObjectiveLine(files) {
+  const g = files.guidedStart, game = files.game, f12 = files.f12;
+  if (!/export const GUIDE_STATE_VERSION = 4;/.test(g)) return { ok: false, detail: 'guide state version is not 4' };
+  if (!/const own = on && freeRoamGuide\(\) && !storyOwnsObjective\(\);/.test(g)) return { ok: false, detail: 'guide panel is not gated to free roam' };
+  if (g.includes("classList.toggle('guide-chip'") || g.includes("classList.toggle('guide-hint'")) return { ok: false, detail: 'guide still sets guide-chip / guide-hint beside the story plate' };
+  if (!/isFreeRoamGuide: \(\) => guideFreeRoamNow\(\),/.test(game)) return { ok: false, detail: 'game.js does not pass isFreeRoamGuide to the guide' };
+  if (!/function showHelpCardNow\(\) \{[\s\S]*?if \(f12CardOpen\(\)\) return true;[\s\S]*?survival\.hud\.radioCall\(\{/.test(game)) return { ok: false, detail: 'help card does not refuse to stack over an open card' };
+  if (!f12.includes('body:has(#rsw-survival-hud.sh-card-on) .sh-teach') || !f12.includes('body:has(#rsw-survival-hud.sh-card-on) #f12-help-btn')) return { ok: false, detail: 'teach highlight or help button not hidden while a card is open' };
+  if (!files.html.includes('body:has(#rsw-survival-hud.sh-radio-on) #guide-hud')) return { ok: false, detail: 'guide panel not hidden while a radio card is up' };
+  // F12 fix: the survival phone CSS must not force the folded guide plate on.
+  if (/body\.survival-mode #guide-hud,/.test(files.html)) return { ok: false, detail: 'survival CSS forces the guide plate on without .guide-on (two plates at once)' };
+  if (!files.html.includes('body.survival-mode #guide-hud.guide-on,body.survival-mode #rsw-survival-hud .sh-objective')) return { ok: false, detail: 'survival guide plate rule is not gated to .guide-on' };
+  if (!files.html.includes('body.survival-mode #guide-hud:not(.guide-on){display:none}')) return { ok: false, detail: 'folded guide plate is not hidden in survival' };
+  if (!files.html.includes('body.survival-mode.guide-free-roam #rsw-survival-hud .sh-objective{display:none !important}')) return { ok: false, detail: 'free-roam story plate does not stand down while the guide plate owns the plate' };
+  if (!/hud\.setObjective\(objText, objSub\);/.test(game)) return { ok: false, detail: 'the story plate does not write the one objective line' };
+  return { ok: true, detail: 'one objective line: guide folded while story/mission plate is live, guide plate only in free roam after early arc + main story; highlights/help hide under cards' };
+}
+function checkF12TeachOnce(files) {
+  const f12 = files.f12, g = files.guidedStart, game = files.game;
+  if (!f12) return { ok: false, detail: 'web/f12_tutorial.js missing' };
+  if (F12.TEACH_MS !== 1500) return { ok: false, detail: 'teach highlight is ' + F12.TEACH_MS + ' ms, expected 1500' };
+  if (F12.TEACH_IDS.join(',') !== 'stick,go,use,sneak,dodge,build') return { ok: false, detail: 'teach controls: ' + F12.TEACH_IDS.join(',') };
+  const src = files.touchHud + files.game + files.html;
+  for (const id of F12.TEACH_IDS) {
+    const c = F12.TEACH_CONTROLS[id];
+    for (const sel of c.sels) {
+      const name = sel.slice(1);
+      const real = src.includes('id="' + name + '"') || src.includes("id='" + name + "'") || src.includes(".id = '" + name + "'") || src.includes('.id = "' + name + '"') || src.includes("cornerButton('" + name + "'");
+      if (!real) return { ok: false, detail: `teach ${id} points at ${sel}, which is not a real on-screen element` };
+    }
+  }
+  // Teaches once each, in order, never twice.
+  let taught = F12.emptyTaught();
+  const seq = [];
+  for (let t = 0; t <= 30 && seq.length < 6; t += 1) {
+    const id = F12.pickTeach({ elapsed: t, taught });
+    if (id) { seq.push(id); taught = { ...taught, [id]: true }; }
+  }
+  if (seq.join(',') !== F12.TEACH_IDS.join(',')) return { ok: false, detail: 'teach order: ' + seq.join(',') };
+  if (F12.pickTeach({ elapsed: 99, taught }) !== null) return { ok: false, detail: 'a taught control is offered again' };
+  // Controller: real element gets the class, one at a time, cleared after 1.5 s.
+  const doc = fakeTeachDoc();
+  const marked = [];
+  const taught0 = F12.emptyTaught();
+  const teach = F12.createTeach({ doc, getTaught: () => ({ ...taught0 }), markTaught: (id) => { marked.push(id); taught0[id] = true; } });
+  if (!teach.show('stick')) return { ok: false, detail: 'show(stick) failed on a real #rsw-stick element' };
+  if (!doc.classes.get('#rsw-stick').has('sh-teach') || doc.bodyAttrs['data-f12-teach'] !== 'stick') return { ok: false, detail: 'stick highlight not painted on the real button' };
+  if (marked.join() !== 'stick' || !taught0.stick) return { ok: false, detail: 'taught flag not saved on first teach' };
+  if (teach.show('go')) return { ok: false, detail: 'a second highlight stacked while one was active' };
+  teach.update(1.4);
+  if (!teach.busy() || !doc.classes.get('#rsw-stick').has('sh-teach')) return { ok: false, detail: 'highlight cleared before 1.5 s' };
+  teach.update(0.2);
+  if (teach.busy() || doc.classes.get('#rsw-stick').has('sh-teach') || doc.bodyAttrs['data-f12-teach']) return { ok: false, detail: 'highlight not cleared after 1.5 s' };
+  if (teach.show('stick')) return { ok: false, detail: 'a taught control taught again' };
+  if (!teach.show('use')) return { ok: false, detail: 'use highlight failed on the real use orbs' };
+  if (!doc.classes.get('#rsw-use').has('sh-teach') || !doc.classes.get('#rsw-swing').has('sh-teach')) return { ok: false, detail: 'use highlight does not cover Use and Swing' };
+  if (!g.includes("state.taught[id] = true;") || !/markTaught: \(id\) => \{[\s\S]*?save\(\);/.test(g)) return { ok: false, detail: 'taught flag is not persisted in the guide save' };
+  const legacy = F12.sanitizeTaught(undefined, true);
+  if (!Object.values(legacy).every(Boolean)) return { ok: false, detail: 'legacy (old save) controls are not pre-taught' };
+  const fresh = F12.sanitizeTaught(undefined, false);
+  if (Object.values(fresh).some(Boolean)) return { ok: false, detail: 'fresh save starts with controls taught' };
+  if (!game.includes('tickF12Teach(cardHold ? 0 : dt);') || !/function tickF12Teach\(dt\) \{[\s\S]*?pickTeach\(\{ elapsed: f12PlayT/.test(game)) return { ok: false, detail: 'game loop does not drive the control teach queue' };
+  if (!f12.includes('.sh-teach{outline:3px solid #ffe19a')) return { ok: false, detail: 'teach highlight CSS missing' };
+  return { ok: true, detail: 'six controls teach once on the real buttons, 1.5 s highlight, one at a time, taught flags saved in guide v4' };
+}
+function checkF12HelpAnswers(files) {
+  const f12 = files.f12, game = files.game, html = files.html;
+  if (!f12) return { ok: false, detail: 'web/f12_tutorial.js missing' };
+  if (!Array.isArray(files.missions) || !files.missions.length) throw new Lack('data/game/missions.json did not normalize');
+  const lines = new Map();
+  for (const stage of ['help1', 'investigate', 'week', 'council', 'nathan', 'resolve']) {
+    const hud = missionHud(files.missions, f2Ctx(stage));
+    if (!hud) continue;
+    const a = F12.helpAnswer({ mission: { id: hud.id, ask: hud.ask, step: hud.step, line: hud.line } });
+    if (!a.line || /\n/.test(a.line)) return { ok: false, detail: 'help answer for ' + stage + ' is not one line' };
+    if (/no goal|nothing to do/i.test(a.line)) return { ok: false, detail: 'help answer says no goal while mission ' + hud.id + ' is open' };
+    if (a.title !== 'WHAT AM I MEANT TO DO?') return { ok: false, detail: 'help card title: ' + a.title };
+    lines.set(stage, a.line);
+  }
+  if (lines.size < 3) return { ok: false, detail: 'fewer than 3 missions answered (' + lines.size + ')' };
+  if (new Set(lines.values()).size < 3) return { ok: false, detail: 'help answers do not differ across missions: ' + [...lines.values()].join(' | ') };
+  const noGoal = F12.helpAnswer({ mission: { ask: 'No goal', step: 'No goal' }, plate: 'Read the toll seal on Highway 72' });
+  if (noGoal.line !== 'Read the toll seal on Highway 72') return { ok: false, detail: 'help answer accepted "no goal" instead of the plate line: ' + noGoal.line };
+  const free = F12.helpAnswer({});
+  if (!free.line || /no goal/i.test(free.line)) return { ok: false, detail: 'free roam help answer empty or says no goal' };
+  if (!/helpAnswer\(\{[\s\S]*?mission: \(mh && mh\.plate\)/.test(game)) return { ok: false, detail: 'help model does not read missionHud()' };
+  if (!/function showHelpCardNow\(\) \{[\s\S]*?survival\.hud\.radioCall\(\{[\s\S]*?title: a\.title,[\s\S]*?line: a\.line,/.test(game)) return { ok: false, detail: 'help card does not show the answer line' };
+  if (!html.includes('id="f12-help-btn"') || !game.includes("document.getElementById('f12-help-btn')")) return { ok: false, detail: 'help button is not one tap away' };
+  if (!/onHelpCard: \(\) => showHelpCardNow\(\),/.test(game)) return { ok: false, detail: 'guide help button does not open the help card' };
+  return { ok: true, detail: `help card answers in one line for ${lines.size} missions, never "no goal"; answers: ${[...lines.entries()].slice(0, 3).map(([k, v]) => k + '="' + v + '"').join(', ')}` };
+}
+function checkF12OptionsWork(files) {
+  const f12 = files.f12, game = files.game, html = files.html;
+  if (!f12) return { ok: false, detail: 'web/f12_tutorial.js missing' };
+  const ids = F12.OPTION_ROWS.map((r) => r.id).join(',');
+  if (ids !== 'leftHanded,stickSize,haptics,reducedMotion,textSize') return { ok: false, detail: 'option rows: ' + ids };
+  const o = F12.sanitizeOptions(null);
+  if (o.leftHanded !== false || o.stickSize !== 'normal' || o.haptics !== true || o.reducedMotion !== false || o.textSize !== 'normal') return { ok: false, detail: 'option defaults changed' };
+  // Each option changes the screen: class name + CSS rule that acts on it.
+  const css = F12.optionsCss();
+  const want = {
+    leftHanded: /body\.rsw-touch\.survival-mode\.opt-left #rsw-stick\{left:auto !important;right:/,
+    stickSize: /opt-stick-large #rsw-stick,body\.rsw-touch\.opt-stick-large #rsw-stick\{width:132px !important;height:132px !important;/,
+    reducedMotion: /body\.opt-reduce-motion #rsw-touch \*[^{]*\{animation:none !important;transition:none !important;/,
+    textSize: /body\.opt-text-large #npc-dialogue p\{font-size:20px !important/,
+  };
+  for (const [id, re] of Object.entries(want)) {
+    const next = F12.toggleOption(o, id);
+    const cls = F12.optionClasses(next);
+    if (!F12.optionOn(next, id) || cls.length !== 1) return { ok: false, detail: 'option ' + id + ' does not set exactly one body class' };
+    if (!re.test(css)) return { ok: false, detail: 'option ' + id + ' has class ' + cls[0] + ' but no CSS rule changes the screen' };
+    if (F12.optionOn(F12.toggleOption(next, id), id)) return { ok: false, detail: 'option ' + id + ' does not toggle back' };
+  }
+  const off = F12.toggleOption(o, 'haptics');
+  if (F12.optionClasses(off).join() !== 'opt-haptics-off') return { ok: false, detail: 'haptics off does not set its body class' };
+  let calls = 0; const nav = { vibrate: () => { calls++; return true; } };
+  if (F12.haptic(8, { haptics: false, nav }) !== false || calls !== 0) return { ok: false, detail: 'haptics off still vibrates' };
+  if (F12.haptic(8, { haptics: true, nav }) !== true || calls !== 1) return { ok: false, detail: 'haptics on does not vibrate' };
+  if (!/if \(typeof window\.__rswHaptic === 'function' && !window\.__rswHaptic\(\)\) return false;/.test(files.touchHud)) return { ok: false, detail: 'touch HUD does not honour the haptics switch' };
+  const toggled = new Set();
+  const body = { classList: { toggle: (c, v) => { if (v === undefined) { if (toggled.has(c)) toggled.delete(c); else toggled.add(c); } else if (v) toggled.add(c); else toggled.delete(c); } } };
+  F12.applyOptionClasses(body, F12.toggleOption(o, 'leftHanded'));
+  if (!toggled.has('opt-left')) return { ok: false, detail: 'applyOptionClasses does not put opt-left on the body' };
+  F12.applyOptionClasses(body, o);
+  if (toggled.size) return { ok: false, detail: 'applyOptionClasses leaves stale option classes' };
+  // Left-handed geometry at 390x844: stick on the right, orbs left; nothing overlaps, nothing under the stick.
+  const W = VIEW.w, H = VIEW.h;
+  const def = [
+    box(10, H - 222 - 104, 10 + 104, H - 222, 'stick'),
+    box(W - 10 - 64, H - 10 - 64, W - 10, H - 10, 'go'),
+    box(W - 14 - 48, H - 138 - 48, W - 14, H - 138, 'use'),
+    box(W - 70 - 48, H - 138 - 48, W - 70, H - 138, 'swing'),
+    box(W - 126 - 46, H - 82 - 46, W - 126, H - 82, 'dodge'),
+    box(W - 14 - 46, H - 194 - 46, W - 14, H - 194, 'crouch'),
+    box(W - 10 - 46, 312, W - 10, 358, 'help'),
+    box(W - 10 - 46, 150, W - 10, 304, 'rail'),
+  ];
+  const left = [
+    box(W - 10 - 104, H - 222 - 104, W - 10, H - 222, 'stick'),
+    box(10, H - 10 - 64, 10 + 64, H - 10, 'go'),
+    box(14, H - 138 - 48, 14 + 48, H - 138, 'use'),
+    box(70, H - 138 - 48, 70 + 48, H - 138, 'swing'),
+    box(126, H - 82 - 46, 126 + 46, H - 82, 'dodge'),
+    box(14, H - 194 - 46, 14 + 46, H - 194, 'crouch'),
+    box(10, 312, 56, 358, 'help'),
+  ];
+  for (const layout of [['default', def], ['left-handed', left]]) {
+    for (let a = 0; a < layout[1].length; a++) {
+      const A = layout[1][a];
+      if (A.x0 < 0 || A.y0 < 0 || A.x1 > W || A.y1 > H) return { ok: false, detail: `${layout[0]}: ${A.label} leaves the 390x844 screen` };
+      for (let b = a + 1; b < layout[1].length; b++) {
+        if (intersects(A, layout[1][b])) return { ok: false, detail: `${layout[0]}: ${A.label} overlaps ${layout[1][b].label}` };
+      }
+    }
+  }
+  const mirrored = css.split('.opt-left').slice(1).map((part) => part.slice(0, part.indexOf('{')));
+  for (const sel of ['#rsw-go', '#rsw-use', '#rsw-swing', '#rsw-dodge', '#rsw-crouch', '#use-btn', '#rsw-weapon-strip', '.sh-needs', '#toast']) {
+    if (!mirrored.some((sel2) => sel2.includes(sel))) return { ok: false, detail: 'left-handed layout does not mirror ' + sel };
+  }
+  if (!/localStorage\.getItem\(OPTIONS_KEY\)/.test(game) || !/localStorage\.setItem\(OPTIONS_KEY, JSON\.stringify\(f12Options\)\)/.test(game)) return { ok: false, detail: 'options are not saved and reloaded from storage' };
+  if (!/function initF12Tutorial\(\) \{[\s\S]*?f12ApplyOptions\(\);/.test(game)) return { ok: false, detail: 'options are not re-applied on load' };
+  if (!html.includes('id="options-btn"')) return { ok: false, detail: 'no Options button in the pause menu' };
+  if (!/#f12-options \.f12-opt-row button,#f12-options \.f12-opt-done\{min-height:50px/.test(css)) return { ok: false, detail: 'options buttons under 50 px' };
+  return { ok: true, detail: 'five options each change the body class + CSS; haptics off stops vibration; left-handed layout mirrors all controls with no overlap or thumb-blocked stick at 390x844; saved and re-applied' };
+}
+
 const CHECKS = [
   { id: 'guide-home-target', finding: 1, kind: 'behaviour', run: (f, o) => checkGuideHomeTarget(f, o) },
   { id: 'objective-hidden-by-guide', finding: 2, kind: 'css', run: (f) => checkObjectiveHiddenByGuide(f) },
@@ -1072,6 +1268,10 @@ const CHECKS = [
   { id: 'f11-ending-card-fit', finding: 'F11', kind: 'css+module', run: (f) => checkF11EndingCardFit(f) },
   { id: 'f11-ending-from-failures', finding: 'F11', kind: 'module', run: (f) => checkF11EndingFromFailures(f) },
   { id: 'f11-postgame-persists', finding: 'F11', kind: 'source+module', run: (f) => checkF11PostGamePersists(f) },
+  { id: 'f12-one-objective-line', finding: 'F12', kind: 'source+css+module', run: (f) => checkF12OneObjectiveLine(f) },
+  { id: 'f12-teach-once', finding: 'F12', kind: 'module+source', run: (f) => checkF12TeachOnce(f) },
+  { id: 'f12-help-answers', finding: 'F12', kind: 'module+source', run: (f) => checkF12HelpAnswers(f) },
+  { id: 'f12-options-work', finding: 'F12', kind: 'module+css+box', run: (f) => checkF12OptionsWork(f) },
 ];
 
 // F10 fix pass: radio cards (ending, council notice, Ruth reveal, bounty, toll

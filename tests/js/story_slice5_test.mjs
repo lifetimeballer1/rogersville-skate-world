@@ -446,7 +446,7 @@ ok(buildBlock.includes('storyCardOpen() || npcDialogueOpen || hudCard'), 'buildi
 ok(/function openLateChoiceCard\([^)]*\)\{[\s\S]{0,500}if\(buildMode\) exitBuildMode\(\);/.test(gameSrc), 'opening a late card closes build mode');
 ok(gameSrc.includes("document.getElementById('npc-dialogue')") && gameSrc.includes("b.dataset.lateChoice=c.id"), 'late cards reuse the phone dialogue card');
 // Long objective does not clip: HUD objective CSS still single short line + safe area.
-ok(/body\.survival-mode #guide-hud,body\.survival-mode #rsw-survival-hud \.sh-objective\{[^}]*width:min\(56vw,218px,calc\(100vw - 182px\)\)/.test(html), 'objective plate stays within the 390 px safe width');
+ok(/body\.survival-mode #guide-hud\.guide-on,body\.survival-mode #rsw-survival-hud \.sh-objective\{[^}]*width:min\(56vw,218px,calc\(100vw - 182px\)\)/.test(html), 'objective plate stays within the 390 px safe width');
 
 // ---------------------------------------------------------------------------
 // 10. Saves: profile flags, rsw.survival.v2 unchanged, old saves load cleanly

@@ -220,6 +220,14 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
   #bb-action{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   #bb-repair-all{bottom:calc(214px + env(safe-area-inset-bottom,0px))}
 }
+/* F12 fix: portrait phones get a taller panel so the House tab (openings +
+   Barricade / Repair / Open rows) fits above the Place/select control row —
+   at 400 px the house actions were clipped under #bb-controls and a tap hit
+   #bb-select-row. 390x844: cap 520 px -> 445 px scroll viewport >= 423 px
+   House-tab content, no scroll needed. */
+@media (max-width:520px) and (min-height:700px){
+  #bb-panel{max-height:min(72vh,520px)}
+}
 `;
 
 function makeEl(tag, attrs, text) {
