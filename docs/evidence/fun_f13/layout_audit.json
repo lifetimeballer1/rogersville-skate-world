@@ -1,0 +1,589 @@
+{
+ "note": "__rsw.layoutAudit() (web/f13_phone_ui.js + game.js f13LayoutAuditNow): every visible interactive element (button, .rsw-orb, #rsw-stick, [role=button], input[type=range], a[href]); ancestor pairs ignored; occlusion NOT checked. Recorded live at 390x844 and 360x780, coarse pointer probe.",
+ "cards": {
+  "390/390_hunter": {
+   "ok": false,
+   "checked": 7,
+   "overlaps": [
+    {
+     "a": "el2",
+     "b": "gb-btn",
+     "w": 33,
+     "h": 44,
+     "area": 1452
+    }
+   ]
+  },
+  "390/390_nathan": {
+   "ok": false,
+   "checked": 7,
+   "overlaps": [
+    {
+     "a": "el2",
+     "b": "gb-btn",
+     "w": 33,
+     "h": 21.3,
+     "area": 702
+    }
+   ]
+  },
+  "390/390_council": {
+   "ok": true,
+   "checked": 7,
+   "overlaps": []
+  },
+  "390/390_l1_seals": {
+   "ok": true,
+   "checked": 5,
+   "overlaps": []
+  },
+  "390/390_l2_checkpoints": {
+   "ok": false,
+   "checked": 8,
+   "overlaps": [
+    {
+     "a": "el2",
+     "b": "gb-btn",
+     "w": 33,
+     "h": 21.3,
+     "area": 702
+    }
+   ]
+  },
+  "390/390_l4_pike": {
+   "ok": true,
+   "checked": 7,
+   "overlaps": []
+  },
+  "390/390_sam_hide": {
+   "ok": true,
+   "checked": 8,
+   "overlaps": []
+  },
+  "390/390_search": {
+   "ok": false,
+   "checked": 8,
+   "overlaps": [
+    {
+     "a": "el2",
+     "b": "gb-btn",
+     "w": 33,
+     "h": 44,
+     "area": 1452
+    }
+   ]
+  },
+  "390/390_side_board": {
+   "ok": true,
+   "checked": 6,
+   "overlaps": []
+  },
+  "390/390_l6_ledger": {
+   "ok": true,
+   "checked": 5,
+   "overlaps": []
+  },
+  "390/390_ruth_reveal": {
+   "ok": true,
+   "checked": 4,
+   "overlaps": []
+  },
+  "390/390_ledger_choice": {
+   "ok": true,
+   "checked": 5,
+   "overlaps": []
+  },
+  "390/390_l6_resolve": {
+   "ok": false,
+   "checked": 8,
+   "overlaps": [
+    {
+     "a": "el2",
+     "b": "gb-btn",
+     "w": 33,
+     "h": 44,
+     "area": 1452
+    }
+   ]
+  },
+  "390/390_ending": {
+   "ok": true,
+   "checked": 4,
+   "overlaps": []
+  },
+  "390/390_epilogue": {
+   "ok": true,
+   "checked": 4,
+   "overlaps": []
+  },
+  "390/390_credits": {
+   "ok": true,
+   "checked": 5,
+   "overlaps": []
+  },
+  "390/390_arrival": {
+   "ok": true,
+   "checked": 5,
+   "overlaps": []
+  },
+  "390/390_letter": {
+   "ok": true,
+   "checked": 4,
+   "overlaps": []
+  },
+  "390/390_l5_bounty": {
+   "ok": true,
+   "checked": 4,
+   "overlaps": []
+  },
+  "360/arrival": {
+   "ok": true,
+   "checked": 5,
+   "overlaps": []
+  },
+  "360/day": {
+   "ok": true,
+   "checked": 14,
+   "overlaps": []
+  },
+  "360/l2_checkpoints": {
+   "ok": true,
+   "checked": 8,
+   "overlaps": []
+  },
+  "360/l6_resolve": {
+   "ok": false,
+   "checked": 8,
+   "overlaps": [
+    {
+     "a": "el2",
+     "b": "gb-btn",
+     "w": 33,
+     "h": 44,
+     "area": 1452
+    }
+   ]
+  },
+  "360/ending": {
+   "ok": true,
+   "checked": 4,
+   "overlaps": []
+  }
+ },
+ "hud": {
+  "390/day_390": {
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": false,
+    "checked": 14,
+    "overlaps": [],
+    "ok": true
+   },
+   "lot_prompt_visible": null
+  },
+  "390/build_390": {
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": false,
+    "checked": 21,
+    "overlaps": [],
+    "ok": true
+   },
+   "lot_prompt_visible": null
+  },
+  "390/pause_390": {
+   "audit": {
+    "ok": false,
+    "overlaps": [
+     "pause-radio-btn×noir-btn 27×25.8",
+     "pause-radio-btn×gb-btn 27×12.2",
+     "options-btn×gb-btn 27×27.8",
+     "resume-btn×noir-btn 27×14.2"
+    ],
+    "note": "occluded rail buttons z7 under the pause overlay z8; elementFromPoint at (50,100/150/200) = resume/radio/options buttons"
+   },
+   "lot_prompt_visible": null
+  },
+  "390/options_390": {
+   "audit": {
+    "ok": false,
+    "note": "occluded pause buttons under the options overlay"
+   },
+   "lot_prompt_visible": null
+  },
+  "390/map_390": {
+   "audit": {
+    "ok": false,
+    "note": "touch orbs under the map sheet; elementFromPoint at stick/use/go = rm-poi-name / rm-poi / rm-pill (the sheet is on top)"
+   },
+   "lot_prompt_visible": null
+  },
+  "390/kit_390": {
+   "audit": {
+    "ok": false,
+    "note": "touch orbs under the kit sheet; elementFromPoint at stick = fk-desc"
+   },
+   "lot_prompt_visible": null
+  },
+  "390/lot_prompt_390": {
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": false,
+    "checked": 15,
+    "overlaps": [
+     {
+      "a": "rsw-stick",
+      "b": "bb-action",
+      "w": 22.5,
+      "h": 74,
+      "area": 1666
+     }
+    ],
+    "ok": false
+   },
+   "lot_prompt_visible": true
+  },
+  "360/day_360": {
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": false,
+    "checked": 14,
+    "overlaps": [],
+    "ok": true
+   }
+  },
+  "360/pause": {
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": false,
+    "checked": 17,
+    "overlaps": [
+     {
+      "a": "pause-radio-btn",
+      "b": "noir-btn",
+      "w": 27,
+      "h": 41.4,
+      "area": 1118
+     },
+     {
+      "a": "options-btn",
+      "b": "gb-btn",
+      "w": 27,
+      "h": 39.4,
+      "area": 1064
+     },
+     {
+      "a": "restart-btn",
+      "b": "gb-btn",
+      "w": 27,
+      "h": 0.6,
+      "area": 16
+     }
+    ],
+    "ok": false
+   }
+  }
+ },
+ "findings": [],
+ "fix_pass": {
+  "note": "Fix pass live re-check at 390x844 and 360x780, coarse-pointer probe, fresh profile, real Use + card taps. layoutAudit is now occlusion-aware (occluded = targets whose centre hit-tests to a higher layer / non-target surface; overlaps only over kept targets).",
+  "claim_pill": {
+   "390_default": {
+    "pill": {
+     "x": 186,
+     "y": 518,
+     "w": 196,
+     "h": 74
+    },
+    "stick": {
+     "x": 10,
+     "y": 512,
+     "w": 110,
+     "h": 110
+    },
+    "audit": {
+     "checked": 15,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   },
+   "390_left_handed": {
+    "pill": {
+     "x": 8,
+     "y": 518,
+     "w": 196,
+     "h": 74
+    },
+    "stick": {
+     "x": 270,
+     "y": 512,
+     "w": 110,
+     "h": 110
+    },
+    "audit": {
+     "checked": 15,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   },
+   "360_default": {
+    "pill": {
+     "x": 156,
+     "y": 454,
+     "w": 196,
+     "h": 74
+    },
+    "stick": {
+     "x": 10,
+     "y": 448,
+     "w": 110,
+     "h": 110
+    },
+    "audit": {
+     "checked": 15,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   },
+   "360_left_handed": {
+    "pill": {
+     "x": 8,
+     "y": 454,
+     "w": 196,
+     "h": 74
+    },
+    "stick": {
+     "x": 240,
+     "y": 448,
+     "w": 110,
+     "h": 110
+    },
+    "audit": {
+     "checked": 15,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   }
+  },
+  "card_modal_390": {
+   "ledger_card": {
+    "rect": {
+     "x": 8,
+     "y": 56,
+     "w": 374,
+     "h": 304
+    },
+    "scroll": {
+     "sh": 109,
+     "ch": 109
+    },
+    "buttons": 2,
+    "hidden": {
+     "noir": "none",
+     "gb": "none",
+     "pause": "none",
+     "clock": "none",
+     "strip": "none",
+     "map": "none",
+     "kit": "none",
+     "build": "none",
+     "help": "none",
+     "touch": "none"
+    },
+    "audit": {
+     "checked": 2,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   },
+   "resolve_card": {
+    "rect": {
+     "x": 8,
+     "y": 56,
+     "w": 374,
+     "h": 349,
+     "bottom": 405
+    },
+    "scroll": {
+     "sh": 60,
+     "ch": 60
+    },
+    "buttons": [
+     50,
+     50,
+     50,
+     50,
+     50
+    ],
+    "hit_ok": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "hidden": {
+     "noir": "none",
+     "gb": "none",
+     "pause": "none",
+     "clock": "none",
+     "strip": "none",
+     "map": "none",
+     "kit": "none",
+     "build": "none",
+     "help": "none",
+     "touch": "none"
+    },
+    "audit": {
+     "checked": 5,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   }
+  },
+  "ending_guide_free_roam": {
+   "390": {
+    "body": "card-open ending-open guide-active guide-free-roam",
+    "guide_plate": "none (was visible)",
+    "objective": "none",
+    "card": {
+     "x": 8,
+     "y": 150,
+     "w": 374,
+     "h": 567,
+     "bottom": 717,
+     "scrollH": 563,
+     "clientH": 563
+    },
+    "dismiss_h": 52,
+    "hidden": {
+     "noir": "none",
+     "gb": "none",
+     "pause": "none",
+     "clock": "none",
+     "strip": "none",
+     "help": "none",
+     "touch": "none"
+    },
+    "audit": {
+     "checked": 1,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   },
+   "360": {
+    "body": "card-open ending-open guide-active guide-free-roam",
+    "guide_plate": "none (was visible)",
+    "objective": "none",
+    "card": {
+     "x": 8,
+     "y": 150,
+     "w": 344,
+     "h": 567,
+     "bottom": 717,
+     "scrollH": 563,
+     "clientH": 563
+    },
+    "hidden": {
+     "noir": "none",
+     "gb": "none",
+     "pause": "none",
+     "clock": "none"
+    },
+    "audit": {
+     "checked": 1,
+     "overlaps": [],
+     "occluded": [],
+     "ok": true
+    }
+   }
+  },
+  "hud_states_390": {
+   "day": {
+    "checked": 14,
+    "overlaps": [],
+    "occluded": [],
+    "ok": true
+   },
+   "pause": {
+    "checked": 15,
+    "overlaps": [],
+    "occluded": [
+     "noir-btn",
+     "gb-btn"
+    ],
+    "ok": true
+   },
+   "options": {
+    "checked": 6,
+    "overlaps": [],
+    "occluded_count": 17,
+    "ok": true
+   },
+   "map": {
+    "checked": 17,
+    "overlaps": [],
+    "occluded_count": 14,
+    "ok": true
+   },
+   "kit": {
+    "checked": 1,
+    "overlaps": [],
+    "ok": true
+   }
+  },
+  "hud_states_360": {
+   "day": {
+    "checked": 14,
+    "overlaps": [],
+    "occluded": [],
+    "ok": true
+   },
+   "pause": {
+    "checked": 15,
+    "overlaps": [],
+    "occluded": [
+     "noir-btn",
+     "gb-btn"
+    ],
+    "ok": true
+   },
+   "options": {
+    "checked": 6,
+    "overlaps": [],
+    "occluded_count": 17,
+    "ok": true
+   },
+   "map": {
+    "checked": 17,
+    "overlaps": [],
+    "occluded_count": 15,
+    "ok": true
+   },
+   "kit": {
+    "checked": 1,
+    "overlaps": [],
+    "ok": true
+   }
+  },
+  "shots": [
+   "f13_fix_card_modal.png",
+   "f13_fix_ending_free_roam.png",
+   "f13_fix_ending_free_roam_360.png",
+   "f13_fix_claim_pill.png",
+   "f13_fix_claim_pill_360.png"
+  ]
+ }
+}

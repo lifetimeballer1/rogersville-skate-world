@@ -40,6 +40,7 @@ import {
   createTeach, teachCss, createOptionsPanel, optionsCss, sanitizeOptions, toggleOption,
   applyOptionClasses, haptic, helpAnswer, pickTeach, OPTIONS_KEY,
 } from './f12_tutorial.js';
+import { phoneUiCss as f13PhoneUiCss, layoutAudit as f13LayoutAudit, reachableTargets as f13ReachableTargets } from './f13_phone_ui.js';
 import {
   normalizeMissions, missionHud, missionForStage, findMission, completeMission,
   addLedger, choiceLedgerText, journalModel,
@@ -13482,6 +13483,7 @@ function showHelpCardNow() {
   return true;
 }
 function tickF12Teach(dt) {
+  syncCardOpen();
   if (!f12Teach) return;
   f12Teach.update(dt);
   if (!survival || !state.survival || state.mode !== 'play') return;
@@ -13497,6 +13499,141 @@ function tickF12Teach(dt) {
   try { claimed = !!claimedBaseId(); } catch (e) { claimed = false; }
   const next = pickTeach({ elapsed: f12PlayT, taught: g.taught(), hasPrompt, night, claimed, buildMode: !!buildMode });
   if (next) f12Teach.show(next, {});
+}
+// F13: one modal rule. body.card-open is set while any in-HUD card is open
+// (dialogue, radio call, arrival/letter, mission card, ending); the CSS hides
+// the side rail, weapon strip, haul pill, toast, teach highlight, help button
+// and hints so nothing sits over a card.
+function syncCardOpen() {
+  try {
+    if (!document.body) return false;
+    const open = f12CardOpen();
+    if (document.body.classList.contains('card-open') !== open) document.body.classList.toggle('card-open', open);
+    return open;
+  } catch (e) { return false; }
+}
+// F13: wrap a built #npc-dialogue card as title + scrolling body + pinned
+// actions. Runs after the builder finishes its synchronous append batch.
+function f13ArrangeCard(box) {
+  if (!box || !box.classList.contains('open')) return false;
+  const kids = Array.from(box.children);
+  if (!kids.length) return false;
+  if (kids.some((k) => k.classList && (k.classList.contains('dlg-body') || k.classList.contains('dlg-actions')))) return false;
+  const btns = kids.filter((k) => k.tagName === 'BUTTON');
+  if (!btns.length) return false;
+  const body = document.createElement('div'); body.className = 'dlg-body';
+  const actions = document.createElement('div'); actions.className = 'dlg-actions';
+  let title = null;
+  for (const k of kids) {
+    if (k.tagName === 'H2' && !title) { title = k; continue; }
+    if (k.tagName === 'BUTTON') actions.appendChild(k); else body.appendChild(k);
+  }
+  box.textContent = '';
+  if (title) box.appendChild(title);
+  box.appendChild(body); box.appendChild(actions);
+  box.dataset.actions = String(actions.children.length);
+  box.classList.toggle('dlg-many', actions.children.length > 3);
+  box.dataset.f13 = 'card';
+  return true;
+}
+function f13Visible(el) {
+  if (!el || !el.getClientRects || !el.getClientRects().length) return false;
+  try {
+    const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity || 1) > 0;
+  } catch (e) { return false; }
+}
+// F13 fix: the stacking layer of an element = the highest z-index on its
+// positioned ancestors (a pause overlay, a map or kit sheet, the side rail).
+function f13LayerOf(el) {
+  let z = 0;
+  try {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.position !== 'static') {
+        const zv = parseInt(cs.zIndex, 10);
+        if (Number.isFinite(zv)) z = Math.max(z, zv);
+      }
+    }
+  } catch (e) { /* default layer */ }
+  return z;
+}
+// F13 probe: every visible interactive element on screen, its rect, and any
+// real overlap (ancestor/descendant pairs are one target). A target whose
+// centre hit-tests to a higher layer (pause overlay, map or kit sheet) is
+// reported in `occluded` and not audited: it is unreachable and the top layer
+// takes the tap. Two overlapping targets in the same layer stay in the list,
+// so two buttons on top of each other still fail the audit.
+function f13LayoutAuditNow() {
+  const sel = 'button, .rsw-orb, #rsw-stick, [role="button"], input[type="range"], a[href]';
+  const els = Array.from(document.querySelectorAll(sel)).filter(f13Visible);
+  const pair = new Map();
+  let rects = [];
+  const layers = {};
+  const hits = {};
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    if (r.right - r.left < 1 || r.bottom - r.top < 1) continue;
+    const key = el.id || ('el' + (rects.length + 1));
+    pair.set(el, key);
+    rects.push({ id: key, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24) });
+    layers[key] = f13LayerOf(el);
+  }
+  for (const [el, key] of pair) {
+    const r = el.getBoundingClientRect();
+    const cx = Math.min(window.innerWidth - 1, Math.max(0, (r.left + r.right) / 2));
+    const cy = Math.min(window.innerHeight - 1, Math.max(0, (r.top + r.bottom) / 2));
+    let hit = null;
+    try { hit = document.elementFromPoint(cx, cy); } catch (e) { hit = null; }
+    if (!hit || hit === el || el.contains(hit)) { hits[key] = { target: true }; continue; }
+    const inter = !!(hit.closest && hit.closest(sel));
+    hits[key] = { target: false, interactive: inter, layer: inter ? f13LayerOf(hit) : Infinity };
+  }
+  const keep = new Set(f13ReachableTargets(rects, hits, layers).map((r) => r.id));
+  const occluded = rects.filter((r) => !keep.has(r.id)).map((r) => r.id);
+  rects = rects.filter((r) => keep.has(r.id));
+  const ignore = [];
+  for (const a of els) for (const b of els) if (a !== b && a.contains && a.contains(b)) ignore.push([pair.get(a), pair.get(b)]);
+  const res = f13LayoutAudit(rects, { ignore });
+  return { w: window.innerWidth, h: window.innerHeight, cardOpen: document.body.classList.contains('card-open'), checked: res.checked, overlaps: res.overlaps, occluded, ok: res.ok };
+}
+function initF13PhoneUi() {
+  try {
+    if (!document.getElementById('f13-style')) {
+      const st = document.createElement('style');
+      st.id = 'f13-style';
+      st.textContent = f13PhoneUiCss();
+      document.head.appendChild(st);
+    }
+  } catch (e) { /* optional */ }
+  try {
+    const pr = document.getElementById('pause-radio-btn');
+    if (pr && !pr.dataset.f13bound) {
+      pr.dataset.f13bound = '1';
+      pr.addEventListener('click', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        try { resumeGame(); } catch (e) { /* not paused */ }
+        try { if (window.__rsw && typeof window.__rsw.openStoryPanel === 'function') window.__rsw.openStoryPanel(); } catch (e) { /* optional */ }
+      });
+    }
+  } catch (e) { /* optional */ }
+  try {
+    const box = document.getElementById('npc-dialogue');
+    if (box && typeof MutationObserver !== 'undefined' && !box.__f13obs) {
+      const run = () => {
+        if (box.__f13t) return;
+        box.__f13t = setTimeout(() => { box.__f13t = 0; f13ArrangeCard(box); syncCardOpen(); }, 0);
+      };
+      const obs = new MutationObserver(run);
+      obs.observe(box, { childList: true });
+      box.__f13obs = obs;
+    }
+  } catch (e) { /* optional */ }
+  syncCardOpen();
+  if (window.__rsw) {
+    window.__rsw.layoutAudit = () => f13LayoutAuditNow();
+    window.__rsw.cardOpen = () => document.body.classList.contains('card-open');
+  }
 }
 function initF12Tutorial() {
   try {
@@ -19297,6 +19434,7 @@ function initSurvival(poisData, siteData) {
     lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide, risk: riskMap, siege: siegeDirector, riskUi, lootPlaces };
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
   initF12Tutorial();
+  initF13PhoneUi();
   weapons = createWeaponSystem({
     THREE, scene, modelPack,
     getPlayer: () => player,

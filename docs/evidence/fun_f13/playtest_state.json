@@ -1,0 +1,2861 @@
+{
+ "cards": {
+  "390_hunter": {
+   "vw": 390,
+   "vh": 844,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 60,
+    "ch": 60,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 60,
+     "b": 158
+    }
+   },
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 367,
+    "b": 423
+   },
+   "insideViewport": true,
+   "actions": 4,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. \u201cWho sent you?\u201d",
+     "id": null,
+     "x": 23,
+     "y": 168,
+     "w": 344,
+     "h": 50,
+     "b": 218,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. \u201cHow many more are coming?\u201d",
+     "id": null,
+     "x": 23,
+     "y": 226,
+     "w": 344,
+     "h": 50,
+     "b": 276,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. \u201cYou fish for towns with power. Why?\u201d",
+     "id": null,
+     "x": 23,
+     "y": 284,
+     "w": 344,
+     "h": 68,
+     "b": 352,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 360,
+     "w": 168,
+     "h": 50,
+     "b": 410,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "Captured hunter\n\nHe stares at the dirt. The town waits behind Eli. What does Eli ask first?\n\n1. \u201cWho sent you?\u201d\n2. \u201cHow many more are coming?\u201d\n3. \u201cYou fish for ",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 7,
+    "overlaps": [
+     {
+      "a": "el2",
+      "b": "gb-btn",
+      "w": 33,
+      "h": 44,
+      "area": 1452
+     }
+    ],
+    "ok": false
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:39\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 52,
+     "b": 102,
+     "t": "Grab your board"
+    }
+   ],
+   "orbs": [],
+   "touchIds": [
+    "rsw-stick",
+    "rsw-knob",
+    "rsw-actions",
+    "rsw-slice",
+    "rsw-radio",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge",
+    "rsw-swing",
+    "rsw-cycle",
+    "rsw-reload",
+    "rsw-walk",
+    "rsw-ollie",
+    "rsw-go"
+   ]
+  },
+  "390_nathan": {
+   "vw": 390,
+   "vh": 844,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 84,
+    "ch": 84,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 84,
+     "b": 183
+    }
+   },
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 392,
+    "b": 448
+   },
+   "insideViewport": true,
+   "actions": 4,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. \u201cYour mama sent me.\u201d",
+     "id": null,
+     "x": 23,
+     "y": 193,
+     "w": 344,
+     "h": 50,
+     "b": 243,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Hand it over. Say nothing.",
+     "id": null,
+     "x": 23,
+     "y": 251,
+     "w": 344,
+     "h": 50,
+     "b": 301,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. \u201cLetter first. Then show me the transmitt",
+     "id": null,
+     "x": 23,
+     "y": 309,
+     "w": 344,
+     "h": 68,
+     "b": 377,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 385,
+     "w": 168,
+     "h": 50,
+     "b": 435,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "Nathan Bell\n\nNathan looks up from the transmitter. \u201cYou are the voice on the radio.\u201d Eli holds out Ruth\u2019s letter.\n\n1. \u201cYour mama sent me.\u201d\n2. Hand it over. Say ",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 7,
+    "overlaps": [
+     {
+      "a": "el2",
+      "b": "gb-btn",
+      "w": 33,
+      "h": 21.3,
+      "area": 702
+     }
+    ],
+    "ok": false
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:40\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 52,
+     "b": 102,
+     "t": "Grab your board"
+    }
+   ],
+   "orbs": [],
+   "touchIds": [
+    "rsw-stick",
+    "rsw-knob",
+    "rsw-actions",
+    "rsw-slice",
+    "rsw-radio",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge",
+    "rsw-swing",
+    "rsw-cycle",
+    "rsw-reload",
+    "rsw-walk",
+    "rsw-ollie",
+    "rsw-go"
+   ]
+  },
+  "390_council": {
+   "vw": 390,
+   "vh": 844,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 233,
+    "ch": 233,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 119,
+     "w": 344,
+     "h": 233,
+     "b": 353
+    }
+   },
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 562,
+    "b": 618
+   },
+   "insideViewport": true,
+   "actions": 4,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. \u201cJust a place outside town. 1205.\u201d",
+     "id": null,
+     "x": 23,
+     "y": 363,
+     "w": 344,
+     "h": 50,
+     "b": 413,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. \u201cWarn everyone: hunters in a week.\u201d",
+     "id": null,
+     "x": 23,
+     "y": 421,
+     "w": 344,
+     "h": 68,
+     "b": 489,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. \u201cPut me to work. I earn my keep.\u201d",
+     "id": null,
+     "x": 23,
+     "y": 497,
+     "w": 344,
+     "h": 50,
+     "b": 547,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 555,
+     "w": 168,
+     "h": 50,
+     "b": 605,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "Rogersville council \u2014 May Doss, Curtis Hale, Leon Ward\n\nThe council thanks Eli first, in front of the street he just defended. May Doss runs the pantry. \u201cSupper",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 7,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:42\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 52,
+     "b": 102,
+     "t": "Grab your board"
+    }
+   ],
+   "orbs": [],
+   "touchIds": [
+    "rsw-stick",
+    "rsw-knob",
+    "rsw-actions",
+    "rsw-slice",
+    "rsw-radio",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge",
+    "rsw-swing",
+    "rsw-cycle",
+    "rsw-reload",
+    "rsw-walk",
+    "rsw-ollie",
+    "rsw-go"
+   ]
+  },
+  "390_l1_seals": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "radio",
+   "cardCls": "sh-radio-card sh-on",
+   "rect": {
+    "x": 8,
+    "y": 150,
+    "w": 306,
+    "h": 253,
+    "b": 403
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-radio-body",
+    "sh": 72,
+    "ch": 72,
+    "scrollable": false,
+    "rect": {
+     "x": 21,
+     "y": 222,
+     "w": 280,
+     "h": 72,
+     "b": 294
+    }
+   },
+   "actions": null,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "Got it",
+     "id": "sh-radio-dismiss",
+     "x": 21,
+     "y": 344,
+     "w": 280,
+     "h": 50,
+     "b": 394,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "HIGHWAY 72 \u00b7 TOLL SEAL\nSame toll seal at every 72 approach.\nThe same toll seal is painted at every Highway 72 approach. No conversation is needed. The Tollmen a",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 5,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "07:39\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Face the toll checkpoint a"
+    }
+   ],
+   "orbs": []
+  },
+  "390_l2_checkpoints": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 382,
+    "b": 438
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 84,
+    "ch": 84,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 84,
+     "b": 183
+    }
+   },
+   "actions": 5,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. Pay the toll (4 chits)",
+     "id": null,
+     "choice": "pay",
+     "x": 23,
+     "y": 193,
+     "w": 344,
+     "h": 50,
+     "b": 243,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Run the roadblock on the skate",
+     "id": null,
+     "choice": "run",
+     "x": 23,
+     "y": 251,
+     "w": 344,
+     "h": 50,
+     "b": 301,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. Ally with the Tollmen",
+     "id": null,
+     "choice": "ally",
+     "x": 23,
+     "y": 309,
+     "w": 344,
+     "h": 50,
+     "b": 359,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "4. Go criminal \u2014 fight the Tollmen",
+     "id": null,
+     "choice": "criminal",
+     "x": 23,
+     "y": 367,
+     "w": 168,
+     "h": 58,
+     "b": 425,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 199,
+     "y": 367,
+     "w": 168,
+     "h": 58,
+     "b": 425,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "REDROCK TOLL CHECKPOINT\n\nThe Tollmen hold the road. Pick how to pass. The Redrock barriers stand at the toll setting. Two posts, a board, a painted seal.\n\n1. Pa",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 8,
+    "overlaps": [
+     {
+      "a": "el2",
+      "b": "gb-btn",
+      "w": 33,
+      "h": 21.3,
+      "area": 702
+     }
+    ],
+    "ok": false
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:10\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Face the toll checkpoint a"
+    }
+   ],
+   "orbs": []
+  },
+  "390_l4_pike": {
+   "vw": 390,
+   "vh": 844,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 134,
+    "ch": 134,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 134,
+     "b": 232
+    }
+   },
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 441,
+    "b": 497
+   },
+   "insideViewport": true,
+   "actions": 4,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. Contradict him: \u201cYou never let me go.\u201d",
+     "id": null,
+     "choice": "contradict",
+     "x": 23,
+     "y": 242,
+     "w": 344,
+     "h": 68,
+     "b": 310,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Play along: \u201cYou let me go.\u201d",
+     "id": null,
+     "choice": "play-along",
+     "x": 23,
+     "y": 318,
+     "w": 344,
+     "h": 50,
+     "b": 368,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. Leave \u2014 the signs told the story",
+     "id": null,
+     "choice": "leave",
+     "x": 23,
+     "y": 376,
+     "w": 344,
+     "h": 50,
+     "b": 426,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 434,
+     "w": 168,
+     "h": 50,
+     "b": 484,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "VERNON PIKE \u00b7 ROADSIDE STOP\n\nVernon Pike remembers Eli escaped Waterloo and stayed free. He claims he released him. Contradict him, play along, or leave. The St",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 7,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "07:29\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Face Vernon Pike at the St"
+    }
+   ],
+   "orbs": [],
+   "touchIds": [
+    "rsw-stick",
+    "rsw-knob",
+    "rsw-actions",
+    "rsw-slice",
+    "rsw-radio",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge",
+    "rsw-swing",
+    "rsw-cycle",
+    "rsw-reload",
+    "rsw-walk",
+    "rsw-ollie",
+    "rsw-go"
+   ]
+  },
+  "390_sam_hide": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 399,
+    "b": 455
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 109,
+    "ch": 109,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 109,
+     "b": 208
+    }
+   },
+   "actions": 4,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. Hide Sam inside 1205",
+     "id": null,
+     "x": 23,
+     "y": 218,
+     "w": 344,
+     "h": 50,
+     "b": 268,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Hand Sam to the Shepherds",
+     "id": null,
+     "x": 23,
+     "y": 276,
+     "w": 344,
+     "h": 50,
+     "b": 326,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. Send Sam away",
+     "id": null,
+     "x": 23,
+     "y": 334,
+     "w": 344,
+     "h": 50,
+     "b": 384,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 392,
+     "w": 168,
+     "h": 50,
+     "b": 442,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "Sam \u2014 1205 doorstep\n\nSam, twelve, stands at the 1205 door. He asks to hide. \u201cThey will come. Hide me, hand me over, or send me off. I found you.\u201d\n\n1. Hide Sam i",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 8,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:01\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 81,
+     "b": 131,
+     "t": "Find the boy who looks lik"
+    }
+   ],
+   "orbs": []
+  },
+  "390_search": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 367,
+    "b": 423
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 60,
+    "ch": 60,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 60,
+     "b": 158
+    }
+   },
+   "actions": 4,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. Stand at the gate \u2014 fight for Sam",
+     "id": null,
+     "x": 23,
+     "y": 168,
+     "w": 344,
+     "h": 50,
+     "b": 218,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Send Sam away with them watching",
+     "id": null,
+     "x": 23,
+     "y": 226,
+     "w": 344,
+     "h": 68,
+     "b": 294,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. Hand Sam over at the gate",
+     "id": null,
+     "x": 23,
+     "y": 302,
+     "w": 344,
+     "h": 50,
+     "b": 352,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 360,
+     "w": 168,
+     "h": 50,
+     "b": 410,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "Shepherds at the 1205 gate\n\nThree Shepherds at the gate. \u201cWe raised that boy. Best since baby. Give him back.\u201d\n\n1. Stand at the gate \u2014 fight for Sam\n2. Send Sam",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 8,
+    "overlaps": [
+     {
+      "a": "el2",
+      "b": "gb-btn",
+      "w": 33,
+      "h": 44,
+      "area": 1452
+     }
+    ],
+    "ok": false
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:05\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 81,
+     "b": 131,
+     "t": "Settle the Shepherd search"
+    }
+   ],
+   "orbs": []
+  },
+  "390_side_board": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 383,
+    "b": 439
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 134,
+    "ch": 134,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 134,
+     "b": 232
+    }
+   },
+   "actions": 3,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "1. Take \u201cOn the Way Home\u201d",
+     "id": null,
+     "choice": "take-owh",
+     "x": 23,
+     "y": 242,
+     "w": 344,
+     "h": 50,
+     "b": 292,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Take tonight\u2019s chalkboard job: Clear a ca",
+     "id": null,
+     "choice": "take-chalk",
+     "x": 23,
+     "y": 300,
+     "w": 344,
+     "h": 68,
+     "b": 368,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 376,
+     "w": 344,
+     "h": 50,
+     "b": 426,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "LAST STOP \u00b7 CHALKBOARD\n\nDella\u2019s chalkboard at the Last Stop. Tonight: Clear a cache (pays chits and trust). On the Way Home: check the escort road before dusk. ",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 6,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:09\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Find the boy who looks lik"
+    }
+   ],
+   "orbs": []
+  },
+  "390_l6_ledger": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 279,
+    "b": 335
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 84,
+    "ch": 84,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 119,
+     "w": 344,
+     "h": 84,
+     "b": 204
+    }
+   },
+   "actions": 2,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "1. Read the Tollmen ledger",
+     "id": null,
+     "choice": "read-ledger",
+     "x": 23,
+     "y": 214,
+     "w": 344,
+     "h": 50,
+     "b": 264,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 272,
+     "w": 344,
+     "h": 50,
+     "b": 322,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "CYPRESS VAULT \u00b7 TOLLMEN LEDGER\n\nLedger: Ruth Bell died 3 October, before Eli came. Families were charged for letters to the dead: Bell 6, Tate 4, Mercer 5.\n\n1. ",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 5,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "07:45\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Finish the Tollmen beat yo"
+    }
+   ],
+   "orbs": []
+  },
+  "390_ruth_reveal": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "radio",
+   "cardCls": "sh-radio-card sh-on",
+   "rect": {
+    "x": 8,
+    "y": 150,
+    "w": 306,
+    "h": 271,
+    "b": 421
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-radio-body",
+    "sh": 90,
+    "ch": 90,
+    "scrollable": false,
+    "rect": {
+     "x": 21,
+     "y": 222,
+     "w": 280,
+     "h": 90,
+     "b": 312
+    }
+   },
+   "actions": null,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "Close the ledger",
+     "id": "sh-radio-dismiss",
+     "x": 21,
+     "y": 362,
+     "w": 280,
+     "h": 50,
+     "b": 412,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "CYPRESS VAULT \u00b7 TOLLMEN LEDGER\nRuth Bell died 3 October \u2014 before Eli arrived.\nLedger: Ruth Bell died 3 October, before Eli came. Families were charged for lette",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 4,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "07:51\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Finish the Tollmen beat yo"
+    }
+   ],
+   "orbs": []
+  },
+  "390_ledger_choice": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 304,
+    "b": 360
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 109,
+    "ch": 109,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 119,
+     "w": 344,
+     "h": 109,
+     "b": 229
+    }
+   },
+   "actions": 2,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "1. Say nothing",
+     "id": null,
+     "choice": "keep-silent",
+     "x": 23,
+     "y": 239,
+     "w": 344,
+     "h": 50,
+     "b": 289,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 23,
+     "y": 297,
+     "w": 344,
+     "h": 50,
+     "b": 347,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "CYPRESS VAULT \u00b7 TOLLMEN LEDGER\n\nLedger: Ruth Bell died 3 October, before Eli came. Families were charged for letters to the dead: Bell 6, Tate 4, Mercer 5. The ",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 5,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "07:52\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Finish the Tollmen beat yo"
+    }
+   ],
+   "orbs": []
+  },
+  "390_l6_resolve": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 374,
+    "h": 349,
+    "b": 405
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 60,
+    "ch": 60,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 344,
+     "h": 60,
+     "b": 158
+    }
+   },
+   "actions": 5,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. Confront Pike",
+     "id": null,
+     "choice": "confront",
+     "x": 23,
+     "y": 168,
+     "w": 344,
+     "h": 50,
+     "b": 218,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Tell the families",
+     "id": null,
+     "choice": "families",
+     "x": 23,
+     "y": 226,
+     "w": 344,
+     "h": 50,
+     "b": 276,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. Take a cut",
+     "id": null,
+     "choice": "cut",
+     "x": 23,
+     "y": 284,
+     "w": 344,
+     "h": 50,
+     "b": 334,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "4. Leave the road",
+     "id": null,
+     "choice": "leave",
+     "x": 23,
+     "y": 342,
+     "w": 168,
+     "h": 50,
+     "b": 392,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 199,
+     "y": 342,
+     "w": 168,
+     "h": 50,
+     "b": 392,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "THE ROAD \u00b7 RESOLVE\n\nThe ledger is out. Pike, the families, a cut, or the road. Eli picks.\n\n1. Confront Pike\n2. Tell the families\n3. Take a cut\n4. Leave the road",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 8,
+    "overlaps": [
+     {
+      "a": "el2",
+      "b": "gb-btn",
+      "w": 33,
+      "h": 44,
+      "area": 1452
+     }
+    ],
+    "ok": false
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "08:04\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Finish the Tollmen beat yo"
+    }
+   ],
+   "orbs": []
+  },
+  "390_ending": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "radio",
+   "cardCls": "sh-radio-card sh-radio-tall sh-on",
+   "rect": {
+    "x": 8,
+    "y": 150,
+    "w": 374,
+    "h": 419,
+    "b": 569
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-radio-body",
+    "sh": 247,
+    "ch": 247,
+    "scrollable": false,
+    "rect": {
+     "x": 22,
+     "y": 209,
+     "w": 346,
+     "h": 247,
+     "b": 456
+    }
+   },
+   "actions": null,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "What came next",
+     "id": "sh-radio-dismiss",
+     "x": 22,
+     "y": 506,
+     "w": 346,
+     "h": 52,
+     "b": 558,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "ENDING \u00b7 DAY 1\nTHE HORNS COME DOWN\nThe road is Eli\u2019s.\n\nEli stood at Redrock and faced Pike.\nThe horn signs came down in Rogersville.\nRedrock still charges the t",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 4,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "08:05\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Free roam \u2014 the main story"
+    }
+   ],
+   "orbs": []
+  },
+  "390_epilogue": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "radio",
+   "cardCls": "sh-radio-card sh-radio-tall sh-on",
+   "rect": {
+    "x": 8,
+    "y": 150,
+    "w": 374,
+    "h": 312,
+    "b": 462
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-radio-body",
+    "sh": 181,
+    "ch": 181,
+    "scrollable": false,
+    "rect": {
+     "x": 22,
+     "y": 209,
+     "w": 346,
+     "h": 181,
+     "b": 390
+    }
+   },
+   "actions": null,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "Credits",
+     "id": "sh-radio-dismiss",
+     "x": 22,
+     "y": 399,
+     "w": 346,
+     "h": 52,
+     "b": 451,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "EPILOGUE \u00b7 ROGERSVILLE\nWhat came next.\nSAM \u2014 Sam keeps his name and his place. The coat tag reads SAMUEL THADBERRY.\nNATHAN \u2014 Nathan keeps the wall at 1205 and s",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 4,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "08:09\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Free roam \u2014 the main story"
+    }
+   ],
+   "orbs": []
+  },
+  "390_credits": {
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "kind": "radio",
+   "cardCls": "sh-radio-card sh-radio-tall sh-on",
+   "rect": {
+    "x": 8,
+    "y": 150,
+    "w": 374,
+    "h": 293,
+    "b": 443
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-radio-body",
+    "sh": 148,
+    "ch": 148,
+    "scrollable": false,
+    "rect": {
+     "x": 22,
+     "y": 209,
+     "w": 346,
+     "h": 148,
+     "b": 357
+    }
+   },
+   "actions": null,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "New game \u2014 story only",
+     "id": "sh-radio-replay",
+     "x": 22,
+     "y": 366,
+     "w": 169,
+     "h": 66,
+     "b": 432,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Return to the lot",
+     "id": "sh-radio-dismiss",
+     "x": 199,
+     "y": 366,
+     "w": 169,
+     "h": 66,
+     "b": 432,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "CREDITS\nRogersville Skate World\nRogersville, Alabama \u2014 a stylized town built from open data.\nthree.js r169 (MIT). Quaternius and Kenney models (CC0).\nWorld data",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 5,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "08:10\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 94,
+     "b": 144,
+     "t": "Free roam \u2014 the main story"
+    }
+   ],
+   "orbs": []
+  },
+  "390_arrival": {
+   "kind": "arrival",
+   "cardCls": "sh-arrival-panel",
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "rect": {
+    "x": 12,
+    "y": 238,
+    "w": 366,
+    "h": 367,
+    "b": 606
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-arrival-body",
+    "sh": 169,
+    "ch": 169,
+    "scrollable": false
+   },
+   "btns": [
+    {
+     "t": "Read Ruth\u2019s letter",
+     "x": 30,
+     "y": 476,
+     "w": 330,
+     "h": 52,
+     "b": 528,
+     "inside": true,
+     "hit": true,
+     "id": "sh-arrival-read"
+    },
+    {
+     "t": "Ride on",
+     "x": 30,
+     "y": 536,
+     "w": 330,
+     "h": 52,
+     "b": 588,
+     "inside": true,
+     "hit": true,
+     "id": "sh-arrival-dismiss"
+    }
+   ],
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 5,
+    "overlaps": [],
+    "ok": true
+   }
+  },
+  "390_letter": {
+   "kind": "letter",
+   "cardCls": "sh-letter-panel",
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "rect": {
+    "x": 12,
+    "y": 86,
+    "w": 366,
+    "h": 671,
+    "b": 758
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-letter-body",
+    "sh": 538,
+    "ch": 538,
+    "scrollable": false
+   },
+   "btns": [
+    {
+     "t": "Back to the road",
+     "x": 30,
+     "y": 688,
+     "w": 330,
+     "h": 52,
+     "b": 740,
+     "inside": true,
+     "hit": true,
+     "id": "sh-letter-close"
+    }
+   ],
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 4,
+    "overlaps": [],
+    "ok": true
+   }
+  },
+  "390_l5_bounty": {
+   "kind": "radio",
+   "vw": 390,
+   "vh": 844,
+   "cardOpen": true,
+   "rect": {
+    "x": 8,
+    "y": 150,
+    "w": 306,
+    "h": 288,
+    "b": 438
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-radio-body",
+    "sh": 90,
+    "ch": 90,
+    "scrollable": false
+   },
+   "btns": [
+    {
+     "t": "Got it",
+     "x": 21,
+     "y": 379,
+     "w": 280,
+     "h": 50,
+     "b": 429,
+     "inside": true,
+     "hit": true,
+     "id": "sh-radio-dismiss"
+    }
+   ],
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": true,
+    "checked": 4,
+    "overlaps": [],
+    "ok": true
+   },
+   "text": "WATERLOO BOUNTY POSTER"
+  }
+ },
+ "hud": {
+  "day_390": {
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 228,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:06 DAY 1 Dawn"
+    },
+    {
+     "id": "sh-panel sh-haul",
+     "x": 8,
+     "y": 8,
+     "w": 330,
+     "h": 34,
+     "b": 42
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 208,
+     "h": 52,
+     "b": 102
+    },
+    {
+     "id": "sh-week",
+     "x": 8,
+     "y": 154,
+     "w": 208,
+     "h": 47,
+     "b": 201
+    }
+   ],
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": false,
+    "checked": 14,
+    "overlaps": [],
+    "ok": true
+   },
+   "shot": "f13_390_day.png"
+  },
+  "toast_390": {
+   "rect": {
+    "x": 98,
+    "y": 292,
+    "w": 195,
+    "h": 57,
+    "b": 349
+   },
+   "centreX": 195.5,
+   "viewportCentreX": 195,
+   "sh": 114,
+   "ch": 55,
+   "fs": "15px",
+   "text": "Rivets: the Relay still runs and Eli still rides. Keep the board under you and stay off the highway.",
+   "shot": "f13_390_toast.png"
+  },
+  "build_390": {
+   "body": "rsw-touch rsw-playing survival-mode build-mode bb-panel-open",
+   "panel": {
+    "x": 6,
+    "y": 346,
+    "w": 378,
+    "h": 490,
+    "b": 836
+   },
+   "scroll": [
+    488,
+    488
+   ],
+   "btnsVisible": 17,
+   "covered": [],
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": false,
+    "checked": 21,
+    "overlaps": [],
+    "ok": true
+   },
+   "orbs": [],
+   "shot": "f13_390_build.png"
+  },
+  "pause_390": {
+   "overlay": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 844
+   },
+   "btnCount": 13,
+   "first": {
+    "t": "RESUME",
+    "h": 50
+   },
+   "radioBtn": {
+    "t": "Radio",
+    "x": 29,
+    "y": 136,
+    "w": 322,
+    "h": 46
+   },
+   "optionsBtn": {
+    "x": 29,
+    "y": 186,
+    "w": 322,
+    "h": 46
+   },
+   "audit": {
+    "ok": false,
+    "overlaps": [
+     "pause-radio-btn\u00d7noir-btn 27\u00d725.8",
+     "pause-radio-btn\u00d7gb-btn 27\u00d712.2",
+     "options-btn\u00d7gb-btn 27\u00d727.8",
+     "resume-btn\u00d7noir-btn 27\u00d714.2"
+    ],
+    "note": "occluded rail buttons z7 under the pause overlay z8; elementFromPoint at (50,100/150/200) = resume/radio/options buttons"
+   },
+   "shot": "f13_390_pause.png"
+  },
+  "options_390": {
+   "panel": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 844
+   },
+   "scroll": [
+    844,
+    844
+   ],
+   "btns": [
+    {
+     "t": "Off",
+     "w": 104,
+     "h": 50
+    },
+    {
+     "t": "Normal",
+     "w": 104,
+     "h": 50
+    },
+    {
+     "t": "On",
+     "w": 104,
+     "h": 50
+    },
+    {
+     "t": "Off",
+     "w": 104,
+     "h": 50
+    },
+    {
+     "t": "Normal",
+     "w": 104,
+     "h": 50
+    },
+    {
+     "t": "Done",
+     "w": 330,
+     "h": 50
+    }
+   ],
+   "audit": {
+    "ok": false,
+    "note": "occluded pause buttons under the options overlay"
+   },
+   "shot": "f13_390_options.png"
+  },
+  "map_390": {
+   "sheet": {
+    "cls": "rm-mapwrap",
+    "x": 13,
+    "y": 181,
+    "w": 349,
+    "h": 240,
+    "b": 422
+   },
+   "map": {
+    "x": 13,
+    "y": 181,
+    "w": 349,
+    "h": 218,
+    "b": 400
+   },
+   "close": {
+    "cls": "rm-close",
+    "x": 329,
+    "y": 112,
+    "w": 48,
+    "h": 48
+   },
+   "minimap": {
+    "vis": false,
+    "z": 6
+   },
+   "audit": {
+    "ok": false,
+    "note": "touch orbs under the map sheet; elementFromPoint at stick/use/go = rm-poi-name / rm-poi / rm-pill (the sheet is on top)"
+   },
+   "shot": "f13_390_map.png"
+  },
+  "kit_390": {
+   "overlay": {
+    "id": "fk-overlay",
+    "z": 72,
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 844
+   },
+   "panel": {
+    "cls": "fk-panel",
+    "x": 0,
+    "y": 84,
+    "w": 390,
+    "h": 760,
+    "b": 844
+   },
+   "tabs": [
+    {
+     "t": "Traps",
+     "x": 13,
+     "y": 162,
+     "w": 117,
+     "h": 48
+    },
+    {
+     "t": "Beacon",
+     "x": 136,
+     "y": 162,
+     "w": 117,
+     "h": 48
+    }
+   ],
+   "placeBtns": [
+    {
+     "t": "Place Snare",
+     "x": 24,
+     "y": 452,
+     "w": 342,
+     "h": 48
+    },
+    {
+     "t": "Place Spike Strip",
+     "x": 24,
+     "y": 615,
+     "w": 342,
+     "h": 48
+    },
+    {
+     "t": "Place Tin Alarm",
+     "x": 24,
+     "y": 778,
+     "w": 342,
+     "h": 48
+    }
+   ],
+   "close": {
+    "cls": "fk-close",
+    "x": 329,
+    "y": 95,
+    "w": 48,
+    "h": 48
+   },
+   "audit": {
+    "ok": false,
+    "note": "touch orbs under the kit sheet; elementFromPoint at stick = fk-desc"
+   },
+   "shot": "f13_390_kit.png"
+  },
+  "lot_prompt_390": {
+   "visible": true,
+   "rect": {
+    "x": 98,
+    "y": 518,
+    "w": 195,
+    "h": 74,
+    "b": 592
+   },
+   "txt": "Claim this lot 1205 Turner Lindsey white",
+   "audit": {
+    "w": 390,
+    "h": 844,
+    "cardOpen": false,
+    "checked": 15,
+    "overlaps": [
+     {
+      "a": "rsw-stick",
+      "b": "bb-action",
+      "w": 22.5,
+      "h": 74,
+      "area": 1666
+     }
+    ],
+    "ok": false
+   },
+   "orbs": [
+    "rsw-stick",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge",
+    "rsw-cycle",
+    "rsw-go"
+   ]
+  },
+  "orbs_390": {
+   "survival": [
+    "rsw-stick",
+    "rsw-go",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge"
+   ],
+   "stripRow": [
+    "rsw-cycle"
+   ],
+   "count_control_orbs": 5,
+   "note": "rsw-reload not shown: no firearm drawn in this run",
+   "shot": "f13_390_day.png"
+  },
+  "modals": {
+   "ending_390": {
+    "rsw-weapon-strip": "hidden",
+    "rsw-touch": "hidden",
+    "use-btn": "hidden",
+    "f12-help-btn": "hidden",
+    "build-btn": "hidden",
+    "rsw-map-btn": "hidden",
+    "rsw-kit-btn": "hidden",
+    "toast": "hidden",
+    "sh-toast": "hidden",
+    "sh-week": "hidden",
+    "audit": {
+     "ok": true,
+     "overlaps": []
+    },
+    "BUT_see_finding_2": "guide plate #guide-hud/.sh-objective stays visible in the post-game guide-free-roam state"
+   },
+   "ending_360": {
+    "rsw-weapon-strip": "hidden",
+    "build-btn": "hidden",
+    "rsw-map-btn": "hidden",
+    "rsw-kit-btn": "hidden",
+    "rsw-touch": "hidden",
+    "use-btn": "hidden",
+    "f12-help-btn": "hidden",
+    "toast": "hidden",
+    "raid-banner": "hidden",
+    "sh-toast": "hidden",
+    "sh-week": "hidden",
+    "sh-objective": "VISIBLE (finding 2)",
+    "cardOpen": true,
+    "body": "rsw-touch rsw-playing survival-mode card-open ending-open guide-active guide-free-roam",
+    "audit": {
+     "ok": true,
+     "overlaps": []
+    }
+   }
+  }
+ },
+ "cards360": {
+  "arrival": {
+   "vw": 360,
+   "vh": 780,
+   "cardOpen": true,
+   "kind": "arrival",
+   "cardCls": "sh-arrival-panel",
+   "rect": {
+    "x": 12,
+    "y": 206,
+    "w": 336,
+    "h": 367,
+    "b": 574
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-arrival-body",
+    "sh": 169,
+    "ch": 169,
+    "scrollable": false,
+    "rect": {
+     "x": 30,
+     "y": 260,
+     "w": 300,
+     "h": 169,
+     "b": 430
+    }
+   },
+   "actions": null,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "Read Ruth\u2019s letter",
+     "id": "sh-arrival-read",
+     "x": 30,
+     "y": 444,
+     "w": 300,
+     "h": 52,
+     "b": 496,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Ride on",
+     "id": "sh-arrival-dismiss",
+     "x": 30,
+     "y": 504,
+     "w": 300,
+     "h": 52,
+     "b": 556,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "DAY 1 \u00b7 THE QUIET\nEli Thadberry, 24, Relay courier out of Waterloo.\nRuth Bell\u2019s letter for her son Nathan is in your bag.\nYour board is just ahead \u2014 Annie\u2019s cre",
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": true,
+    "checked": 5,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 198,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:00\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 178,
+     "h": 52,
+     "b": 102,
+     "t": "Grab your board"
+    }
+   ],
+   "orbs": []
+  },
+  "day": {
+   "vw": 360,
+   "vh": 780,
+   "cardOpen": false,
+   "kind": null,
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": false,
+    "checked": 14,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 198,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:00\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-panel sh-haul",
+     "x": 8,
+     "y": 8,
+     "w": 300,
+     "h": 34,
+     "b": 42,
+     "t": "10\n2\n6\n0\n0\n5\n0\nHAUL 0 \u00b7 AT"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 178,
+     "h": 52,
+     "b": 102,
+     "t": "Grab your board"
+    },
+    {
+     "id": "sh-week",
+     "x": 8,
+     "y": 154,
+     "w": 178,
+     "h": 61,
+     "b": 215,
+     "t": "ONE WEEK TO PREPARE\n3 days"
+    }
+   ],
+   "orbs": [
+    "rsw-stick",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge",
+    "rsw-cycle",
+    "rsw-go"
+   ]
+  },
+  "l2_checkpoints": {
+   "vw": 360,
+   "vh": 780,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 344,
+    "h": 425,
+    "b": 481
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 109,
+    "ch": 109,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 314,
+     "h": 109,
+     "b": 208
+    }
+   },
+   "actions": 5,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. Pay the toll (4 chits)",
+     "id": null,
+     "choice": "pay",
+     "x": 23,
+     "y": 218,
+     "w": 314,
+     "h": 50,
+     "b": 268,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Run the roadblock on the skate",
+     "id": null,
+     "choice": "run",
+     "x": 23,
+     "y": 276,
+     "w": 314,
+     "h": 68,
+     "b": 344,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. Ally with the Tollmen",
+     "id": null,
+     "choice": "ally",
+     "x": 23,
+     "y": 352,
+     "w": 314,
+     "h": 50,
+     "b": 402,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "4. Go criminal \u2014 fight the Tollmen",
+     "id": null,
+     "choice": "criminal",
+     "x": 23,
+     "y": 410,
+     "w": 153,
+     "h": 58,
+     "b": 468,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 184,
+     "y": 410,
+     "w": 153,
+     "h": 58,
+     "b": 468,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "REDROCK TOLL CHECKPOINT\n\nThe Tollmen hold the road. Pick how to pass. The Redrock barriers stand at the toll setting. Two posts, a board, a painted seal.\n\n1. Pa",
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": true,
+    "checked": 8,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 198,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:10\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 178,
+     "h": 111,
+     "b": 161,
+     "t": "Face the toll checkpoint a"
+    }
+   ],
+   "orbs": []
+  },
+  "l6_resolve": {
+   "vw": 360,
+   "vh": 780,
+   "cardOpen": true,
+   "kind": "dialogue",
+   "cardCls": "open late-card dlg-many",
+   "rect": {
+    "x": 8,
+    "y": 56,
+    "w": 344,
+    "h": 349,
+    "b": 405
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "dlg-body",
+    "sh": 60,
+    "ch": 60,
+    "scrollable": false,
+    "rect": {
+     "x": 23,
+     "y": 98,
+     "w": 314,
+     "h": 60,
+     "b": 158
+    }
+   },
+   "actions": 5,
+   "dlgMany": true,
+   "btns": [
+    {
+     "t": "1. Confront Pike",
+     "id": null,
+     "choice": "confront",
+     "x": 23,
+     "y": 168,
+     "w": 314,
+     "h": 50,
+     "b": 218,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "2. Tell the families",
+     "id": null,
+     "choice": "families",
+     "x": 23,
+     "y": 226,
+     "w": 314,
+     "h": 50,
+     "b": 276,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "3. Take a cut",
+     "id": null,
+     "choice": "cut",
+     "x": 23,
+     "y": 284,
+     "w": 314,
+     "h": 50,
+     "b": 334,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "4. Leave the road",
+     "id": null,
+     "choice": "leave",
+     "x": 23,
+     "y": 342,
+     "w": 153,
+     "h": 50,
+     "b": 392,
+     "inside": true,
+     "hit": true
+    },
+    {
+     "t": "Walk away",
+     "id": null,
+     "x": 184,
+     "y": 342,
+     "w": 153,
+     "h": 50,
+     "b": 392,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "THE ROAD \u00b7 RESOLVE\n\nThe ledger is out. Pike, the families, a cut, or the road. Eli picks.\n\n1. Confront Pike\n2. Tell the families\n3. Take a cut\n4. Leave the road",
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": true,
+    "checked": 8,
+    "overlaps": [
+     {
+      "a": "el2",
+      "b": "gb-btn",
+      "w": 33,
+      "h": 44,
+      "area": 1452
+     }
+    ],
+    "ok": false
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 198,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:22\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 178,
+     "h": 94,
+     "b": 144,
+     "t": "Finish the Tollmen beat yo"
+    }
+   ],
+   "orbs": []
+  },
+  "ending": {
+   "vw": 360,
+   "vh": 780,
+   "cardOpen": true,
+   "kind": "radio",
+   "cardCls": "sh-radio-card sh-radio-tall sh-on",
+   "rect": {
+    "x": 8,
+    "y": 150,
+    "w": 344,
+    "h": 386,
+    "b": 536
+   },
+   "insideViewport": true,
+   "body": {
+    "sel": "sh-radio-body",
+    "sh": 214,
+    "ch": 214,
+    "scrollable": false,
+    "rect": {
+     "x": 22,
+     "y": 209,
+     "w": 316,
+     "h": 214,
+     "b": 423
+    }
+   },
+   "actions": null,
+   "dlgMany": false,
+   "btns": [
+    {
+     "t": "What came next",
+     "id": "sh-radio-dismiss",
+     "x": 22,
+     "y": 473,
+     "w": 316,
+     "h": 52,
+     "b": 525,
+     "inside": true,
+     "hit": true
+    }
+   ],
+   "text": "ENDING \u00b7 DAY 1\nTHE HORNS COME DOWN\nThe road is Eli\u2019s.\n\nEli stood at Redrock and faced Pike.\nThe horn signs came down in Rogersville.\nRedrock still charges the t",
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": true,
+    "checked": 4,
+    "overlaps": [],
+    "ok": true
+   },
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 198,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110,
+     "t": "06:27\nDAY 1\nDawn"
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 178,
+     "h": 111,
+     "b": 161,
+     "t": "Free roam \u2014 the main story"
+    }
+   ],
+   "orbs": []
+  }
+ },
+ "hud360": {
+  "pause": {
+   "bs": [
+    {
+     "t": "RESUME",
+     "x": 29,
+     "y": 59,
+     "w": 302,
+     "h": 50,
+     "b": 109
+    },
+    {
+     "t": "Radio",
+     "x": 29,
+     "y": 113,
+     "w": 302,
+     "h": 46,
+     "b": 159
+    },
+    {
+     "t": "Options",
+     "x": 29,
+     "y": 163,
+     "w": 302,
+     "h": 46,
+     "b": 209
+    },
+    {
+     "t": "Restart",
+     "x": 29,
+     "y": 213,
+     "w": 302,
+     "h": 46,
+     "b": 259
+    },
+    {
+     "t": "Quit to title",
+     "x": 29,
+     "y": 263,
+     "w": 302,
+     "h": 46,
+     "b": 309
+    },
+    {
+     "t": "Sound: on",
+     "x": 29,
+     "y": 313,
+     "w": 302,
+     "h": 46,
+     "b": 359
+    },
+    {
+     "t": "Skate",
+     "x": 29,
+     "y": 475,
+     "w": 149,
+     "h": 46,
+     "b": 521
+    },
+    {
+     "t": "Walk",
+     "x": 182,
+     "y": 475,
+     "w": 149,
+     "h": 46,
+     "b": 521
+    },
+    {
+     "t": "Longboard",
+     "x": 29,
+     "y": 533,
+     "w": 302,
+     "h": 46,
+     "b": 579
+    },
+    {
+     "t": "Ruth\u2019s letter",
+     "x": 29,
+     "y": 583,
+     "w": 302,
+     "h": 46,
+     "b": 629
+    },
+    {
+     "t": "Journal",
+     "x": 29,
+     "y": 633,
+     "w": 302,
+     "h": 46,
+     "b": 679
+    },
+    {
+     "t": "Move base here \u2014 a",
+     "x": 29,
+     "y": 683,
+     "w": 302,
+     "h": 46,
+     "b": 729
+    },
+    {
+     "t": "Credits",
+     "x": 29,
+     "y": 733,
+     "w": 302,
+     "h": 46,
+     "b": 779
+    }
+   ],
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": false,
+    "checked": 17,
+    "overlaps": [
+     {
+      "a": "pause-radio-btn",
+      "b": "noir-btn",
+      "w": 27,
+      "h": 41.4,
+      "area": 1118
+     },
+     {
+      "a": "options-btn",
+      "b": "gb-btn",
+      "w": 27,
+      "h": 39.4,
+      "area": 1064
+     },
+     {
+      "a": "restart-btn",
+      "b": "gb-btn",
+      "w": 27,
+      "h": 0.6,
+      "area": 16
+     }
+    ],
+    "ok": false
+   }
+  },
+  "options": {
+   "panel": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 780,
+    "b": 780
+   },
+   "scroll": [
+    780,
+    780
+   ],
+   "bs": [
+    {
+     "t": "Off",
+     "x": 229,
+     "y": 237,
+     "w": 104,
+     "h": 50,
+     "b": 287
+    },
+    {
+     "t": "Normal",
+     "x": 229,
+     "y": 294,
+     "w": 104,
+     "h": 50,
+     "b": 344
+    },
+    {
+     "t": "On",
+     "x": 229,
+     "y": 351,
+     "w": 104,
+     "h": 50,
+     "b": 401
+    },
+    {
+     "t": "Off",
+     "x": 229,
+     "y": 408,
+     "w": 104,
+     "h": 50,
+     "b": 458
+    },
+    {
+     "t": "Normal",
+     "x": 229,
+     "y": 465,
+     "w": 104,
+     "h": 50,
+     "b": 515
+    },
+    {
+     "t": "Done",
+     "x": 27,
+     "y": 528,
+     "w": 306,
+     "h": 50,
+     "b": 578
+    }
+   ]
+  },
+  "day_360": {
+   "topBand": [
+    {
+     "id": "sh-panel sh-clock",
+     "x": 198,
+     "y": 48,
+     "w": 154,
+     "h": 62,
+     "b": 110
+    },
+    {
+     "id": "sh-panel sh-haul",
+     "x": 8,
+     "y": 8,
+     "w": 300,
+     "h": 34,
+     "b": 42
+    },
+    {
+     "id": "sh-objective",
+     "x": 8,
+     "y": 50,
+     "w": 178,
+     "h": 52,
+     "b": 102
+    },
+    {
+     "id": "sh-week",
+     "x": 8,
+     "y": 154,
+     "w": 178,
+     "h": 61,
+     "b": 215
+    }
+   ],
+   "audit": {
+    "w": 360,
+    "h": 780,
+    "cardOpen": false,
+    "checked": 14,
+    "overlaps": [],
+    "ok": true
+   },
+   "orbs": [
+    "rsw-stick",
+    "rsw-use",
+    "rsw-crouch",
+    "rsw-dodge",
+    "rsw-cycle",
+    "rsw-go"
+   ],
+   "shot": "f13_360_day.png"
+  }
+ }
+}

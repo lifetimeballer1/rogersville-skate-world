@@ -43,6 +43,7 @@ import {
 } from '../../web/f10_choices.js';
 import { RESOLVE_CHOICES_ALL } from '../../web/mid_late_arcs.js';
 import * as F12 from '../../web/f12_tutorial.js';
+import * as F13 from '../../web/f13_phone_ui.js';
 import { nightProfile } from '../../web/night_ramp.js';
 import { dayLengthFor } from '../../web/day_cycle.js';
 import { createNightRaid } from '../../web/night_raid.js';
@@ -70,6 +71,7 @@ function loadFiles() {
     story: read('web/story_state.js'),
     haulF5: existsSync(join(ROOT, 'web/haul_f5.js')) ? read('web/haul_f5.js') : '',
     fieldKit: read('web/field_kit.js'),
+    riskMapUi: read('web/risk_map_ui.js'),
     weaponsJs: read('web/weapons.js'),
     lootTables: JSON.parse(read('data/game/loot_tables.json')),
     journalUi: existsSync(join(ROOT, 'web/journal_ui.js')) ? read('web/journal_ui.js') : '',
@@ -81,6 +83,7 @@ function loadFiles() {
     f10: read('web/f10_choices.js'),
     f11: existsSync(join(ROOT, 'web/f11_endings.js')) ? read('web/f11_endings.js') : '',
     f12: existsSync(join(ROOT, 'web/f12_tutorial.js')) ? read('web/f12_tutorial.js') : '',
+    f13: existsSync(join(ROOT, 'web/f13_phone_ui.js')) ? read('web/f13_phone_ui.js') : '',
   };
 }
 
@@ -1272,6 +1275,13 @@ const CHECKS = [
   { id: 'f12-teach-once', finding: 'F12', kind: 'module+source', run: (f) => checkF12TeachOnce(f) },
   { id: 'f12-help-answers', finding: 'F12', kind: 'module+source', run: (f) => checkF12HelpAnswers(f) },
   { id: 'f12-options-work', finding: 'F12', kind: 'module+css+box', run: (f) => checkF12OptionsWork(f) },
+  { id: 'f13-modal-rule', finding: 'F13', kind: 'css+source', run: (f) => checkF13ModalRule(f) },
+  { id: 'f13-card-layout', finding: 'F13', kind: 'css+module+source', run: (f) => checkF13CardLayout(f) },
+  { id: 'f13-type-scale', finding: 'F13', kind: 'css+module', run: (f) => checkF13TypeScale(f) },
+  { id: 'f13-top-band', finding: 'F13', kind: 'module+box', run: (f) => checkF13TopBand(f) },
+  { id: 'f13-orb-budget', finding: 'F13', kind: 'module+css+box', run: (f) => checkF13OrbBudget(f) },
+  { id: 'f13-no-overlap', finding: 'F13', kind: 'module+box', run: (f) => checkF13NoOverlap(f) },
+  { id: 'f13-map-kit-screens', finding: 'F13', kind: 'css', run: (f) => checkF13MapKit(f) },
 ];
 
 // F10 fix pass: radio cards (ending, council notice, Ruth reveal, bounty, toll
@@ -1670,4 +1680,156 @@ function checkF11PostGamePersists(files) {
   pg = m.markReturnedToLot(pg);
   if (JSON.stringify(m.normalizePostGame(JSON.parse(JSON.stringify(pg)))) !== JSON.stringify(pg)) return { ok: false, detail: 'post-game flag does not survive a reload' };
   return { ok: true, detail: 'post-game flag saved + reloaded, last call once, Return to the lot marked, new game resets story only' };
+}
+
+// F13: phone UI overhaul at 390x844 and 360x780.
+function checkF13ModalRule(files) {
+  const f13 = files.f13 || '';
+  if (!/export function phoneUiCss\(/.test(f13)) return { ok: false, detail: 'web/f13_phone_ui.js missing' };
+  const css = F13.phoneUiCss();
+  const must = ['#rsw-map-btn', '#rsw-kit-btn', '#build-btn', '#rsw-weapon-strip', '#rsw-survival-hud .sh-haul', '#toast', '.sh-teach', '#f12-help-btn', '#rsw-touch', '#use-btn', '#rsw-cycle', '#rsw-reload', '#noir-btn', '#gb-btn', '#pause-btn', '#rsw-survival-hud .sh-clock'];
+  for (const sel of must) {
+    if (!F13.MODAL_HIDE.includes(sel)) return { ok: false, detail: sel + ' is not in the modal hide list' };
+    if (!css.includes('body.card-open ' + sel)) return { ok: false, detail: 'no body.card-open rule hides ' + sel };
+  }
+  if (!/body\.card-open #rsw-map-btn, body\.card-open #rsw-kit-btn/.test(css)) return { ok: false, detail: 'modal rule list malformed' };
+  if (!/body\.survival-mode\.card-open #guide-hud\.guide-on[\s\S]*?display: none !important;/.test(css)) return { ok: false, detail: 'the card-open rule does not outrank the free-roam guide plate (guide plate would stay behind the ending card)' };
+  if (!/body\.survival-mode\.card-open #rsw-survival-hud \.sh-objective\.sh-on/.test(css)) return { ok: false, detail: 'the card-open rule does not outrank the forced .sh-objective.sh-on display' };
+  if (/body\.card-open #rsw-survival-hud \.sh-radio-card/.test(css) || /body\.card-open #npc-dialogue/.test(css)) return { ok: false, detail: 'modal rule hides the card itself' };
+  if (!/function syncCardOpen\(\)[\s\S]*?classList\.toggle\('card-open', open\)/.test(files.game)) return { ok: false, detail: 'game.js does not keep body.card-open in sync' };
+  if (!/function tickF12Teach\(dt\) \{\n  syncCardOpen\(\);/.test(files.game)) return { ok: false, detail: 'card-open is not refreshed each tick' };
+  if (!files.html.includes('id="pause-radio-btn"')) return { ok: false, detail: 'no Radio button in Pause (index.html)' };
+  if (!/getElementById\('pause-radio-btn'\)[\s\S]*?openStoryPanel/.test(files.game)) return { ok: false, detail: 'Pause Radio button is not wired to the radio/letter sheet' };
+  return { ok: true, detail: 'one modal rule: body.card-open hides rail, strip, haul, toast, teach, help and touch; card never hides itself; Radio lives in Pause' };
+}
+function checkF13CardLayout(files) {
+  const css = F13.phoneUiCss();
+  if (F13.CARD_MAX_ACTIONS !== 3) return { ok: false, detail: 'CARD_MAX_ACTIONS is not 3' };
+  if (!/body\.survival-mode #npc-dialogue \{[\s\S]*?flex-direction: column;[\s\S]*?overflow: hidden;/.test(css)) return { ok: false, detail: '#npc-dialogue is not a flex column with hidden overflow' };
+  if (!/#npc-dialogue \.dlg-body \{ flex: 0 1 auto; min-height: 0; overflow-y: auto;/.test(css)) return { ok: false, detail: 'card body is not the scrolling region' };
+  if (!/#npc-dialogue \.dlg-actions \{ flex: 0 0 auto; display: grid;/.test(css)) return { ok: false, detail: 'card actions are not pinned in a grid footer' };
+  if (!/#npc-dialogue\.dlg-many \.dlg-actions \{ grid-template-columns: 1fr 1fr; \}/.test(css)) return { ok: false, detail: 'extra choices do not share one compact row' };
+  if (!/#npc-dialogue\.dlg-many \.dlg-actions button:nth-child\(-n\+3\) \{ grid-column: 1 \/ -1; \}/.test(css)) return { ok: false, detail: 'the first three actions are not the full-width primaries' };
+  if (!/#npc-dialogue \.dlg-actions button \{[^}]*min-height: 50px; font-size: 18px;/.test(css)) return { ok: false, detail: 'card buttons under 50 px / 18 px' };
+  if (!files.html.includes('#npc-dialogue button { min-height: 50px; font-size: 18px; }')) return { ok: false, detail: 'phone #npc-dialogue button rule changed' };
+  const plan3 = F13.cardPlan(['H2', 'P', 'BUTTON', 'BUTTON', 'BUTTON']);
+  const plan5 = F13.cardPlan(['H2', 'P', 'BUTTON', 'BUTTON', 'BUTTON', 'BUTTON', 'BUTTON']);
+  if (plan3.many || plan3.primary !== 3 || plan3.extra !== 0) return { ok: false, detail: 'a 3-choice card is not 3 primaries' };
+  if (!plan5.many || plan5.primary !== 3 || plan5.extra !== 2) return { ok: false, detail: 'a 5-choice card is not 3 primaries + 2 extra' };
+  if (!/function f13ArrangeCard\(box\)[\s\S]*?dataset\.actions = String\(actions\.children\.length\)[\s\S]*?classList\.toggle\('dlg-many', actions\.children\.length > 3\)/.test(files.game)) return { ok: false, detail: 'f13ArrangeCard does not wrap the card' };
+  if (!/new MutationObserver\(run\)[\s\S]*?observe\(box, \{ childList: true \}\)/.test(files.game)) return { ok: false, detail: 'the card arranger is not wired to #npc-dialogue' };
+  const mH = css.match(/max-height: calc\(100dvh - (\d+)px/);
+  if (!mH || 844 - Number(mH[1]) < 480) return { ok: false, detail: 'phone card max-height is under 480 px' };
+  return { ok: true, detail: `card = title + scrolling .dlg-body + pinned .dlg-actions; 3 primary actions max, extra choices in one 2-up row; buttons 50 px; phone cap ${844 - Number(mH[1])} px` };
+}
+function checkF13TypeScale(files) {
+  const css = F13.phoneUiCss();
+  if (F13.TYPE_SCALE.dialogue !== 18 || F13.TYPE_SCALE.body !== 15 || F13.TYPE_SCALE.label !== 12) return { ok: false, detail: 'type scale constants are not 18/15/12' };
+  const want = [
+    [/body\.survival-mode #npc-dialogue h2 \{ font-size: 18px;/, 'dialogue title 18 px'],
+    [/body\.survival-mode #npc-dialogue p \{ font-size: 18px;/, 'dialogue body 18 px'],
+    [/body\.survival-mode #guide-text \{ font-size: 15px !important;/, 'guide plate text 15 px'],
+    [/\.sh-objective \{\n  font-size: 15px !important;/, 'objective plate 15 px'],
+    [/\.sh-objective \.sh-step \{ font-size: 12px !important;/, 'step label 12 px'],
+    [/\.sh-week-k \{ font-size: 12px !important;/, 'week label 12 px'],
+    [/\.sh-goal, body\.survival-mode #rsw-survival-hud \.sh-raid \{\n  font-size: 15px !important;/, 'goal / raid line 15 px'],
+  ];
+  for (const [re, what] of want) if (!re.test(css)) return { ok: false, detail: 'missing: ' + what };
+  if (!/-webkit-line-clamp: unset !important; overflow: visible !important;/.test(css)) return { ok: false, detail: 'objective plate still clamps/truncates' };
+  if (!/white-space: normal !important; overflow: visible !important; text-overflow: clip !important;/.test(css)) return { ok: false, detail: 'guide plate still ellipsises' };
+  if (!files.survivalHud.includes('-webkit-line-clamp: 2; overflow: hidden;')) return { ok: false, detail: 'base objective clamp rule missing from survival_hud.js' };
+  return { ok: true, detail: 'type scale: dialogue 18, body 15+, labels 12+; objective plate wraps with no clamp and the guide plate has no ellipsis' };
+}
+function checkF13TopBand(files) {
+  const css = F13.phoneUiCss();
+  if (!/\.sh-week \{\n    top: calc\(154px \+ env\(safe-area-inset-top, 0px\)\) !important;/.test(css)) return { ok: false, detail: 'week chip is not budgeted at top 154' };
+  if (!/\.sh-goal, body\.survival-mode #rsw-survival-hud \.sh-raid \{\n    top: calc\(204px \+ env\(safe-area-inset-top, 0px\)\) !important;/.test(css)) return { ok: false, detail: 'goal/raid lines are not budgeted at top 204' };
+  const sizes = [[390, 844], [360, 780]];
+  for (const [w, h] of sizes) {
+    for (const inset of [{ top: 0, right: 0, bottom: 0, left: 0 }, F13.SAFE_INSET]) {
+      const a = F13.topBandAudit({ w, h, inset });
+      if (!a.ok) return { ok: false, detail: `top band at ${w}x${h} inset ${inset.top}: overlaps ${JSON.stringify(a.overlaps)} unsafe ${a.unsafe.join(',')} radio bottom ${a.radioCard.bottom} vs stick ${a.radioCard.stickTop}` };
+    }
+  }
+  return { ok: true, detail: 'top band (haul, pause, plate, clock, week, goal) has no overlap and stays in the safe area at 390x844 and 360x780, with and without the 44 px notch inset; radio card clears the stick' };
+}
+function checkF13OrbBudget(files) {
+  const css = F13.phoneUiCss();
+  if (F13.ORBS_VISIBLE.length !== 5) return { ok: false, detail: 'survival orb budget is not 5' };
+  for (const id of ['swing', 'radio', 'cycle', 'reload', 'ollie', 'walk']) if (!F13.ORBS_HIDDEN.some((o) => o.id === id)) return { ok: false, detail: 'orb ' + id + ' is not stepped down' };
+  if (!/body\.rsw-touch\.survival-mode #rsw-swing,\n  body\.rsw-touch\.survival-mode #rsw-radio,\n  body\.rsw-touch\.survival-mode #rsw-ollie,\n  body\.rsw-touch\.survival-mode #rsw-walk \{ display: none !important; \}/.test(css)) return { ok: false, detail: 'Swing/Radio/Ollie/Walk orbs are not hidden in survival' };
+  const strip = css.match(/body\.rsw-touch\.survival-mode #rsw-cycle,\n  body\.rsw-touch\.survival-mode #rsw-reload \{([^}]*)\}/);
+  if (!strip || !/bottom: calc\(168px \+ env\(safe-area-inset-bottom, 0px\)\) !important;/.test(strip[1])) return { ok: false, detail: 'Cycle and Reload are not moved onto the weapon-strip row' };
+  if (/display: none/.test(strip[1])) return { ok: false, detail: 'Cycle/Reload are hidden instead of moved to the strip' };
+  const reloadRule = (files.touchHud.match(/body\.rsw-touch\.survival-mode #rsw-reload \{[^}]*\}/) || [''])[0];
+  if (!reloadRule || /display:\s*none/.test(reloadRule)) return { ok: false, detail: 'touch_hud reload rule hides reload or is missing' };
+  for (const [w, h] of [[390, 844], [360, 780]]) {
+    for (const leftHanded of [false, true]) {
+      for (const inset of [{ top: 0, right: 0, bottom: 0, left: 0 }, F13.SAFE_INSET]) {
+        const r = F13.controlAudit({ w, h, leftHanded, inset });
+        if (!r.ok) return { ok: false, detail: `${w}x${h} ${leftHanded ? 'left-handed' : 'default'} inset ${inset.top}: overlaps ${JSON.stringify(r.overlaps)} outside ${r.outside.join(',')}` };
+      }
+    }
+  }
+  return { ok: true, detail: 'survival shows 5 orbs (stick, Go, Use/Swing, Sneak, Dodge); Cycle + Reload moved to the weapon-strip row; Radio in Pause; control rects clear in both thumb layouts at 390x844 and 360x780' };
+}
+// Bounding-box overlap check: every top-band box, touch control, strip button and
+// side button at both phone sizes is audited; any intersecting pair fails the
+// build. A synthetic overlap must be caught (so the audit cannot pass silently).
+function checkF13NoOverlap(files) {
+  const css = F13.phoneUiCss();
+  for (const [w, h] of [[390, 844], [360, 780]]) {
+    const inset = F13.SAFE_INSET;
+    const band = F13.topBandLayout({ w, h, inset });
+    for (const leftHanded of [false, true]) {
+      const rects = [band.haul, band.pause, band.plate, band.clock, band.phase, band.week, band.goal, ...F13.controlLayout({ w, h, leftHanded, inset })];
+      const res = F13.layoutAudit(rects);
+      if (!res.ok) return { ok: false, detail: `${w}x${h} ${leftHanded ? 'left-handed' : 'default'}: ${JSON.stringify(res.overlaps)}` };
+      for (const r of rects) if (!F13.insideSafe(r, w, h, inset)) return { ok: false, detail: `${w}x${h}: ${r.id} leaves the safe area` };
+    }
+  }
+  const bad = F13.layoutAudit([{ id: 'a', x0: 0, y0: 0, x1: 60, y1: 60 }, { id: 'b', x0: 40, y0: 40, x1: 100, y1: 100 }]);
+  if (bad.ok || bad.overlaps.length !== 1) return { ok: false, detail: 'the overlap audit does not catch a real overlap' };
+  const touch = F13.layoutAudit([{ id: 'a', x0: 0, y0: 0, x1: 60, y1: 60 }, { id: 'b', x0: 60, y0: 0, x1: 120, y1: 60 }]);
+  if (!touch.ok) return { ok: false, detail: 'touching edges counted as an overlap' };
+  if (!/window\.__rsw\.layoutAudit = \(\) => f13LayoutAuditNow\(\);/.test(files.game)) return { ok: false, detail: 'no live layoutAudit probe hook' };
+  // F13 fix: the Claim pill sits in the corner opposite the stick on portrait phones.
+  if (!/body #bb-action \{ left: auto !important; right: calc\(8px \+ env\(safe-area-inset-right, 0px\)\) !important; transform: none !important; max-width: 196px !important; \}/.test(css)) return { ok: false, detail: 'Claim pill is not moved to the corner opposite the stick with its own column width' };
+  if (!/body\.opt-left #bb-action \{ right: auto !important; left: calc\(8px \+ env\(safe-area-inset-left, 0px\)\) !important; \}/.test(css)) return { ok: false, detail: 'left-handed Claim pill does not mirror' };
+  for (const [w, h] of [[390, 844], [360, 780]]) {
+    for (const leftHanded of [false, true]) {
+      const pillW = 196, pillH = 74, edge = 8;
+      const pill = leftHanded
+        ? F13.rect(edge, h - 252 - pillH, edge + pillW, h - 252, 'claim-pill')
+        : F13.rect(w - edge - pillW, h - 252 - pillH, w - edge, h - 252, 'claim-pill');
+      const ctl = F13.controlLayout({ w, h, leftHanded, inset: { top: 0, right: 0, bottom: 0, left: 0 } });
+      const res = F13.layoutAudit([pill, ...ctl]);
+      if (!res.ok) return { ok: false, detail: `claim pill overlaps at ${w}x${h} ${leftHanded ? 'left-handed' : 'default'}: ${JSON.stringify(res.overlaps)}` };
+    }
+  }
+  // F13 fix: occlusion-aware audit. A target behind a higher layer is skipped;
+  // two targets in the same layer that overlap still stay in and fail.
+  const tgtA = F13.rect(0, 0, 60, 60, 'a'), tgtB = F13.rect(40, 40, 100, 100, 'b'), tgtC = F13.rect(10, 10, 50, 50, 'c');
+  const underSheet = F13.reachableTargets([tgtA, tgtB], { a: { target: false, interactive: false, layer: Infinity }, b: { target: true } }, { a: 10, b: 10 });
+  if (underSheet.length !== 1 || underSheet[0].id !== 'b') return { ok: false, detail: 'a target under a sheet layer is not skipped' };
+  const overModal = F13.reachableTargets([tgtA, tgtB], { a: { target: true }, b: { target: false, interactive: true, layer: 65 } }, { a: 14, b: 14 });
+  if (overModal.length !== 1 || overModal[0].id !== 'a') return { ok: false, detail: 'a target behind a higher z layer is not skipped' };
+  const sameLayer = F13.reachableTargets([tgtC, tgtB], { c: { target: false, interactive: true, layer: 14 }, b: { target: false, interactive: true, layer: 14 } }, { c: 14, b: 14 });
+  if (sameLayer.length !== 2 || F13.layoutAudit(sameLayer).ok) return { ok: false, detail: 'two overlapping same-layer buttons are not both kept (overlap would hide)' };
+  const lowerCover = F13.reachableTargets([tgtC, tgtB], { c: { target: false, interactive: true, layer: 7 }, b: { target: true } }, { c: 14, b: 14 });
+  if (lowerCover.length !== 2) return { ok: false, detail: 'a lower-z hit must not excuse an overlap on a higher-z target' };
+  if (!/function f13LayoutAuditNow\(\)[\s\S]*?document\.elementFromPoint\(cx, cy\)[\s\S]*?f13ReachableTargets\(/.test(files.game)) return { ok: false, detail: 'live audit is not occlusion-aware (no elementFromPoint + reachableTargets)' };
+  return { ok: true, detail: 'bounding-box audit: no two interactive rects overlap at 390x844 or 360x780 in either thumb layout; audit catches a synthetic 20x20 overlap, ignores touching edges, skips targets behind a higher layer, and still fails two same-layer buttons on top of each other; claim pill clears the stick in both layouts; live [__rsw.layoutAudit()] hook present' };
+}
+function checkF13MapKit(files) {
+  const rm = files.riskMapUi || '', fk = files.fieldKit || '';
+  if (!/\.rm-overlay\{position:fixed;inset:0;z-index:65;/.test(rm)) return { ok: false, detail: 'risk map is not a full-screen sheet above the side rail' };
+  if (!/\.fk-overlay\{position:fixed;inset:0;z-index:72;/.test(fk)) return { ok: false, detail: 'field kit is not a full-screen sheet above the side rail' };
+  if (!/\.rm-panel\{width:min\(100vw,430px\);max-height:88vh;max-height:88dvh;/.test(rm)) return { ok: false, detail: 'risk map panel budget changed' };
+  if (!/\.fk-panel\{width:min\(100vw,430px\);max-height:90vh;max-height:90dvh;/.test(fk)) return { ok: false, detail: 'field kit panel budget changed' };
+  if (!/@media \(max-width:480px\)\{\.rm-panel\{width:100vw;/.test(rm) || !/@media \(max-width:480px\)\{\.fk-panel\{width:100vw;/.test(fk)) return { ok: false, detail: 'map/kit do not fill the phone width as one sheet' };
+  const rmClose = rm.match(/\.rm-close\{min-width:(\d+)px;min-height:(\d+)px;/), fkClose = fk.match(/\.fk-close\{min-width:(\d+)px;min-height:(\d+)px;/);
+  if (!rmClose || Number(rmClose[1]) < 44 || Number(rmClose[2]) < 44 || !fkClose || Number(fkClose[1]) < 48) return { ok: false, detail: 'map/kit close targets under 44 px' };
+  if (!/\.rm-poi\{width:100%;min-height:(\d+)px;/.test(rm) || Number(rm.match(/\.rm-poi\{width:100%;min-height:(\d+)px;/)[1]) < 44) return { ok: false, detail: 'risk map rows under 44 px' };
+  return { ok: true, detail: 'Map (z65) and Kit (z72) are one bottom sheet each (100vw on phones, 88/90dvh, 48 px close), above the minimap (z4) and the side rail (z14)' };
 }
