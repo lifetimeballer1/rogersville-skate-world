@@ -1,0 +1,172 @@
+{
+  "note": "F11 phone-rig run (390x844, coarse probe). Fresh profile per arm; hooks set save state only (setSurvivalDay(22), setPlayerPos(PIKE_SITE 2190,-2666), stageMid, setWanted, stageChoiceLedger, stageLate('resolve',...)). Last beat by real Use (__rsw.pressUse -> applyMidLateUse) + tapping the real card buttons (element.click() in the frame; Playwright frame.click timed out at ~2 fps).",
+  "arms": {
+    "confront": {
+      "stagedLedger": ["hide-sam", "build-fence", "show-brand", "talk-sam", "pay-toll", "pike-contradict", "read-notice", "read-ledger", "tell-nathan", "confront-pike"],
+      "extra": { "hideChoice": "hide", "samPath": "heroic", "samNameEarned": true, "nathanChoice": "keep-silent", "ledgerFound": true },
+      "cardPath": ["CYPRESS VAULT · TOLLMEN LEDGER", "1. Say nothing (keep-silent)", "THE ROAD · RESOLVE", "1. Confront Pike (confront)"],
+      "ending": {
+        "id": "confront", "label": "ENDING · DAY 22", "title": "THE HORNS COME DOWN", "headline": "The road is Eli’s.",
+        "lines": [
+          "Eli stood at Redrock and faced Pike.",
+          "The horn signs came down in Rogersville.",
+          "Redrock is open for Eli; the Tollmen wave him through.",
+          "Pike is exposed. No crew stands at the roadside stop.",
+          "The council stands with Eli and the families.",
+          "Sam said his own name: Samuel Thadberry.",
+          "The roads are quiet tonight."
+        ],
+        "whatYouDid": [
+          { "id": "hide-sam", "words": "I hid Sam inside 1205." },
+          { "id": "build-fence", "words": "I put fences in the 1205 ditch." },
+          { "id": "show-brand", "words": "I showed Sam the brand and he kept it." },
+          { "id": "talk-sam", "words": "Sam said his own name: Samuel Thadberry." },
+          { "id": "pay-toll", "words": "I paid the toll at Redrock." },
+          { "id": "pike-contradict", "words": "I told Pike: “You never let me go.”" },
+          { "id": "read-notice", "words": "I read the council notice on the board." },
+          { "id": "read-ledger", "words": "I read the Tollmen ledger at Cypress Vault." },
+          { "id": "tell-nathan", "words": "I told Nathan about Ruth." },
+          { "id": "keep-silent", "words": "I said nothing to Nathan about Ruth." },
+          { "id": "confront-pike", "words": "I confronted Pike. The families will hear." }
+        ],
+        "whatYouDidMatchesLedgerIds": true,
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 567, "bottom": 717 }, "bodyScroll": { "sh": 395, "ch": 395 }, "cardScroll": { "sh": 563, "ch": 563 }, "dismiss": "What came next", "dismissPx": 52, "touchDisplay": "none", "bodyClass": "… ending-open" }
+      },
+      "epilogue": {
+        "label": "EPILOGUE · ROGERSVILLE", "line": "What came next.",
+        "body": "SAM — Sam Thadberry stays at 1205. He gave his name to Eli and nobody else.\nNATHAN — Nathan knows what happened to Ruth. He keeps her ledger open.\nDELLA — Della keeps the Last Stop open and the chalkboard wiped clean.\nPIKE — Vernon Pike is exposed. He rides out and does not come back.\nTHE LOT — Rogersville is open. The toll is paid and the road is Eli’s. The council stands with Eli. The yard at 1205 has a fence, a fire, and company.",
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 312, "bottom": 462 }, "bodyScroll": { "sh": 181, "ch": 181 }, "dismiss": "Credits", "dismissPx": 52 }
+      },
+      "credits": {
+        "label": "CREDITS", "line": "Rogersville Skate World",
+        "body": "Rogersville, Alabama — a stylized town built from open data.\nthree.js r169 (MIT). Quaternius and Kenney models (CC0).\nWorld data: OpenStreetMap, Microsoft, Overture, USGS 3DEP, NAIP, Census TIGER/Line.\nDay 22 of the ride ends here. The road stays open.\nThank you for playing.",
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 293, "bottom": 443 }, "bodyScroll": { "sh": 148, "ch": 148 }, "dismiss": "Return to the lot", "dismissPx": 66, "replay": "New game — story only", "replayPx": 66 }
+      },
+      "afterReturn": {
+        "postGame": { "v": 1, "active": true, "endingId": "confront", "title": "THE HORNS COME DOWN", "day": 22, "resolveChoice": "confront", "lastCallPlayed": true, "returnedToLot": true },
+        "missionCard": "L6 · COMPLETE (Later 52 px / Continue 52 px) — tapped Continue",
+        "world": { "roadblockColour": "#7a8b6b", "postersVisible": 2, "exposed": 2, "crewVisible": 0, "noticeColour": "#7a8b6b", "sealsVisible": 3 },
+        "checkpoint": "pass", "posters": "exposed", "councilTone": "warm", "playerPos": { "x": 26, "y": -630 }
+      },
+      "afterReload": {
+        "postGame": { "v": 1, "active": true, "endingId": "confront", "title": "THE HORNS COME DOWN", "day": 22, "resolveChoice": "confront", "lastCallPlayed": true, "returnedToLot": true },
+        "endingId": "confront", "late": "late-done",
+        "ledger": ["hide-sam", "build-fence", "show-brand", "talk-sam", "pay-toll", "pike-contradict", "read-notice", "read-ledger", "tell-nathan", "keep-silent", "confront-pike"],
+        "world": { "roadblockColour": "#7a8b6b", "postersVisible": 2, "exposed": 2, "crewVisible": 0, "noticeColour": "#7a8b6b", "sealsVisible": 3 },
+        "checkpoint": "pass", "posters": "exposed", "radioCardOn": false
+      }
+    },
+    "families": {
+      "stagedLedger": ["hide-sam", "turn-in-sam", "run-roadblock", "tell-families"],
+      "extra": { "hideChoice": "turn-in", "samPath": "villainous", "wanted": 4, "nathanChoice": "keep-silent", "ledgerFound": true },
+      "cardPath": ["CYPRESS VAULT · TOLLMEN LEDGER", "1. Say nothing (keep-silent)", "THE ROAD · RESOLVE", "2. Tell the families (families)"],
+      "ending": {
+        "id": "families", "label": "ENDING · DAY 22", "title": "THE FAMILIES KNOW", "headline": "The families know.",
+        "lines": [
+          "Eli told the families what the Tollmen did.",
+          "The letters to the dead were read out loud.",
+          "Redrock watches for the skate that ran the gap.",
+          "Pike is exposed. No crew stands at the roadside stop.",
+          "The council stands with Eli and the families.",
+          "Sam went with the Shepherds. He did not look back.",
+          "Wanted heat follows Eli on every road."
+        ],
+        "whatYouDid": [
+          { "id": "hide-sam", "words": "I hid Sam inside 1205." },
+          { "id": "turn-in-sam", "words": "I handed Sam to the Shepherds." },
+          { "id": "run-roadblock", "words": "I ran the Redrock roadblock." },
+          { "id": "keep-silent", "words": "I said nothing to Nathan about Ruth." },
+          { "id": "tell-families", "words": "I told the families what the Tollmen did." }
+        ],
+        "ledgerIdsAfter": ["hide-sam", "turn-in-sam", "run-roadblock", "keep-silent", "tell-families"],
+        "whatYouDidMatchesLedgerIds": true,
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 469, "bottom": 619 }, "bodyScroll": { "sh": 296, "ch": 296 }, "cardScroll": { "sh": 465, "ch": 465 }, "dismiss": "What came next", "dismissPx": 52, "touchDisplay": "none" }
+      },
+      "epilogue": {
+        "label": "EPILOGUE · ROGERSVILLE", "line": "What came next.",
+        "body": "SAM — Sam went with the Shepherds and did not look back.\nNATHAN — Nathan keeps the wall at 1205 and still listens for Ruth’s call sign.\nDELLA — Della keeps the Last Stop open and the chalkboard wiped clean.\nPIKE — Vernon Pike is exposed. He rides out and does not come back.\nTHE LOT — Rogersville keeps one eye on Eli and one on the road. The council stands with Eli. The yard at 1205 has a fence and a fire.",
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 312, "bottom": 462 }, "bodyScroll": { "sh": 181, "ch": 181 }, "dismiss": "Credits", "dismissPx": 52 }
+      },
+      "credits": {
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 293, "bottom": 443 }, "bodyScroll": { "sh": 148, "ch": 148 }, "dismiss": "Return to the lot", "dismissPx": 66, "replay": "New game — story only", "replayPx": 66, "replayDisplay": "block" }
+      },
+      "afterReturn": {
+        "postGame": { "v": 1, "active": true, "endingId": "families", "title": "THE FAMILIES KNOW", "day": 22, "resolveChoice": "families", "lastCallPlayed": true, "returnedToLot": true },
+        "world": { "roadblockColour": "#7a1f1a", "postersVisible": 2, "exposed": 2, "crewVisible": 0, "noticeColour": "#7a8b6b", "sealsVisible": 3 },
+        "checkpoint": "watched", "posters": "exposed", "councilTone": "warm"
+      },
+      "afterReload": {
+        "postGame": { "v": 1, "active": true, "endingId": "families", "title": "THE FAMILIES KNOW", "day": 22, "resolveChoice": "families", "lastCallPlayed": true, "returnedToLot": true },
+        "endingId": "families", "late": "late-done",
+        "world": { "roadblockColour": "#7a1f1a", "postersVisible": 2, "exposed": 2, "crewVisible": 0, "noticeColour": "#7a8b6b", "sealsVisible": 3 },
+        "checkpoint": "watched", "posters": "exposed", "councilTone": "warm", "radioCardOn": false
+      }
+    },
+    "cut": {
+      "stagedLedger": ["send-sam-away", "criminal-path", "read-bounty", "take-cut"],
+      "extra": { "hideChoice": "send-away", "samPath": "absent", "wanted": 3, "nathanChoice": "keep-silent", "ledgerFound": true },
+      "cardPath": ["CYPRESS VAULT · TOLLMEN LEDGER", "1. Say nothing (keep-silent)", "THE ROAD · RESOLVE", "3. Take a cut (cut)"],
+      "ending": {
+        "id": "cut", "label": "ENDING · DAY 22", "title": "A CUT OF THE ROAD", "headline": "The road stays quiet.",
+        "lines": [
+          "Eli took Pike’s cut and kept the road quiet.",
+          "The chits in Eli’s pocket weigh more than they did.",
+          "The Redrock gap is shut; the Tollmen hold the boards.",
+          "Pike is paid, with two men at the stop.",
+          "The council is cold to Eli. The notice says so.",
+          "Sam left 1205 and did not look back.",
+          "The law is still looking for Eli."
+        ],
+        "whatYouDid": [
+          { "id": "send-sam-away", "words": "I sent Sam away." },
+          { "id": "criminal-path", "words": "I fought the Tollmen at Redrock." },
+          { "id": "read-bounty", "words": "I read the Waterloo bounty poster." },
+          { "id": "keep-silent", "words": "I said nothing to Nathan about Ruth." },
+          { "id": "take-cut", "words": "I took Pike’s cut." }
+        ],
+        "ledgerIdsAfter": ["send-sam-away", "criminal-path", "read-bounty", "keep-silent", "take-cut"],
+        "whatYouDidMatchesLedgerIds": true,
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 469, "bottom": 619 }, "bodyScroll": { "sh": 296, "ch": 296 }, "cardScroll": { "sh": 465, "ch": 465 }, "dismiss": "What came next", "dismissPx": 52, "touchDisplay": "none" }
+      },
+      "epilogue": {
+        "label": "EPILOGUE · ROGERSVILLE", "line": "What came next.",
+        "body": "SAM — Sam left the yard to find his own way.\nNATHAN — Nathan keeps the wall at 1205 and still listens for Ruth’s call sign.\nDELLA — Della keeps the Last Stop open and the chalkboard wiped clean.\nPIKE — Vernon Pike is paid and keeps two men at the stop.\nTHE LOT — Rogersville remembers Eli as the skate that fought the road. The council is cold to Eli. The yard at 1205 has a fence and a fire.",
+        "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 296, "bottom": 446 }, "bodyScroll": { "sh": 165, "ch": 165 }, "dismiss": "Credits", "dismissPx": 52 }
+      },
+      "credits": { "card": { "rect": { "x": 8, "y": 150, "w": 374, "h": 293, "bottom": 443 }, "bodyScroll": { "sh": 148, "ch": 148 }, "dismiss": "Return to the lot", "dismissPx": 66, "replay": "New game — story only", "replayPx": 66 } },
+      "afterReturn": {
+        "postGame": { "v": 1, "active": true, "endingId": "cut", "title": "A CUT OF THE ROAD", "day": 22, "resolveChoice": "cut", "lastCallPlayed": true, "returnedToLot": true },
+        "world": { "roadblockColour": "#7a1f1a", "postersVisible": 2, "exposed": 0, "crewVisible": 2, "noticeColour": "#7a1f1a", "sealsVisible": 3 },
+        "checkpoint": "locked", "posters": "paid", "councilTone": "cold", "pikeCrew": 2, "sideJob": "Deliver a note: LOCKED — the Tollmen watch the road"
+      },
+      "afterReload": null
+    },
+    "leave": {
+      "stagedLedger": ["hide-sam", "leave-pike", "keep-silent"],
+      "extra": { "hideChoice": "hide", "samPath": "absent", "nathanChoice": "keep-silent", "ledgerFound": true },
+      "cardPath": ["CYPRESS VAULT · TOLLMEN LEDGER", "1. Say nothing (keep-silent)", "THE ROAD · RESOLVE", "4. Leave the road (leave)"],
+      "ending": {
+        "id": "leave", "label": "ENDING · DAY 22", "title": "THE ROAD LEFT TO PIKE", "headline": "The road stays as it was.",
+        "lines": ["Readable in f11_ending_leave.png (7 lines; the clock-in toast covers part of lines 1-2 in that shot). Visible lines include: 'Sam stays his own; he keeps the secret.' and 'The roads are quiet tonight.'"],
+        "whatYouDid": [
+          { "id": "hide-sam", "words": "I hid Sam inside 1205." },
+          { "id": "keep-silent", "words": "I said nothing to Nathan about Ruth." },
+          { "id": "leave-pike", "words": "I left the road to Pike." }
+        ],
+        "ledgerIdsAfter": ["hide-sam", "keep-silent", "leave-pike"],
+        "whatYouDidMatchesLedgerIds": true,
+        "card": { "note": "fit numbers for this arm were not recorded: the call that carried them failed on a missing hook (window.__rsw.inventory is an object, not a function) after the credits shot; the three shots exist" }
+      },
+      "epilogue": {
+        "body": "SAM — Sam keeps his name and his place. The coat tag reads SAMUEL THADBERRY.\nNATHAN — Nathan keeps the wall at 1205 and still listens for Ruth’s call sign.\nDELLA — Della keeps the Last Stop open and the chalkboard wiped clean.\nPIKE — Vernon Pike stays on the Strip with one man and his signs.\nTHE LOT — Rogersville is the same town with the same toll. The yard at 1205 has a fence, a fire, and company."
+      },
+      "credits": { "dismiss": "Return to the lot", "replay": "New game — story only", "replayDisplay": "block" },
+      "afterReturn": null,
+      "newGame": {
+        "before": { "inventory": { "wood": 10, "metal": 2, "cloth": 6, "parts": 1, "food": 2, "water": 2, "fuel": 1, "junk": 0, "chits": 12 }, "postGame": { "v": 1, "active": true, "endingId": "leave", "title": "THE ROAD LEFT TO PIKE", "day": 22, "resolveChoice": "leave", "lastCallPlayed": true, "returnedToLot": false }, "late": "late-done", "ledger": 3 },
+        "tapped": "#sh-radio-replay (New game — story only)",
+        "after": { "inventory": { "wood": 10, "metal": 2, "cloth": 6, "parts": 1, "food": 2, "water": 2, "fuel": 1, "junk": 0, "chits": 12 }, "postGame": { "v": 1, "active": false, "endingId": "", "title": "", "day": 1, "resolveChoice": "unset", "lastCallPlayed": false, "returnedToLot": false }, "late": "none", "mid": "none", "ledger": 0, "radioCardOn": false, "world": { "roadblockColour": "#b5502a", "postersVisible": 2, "exposed": 0, "crewVisible": 1, "noticeColour": "#b5502a", "sealsVisible": 3 } }
+      }
+    }
+  }
+}

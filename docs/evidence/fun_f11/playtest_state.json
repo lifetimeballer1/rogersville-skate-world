@@ -1,0 +1,53 @@
+{
+  "rig": "390x844 coarse-pointer probe (_f11_probe/, deleted), fresh profile per arm, cloud browser ~2 fps",
+  "failureArm_nathan_dead": {
+    "preState": "commitCrime({kind:'kill', npcId:'npc-nathan'}, {day:22, witnessed:true}); inventory.chits = 0; setWanted(5); stageChoiceLedger(['hide-sam','run-roadblock','read-ledger']); stageLate('resolve', { ledgerFound:true, nathanChoice:'keep-silent', ledgerRead:true, hideChoice:'hide', samPath:'absent' })",
+    "endingPreview": { "id": "leave", "failures": ["no-chits", "nathan-dead"], "wanted": 5 },
+    "ledgerCard": { "title": "CYPRESS VAULT · TOLLMEN LEDGER", "prompt": "Ledger: Ruth Bell died 3 October, before Eli came. Families were charged for letters to the dead: Bell 6, Tate 4, Mercer 5. Nathan is gone.", "buttons": ["1. Say nothing (keep-silent)", "Walk away"] },
+    "resolveCard": { "title": "THE ROAD · RESOLVE", "buttons": ["1. Confront Pike", "2. Tell the families", "3. Take a cut", "4. Leave the road", "Walk away"] },
+    "tapped": ["keep-silent", "confront"],
+    "endingCard": {
+      "label": "ENDING · DAY 22", "title": "THE HORNS COME DOWN", "headline": "The road is Eli’s.",
+      "body": "Eli stood at Redrock and faced Pike.\nThe horn signs came down in Rogersville.\nRedrock watches for the skate that ran the gap.\nPike is exposed. No crew stands at the roadside stop.\nThe council stands with Eli and the families.\nSam stays his own; he keeps the secret.\nWanted heat follows Eli on every road.\n\nWHAT YOU DID\n· I hid Sam inside 1205.\n· I ran the Redrock roadblock.\n· I read the Tollmen ledger at Cypress Vault.\n· I said nothing to Nathan about Ruth.\n· I confronted Pike. The families will hear.",
+      "rect": { "x": 8, "y": 150, "w": 374, "h": 452, "bottom": 602 },
+      "bodyScroll": { "sh": 280, "ch": 280 }, "dismissPx": 52, "touchDisplay": "none"
+    },
+    "postGame": { "v": 1, "active": true, "endingId": "confront", "title": "THE HORNS COME DOWN", "day": 22, "resolveChoice": "confront", "lastCallPlayed": true, "returnedToLot": false },
+    "failures": ["nathan-dead"],
+    "epilogue": {
+      "rect": { "x": 8, "y": 150, "w": 374, "h": 312, "bottom": 462 }, "bodyScroll": { "sh": 181, "ch": 181 }, "dismissPx": 52,
+      "body": "SAM — Sam keeps his name and his place. The coat tag reads SAMUEL THADBERRY.\nNATHAN — Nathan Bell is dead. The transmitter on his wall is silent.\nDELLA — Della keeps the Last Stop open and the chalkboard wiped clean.\nPIKE — Vernon Pike is exposed. He rides out and does not come back.\nTHE LOT — Rogersville keeps one eye on Eli and one on the road. The council stands with Eli. The yard at 1205 has a fence, a fire, and company."
+    },
+    "shots": ["f11_ending_nathan_dead.png", "f11_epilogue_nathan_dead.png"]
+  },
+  "failuresPreview_inPage": {
+    "note": "R.ending(override) on top of the Nathan-dead / 0 chits state from the failure arm; each override given as in docs/evidence/fun_f11/_hooks.md",
+    "noChits": { "id": "confront", "title": "THE HORNS COME DOWN", "lines": 7, "whatYouDid": 5, "failures": ["no-chits", "nathan-dead"], "nathanLine": "Nathan Bell is dead. The transmitter on his wall is silent." },
+    "nathanDead": { "id": "confront", "title": "THE HORNS COME DOWN", "lines": 7, "whatYouDid": 5, "failures": ["no-chits", "nathan-dead"] },
+    "councilGone": { "id": "confront", "title": "THE HORNS COME DOWN", "lines": 7, "whatYouDid": 5, "failures": ["council-gone"], "lotLine": "The council is gone. Rogersville keeps its own books now. The yard at 1205 has a fence, a fire, and company." },
+    "samGone": { "id": "confront", "title": "THE HORNS COME DOWN", "lines": 7, "whatYouDid": 5, "failures": ["sam-gone"], "samLine": "Sam is dead. The barn at 1205 stays empty.", "lotLine": "Rogersville keeps one eye on Eli and one on the road. The council stands with Eli. The yard at 1205 has a fence, a fire, and no Sam." }
+  },
+  "combinedFailureWalker": {
+    "hook": "contactsWalkerAll()",
+    "arms": [
+      { "resolveChoice": "confront", "ok": true, "complete": true, "beats": { "early": true, "mid": true, "late": true, "ending": true, "ledgerRead": true }, "endingCard": { "title": "MAIN STORY COMPLETE · FREE ROAM", "line": "Main story complete — free roam continues" }, "mismatches": [], "steps": 38 },
+      { "resolveChoice": "families", "ok": true, "complete": true, "beats": { "early": true, "mid": true, "late": true, "ending": true, "ledgerRead": true }, "endingCard": { "title": "MAIN STORY COMPLETE · FREE ROAM", "line": "Main story complete — free roam continues" }, "mismatches": [], "steps": 38 },
+      { "resolveChoice": "cut", "ok": true, "complete": true, "beats": { "early": true, "mid": true, "late": true, "ending": true, "ledgerRead": true }, "endingCard": { "title": "MAIN STORY COMPLETE · FREE ROAM", "line": "Main story complete — free roam continues" }, "mismatches": [], "steps": 38 },
+      { "resolveChoice": "leave", "ok": true, "complete": true, "beats": { "early": true, "mid": true, "late": true, "ending": true, "ledgerRead": true }, "endingCard": { "title": "MAIN STORY COMPLETE · FREE ROAM", "line": "Main story complete — free roam continues" }, "mismatches": [], "steps": 38 }
+    ],
+    "failures": { "chits": 0, "money": 0, "wanted": 5, "letter": false, "deadContacts": ["npc-nathan", "npc-della", "npc-may-doss", "npc-curtis-hale", "npc-leon-ward", "npc-red-hollis", "npc-sam", "npc-vernon-pike", "npc-hunter"] }
+  },
+  "fitSummary": {
+    "ending": { "confront": "374x567 @ (8,150) bottom 717, scroll 395=395", "families": "374x469 bottom 619, scroll 296=296", "cut": "374x469 bottom 619, scroll 296=296", "nathan_dead": "374x452 bottom 602, scroll 280=280", "leave": "not recorded (shot exists)" },
+    "epilogue": { "confront": "374x312 bottom 462, 181=181", "families": "374x312 bottom 462, 181=181", "cut": "374x296 bottom 446, 165=165", "nathan_dead": "374x312 bottom 462, 181=181" },
+    "credits": { "all": "374x293 bottom 443, 148=148; Return to the lot 66 px, New game — story only 66 px" },
+    "buttons": { "ending/epilogue dismiss": 52, "credits": 66, "resolve card": 50, "mission card Later/Continue": 52 },
+    "touch": "display:none on #rsw-touch while the tall cards are on (body.ending-open)"
+  },
+  "findings": [
+    { "id": "toast-over-ending", "seen": "f11_ending_confront.png", "text": "The L6 toast 'Tollmen hold the highway or they do not. Eli still finishes the ride. Main story stays open to the end.' sits over the ending card body for a few seconds (it covers body lines 2-4). A re-opened ending card with no fresh toast has no overlap." },
+    { "id": "weapon-strip-over-tall-card", "seen": "f11_ending_confront.png", "numbers": "confront ending card rect (8,150,374,567) bottom 717; #rsw-weapon-strip (the 'Board' slot) at (10,630,44,46) → 46 px overlap with the OBJECTIVE line. body.ending-open hides #rsw-touch, #use-btn and .sh-prompt but not the weapon strip. Shorter cards (bottom 602-619) do not overlap." },
+    { "id": "return-to-lot-position", "seen": "f11_after_return_confront.png", "text": "returnToLot() calls placePlayer(HOME_SITE.x, HOME_SITE.y) but placePlayer() takes no args and uses survival.spawn, so Eli lands at (26,-630) on the road, not the 1205 lot (HOME_SITE 154,-683)." },
+    { "id": "reload-day-is-1", "kind": "probe-artifact", "text": "After reload the HUD clock reads DAY 1: setSurvivalDay(22) only sets the in-memory day (the survival store still had day 1). postGame.day stays 22, endingId/title/late-done/ledger/world consequences persist." }
+  ]
+}

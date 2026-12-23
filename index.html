@@ -518,6 +518,16 @@
     top: calc(160px + env(safe-area-inset-top, 0px));
     max-height: min(48vh, 400px);
   }
+  /* F11: the ending, epilogue and credits cards take the screen; the stick
+     and the Use button step aside until the player returns to the lot. */
+  body.ending-open #rsw-touch,
+  body.ending-open #use-btn,
+  body.ending-open #rsw-weapon-strip,
+  body.ending-open #rsw-survival-hud .sh-needs,
+  body.ending-open #toast,
+  body.ending-open #raid-banner,
+  body.ending-open #rsw-survival-hud .sh-toast,
+  body.ending-open #rsw-survival-hud .sh-prompt { display: none !important; }
   body.npc-talking #rsw-touch,
   body.npc-talking #use-btn,
   body.npc-talking #rsw-survival-hud .sh-prompt,

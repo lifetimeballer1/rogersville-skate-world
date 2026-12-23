@@ -352,7 +352,9 @@ for (const choice of RESOLVE_CHOICES_ALL) {
 }
 ok(LATE_DONE_CARD.body.includes('Free roam') && LATE_DONE_CARD.body.includes('No ending screen locks the save'), 'completion card says free roam continues and no ending screen locks the save');
 ok(RESOLVE_CARD.body.includes('free roam'), 'resolve card says free roam continues');
-ok(gameSrc.includes("if (r.event === 'late-done'") && gameSrc.includes("LATE_DONE_CARD.title") && gameSrc.includes("dismissLabel: 'Keep riding'"), 'game shows a dismissible completion card, not a locking ending screen');
+// F11: late-done now opens the ending card series (ending -> epilogue ->
+// credits -> Return to the lot). Each card is dismissible and free roam continues.
+ok(gameSrc.includes("if (r.event === 'late-done') showEndingCard();") && gameSrc.includes('function showEndingCard()') && gameSrc.includes("dismissLabel:m.dismissLabel") && gameSrc.includes("onDismiss:()=>{ returnToLot(); }"), 'game shows the dismissible F11 ending cards that end in free roam, not a locking ending screen');
 ok(arcSrc.includes('mainDone') && gameSrc.includes('midLateArcs.complete()'), 'completed story returns to normal free roam');
 // The aliens are never explained.
 ok(!/\b(alien|aliens|ufo|extraterrestrial)\b/i.test(slice5Text), 'no late text explains the aliens');

@@ -47,6 +47,12 @@ import {
   applySideChoice, normalizeSideState, boardModel, combinedFailureSummary, walkCombinedFailureAllChoices,
   chalkboardJobForDay,
 } from './f10_choices.js';
+import { defaultChoiceLedger } from './f10_choices.js';
+import { defaultMidLateState } from './mid_late_arcs.js';
+import {
+  endingInputs, resolveEnding, endingCardModel, epilogueCardModel, creditsCardModel,
+  defaultPostGame, normalizePostGame, beginPostGame, shouldPlayLastCall, markLastCallPlayed, markReturnedToLot,
+} from './f11_endings.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
@@ -226,6 +232,9 @@ storyState = mergeArcIntoStory(storyState, midLateArcs.getState());
 // rebuild it from the arc + story fields on first load.
 let choiceLedger = migrateChoiceLedger(
   survivalProfile.flags && survivalProfile.flags.choiceLedger, storyState, midLateArcs.getState(), 1);
+// F11: post-game flag. Free roam keeps the world state after the ending;
+// nothing resets on reload. New game resets story state only.
+let postGame = normalizePostGame(survivalProfile.flags && survivalProfile.flags.postGame);
 function persistStory() {
   if (!survivalProfile.flags) survivalProfile.flags = {};
   storyState = mergeWantedIntoStory(storyState, reputationWanted.getState());
@@ -234,6 +243,7 @@ function persistStory() {
   survivalProfile.flags.reputation = reputationWanted.getState();
   survivalProfile.flags.midLate = midLateArcs.getState();
   survivalProfile.flags.choiceLedger = normalizeChoiceLedger(choiceLedger);
+  survivalProfile.flags.postGame = normalizePostGame(postGame);
   return saveProfileNow();
 }
 // Storage wiring (slice 2): backpack = scavenge haul, trunk = starter
@@ -14192,7 +14202,9 @@ function midLateWorldCtx(extra = {}) {
 function applyMidLateEvent(r) {
   if (!r || !r.event) return false;
   persistStory();
-  if (r.line) {
+  // F11 fix: the late-done line lives on the ending card. Do not float a
+  // banner or toast over the card that opens in this same event.
+  if (r.line && r.event !== 'late-done') {
     raidSay(r.line, 6);
     if (survival && survival.hud) survival.hud.toast(r.line, 6);
   }
@@ -14222,9 +14234,8 @@ function applyMidLateEvent(r) {
   if (r.event === 'bounty' && survival && survival.hud && survival.hud.radioCall) {
     survival.hud.radioCall({ title: BOUNTY_CARD.title, line: BOUNTY_CARD.line, body: BOUNTY_CARD.body, objective: BOUNTY_CARD.objective, seconds: 12, dismissLabel: 'Got it' });
   }
-  if (r.event === 'late-done' && survival && survival.hud && survival.hud.radioCall) {
-    survival.hud.radioCall({ title: LATE_DONE_CARD.title, line: LATE_DONE_CARD.line, body: LATE_DONE_CARD.body, objective: LATE_DONE_CARD.objective, seconds: 14, dismissLabel: 'Keep riding' });
-  }
+  // F11: the ending card, built from what the player actually chose.
+  if (r.event === 'late-done') showEndingCard();
   // F8: the ledger read opens the Ruth reveal; telling Nathan is a scene of its own.
   if (r.event === 'ledger' && survival && survival.hud && survival.hud.radioCall) {
     const st = midLateArcs.getState();
@@ -14369,6 +14380,84 @@ function midLateChoose(choiceId, ctx) {
  const r = midLateArcs.choose(choiceId, ctx);
  missionOnLateTransition(prev, r);
  return r;
+}
+// ---- F11: ending, epilogue, credits, post-game --------------------------
+function contactsGoneNow(){
+  const out={};
+  for(const id of MISSION_CONTACTS){ try{ out[id]=npcGone(id); }catch(e){ out[id]=false; } }
+  return out;
+}
+function endgameNow(override){
+  const o=override&&typeof override==='object'?override:{};
+  const arc=o.arc||midLateArcs.getState();
+  const ledger=o.ledger||choiceLedger;
+  const cq=consequences(ledger, { arcState: arc, wanted: reputationWanted.getState().wanted });
+  const inputs=endingInputs(o.story||storyState, arc, ledger, {
+    wanted: o.wanted!==undefined?o.wanted:reputationWanted.getState().wanted,
+    chits: o.chits!==undefined?o.chits:(inventory.chits||0),
+    contactsGone: o.contactsGone||contactsGoneNow(),
+    day: o.day!==undefined?o.day:raidDayNow(),
+    checkpoint: cq.checkpoint.mode, posters: cq.pikePosters.mode, council: cq.councilTone.tone,
+  });
+  return resolveEnding(inputs, ledger);
+}
+// F11 fix: nothing floats over the ending card — clear any live toast or
+// raid banner before the tall card opens.
+function clearToastsForEnding(){
+  try{ if(survival&&survival.hud&&survival.hud.toast) survival.hud.toast(''); }catch(e){}
+  try{ toastEl.style.opacity='0'; state.messageTimer=0; }catch(e){}
+  try{ raidBannerEl.style.display='none'; if(raidBannerTimer){ clearTimeout(raidBannerTimer); raidBannerTimer=null; } }catch(e){}
+}
+function showEndingCard(){
+  const ending=endgameNow();
+  if(!postGame.active) postGame=beginPostGame(postGame, ending, raidDayNow());
+  // The Radio plays the last call once after the ending (never again on reload).
+  if(shouldPlayLastCall(postGame)){ postGame=markLastCallPlayed(postGame); try{ radioVoice(8); }catch(e){} }
+  persistStory(); applyConsequencesToWorld();
+  clearToastsForEnding();
+  const m=endingCardModel(ending);
+  if(survival&&survival.hud&&survival.hud.radioCall){
+    survival.hud.radioCall({ variant:'tall', title:m.kicker, line:m.title, body:m.line+'\n\n'+m.body, objective:m.objective, seconds:60, dismissLabel:m.dismissLabel, onDismiss:()=>{ showEpilogueCard(); } });
+  }
+  return ending;
+}
+function showEpilogueCard(){
+  const m=epilogueCardModel(endgameNow());
+  if(survival&&survival.hud&&survival.hud.radioCall){
+    survival.hud.radioCall({ variant:'tall', title:m.title, line:m.line, body:m.body, seconds:60, dismissLabel:m.dismissLabel, onDismiss:()=>{ showCreditsCard(); } });
+  }
+}
+function showCreditsCard(){
+  const m=creditsCardModel(endgameNow());
+  if(survival&&survival.hud&&survival.hud.radioCall){
+    survival.hud.radioCall({ variant:'tall', title:m.title, line:m.line, body:m.body, seconds:90,
+      dismissLabel:m.dismissLabel, replayLabel:m.newGameLabel,
+      onReplay:()=>{ try{ if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall(); }catch(e){} newGameStory(); },
+      onDismiss:()=>{ returnToLot(); } });
+  }
+}
+function returnToLot(){
+  try{ if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall(); }catch(e){}
+  postGame=markReturnedToLot(postGame); persistStory(); applyConsequencesToWorld();
+  try{ if(storyState.early==='early-done'&&state.survival&&state.mode==='play'){ if(buildMode) exitBuildMode(); placePlayerAt(HOME_SITE.x, HOME_SITE.y); } }catch(e){}
+  if(survival&&survival.hud) survival.hud.toast('Free roam — Rogersville stays as you left it.', 3.4);
+  try{ syncUseButton(); }catch(e){}
+  return normalizePostGame(postGame);
+}
+// New game resets story state only: the base, inventory, storage and world
+// data stay as they are. No New Game+ (Jesce's call, stays open).
+function newGameStory(){
+  try{ if(npcDialogueOpen){ const box=document.getElementById('npc-dialogue'); if(box){ box.className=''; box.textContent=''; } npcDialogueOpen=false; } }catch(e){}
+  storyState=normalizeStoryState(null);
+  midLateArcs.load(defaultMidLateState());
+  reputationWanted.load({ wanted: 0 });
+  choiceLedger=defaultChoiceLedger();
+  postGame=defaultPostGame();
+  try{ lastMidLateDay=0; lastWantedHud=null; tickWantedHud(); }catch(e){}
+  persistStory(); applyConsequencesToWorld();
+  if(survival&&survival.hud) survival.hud.toast('New game — story reset. The yard and the town stay.', 3.4);
+  try{ syncUseButton(); }catch(e){}
+  return { early: storyState.early, mid: midLateArcs.getState().mid, late: midLateArcs.getState().late, ledger: choiceLedger.entries.length, postGame: normalizePostGame(postGame) };
 }
 // After a late-story reveal radio card closes (dismiss or timeout), open the
 // next choice card so the player always gets the next step of L5/L6.
@@ -17886,6 +17975,16 @@ function tickShadowMap() {
   renderer.shadowMap.needsUpdate = true;
 }
 
+// F11 fix: put the player on a world point (the 1205 lot after the ending).
+// placePlayer() takes no arguments and uses the survival spawn; do not use it
+// for a site move.
+function placePlayerAt(x, y) {
+  player.x = Number(x); player.y = Number(y);
+  player.v = 0;
+  player.z = groundHeight(player.x, player.y);
+  snapChaseCamera();
+  return { x: player.x, y: player.y, z: player.z };
+}
 // Start downtown, in the street, facing along it; fall back to the widest road nearest
 // the OSM origin if the data has no downtown block.
 function placePlayer() {
@@ -19202,6 +19301,14 @@ function initSurvival(poisData, siteData) {
   };
   window.__rsw.contactsWalker = (choice='confront') => combinedFailureSummary(choice);
   window.__rsw.contactsWalkerAll = () => walkCombinedFailureAllChoices();
+  // F11 probes: ending resolver preview, post-game flag, return to lot, new game.
+  window.__rsw.postGame = () => normalizePostGame(postGame);
+  window.__rsw.ending = (override) => endgameNow(override);
+  window.__rsw.showEnding = () => showEndingCard();
+  window.__rsw.showEpilogue = () => { showEpilogueCard(); return true; };
+  window.__rsw.showCredits = () => { showCreditsCard(); return true; };
+  window.__rsw.returnToLot = () => returnToLot();
+  window.__rsw.newGame = () => newGameStory();
   window.__rsw.journalOpen = () => !!(journalUi && journalUi.isOpen());
   window.__rsw.closeJournal = () => { if (journalUi) journalUi.close(); };
   window.__rsw.pendingMissionCard = () => (pendingMissionCard ? pendingMissionCard.mission.id : null);

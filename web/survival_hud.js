@@ -587,6 +587,19 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   #rsw-survival-hud .sh-radio-line { font-size: 16.5px; line-height: 1.12; }
   #rsw-survival-hud .sh-radio-body { font-size: 15px; line-height: 1.2; }
   #rsw-survival-hud .sh-radio-objective { font-size: 14.5px; line-height: 1.15; padding-top: 4px; }
+  /* F11: the ending, epilogue and credits cards take the free height above
+     the bottom edge (touch controls step aside while they are up), with the
+     body in lines: no inner scroll and buttons >= 52 px at 390x844. */
+  #rsw-survival-hud .sh-radio-card.sh-radio-tall {
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    width: min(calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 374px);
+    max-height: calc(100vh - 170px - env(safe-area-inset-top, 0px));
+    gap: 5px; padding: 9px 12px;
+  }
+  #rsw-survival-hud .sh-radio-card.sh-radio-tall .sh-radio-line { font-size: 18px; line-height: 1.12; }
+  #rsw-survival-hud .sh-radio-card.sh-radio-tall .sh-radio-body { font-size: 13.5px; line-height: 1.22; white-space: pre-line; }
+  #rsw-survival-hud .sh-radio-card.sh-radio-tall .sh-radio-objective { font-size: 13.5px; line-height: 1.15; padding-top: 4px; }
+  #rsw-survival-hud .sh-radio-card.sh-radio-tall button { min-height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #rsw-survival-hud .sh-panel, #rsw-survival-hud .sh-objective { transition: none; }
@@ -1321,8 +1334,11 @@ export function createSurvivalHud() {
       syncCardClass();
     };
 
-    api.radioCall = function radioCall({ title, label, line, body, objective, seconds, replayLabel, dismissLabel, onReplay, onDismiss, replay } = {}) {
+    api.radioCall = function radioCall({ title, label, line, body, objective, seconds, replayLabel, dismissLabel, onReplay, onDismiss, replay, variant } = {}) {
       if (!mounted) return;
+      const tall = variant === 'tall';
+      radioCard.classList.toggle('sh-radio-tall', tall);
+      try { document.body.classList.toggle('ending-open', tall); } catch (e) {}
       radioCard.scrollTop = 0;
       radioLabel.textContent = (title || label || 'BAG RADIO \u00b7 STATIC') + (replay ? ' \u00b7 REPLAY' : '');
       radioLine.textContent = line || '\u2026help\u2026';
@@ -1346,7 +1362,9 @@ export function createSurvivalHud() {
         radioTimer = null;
         const cb = radioCbs.onDismiss;
         radioCard.classList.remove('sh-on');
+        radioCard.classList.remove('sh-radio-tall');
         root.classList.remove('sh-radio-on');
+        try { document.body.classList.remove('ending-open'); } catch (e) {}
         radioCbs = {};
         if (cb) safeCall(cb);
       }, Math.max(0.5, Number(seconds) || 9) * 1000);
@@ -1360,7 +1378,9 @@ export function createSurvivalHud() {
         radioTimer = null;
       }
       radioCard.classList.remove('sh-on');
+      radioCard.classList.remove('sh-radio-tall');
       root.classList.remove('sh-radio-on');
+      try { document.body.classList.remove('ending-open'); } catch (e) {}
       radioCbs = {};
     };
 

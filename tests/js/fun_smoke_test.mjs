@@ -21,6 +21,8 @@ import {
   hideRoll, kinshipGate, SAM_TRUST_KINSHIP,
 } from '../../web/mid_late_arcs.js';
 import { storyClipFor } from '../../web/story_actors.js';
+import * as F11 from '../../web/f11_endings.js';
+import * as F10 from '../../web/f10_choices.js';
 import {
   STORY_SITES, hazardsFromPois, sitesInsideHazards, nearestHazard,
 } from '../../web/f8_tollmen.js';
@@ -76,6 +78,7 @@ function loadFiles() {
       ? JSON.parse(read('docs/evidence/fun_audit/live_pages.json')) : null,
     pois: JSON.parse(read('data/game/pois.json')),
     f10: read('web/f10_choices.js'),
+    f11: existsSync(join(ROOT, 'web/f11_endings.js')) ? read('web/f11_endings.js') : '',
   };
 }
 
@@ -1066,6 +1069,9 @@ const CHECKS = [
   { id: 'f10-side-jobs-fit', finding: 'F10', kind: 'css+module', run: (f) => checkF10SideJobsFit(f) },
   { id: 'f10-contacts-walk-ends', finding: 'F10', kind: 'module+source', run: (f) => checkF10ContactsWalkEnds(f) },
   { id: 'f10-radio-cards-fit', finding: 'F10', kind: 'css+source', run: (f) => checkF10RadioCardsFit(f) },
+  { id: 'f11-ending-card-fit', finding: 'F11', kind: 'css+module', run: (f) => checkF11EndingCardFit(f) },
+  { id: 'f11-ending-from-failures', finding: 'F11', kind: 'module', run: (f) => checkF11EndingFromFailures(f) },
+  { id: 'f11-postgame-persists', finding: 'F11', kind: 'source+module', run: (f) => checkF11PostGamePersists(f) },
 ];
 
 // F10 fix pass: radio cards (ending, council notice, Ruth reveal, bounty, toll
@@ -1401,3 +1407,67 @@ function main() {
 }
 
 process.exitCode = main();
+
+// F11: endings, epilogue, credits fit 390x844; the four failure states land on
+// an ending card; the post-game flag persists and new game resets story only.
+function checkF11EndingCardFit(files) {
+  const m = files.f11 || '';
+  const hud = files.survivalHud, html = files.html, game = files.game;
+  if (!m) return { ok: false, detail: 'web/f11_endings.js missing' };
+  if (!/\.sh-radio-card\.sh-radio-tall \{[^}]*max-height:\s*calc\(100vh - 170px - env\(safe-area-inset-top, 0px\)\)/.test(hud)) return { ok: false, detail: 'tall ending card cap missing (844 - 170)' };
+  if (!/\.sh-radio-card\.sh-radio-tall \.sh-radio-body \{[^}]*white-space:\s*pre-line/.test(hud)) return { ok: false, detail: 'tall card body shows line breaks' };
+  const b = hud.match(/\.sh-radio-card\.sh-radio-tall button \{[^}]*min-height:\s*(\d+)px/);
+  if (!b || Number(b[1]) < 50) return { ok: false, detail: 'tall card buttons under 50 px: ' + (b ? b[1] : 'missing') };
+  if (!html.includes('body.ending-open #rsw-touch') || !html.includes('body.ending-open #use-btn')) return { ok: false, detail: 'touch controls do not step aside for the ending card' };
+  if (!html.includes('body.ending-open #rsw-weapon-strip') || !html.includes('body.ending-open #rsw-survival-hud .sh-needs')) return { ok: false, detail: 'weapon strip or needs bars overlap the tallest ending card' };
+  if (!html.includes('body.ending-open #toast') || !html.includes('body.ending-open #raid-banner') || !html.includes('body.ending-open #rsw-survival-hud .sh-toast')) return { ok: false, detail: 'toast or raid banner can draw over the ending card' };
+  if (!game.includes("r.event !== 'late-done'") || !/function clearToastsForEnding\(\)\{[\s\S]*?raidBannerEl\.style\.display='none'/.test(game) || !/function showEndingCard\(\)\{[\s\S]*?clearToastsForEnding\(\);/.test(game)) return { ok: false, detail: 'the late-done toast is not held back from the ending card' };
+  if (!/function returnToLot\(\)\{[\s\S]*?placePlayerAt\(HOME_SITE\.x, HOME_SITE\.y\);/.test(game) || !/function placePlayerAt\(x, y\) \{[\s\S]*?snapChaseCamera\(\);/.test(game)) return { ok: false, detail: 'returnToLot does not land Eli at the 1205 lot (placePlayerAt HOME_SITE)' };
+  for (const s of ["dismissLabel: 'What came next'", "dismissLabel: 'Credits'", "dismissLabel: 'Return to the lot'", "newGameLabel: 'New game — story only'"]) {
+    if (!m.includes(s)) return { ok: false, detail: 'ending model missing ' + s };
+  }
+  if (!/function showEndingCard\(\)[\s\S]*?variant:'tall'/.test(game) || !/function showEpilogueCard\(\)[\s\S]*?variant:'tall'/.test(game) || !/function showCreditsCard\(\)[\s\S]*?variant:'tall'/.test(game)) return { ok: false, detail: 'ending / epilogue / credits cards do not use the tall radio card' };
+  const cards = m.match(/const lines = \[[\s\S]*?\]\.slice\(0, 8\);/);
+  if (!cards) return { ok: false, detail: 'ending line block missing' };
+  return { ok: true, detail: 'ending/epilogue/credits tall card: cap 844-170, pre-line body, buttons ' + b[1] + ' px, What came next > Credits > Return to the lot' };
+}
+function checkF11EndingFromFailures() {
+  const m = F11, f10 = F10;
+  let l = f10.defaultChoiceLedger();
+  l = f10.recordChoice(l, 'hide-sam', { day: 12 });
+  l = f10.recordChoice(l, 'talk-sam', { day: 14 });
+  l = f10.recordChoice(l, 'tell-families', { day: 16 });
+  const ids = new Set();
+  for (const kind of m.FAILURE_STATES) {
+    const e = m.endingFromFailure(kind, l, { arc: { resolveChoice: 'confront', hideChoice: 'hide', samNameEarned: true }, wanted: 0, chits: 4, day: 19, contactsGone: {} });
+    if (!e || !e.title || e.lines.length < 5 || e.lines.length > 8) return { ok: false, detail: kind + ': no valid ending card' };
+    if (!e.failures.includes(kind)) return { ok: false, detail: kind + ': failure not recorded' };
+    ids.add(e.title);
+  }
+  for (const c of m.ENDING_CHOICES) {
+    const e = m.resolveEnding(m.endingInputs({}, { resolveChoice: c, hideChoice: 'hide' }, l, { wanted: 0, chits: 4, day: 19, contactsGone: {} }), l);
+    if (!e.title || e.lines.length < 5 || e.lines.length > 8) return { ok: false, detail: c + ': ending card invalid' };
+    if (e.whatYouDid.map((w) => w.id).join() !== l.entries.map((x) => x.id).join()) return { ok: false, detail: 'what-you-did list does not match the ledger' };
+  }
+  return { ok: true, detail: 'no chits, Nathan dead, council gone, Sam gone each land on an ending card; 4 resolve endings; what-you-did equals the ledger' };
+}
+function checkF11PostGamePersists(files) {
+  const m = F11, f10 = F10;
+  const game = files.game;
+  if (!/let postGame = normalizePostGame\(survivalProfile\.flags && survivalProfile\.flags\.postGame\)/.test(game)) return { ok: false, detail: 'post-game flag is not loaded from the save' };
+  if (!game.includes('survivalProfile.flags.postGame = normalizePostGame(postGame);')) return { ok: false, detail: 'post-game flag is not persisted' };
+  if (!game.includes("if (r.event === 'late-done') showEndingCard();")) return { ok: false, detail: 'late-done does not open the ending card' };
+  if (!/function returnToLot\(\)[\s\S]*?markReturnedToLot\(postGame\)/.test(game)) return { ok: false, detail: 'Return to the lot does not mark the post-game save' };
+  if (!game.includes('shouldPlayLastCall(postGame)') || !game.includes('markLastCallPlayed(postGame)')) return { ok: false, detail: 'the last call is not played once' };
+  const ng = game.match(/function newGameStory\(\)\{([\s\S]*?)\n\}/);
+  if (!ng) return { ok: false, detail: 'newGameStory missing' };
+  if (/base\.reset|storageState\s*=|inventory\s*=|clearProfile/.test(ng[1])) return { ok: false, detail: 'new game resets more than the story state' };
+  const l = f10.recordChoice(f10.defaultChoiceLedger(), 'hide-sam', { day: 12 });
+  let pg = m.beginPostGame(m.defaultPostGame(), m.resolveEnding(m.endingInputs({}, { resolveChoice: 'confront' }, l, { wanted: 0, day: 18, contactsGone: {} }), l), 18);
+  if (!pg.active || !m.shouldPlayLastCall(pg)) return { ok: false, detail: 'post-game flag does not start active with the last call pending' };
+  pg = m.markLastCallPlayed(pg);
+  if (m.shouldPlayLastCall(pg)) return { ok: false, detail: 'the last call plays more than once' };
+  pg = m.markReturnedToLot(pg);
+  if (JSON.stringify(m.normalizePostGame(JSON.parse(JSON.stringify(pg)))) !== JSON.stringify(pg)) return { ok: false, detail: 'post-game flag does not survive a reload' };
+  return { ok: true, detail: 'post-game flag saved + reloaded, last call once, Return to the lot marked, new game resets story only' };
+}
