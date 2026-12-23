@@ -3,10 +3,10 @@
 // Pure ES module: takes a localStorage-like storage object, so Node tests can
 // pass a small Map-backed shim.
 
-import { RESOURCE_IDS, LEGACY_RESOURCE_ALIASES, SAVE_KEY, SAVE_BAK_KEY, SAVE_VERSION } from './ids.js';
+import { RESOURCE_IDS, LEGACY_RESOURCE_ALIASES, SAVE_KEY, SAVE_BAK_KEY, SAVE_VERSION, SAVE_BROKEN_KEY, SAVE_NEWER_KEY } from './ids.js';
 import { normalizeStorageWiring, serializeStorageWiring, migrateProfileStorage } from './storage_wiring.js';
 
-export { SAVE_KEY, SAVE_BAK_KEY, SAVE_VERSION };
+export { SAVE_KEY, SAVE_BAK_KEY, SAVE_VERSION, SAVE_BROKEN_KEY, SAVE_NEWER_KEY };
 
 export const LEGACY_KEYS = Object.freeze({
   base: 'rsw.base.v1',
@@ -462,22 +462,48 @@ export function loadProfile({ storage = null, seed, random } = {}) {
       const profile = normalizeProfile(parsed.value, effectiveSeed);
       return { ok: true, migrated: false, source: 'main', profile, errors: [] };
     }
-    // Corrupt or unknown version: try backup, never silently overwrite main.
+    const freshProfile = defaultProfile(effectiveSeed == null ? makeSeed(random) : effectiveSeed);
     let bakText = null;
     try { bakText = storage.getItem(SAVE_BAK_KEY); } catch (e) { bakText = null; }
     const bak = safeParse(bakText);
-    if (bak.ok && bak.value.version === SAVE_VERSION) {
-      const profile = normalizeProfile(bak.value, effectiveSeed);
+    const bakOk = bak.ok && bak.value.version === SAVE_VERSION;
+    const keepCopy = (key, text) => { try { storage.setItem(key, text); } catch (e) { /* keep raw in main */ } };
+
+    // F16: a save from a newer version is kept aside (never treated as junk
+    // and never overwriting a good backup). A last good backup is restored.
+    const future = parsed.ok && Number(parsed.value.version) > SAVE_VERSION;
+    if (future) {
+      keepCopy(SAVE_NEWER_KEY, raw);
+      if (bakOk) {
+        return {
+          ok: true, migrated: false, source: 'backup', profile: normalizeProfile(bak.value, effectiveSeed),
+          errors: [{ reason: 'save-future-backup', message: 'Save is from a newer version — a copy was kept and the last good backup was restored.' }],
+        };
+      }
       return {
-        ok: true, migrated: false, source: 'backup', profile,
-        errors: [{ reason: 'save-corrupt', message: 'Main save was damaged; restored the last good backup.' }],
+        ok: false, migrated: false, source: 'fresh', needsExplicitReset: true, profile: freshProfile,
+        errors: [{ reason: 'save-future', message: 'Save is from a newer version — a copy was kept and a fresh run started.' }],
       };
     }
-    // Preserve the corrupt main in .bak when the backup is empty or bad.
-    if (!bak.ok) { try { storage.setItem(SAVE_BAK_KEY, raw); } catch (e) { /* keep raw in main */ } }
+
+    // F16: an old-format profile object (version below this one) is kept too.
+    const older = parsed.ok && Number.isFinite(Number(parsed.value.version)) && Number(parsed.value.version) < SAVE_VERSION;
+    const reason = older ? 'save-older' : 'save-corrupt';
+    const plain = older
+      ? 'Save is from an older format — a copy was kept and a fresh run started.'
+      : 'Save could not be read — a copy was kept and a fresh run started.';
+    if (bakOk) {
+      return {
+        ok: true, migrated: false, source: 'backup', profile: normalizeProfile(bak.value, effectiveSeed),
+        errors: [{ reason: 'save-restored', message: 'Main save was damaged; restored the last good backup.' }],
+      };
+    }
+    // Preserve the unreadable blob (`.broken`) and keep the legacy `.bak` copy.
+    keepCopy(SAVE_BROKEN_KEY, raw);
+    if (!bak.ok) keepCopy(SAVE_BAK_KEY, raw);
     return {
-      ok: false, migrated: false, source: 'fresh', needsExplicitReset: true, profile: defaultProfile(effectiveSeed == null ? makeSeed(random) : effectiveSeed),
-      errors: [{ reason: 'save-corrupt', message: 'Save was damaged and no backup worked; started a fresh run.' }],
+      ok: false, migrated: false, source: 'fresh', needsExplicitReset: true, profile: freshProfile,
+      errors: [{ reason, message: plain }],
     };
   }
 

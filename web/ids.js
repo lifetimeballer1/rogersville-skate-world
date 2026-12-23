@@ -92,3 +92,6 @@ export const EVENT_NAMES = Object.freeze({
 export const SAVE_KEY = 'rsw.survival.v2';
 export const SAVE_BAK_KEY = 'rsw.survival.v2.bak';
 export const SAVE_VERSION = 2;
+// F16: copies kept when a save cannot be loaded (never wiped silently).
+export const SAVE_BROKEN_KEY = SAVE_KEY + '.broken';
+export const SAVE_NEWER_KEY = SAVE_KEY + '.newer';

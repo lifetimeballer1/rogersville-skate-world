@@ -1,0 +1,16 @@
+{
+  "rig": "cloud browser, 390x844 viewport (CDP clip 390x844), coarse-pointer probe copy of index.html, fresh profile, software WebGL renderer",
+  "date": "2026-12-23",
+  "nav": { "responseMs": 1412, "dclMs": 4802, "loadMs": 4805, "source": "__rsw.perfInfo().nav on the fresh boot (wrap.html iframe, cloud host)" },
+  "firstInputDelayMs": 321,
+  "fidNote": "recorded after a real mouse click on #survive-btn (Begin · Survival); fidMs was null before the first trusted tap",
+  "memory": { "beforeTap": { "usedMB": 775.7, "totalMB": 781.54, "limitMB": 4192 }, "afterSamples": { "usedMB": 883.42, "totalMB": 925.96, "limitMB": 4192 }, "source": "performance.memory (usedJSHeapSize) in the cloud browser" },
+  "bootMarks": null,
+  "bootNote": "__rsw.perfInfo().boot returned null in the live page (the hook doc says boot:{marks,...}); f16:playable mark not visible through the hook",
+  "samples": {
+    "town": { "where": "Highway 72 strip, player at (2150, -2645)", "frames": 26, "ms": 8129, "avgMs": 312.64, "p50Ms": 282.2, "p95Ms": 343.2, "maxMs": 1201.5, "fps": 3.2, "longFrames": 25 },
+    "raid": { "where": "1205 Turner Lindsey white house, lot claimed, raidEvent('raider', 5) -> raid active (banner 'Raiders are prowling your empty base.', actor kind raider, wave 1)", "frames": 18, "ms": 8211, "avgMs": 456.17, "p50Ms": 456.2, "p95Ms": 605.2, "maxMs": 630.3, "fps": 2.2, "longFrames": 17 },
+    "raidFirstAttempt": "raidEvent('raider', 5) on the unclaimed lot returned false (no raid started); the first 'raid' sample (avg 317.89 ms, 3.1 fps) was taken with nightRaid.state() = {phase:'idle', actors:0} and was discarded / replaced by the real raid sample above"
+  },
+  "caveats": "Headless cloud browser with a software renderer: 2-3 fps is the renderer, not the game. Use these numbers only as a relative comparison (raid ~1.46x the per-frame cost of the strip sample) and for the load/FID/memory shape. Real phone numbers need the device sheet (docs/design/F16_DEVICE_TEST_SHEET.md)."
+}

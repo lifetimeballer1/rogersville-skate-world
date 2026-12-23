@@ -1,0 +1,442 @@
+{
+  "rig": "390x844, coarse-pointer probe copy of index.html inside wrap.html, fresh profile (localStorage.clear), real mouse clicks for Begin / card buttons / Ride on / options / reset; hooks only to set pre-state or read state",
+  "corruptSave": {
+    "garbage": {
+      "written": "rsw.survival.v2 = '{{{ not json at all' (no .bak/.newer)",
+      "afterReload": {
+        "broken": "{{{ not json at all",
+        "bak": "{{{ not json at all",
+        "main": "{{{ not json at all"
+      }
+    },
+    "message": "Save could not be read — a copy was kept and a fresh run started.",
+    "toastWhileArrivalCardOpen": {
+      "on": true,
+      "disp": "none",
+      "w": 0,
+      "h": 0,
+      "body": "rsw-touch rsw-playing survival-mode card-open"
+    },
+    "toastAfterRideOn": {
+      "on": true,
+      "disp": "flow-root",
+      "op": "1",
+      "w": 195,
+      "h": 57,
+      "x": 98,
+      "y": 292
+    },
+    "shot": "f16_corrupt_garbage.png (toast readable but dim and clipped: 'Save could not be read — a copy wa…')"
+  },
+  "halfWritten": {
+    "written": "good v2 save (2864 chars) sliced to 1432 chars; no .bak/.newer",
+    "afterReload": {
+      "broken": "truncated blob kept (starts '{\"version\":2,\"seed\":3169263815,\"day\":1,\"wallet\":{\"wood\":10,\"' ...)"
+    },
+    "message": "Save could not be read — a copy was kept and a fresh run started.",
+    "shot": "f16_corrupt_halfwritten.png"
+  },
+  "futureVersion": {
+    "written": "{\"version\":99,\"day\":3,\"flags\":{}} (no .bak)",
+    "afterReload": {
+      "newer": "{\"version\":99,\"day\":3,\"flags\":{}}",
+      "broken": null,
+      "bak": null
+    },
+    "message": "Save is from a newer version — a copy was kept and a fresh run started.",
+    "mainAfterBegin": "fresh v2 save (day 1, new seed)",
+    "shot": "f16_corrupt_future.png (captured after the message had already been replaced - see findings)"
+  },
+  "backupRestore": {
+    "written": "main = '{{{ broken main', .bak = good v2 save (2864 chars)",
+    "afterReload": {
+      "bak": "kept (good v2 save, 2864 chars)",
+      "broken": null
+    },
+    "message": "Main save was damaged; restored the last good backup.",
+    "toastRow": {
+      "on": true,
+      "disp": "flow-root",
+      "op": "1",
+      "w": 195,
+      "h": 57,
+      "x": 98,
+      "y": 292
+    },
+    "shot": "f16_corrupt_restore.png (HUD after the restore; the toast had faded/not painted at capture time)"
+  },
+  "oldShapedSave": {
+    "written": "{\"version\":2,\"seed\":1,\"day\":3,\"flags\":{\"story\":{\"early\":\"hunter-dead\",\"samTrust\":2},\"midLate\":{\"v\":1,\"mid\":\"kinship\"}}}",
+    "result": {
+      "message": null,
+      "daySavedKept": 3,
+      "mid": "brothers (migrated from kinship, v2)",
+      "late": "none",
+      "teach": {
+        "stick": true,
+        "go": true,
+        "use": true,
+        "sneak": false,
+        "dodge": false,
+        "build": false
+      },
+      "options": {
+        "v": 1,
+        "leftHanded": false,
+        "stickSize": "normal",
+        "haptics": true,
+        "reducedMotion": false,
+        "textSize": "normal"
+      },
+      "consequences": "defaults (checkpoint toll, no posters, neutral council, quiet heat, courier closed, note job open)"
+    }
+  },
+  "resets": {
+    "storyOnly": {
+      "before": {
+        "mid": "brothers",
+        "textSize": "large",
+        "inventory": {
+          "wood": 0,
+          "metal": 0,
+          "cloth": 0,
+          "parts": 0,
+          "food": 0,
+          "water": 0,
+          "fuel": 0,
+          "junk": 0,
+          "chits": 0
+        },
+        "keys": [
+          "rsw.guide.v1",
+          "rsw.survival.v2"
+        ]
+      },
+      "button": "#f16-reset-story 104x50 at (308, 522), label 'Reset' -> first tap 'Tap again' (class f16-armed) -> second tap runs",
+      "after": {
+        "mid": "none",
+        "textSize": "large (kept)",
+        "inventory": "unchanged",
+        "toast": "New game — story reset. The yard and the town stay.",
+        "keys": [
+          "rsw.guide.v1",
+          "rsw.options.v1",
+          "rsw.survival.v2.bak",
+          "rsw.survival.v2"
+        ]
+      },
+      "shot": "f16_reset_story_only.png (pause overlay after the reset; the toast lives in the HUD layer under the pause overlay)"
+    },
+    "fullReset": {
+      "pre": {
+        "keys": [
+          "rsw.guide.v1",
+          "rsw.options.v1",
+          "rsw.survival.v2.bak",
+          "rsw.survival.v2"
+        ],
+        "options": "defaults"
+      },
+      "button": "#f16-reset-all 104x50 at (308, 579)",
+      "after": {
+        "reloaded": true,
+        "body": "rsw-touch (title screen, 'Begin · Survival')",
+        "options": {
+          "v": 1,
+          "leftHanded": false,
+          "stickSize": "normal",
+          "haptics": true,
+          "reducedMotion": false,
+          "textSize": "normal"
+        },
+        "keys": [
+          "rsw.guide.v1",
+          "rsw.options.v1",
+          "rsw.survival.v2"
+        ],
+        "note": ".bak gone; guide/options/save recreated fresh at boot"
+      },
+      "shot": "f16_full_reset.png"
+    }
+  },
+  "textLarge": {
+    "bodyClass": "opt-text-large",
+    "hud": {
+      "goalPx": "17px",
+      "weekPx": "14px",
+      "promptPx": "15.5px",
+      "toastPx": "18px"
+    },
+    "journal": {
+      "open": true,
+      "kickerPx": "12px",
+      "beatLinePx": "18px",
+      "closePx": "18px",
+      "sheet": "390x844"
+    },
+    "options": {
+      "rowLabelPx": "19px",
+      "headingPx": "18px",
+      "card": {
+        "w": 360,
+        "h": 517,
+        "y": 164,
+        "bottom": 680,
+        "scrollHeight": 515,
+        "clientHeight": 515
+      },
+      "buttonsPx": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    "shots": [
+      "f16_text_large_hud.png",
+      "f16_text_large_journal.png",
+      "f16_text_large_options.png"
+    ]
+  },
+  "contrastLive": {
+    "method": "screenshot pixels (390x844 PNG), most common colour in the text rect = background, farthest-luminance colour with >= 4 px = text, WCAG 2.x luminance ratio",
+    "samples": [
+      {
+        "label": "HUD haul/clock row (8,8 330x34)",
+        "bg": [
+          236,
+          223,
+          191
+        ],
+        "text": [
+          46,
+          36,
+          25
+        ],
+        "ratio": 11.48
+      },
+      {
+        "label": "HUD clock plate (228,48 154x62)",
+        "bg": [
+          255,
+          248,
+          230
+        ],
+        "text": [
+          33,
+          28,
+          20
+        ],
+        "ratio": 15.97
+      },
+      {
+        "label": "Radio card label 'WHAT AM I MEANT TO DO?' (21,159 280x18)",
+        "bg": [
+          140,
+          58,
+          34
+        ],
+        "text": [
+          247,
+          239,
+          216
+        ],
+        "ratio": 6.67
+      },
+      {
+        "label": "Radio card line (21,181 280x37)",
+        "bg": [
+          241,
+          230,
+          202
+        ],
+        "text": [
+          43,
+          33,
+          24
+        ],
+        "ratio": 12.68
+      },
+      {
+        "label": "Radio card whole (8,150 306x139)",
+        "bg": [
+          244,
+          234,
+          211
+        ],
+        "text": [
+          9,
+          6,
+          1
+        ],
+        "ratio": 16.91
+      }
+    ],
+    "note": "computed-style reads of the HUD plate / radio line gave 1.3-1.4:1 because the paper backdrop is drawn behind the text (pseudo-element/child), not as the element's backgroundColor - those DOM reads are not contrast measures. The full 25-pair table is in docs/design/F16_ACCESSIBILITY.md and asserted by tests/js/f16_polish_test.mjs."
+  },
+  "reducedMotion": {
+    "off": {
+      "hitEdgeClass": "",
+      "hitEdgeAnimation": "none",
+      "actionFlashOpacity": "0",
+      "actionFlashTransition": "0.18s"
+    },
+    "on": {
+      "bodyClass": "opt-reduce-motion",
+      "hitEdgeClass": "",
+      "hitEdgeAnimation": "none",
+      "actionFlashOpacity": "0",
+      "actionFlashTransition": "0s"
+    },
+    "note": "__rsw.applyDamage(1, 9999, 9999) did not fire a live hit flash (the hook is the base-piece damage path), so no live flash frame was seen; observed difference is the computed transition 0.18s -> 0s plus the headless guards (actionFlash early return, hitEdgeFlash guard) in tests/js/f16_polish_test.mjs.",
+    "shot": "f16_reduce_motion_on.png"
+  },
+  "haptics": {
+    "method": "navigator.vibrate replaced by a counter in the page (no vibration hardware in the cloud browser)",
+    "on": {
+      "calls": 2,
+      "log": [
+        {
+          "kind": "hit",
+          "pattern": [
+            12
+          ],
+          "fired": true
+        },
+        {
+          "kind": "breach",
+          "pattern": [
+            30,
+            40,
+            30
+          ],
+          "fired": true
+        }
+      ]
+    },
+    "off": {
+      "option": false,
+      "calls": 0,
+      "log": [
+        {
+          "kind": "hit",
+          "on": false,
+          "pattern": null,
+          "fired": false
+        },
+        {
+          "kind": "breach",
+          "on": false,
+          "pattern": null,
+          "fired": false
+        }
+      ]
+    }
+  },
+  "leftHanded": {
+    "default": {
+      "stick": {
+        "x": 10,
+        "y": 512,
+        "w": 110,
+        "h": 110
+      },
+      "go": {
+        "x": 316,
+        "y": 770,
+        "w": 64,
+        "h": 64
+      },
+      "use": {
+        "x": 328,
+        "y": 658,
+        "w": 48,
+        "h": 48
+      },
+      "help": {
+        "x": 334,
+        "y": 312,
+        "w": 46,
+        "h": 46
+      }
+    },
+    "leftLarge": {
+      "body": "opt-left opt-stick-large",
+      "stick": {
+        "x": 242,
+        "y": 484,
+        "w": 138,
+        "h": 138
+      },
+      "go": {
+        "x": 10,
+        "y": 770,
+        "w": 64,
+        "h": 64
+      },
+      "use": {
+        "x": 14,
+        "y": 658,
+        "w": 48,
+        "h": 48
+      },
+      "help": {
+        "x": 10,
+        "y": 312,
+        "w": 46,
+        "h": 46
+      },
+      "pause": {
+        "x": 346,
+        "y": 7,
+        "w": 36,
+        "h": 36
+      }
+    },
+    "audit": {
+      "ok": true,
+      "overlaps": [],
+      "checked": 15
+    },
+    "shot": "f16_left_hand_390.png"
+  },
+  "findings": [
+    "Load message toast is hidden under the arrival card (body.card-open .sh-toast display:none) while its 4 s timer runs, then replaced by the onboarding toast 'Scavenge, build, survive the night swarm.' when the arrival card closes (observed: right after Ride on the toast text became the onboarding line).",
+    "Load messages are clamped to 2 lines (webkit-line-clamp 2) at a measured 195 px width and 15 px font -> shown cut mid-sentence ('Save could not be read — a copy wa…', 195x57).",
+    "__rsw.perfInfo().boot is null in the live page (hook doc says boot:{marks,...}).",
+    "raidEvent('raider', 5) returns false on a fresh save without a claimed lot; raid starts only after baseBuild().claimLot(baseBuild().getLot())."
+  ],
+  "fix_pass": {
+    "design": "notices HELD until no card is open, shown in a wide notice toast (no 2-line clamp) for 5-7 s of visible time; onboarding toast queues behind instead of replacing; a card opening over a notice re-queues it",
+    "garbage": {
+      "message": "Save could not be read — a copy was kept and a fresh run started.",
+      "shown": "after the arrival card closed (Ride on)",
+      "toastClass": "sh-panel sh-toast sh-toast-notice sh-on",
+      "display": "block",
+      "lineClamp": "none",
+      "rect": {
+        "x": 35,
+        "y": 292,
+        "w": 320,
+        "h": 57
+      },
+      "scroll": "55 = 55 (no clip)",
+      "remainMsAtCapture": 5289,
+      "shot": "f16_fix_corrupt_garbage.png",
+      "backup": "rsw.survival.v2.broken"
+    },
+    "future": {
+      "message": "Save is from a newer version — a copy was kept and a fresh run started.",
+      "shown": "after the arrival card closed (Ride on)",
+      "toastClass": "sh-panel sh-toast sh-toast-notice sh-on",
+      "remainMsAtCapture": 5962,
+      "shot": "f16_fix_corrupt_future.png",
+      "backup": "rsw.survival.v2.newer = {\"version\":99,\"day\":3,\"flags\":{}}"
+    },
+    "probe": "390x844 coarse probe, real mouse clicks at frame rect centres; fresh profile"
+  }
+}

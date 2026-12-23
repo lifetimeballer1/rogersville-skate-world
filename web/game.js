@@ -43,6 +43,7 @@ import {
 import { phoneUiCss as f13PhoneUiCss, layoutAudit as f13LayoutAudit, reachableTargets as f13ReachableTargets } from './f13_phone_ui.js';
 import { DISCOVERIES, F15_FIXED_PLACES, f15IsFound, f15WeaponTaken, f15JournalInfo, markFound, markWeaponTaken, normalizeF15State, unlockForDay, unlocksUpTo, wakingCard, weaponSpawnsOpen, tenDaysJournal, ROUTE_CACHE, LEANING_OAK, F15_WEAPON_SPAWNS } from './f15_pacing.js';
 import { SOUND_EVENTS, EVENT_KEYS, eventFor, cueGainDb, playbackSpec, isImportant, PRIORITY_DUCK_MS, createEventGate, hapticFor, mixState as f14MixState } from './f14_sound.js';
+import { f16Css, fullResetStorage } from './f16_polish.js';
 import {
   normalizeMissions, missionHud, missionForStage, findMission, completeMission,
   addLedger, choiceLedgerText, journalModel,
@@ -3676,7 +3677,7 @@ function hitEdgeFlash(sx, sy) {
   if (!Number.isFinite(Number(sx)) || !Number.isFinite(Number(sy))) return null;
   const f = edgeFlash(Number(sx), Number(sy), player.x, player.y, player.h);
   lastHitEdge = { ...f, at: performance.now() / 1000 };
-  if (survival && survival.hud && survival.hud.hitEdge) survival.hud.hitEdge(f);
+  if (!f16ReducedMotion() && survival && survival.hud && survival.hud.hitEdge) survival.hud.hitEdge(f);
   return f;
 }
 function hurtPlayer(amount, sx, sy) {
@@ -12605,6 +12606,10 @@ function formatTime(seconds) {
 
 // Short, non-blocking screen flash for a physical action (roof lift, trap fire).
 // It sits under the HUD and never takes a pointer event.
+// F16: the Options reduced-motion switch also stops the screen flashes.
+function f16ReducedMotion(){
+  try { return !!(f12Options && f12Options.reducedMotion); } catch (e) { return false; }
+}
 const actionFlashEl = document.createElement('div');
 actionFlashEl.id = 'rsw-action-flash';
 actionFlashEl.style.cssText = 'position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;'
@@ -12612,6 +12617,7 @@ actionFlashEl.style.cssText = 'position:fixed;inset:0;z-index:60;pointer-events:
 document.body.appendChild(actionFlashEl);
 let actionFlashTimer = null;
 function actionFlash(color, ms) {
+  if (f16ReducedMotion()) { actionFlashEl.style.opacity = '0'; return; }
   actionFlashEl.style.background = 'radial-gradient(circle at 50% 58%,' + (color || '#ffcf87')
     + ',rgba(0,0,0,0) 62%)';
   actionFlashEl.style.opacity = '0.55';
@@ -13521,6 +13527,46 @@ function syncCardOpen() {
     return open;
   } catch (e) { return false; }
 }
+// F16: save-recovery and migration notices. The F13 modal rule hides toasts
+// while a card is open, so a notice is HELD until no card is on screen, shown
+// in the wide notice toast (no two-line clamp) for its full visible time, and
+// never replaced: another card re-queues it, and the onboarding toast queues
+// behind it instead of taking the slot.
+let f16Notices = [];
+let f16NoticeShowing = null;
+function f16QueueNotice(text) {
+  const s = text === undefined || text === null ? '' : String(text).trim();
+  if (!s) return false;
+  if (f16Notices.includes(s) || (f16NoticeShowing && f16NoticeShowing.text === s)) return false;
+  f16Notices.push(s);
+  return true;
+}
+function f16NoticeSeconds(text) {
+  // 61 chars -> 7 s, short lines -> 5 s: long enough to read in full.
+  return Math.max(5, Math.min(7, 4 + Math.ceil(String(text || '').length / 25)));
+}
+function f16TickNotices() {
+  if (!survival || !survival.hud || !state.survival || state.mode !== 'play') return;
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const open = f12CardOpen();
+  if (f16NoticeShowing) {
+    if (open) {
+      // A card opened over the notice: keep it for later, do not burn its time.
+      f16Notices.unshift(f16NoticeShowing.text);
+      f16NoticeShowing = null;
+      try { survival.hud.toast('', 0); } catch (e) { /* optional */ }
+      return;
+    }
+    if (now < f16NoticeShowing.until) return;
+    f16NoticeShowing = null;
+  }
+  if (open || !f16Notices.length) return;
+  const text = f16Notices.shift();
+  const secs = f16NoticeSeconds(text);
+  f16NoticeShowing = { text, until: now + secs * 1000 };
+  try { survival.hud.toast(text, secs, { notice: true }); } catch (e) { /* optional */ }
+}
+function f16NoticesOpen() { return !!(f16Notices.length || f16NoticeShowing); }
 // F13: wrap a built #npc-dialogue card as title + scrolling body + pinned
 // actions. Runs after the builder finishes its synchronous append batch.
 function f13ArrangeCard(box) {
@@ -13645,6 +13691,66 @@ function initF13PhoneUi() {
     window.__rsw.cardOpen = () => document.body.classList.contains('card-open');
   }
 }
+// ---- F16: perf probe, first-input delay, reset hooks ------------------------
+let f16Fid = null;
+let f16Perf = { active: null, samples: {} };
+try {
+  if (typeof PerformanceObserver !== 'undefined') {
+    const po = new PerformanceObserver((list) => { const e = list.getEntries()[0]; if (e && f16Fid == null) f16Fid = Math.round(e.processingStart - e.startTime); });
+    try { po.observe({ type: 'first-input', buffered: true }); } catch (e) { /* older browser */ }
+  }
+} catch (e) { /* optional */ }
+function f16PerfStats(deltas) {
+  const d = deltas.slice().sort((a, b) => a - b);
+  const n = d.length;
+  if (!n) return { frames: 0, ms: 0, avgMs: 0, p50Ms: 0, p95Ms: 0, maxMs: 0, fps: 0, longFrames: 0 };
+  const sum = d.reduce((a, b) => a + b, 0);
+  const at = (q) => d[Math.min(n - 1, Math.max(0, Math.floor(q * (n - 1))))];
+  return {
+    frames: n, ms: Math.round(sum), avgMs: +(sum / n).toFixed(2), p50Ms: +at(0.5).toFixed(2), p95Ms: +at(0.95).toFixed(2),
+    maxMs: +d[n - 1].toFixed(2), fps: +(1000 / (sum / n)).toFixed(1), longFrames: d.filter((x) => x > 50).length,
+  };
+}
+function f16PerfTick() {
+  try {
+    const a = f16Perf.active;
+    if (a) { const now = performance.now(); a.deltas.push(now - a.last); a.last = now; if (a.deltas.length > 2400) a.deltas.shift(); }
+  } catch (e) { /* optional */ }
+  try { requestAnimationFrame(f16PerfTick); } catch (e) { /* no rAF */ }
+}
+function f16PerfInfo() {
+  let nav = null;
+  try {
+    const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    nav = n ? { responseMs: Math.round(n.responseEnd), dclMs: Math.round(n.domContentLoadedEventEnd), loadMs: Math.round(n.loadEventEnd) } : null;
+  } catch (e) { /* optional */ }
+  let memory = null;
+  try {
+    if (performance.memory) memory = { usedMB: +(performance.memory.usedJSHeapSize / 1048576).toFixed(2), totalMB: +(performance.memory.totalJSHeapSize / 1048576).toFixed(2), limitMB: +(performance.memory.jsHeapSizeLimit / 1048576).toFixed(2) };
+  } catch (e) { /* optional */ }
+  const bt = (window.__rsw && window.__rsw.bootTimes && typeof window.__rsw.bootTimes.dump === 'function') ? window.__rsw.bootTimes.dump() : null;
+  return { fidMs: f16Fid, nav, memory, boot: bt, samples: { ...f16Perf.samples } };
+}
+function initF16Polish() {
+  try { requestAnimationFrame(f16PerfTick); } catch (e) { /* optional */ }
+  try { if (window.__rswMark) window.__rswMark('f16:playable'); } catch (e) { /* optional */ }
+  try {
+    if (window.__rsw) {
+      window.__rsw.perfStart = (label) => { f16Perf.active = { label: String(label || 'run'), last: performance.now(), deltas: [] }; return true; };
+      window.__rsw.perfStop = (label) => {
+        const a = f16Perf.active; f16Perf.active = null;
+        if (!a) return null;
+        const key = String(label || a.label || 'run');
+        const out = { label: key, ...f16PerfStats(a.deltas) };
+        f16Perf.samples[key] = out;
+        return out;
+      };
+      window.__rsw.perfInfo = () => f16PerfInfo();
+      window.__rsw.resetStory = () => newGameStory();
+      window.__rsw.fullReset = () => fullResetAll();
+    }
+  } catch (e) { /* optional */ }
+}
 function initF12Tutorial() {
   try {
     if (!document.getElementById('f12-style')) {
@@ -13664,6 +13770,15 @@ function initF12Tutorial() {
     getOptions: () => f12Options,
     onChange: (next) => { f12SetOption(next); },
   });
+  try {
+    if (!document.getElementById('f16-style')) {
+      const st = document.createElement('style');
+      st.id = 'f16-style';
+      st.textContent = f16Css();
+      document.head.appendChild(st);
+    }
+  } catch (e) { /* optional */ }
+  f16AttachResetRows();
   const optBtn = document.getElementById('options-btn');
   if (optBtn && !optBtn.dataset.f12bound) {
     optBtn.dataset.f12bound = '1';
@@ -13694,6 +13809,12 @@ function initF12Tutorial() {
     window.__rsw.teachControl = (id, opts = {}) => (f12Teach ? f12Teach.show(id, { force: opts.force === true }) : false);
     window.__rsw.guideFreeRoam = () => guideFreeRoamNow();
     window.__rsw.f12CardOpen = () => f12CardOpen();
+    // F16: held save notices (read-only probe).
+    window.__rsw.saveNotice = () => ({
+      pending: f16Notices.slice(),
+      showing: f16NoticeShowing ? { text: f16NoticeShowing.text, remainMs: Math.max(0, Math.round(f16NoticeShowing.until - ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()))) } : null,
+      open: f12CardOpen(),
+    });
   }
 }
 function showRadioCallCard(event, opts = {}) {
@@ -14742,11 +14863,55 @@ function newGameStory(){
   reputationWanted.load({ wanted: 0 });
   choiceLedger=defaultChoiceLedger();
   postGame=defaultPostGame();
+  f15State=normalizeF15State(null);
   try{ lastMidLateDay=0; lastWantedHud=null; tickWantedHud(); }catch(e){}
   persistStory(); applyConsequencesToWorld();
   if(survival&&survival.hud) survival.hud.toast('New game — story reset. The yard and the town stay.', 3.4);
   try{ syncUseButton(); }catch(e){}
   return { early: storyState.early, mid: midLateArcs.getState().mid, late: midLateArcs.getState().late, ledger: choiceLedger.entries.length, postGame: normalizePostGame(postGame) };
+}
+// F16: full reset — the save, its backup and copies, the guide and the options
+// go back to nothing/defaults (world data files are never touched). The page
+// reloads into a clean new run. Two-step button in Options calls this.
+function fullResetAll(){
+  try{ if(survival&&survival.hud&&survival.hud.closeRadioCall) survival.hud.closeRadioCall(); }catch(e){}
+  let removed=[];
+  try{ removed=fullResetStorage(profileStore || window.localStorage); }catch(e){}
+  try{ f12Options=sanitizeOptions(null); f12SaveOptions(); f12ApplyOptions(); }catch(e){}
+  storyState=normalizeStoryState(null);
+  try{ midLateArcs.load(defaultMidLateState()); }catch(e){}
+  try{ reputationWanted.load({ wanted: 0 }); }catch(e){}
+  choiceLedger=defaultChoiceLedger(); postGame=defaultPostGame(); f15State=normalizeF15State(null);
+  try{ persistStory(); }catch(e){}
+  try{ if(typeof location!=='undefined' && location && typeof location.reload==='function') location.reload(); }catch(e){}
+  return { ok:true, removed };
+}
+// Two-step reset rows at the end of the options panel (never part of the five
+// options in OPTION_ROWS). First tap arms, the second tap within 4 s runs it.
+function f16AttachResetRows(){
+  try{
+    const card=document.querySelector('#f12-options .f12-opt-card');
+    if(!card||card.querySelector('#f16-reset-story')) return false;
+    const done=card.querySelector('#f12-opt-done');
+    const mk=(id,label,fn)=>{
+      const wrap=document.createElement('div'); wrap.className='f16-reset-row';
+      const lab=document.createElement('span'); lab.textContent=label;
+      const btn=document.createElement('button'); btn.type='button'; btn.id=id; btn.textContent='Reset';
+      let armed=0;
+      btn.addEventListener('click',(ev)=>{
+        ev.preventDefault(); ev.stopPropagation();
+        const now=Date.now();
+        if(armed && now-armed<4000){ armed=0; btn.classList.remove('f16-armed'); btn.textContent='Reset'; fn(); return; }
+        armed=now; btn.classList.add('f16-armed'); btn.textContent='Tap again';
+      });
+      wrap.appendChild(lab); wrap.appendChild(btn);
+      if(done) card.insertBefore(wrap,done); else card.appendChild(wrap);
+      return btn;
+    };
+    mk('f16-reset-story','Reset story only',()=>{ newGameStory(); try{ if(f12OptionsPanel) f12OptionsPanel.close(); }catch(e){} });
+    mk('f16-reset-all','Full reset',()=>{ fullResetAll(); });
+    return true;
+  }catch(e){ return false; }
 }
 // After a late-story reveal radio card closes (dismiss or timeout), open the
 // next choice card so the player always gets the next step of L5/L6.
@@ -16283,7 +16448,12 @@ function startRun(timed, survivalMode) {
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
   if (isSurvival) {
-    if (!(survival.guide && survival.guide.isActive())) survival.hud.toast('Scavenge, build, survive the night swarm.', 4);
+    if (!(survival.guide && survival.guide.isActive())) {
+      // F16: a held save notice (or one on screen) keeps the toast slot; the
+      // onboarding line queues behind it instead of replacing it.
+      if (f16NoticesOpen()) f16QueueNotice('Scavenge, build, survive the night swarm.');
+      else survival.hud.toast('Scavenge, build, survive the night swarm.', 4);
+    }
   } else toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
   sound('start');
 }
@@ -16387,13 +16557,13 @@ function startSurvivalMode(deathRespawn = null) {
   hud.show();
   if (profileLoadErrors.length) {
     for (const e of profileLoadErrors.slice(0, 2)) {
-      if (e && e.message) hud.toast(String(e.message), 4);
+      if (e && e.message) f16QueueNotice(String(e.message));
     }
     profileLoadErrors = [];
   }
   if (profileMigrated) {
     profileMigrated = false;
-    hud.toast('Save updated to the new format.', 2.6);
+    f16QueueNotice('Save updated to the new format.');
   }
   hud.setDay(survivalDay);
   hud.setClockText(deathRespawn ? dayClockText(deathRespawn.progress) : '06:00');
@@ -19676,6 +19846,7 @@ function initSurvival(poisData, siteData) {
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
   initF12Tutorial();
   initF13PhoneUi();
+  initF16Polish();
   weapons = createWeaponSystem({
     THREE, scene, modelPack,
     getPlayer: () => player,
@@ -20002,6 +20173,7 @@ function frame(t) {
       survival.guide.update(cardHold ? 0 : dt, cardHold ? 0 : clockDt);
       tickF12Teach(cardHold ? 0 : dt);
     }
+    if (survival && state.survival) f16TickNotices();
     updateHud();
     tickAtmosphere(dt);
     tickUi(dt);

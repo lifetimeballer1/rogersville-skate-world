@@ -183,7 +183,7 @@ const CSS = `
   position: absolute; left: calc(50% - 28px); top: calc(104px + env(safe-area-inset-top, 0px));
   transform: translateX(-50%); width: min(58vw, 420px); padding: 4px 10px;
   text-align: center; font-size: 12px; font-weight: 700;
-  line-height: 1.3; color: #fff4dc; background: rgba(12, 16, 20, .58);
+  line-height: 1.3; color: #fff4dc; background: rgba(12, 16, 20, .76);
   border: 1px solid rgba(255, 190, 70, .42); border-radius: 9px; display: none;
 }
 #rsw-survival-hud .sh-goal.sh-on { display: block; }
@@ -1199,7 +1199,7 @@ export function createSurvivalHud() {
       if (s) wake();
     };
 
-    api.toast = function toast(text, seconds) {
+    api.toast = function toast(text, seconds, opts) {
       if (!mounted) return;
       const s = text === undefined || text === null ? '' : String(text).trim();
       if (toastTimer !== null) {
@@ -1207,10 +1207,15 @@ export function createSurvivalHud() {
         timers.delete(toastTimer);
         toastTimer = null;
       }
+      // F16: a notice toast (save recovery / migration) reads in full: wide box,
+      // no two-line clamp. Cleared as soon as any other toast takes the slot.
+      const notice = !!(opts && opts.notice);
       if (!s) {
         toastEl.classList.remove('sh-on');
+        toastEl.classList.remove('sh-toast-notice');
         return;
       }
+      toastEl.classList.toggle('sh-toast-notice', notice);
       toastEl.textContent = s;
       toastEl.classList.add('sh-on');
       wake();

@@ -24,6 +24,7 @@ import { storyClipFor } from '../../web/story_actors.js';
 import * as F11 from '../../web/f11_endings.js';
 import * as F14 from '../../web/f14_sound.js';
 import * as F15 from '../../web/f15_pacing.js';
+import * as F16 from '../../web/f16_polish.js';
 import { LANDMARK_SITES } from '../../web/landmarks.js';
 import * as F10 from '../../web/f10_choices.js';
 import {
@@ -89,6 +90,12 @@ function loadFiles() {
     f13: existsSync(join(ROOT, 'web/f13_phone_ui.js')) ? read('web/f13_phone_ui.js') : '',
     f14: existsSync(join(ROOT, 'web/f14_sound.js')) ? read('web/f14_sound.js') : '',
     f15: existsSync(join(ROOT, 'web/f15_pacing.js')) ? read('web/f15_pacing.js') : '',
+    f16: existsSync(join(ROOT, 'web/f16_polish.js')) ? read('web/f16_polish.js') : '',
+    f16MigDoc: existsSync(join(ROOT, 'docs/design/F16_SAVE_MIGRATIONS.md')) ? read('docs/design/F16_SAVE_MIGRATIONS.md') : '',
+    f16AccDoc: existsSync(join(ROOT, 'docs/design/F16_ACCESSIBILITY.md')) ? read('docs/design/F16_ACCESSIBILITY.md') : '',
+    f16Sheet: existsSync(join(ROOT, 'docs/design/F16_DEVICE_TEST_SHEET.md')) ? read('docs/design/F16_DEVICE_TEST_SHEET.md') : '',
+    f16Gate: existsSync(join(ROOT, 'docs/design/F16_FUN_GATE.md')) ? read('docs/design/F16_FUN_GATE.md') : '',
+    survivalSave: read('web/survival_save.js'),
     f15Doc: existsSync(join(ROOT, 'docs/design/F15_UNLOCK_TABLE.md')) ? read('docs/design/F15_UNLOCK_TABLE.md') : '',
     f15PaceDoc: existsSync(join(ROOT, 'docs/design/F15_PACING_RESULTS.md')) ? read('docs/design/F15_PACING_RESULTS.md') : '',
     f15Test: existsSync(join(ROOT, 'tests/js/f15_pacing_test.mjs')) ? read('tests/js/f15_pacing_test.mjs') : '',
@@ -1300,7 +1307,98 @@ const CHECKS = [
   { id: 'f15-discoveries-safe', finding: 'F15', kind: 'module+source', run: (f) => checkF15DiscoveriesSafe(f) },
   { id: 'f15-route-cache-landmark', finding: 'F15', kind: 'module+source', run: (f) => checkF15RouteCacheLandmark(f) },
   { id: 'f15-difficulty-tiers', finding: 'F15', kind: 'module+doc', run: (f) => checkF15DifficultyTiers(f) },
+  { id: 'f16-save-migrations', finding: 'F16', kind: 'module+doc', run: (f) => checkF16SaveMigrations(f) },
+  { id: 'f16-corrupt-save', finding: 'F16', kind: 'module+source', run: (f) => checkF16CorruptSave(f) },
+  { id: 'f16-contrast', finding: 'F16', kind: 'module+doc', run: (f) => checkF16Contrast(f) },
+  { id: 'f16-reduce-motion', finding: 'F16', kind: 'module+source', run: (f) => checkF16ReduceMotion(f) },
 ];
+
+// F16: one migration row per flag (F3-F15), every row tested; the doc mirrors the table.
+function checkF16SaveMigrations(files) {
+  if (!files.f16) return { ok: false, detail: 'web/f16_polish.js missing' };
+  const rows = F16.MIGRATION_ROWS;
+  if (!Array.isArray(rows) || rows.length < 80) return { ok: false, detail: 'migration rows: ' + (rows && rows.length) + ', want >= 80' };
+  const names = new Set(rows.map((r) => r.flag));
+  if (names.size !== rows.length) return { ok: false, detail: 'duplicate migration flag names' };
+  if (new Set(rows.map((r) => r.test)).size !== rows.length) return { ok: false, detail: 'duplicate migration test names' };
+  if (!rows.every((r) => /^f16-mig-/.test(r.test))) return { ok: false, detail: 'every migration row names an f16-mig-* test' };
+  if (!files.f16MigDoc || !files.f16MigDoc.includes('Total rows: ' + rows.length)) return { ok: false, detail: 'F16_SAVE_MIGRATIONS.md row count does not match the table' };
+  for (const r of rows) if (!files.f16MigDoc.includes('`' + r.flag + '`')) return { ok: false, detail: 'doc missing row ' + r.flag };
+  const old = F16.normalizeAllFlags({ story: { early: 'hunter-dead', letterRead: true } });
+  if (old.story.early !== 'hunter-dead' || old.story.letterRead !== true) return { ok: false, detail: 'old save lost a set flag' };
+  if (old.story.wanted !== 0 || old.story.hunterOutcome !== 'none' || old.story.samTrust !== 0) return { ok: false, detail: 'old save did not land on defaults' };
+  if (F16.normalizeAllFlags({ midLate: { mid: 'kinship' } }).midLate.mid !== 'brothers') return { ok: false, detail: 'old kinship arc save did not migrate to brothers' };
+  if (!files.f16SrcTest) {
+    const t = existsSync(join(ROOT, 'tests/js/f16_polish_test.mjs')) ? read('tests/js/f16_polish_test.mjs') : '';
+    if (!t.includes('for (const r of MIGRATION_ROWS')) return { ok: false, detail: 'f16_polish_test.mjs does not walk every migration row' };
+  }
+  return { ok: true, detail: rows.length + ' migration rows, each with an f16-mig-* test; doc mirrors the table; old save lands on defaults and keeps set flags' };
+}
+
+// F16: corrupt / future saves get a copy + a plain message; both resets wired.
+function checkF16CorruptSave(files) {
+  const sv = files.survivalSave;
+  for (const k of ['SAVE_BROKEN_KEY', 'SAVE_NEWER_KEY', 'save-future', 'save-older', 'save-corrupt', 'save-restored']) {
+    if (!sv.includes(k)) return { ok: false, detail: 'survival_save.js missing ' + k };
+  }
+  const m = F16.LOAD_MESSAGES;
+  for (const k of ['save-corrupt', 'save-future', 'save-older']) if (!m[k] || !m[k].endsWith('.')) return { ok: false, detail: 'load message missing/not plain: ' + k };
+  const g = files.game;
+  if (!/fullResetStorage\(profileStore \|\| window\.localStorage\)/.test(g) || !/function fullResetAll\(\)\{/.test(g)) return { ok: false, detail: 'full reset is not wired' };
+  if (!/mk\('f16-reset-story','Reset story only'/.test(g) || !/mk\('f16-reset-all','Full reset'/.test(g)) return { ok: false, detail: 'reset buttons missing from the options panel' };
+  if (!/if\(armed && now-armed<4000\)/.test(g)) return { ok: false, detail: 'reset buttons are not two-step' };
+  // F16 fix pass: save notices are held until no card is on screen, shown wide
+  // and unclamped, and the onboarding toast queues behind them.
+  if (!/function f16TickNotices\(\)/.test(g) || !/const open = f12CardOpen\(\)/.test(g)) return { ok: false, detail: 'notice tick missing' };
+  if (!/if \(f16NoticesOpen\(\)\) f16QueueNotice\('Scavenge, build, survive the night swarm\.'\)/.test(g)) return { ok: false, detail: 'onboarding toast does not queue behind a save notice' };
+  if (/hud\.toast\(String\(e\.message\), 4\)/.test(g)) return { ok: false, detail: 'load error still fired as a plain toast under a card' };
+  if (!/survival\.hud\.toast\(text, secs, \{ notice: true \}\)/.test(g)) return { ok: false, detail: 'notice toast variant not used' };
+  const hudSrc = files.survivalHud || '';
+  if (!/sh-toast-notice/.test(hudSrc)) return { ok: false, detail: 'hud.toast has no notice variant' };
+  const f13 = files.f13 || '';
+  if (!/\.sh-toast\.sh-toast-notice[\s\S]{0,220}-webkit-line-clamp: unset !important; overflow: visible !important;/.test(f13)) return { ok: false, detail: 'notice toast is still clamped to two lines' };
+  const st = { a: '1' };
+  for (const k of F16.RESET_KEYS) st[k] = 'x';
+  const removed = F16.fullResetStorage({ getItem: (k) => (k in st ? st[k] : null), removeItem: (k) => { delete st[k]; }, setItem: (k, v) => { st[k] = v; } });
+  if (removed.length !== F16.RESET_KEYS.length) return { ok: false, detail: 'fullResetStorage removed ' + removed.length + ' keys, want ' + F16.RESET_KEYS.length };
+  if (F16.RESET_KEYS.some((k) => /\.json$|data\//.test(k))) return { ok: false, detail: 'reset targets a world data file' };
+  if (!files.f16MigDoc || !files.f16MigDoc.includes('rsw.survival.v2.broken') || !files.f16MigDoc.includes('rsw.survival.v2.newer')) return { ok: false, detail: 'doc does not list the save copies' };
+  return { ok: true, detail: 'garbage / half-written / future saves keep a copy under .broken / .newer with a plain message; story-only and full reset wired (two-step)' };
+}
+
+// F16: contrast on every paper plate and card (WCAG AA), doc carries the numbers.
+function checkF16Contrast(files) {
+  if (!files.f16) return { ok: false, detail: 'web/f16_polish.js missing' };
+  const rep = F16.contrastReport();
+  if (rep.length < 20) return { ok: false, detail: 'contrast pairs: ' + rep.length + ', want >= 20' };
+  const bad = rep.filter((r) => !r.pass);
+  if (bad.length) return { ok: false, detail: 'below AA: ' + bad.map((b) => b.id + ' ' + b.ratio + '<' + b.min).join(', ') };
+  for (const p of F16.CONTRAST_PAIRS) {
+    const src = read(p.file);
+    for (const frag of p.css) if (!src.includes(frag)) return { ok: false, detail: 'colour drifted: ' + p.id + ' ' + frag + ' not in ' + p.file };
+  }
+  if (!files.f16AccDoc) return { ok: false, detail: 'F16_ACCESSIBILITY.md missing' };
+  for (const r of rep) if (!files.f16AccDoc.includes(r.ratio.toFixed(2) + ':1')) return { ok: false, detail: 'accessibility doc missing ratio for ' + r.id };
+  if (files.f16AccDoc.includes('| FAIL |')) return { ok: false, detail: 'accessibility doc has a FAIL row' };
+  return { ok: true, detail: rep.length + ' pairs measured, all >= AA (' + Math.min(...rep.map((r) => r.ratio)).toFixed(2) + ':1 lowest); doc mirrors every ratio' };
+}
+
+// F16: reduced motion stops shake and flashes; haptics off stops vibration; text size reaches.
+function checkF16ReduceMotion(files) {
+  const g = files.game;
+  if (!/function actionFlash\(color, ms\) \{[\s\S]{0,80}if \(f16ReducedMotion\(\)\) \{ actionFlashEl\.style\.opacity = '0'; return; \}/.test(g)) return { ok: false, detail: 'actionFlash does not honour reduced motion' };
+  if (!/if \(!f16ReducedMotion\(\) && survival && survival\.hud && survival\.hud\.hitEdge\) survival\.hud\.hitEdge\(f\)/.test(g)) return { ok: false, detail: 'hit edge flash does not honour reduced motion' };
+  const css = F16.f16Css();
+  if (!css.includes('body.opt-reduce-motion #rsw-hit-edge.sh-on { animation: none !important; opacity: 0 !important; }')) return { ok: false, detail: 'flash kill CSS missing' };
+  for (const sel of F16.F16_TEXT_SIZE_SELECTORS) if (!css.includes('body.opt-text-large ' + sel)) return { ok: false, detail: 'text size does not reach ' + sel };
+  let vib = 0;
+  const nav = { vibrate() { vib += 1; return true; } };
+  if (F12.haptic([12], { haptics: false, nav }) !== false || vib !== 0) return { ok: false, detail: 'haptics off still vibrates' };
+  if (F12.haptic([12], { haptics: true, nav }) !== true || vib !== 1) return { ok: false, detail: 'haptics on does not vibrate' };
+  const a = F13.controlAudit({ w: 390, h: 844, leftHanded: true });
+  if (!a.ok) return { ok: false, detail: 'left-handed controls overlap at 390x844' };
+  return { ok: true, detail: 'flashes stopped by the reduced-motion switch (shake already in gameJuice); haptics off makes no vibrate call; text size reaches ' + F16.F16_TEXT_SIZE_SELECTORS.length + ' selectors; left-hand clear' };
+}
 
 // F15: ten unlock rows, every key a real key; the doc mirror and the journal match.
 function checkF15UnlockKeys(files) {

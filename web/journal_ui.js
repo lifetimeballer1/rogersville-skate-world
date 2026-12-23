@@ -35,7 +35,7 @@ const CSS = `
 }
 #rsw-journal .jr-kicker {
   font: 800 12px/1.2 -apple-system, system-ui, sans-serif;
-  letter-spacing: .2em; color: #B35C3E;
+  letter-spacing: .2em; color: #8C4630;
 }
 #rsw-journal .jr-day {
   font: 800 12px/1.2 -apple-system, system-ui, sans-serif;
@@ -48,7 +48,7 @@ const CSS = `
 #rsw-journal .jr-sec { display: flex; flex-direction: column; gap: 6px; }
 #rsw-journal .jr-label {
   font: 800 11px/1.2 -apple-system, system-ui, sans-serif;
-  letter-spacing: .16em; color: #B35C3E;
+  letter-spacing: .16em; color: #8C4630;
 }
 #rsw-journal .jr-ask {
   margin: 0; font-weight: 800; font-size: 23px; line-height: 1.18; color: #2E2B26;
@@ -94,7 +94,7 @@ const CSS = `
 #rsw-journal .jr-close {
   width: 100%; min-height: 52px; padding: 12px 14px;
   font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 800;
-  color: #F2E9D4; background: #B35C3E; border: 2px solid #2E2B26;
+  color: #F2E9D4; background: #8C4630; border: 2px solid #2E2B26;
   border-radius: 12px; cursor: pointer; touch-action: manipulation;
 }
 #rsw-journal .jr-close:focus-visible { outline: 3px solid #7A8B6B; outline-offset: 2px; }

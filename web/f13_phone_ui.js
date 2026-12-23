@@ -292,6 +292,13 @@ body.survival-mode #rsw-survival-hud .sh-goal, body.survival-mode #rsw-survival-
     overflow-wrap: break-word;
   }
   body.survival-mode #rsw-survival-hud .sh-toast.sh-on { display: -webkit-box; }
+  /* F16: save-recovery and migration notices read in full (wide box, no clamp). */
+  body.survival-mode #rsw-survival-hud .sh-toast.sh-toast-notice {
+    width: min(84vw, 320px) !important;
+    display: block !important;
+    -webkit-line-clamp: unset !important; overflow: visible !important;
+    overflow-wrap: break-word;
+  }
   /* ---------------- F13: orb budget (5 orbs) + Cycle/Reload on the strip -- */
   body.rsw-touch.survival-mode #rsw-swing,
   body.rsw-touch.survival-mode #rsw-radio,
