@@ -1,0 +1,399 @@
+{
+  "branch": "f14-sound",
+  "captured": "390x844 coarse-pointer probe, Chromium cloud browser, fresh profile (localStorage cleared)",
+  "note": "t is game-time seconds from the page clock; rows are the ring log from __rsw.soundLog() after the run. 'source' marks how the event was fired: real = real tap / real game path, probe-forced = __rsw.f14Fire(key) through the real gate (used to fill the log where the real route is slow in the cloud browser).",
+  "log": [
+    {
+      "event": "radio-new",
+      "t": 42.86,
+      "clip": "foley/radio_static_crackle.mp3",
+      "bus": "voice",
+      "gainDb": -2,
+      "priority": 4,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "mission-done",
+      "t": 42.86,
+      "clip": "house_place.mp3",
+      "bus": "ui",
+      "gainDb": -5,
+      "priority": 4,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "dawn",
+      "t": 42.86,
+      "clip": "door_creak.mp3",
+      "bus": "ambience",
+      "gainDb": -13,
+      "priority": 3,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "ending",
+      "t": 42.86,
+      "clip": "hollow_growl.mp3",
+      "bus": "voice",
+      "gainDb": -6,
+      "priority": 5,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "radio-new",
+      "t": 42.86,
+      "clip": "foley/radio_static_crackle.mp3",
+      "bus": "voice",
+      "gainDb": -2,
+      "priority": 4,
+      "played": false,
+      "reason": "inflight",
+      "source": "dedupe (second call while in flight)"
+    },
+    {
+      "event": "mission-done",
+      "t": 502.53,
+      "clip": "house_place.mp3",
+      "bus": "ui",
+      "gainDb": -5,
+      "priority": 4,
+      "ducked": true,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced while arrival card open (cueDuck true, 899 ms left)"
+    },
+    {
+      "event": "help-voice",
+      "t": 524.61,
+      "clip": "hollow_growl.mp3",
+      "bus": "voice",
+      "gainDb": -7,
+      "priority": 3,
+      "played": true,
+      "reason": "ok",
+      "source": "real tap on #f12-help-btn (help card opened)"
+    },
+    {
+      "event": "mission-open",
+      "t": 660.22,
+      "clip": "ui_tap.mp3",
+      "bus": "ui",
+      "gainDb": -15,
+      "priority": 2,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "radio-old",
+      "t": 660.22,
+      "clip": "radio_static.mp3",
+      "bus": "voice",
+      "gainDb": -9,
+      "priority": 2,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "trap-spring",
+      "t": 660.22,
+      "clip": "foley/crowbar_impact.mp3",
+      "bus": "sfx",
+      "gainDb": -2,
+      "priority": 4,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "chase",
+      "t": 660.22,
+      "clip": "hollow_growl.mp3",
+      "bus": "voice",
+      "gainDb": -4,
+      "priority": 4,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "raid-horn",
+      "t": 660.22,
+      "clip": "car_horn.mp3",
+      "bus": "sfx",
+      "gainDb": -2,
+      "priority": 5,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "breach",
+      "t": 660.22,
+      "clip": "car_crash.mp3",
+      "bus": "sfx",
+      "gainDb": -2,
+      "priority": 5,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "dawn",
+      "t": 660.22,
+      "clip": "door_creak.mp3",
+      "bus": "ambience",
+      "gainDb": -13,
+      "priority": 3,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "toll-horn",
+      "t": 660.22,
+      "clip": "car_horn.mp3",
+      "bus": "sfx",
+      "gainDb": -3,
+      "priority": 4,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "ledger-page",
+      "t": 660.22,
+      "clip": "loot_rummage.mp3",
+      "bus": "ui",
+      "gainDb": -12,
+      "priority": 3,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "ending",
+      "t": 660.22,
+      "clip": "hollow_growl.mp3",
+      "bus": "voice",
+      "gainDb": -6,
+      "priority": 5,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "raid-horn",
+      "t": 660.22,
+      "clip": "car_horn.mp3",
+      "bus": "sfx",
+      "gainDb": -2,
+      "priority": 5,
+      "played": false,
+      "reason": "inflight",
+      "source": "dedupe (repeat right after)"
+    },
+    {
+      "event": "raid-horn",
+      "t": 660.22,
+      "clip": "car_horn.mp3",
+      "bus": "sfx",
+      "gainDb": -2,
+      "priority": 5,
+      "played": false,
+      "reason": "inflight",
+      "source": "dedupe (repeat right after)"
+    },
+    {
+      "event": "radio-new",
+      "t": 660.22,
+      "clip": "foley/radio_static_crackle.mp3",
+      "bus": "voice",
+      "gainDb": -2,
+      "priority": 4,
+      "played": true,
+      "reason": "ok",
+      "source": "probe-forced"
+    },
+    {
+      "event": "radio-new",
+      "t": 660.22,
+      "clip": "foley/radio_static_crackle.mp3",
+      "bus": "voice",
+      "gainDb": -2,
+      "priority": 4,
+      "played": false,
+      "reason": "inflight",
+      "source": "dedupe (repeat right after)"
+    }
+  ],
+  "probe_for_events": [
+    "mission-open",
+    "mission-done",
+    "radio-new",
+    "radio-old",
+    "trap-spring",
+    "chase",
+    "raid-horn",
+    "breach",
+    "dawn",
+    "toll-horn",
+    "ledger-page",
+    "ending"
+  ],
+  "real_events": [
+    "help-voice"
+  ],
+  "all_13_events_present": true,
+  "pre_unlock": {
+    "context": "fresh browser context (no prior gesture), 390x844",
+    "before": {
+      "locked": true,
+      "ctxState": "none",
+      "queued": 0,
+      "playing": false
+    },
+    "fired_while_locked": [
+      {
+        "event": "radio-new",
+        "played": false,
+        "reason": "locked-queued"
+      },
+      {
+        "event": "mission-done",
+        "played": false,
+        "reason": "locked-queued"
+      },
+      {
+        "event": "dawn",
+        "played": false,
+        "reason": "locked-queued"
+      },
+      {
+        "event": "ending",
+        "played": false,
+        "reason": "locked-dropped"
+      },
+      {
+        "event": "radio-new",
+        "played": false,
+        "reason": "locked-queued"
+      },
+      {
+        "event": "radio-new",
+        "played": false,
+        "reason": "locked-queued"
+      }
+    ],
+    "after_firing": {
+      "locked": true,
+      "queued": 3,
+      "playing": false,
+      "playedRows": 0
+    },
+    "first_real_tap": "real mouse click on the load screen at (195,400) -> audioState {locked:false, ctxState:'running', playing:true}",
+    "after_unlock_observed": {
+      "samples_ms": [
+        400,
+        1600,
+        4600
+      ],
+      "locked": false,
+      "ctxState": "running",
+      "playing": true,
+      "queued": 3,
+      "log_rows": [
+        "radio-new:locked-queued:0",
+        "mission-done:locked-queued:0",
+        "trap-spring:locked-queued:0"
+      ],
+      "finding": "after the first real tap the graph is running and sounds play, but the log keeps the locked-queued rows, queued still reads 3 and no flushed-after-unlock row appeared up to +4.6 s. The gate unit test covers the flush; the page log/counter does not show it."
+    },
+    "first_load_no_tap": {
+      "note": "first ever load in a new tab stayed locked for several seconds (load screen ready, not tapped): audioState {locked:true, ctxState:'none', queued:0, playing:false}, soundLog []"
+    }
+  },
+  "fix_pass": {
+    "note": "unlock flush fix re-check at 390x844, fresh profile, real tap on the load screen, coarse-pointer probe",
+    "pre_unlock": [
+      {
+        "event": "radio-new",
+        "t": 3.88,
+        "reason": "locked-queued",
+        "played": false
+      },
+      {
+        "event": "mission-done",
+        "t": 3.88,
+        "reason": "locked-queued",
+        "played": false
+      },
+      {
+        "event": "dawn",
+        "t": 3.88,
+        "reason": "locked-queued",
+        "played": false
+      },
+      {
+        "event": "ending",
+        "t": 3.88,
+        "reason": "locked-dropped",
+        "played": false
+      }
+    ],
+    "queued_before_tap": 3,
+    "after_real_tap": {
+      "locked": false,
+      "ctxState": "running",
+      "queued": 0,
+      "playing": true
+    },
+    "flushed": [
+      {
+        "event": "radio-new",
+        "t": 4.21,
+        "clip": "foley/radio_static_crackle.mp3",
+        "reason": "flushed-after-unlock",
+        "played": true
+      },
+      {
+        "event": "mission-done",
+        "t": 4.21,
+        "clip": "house_place.mp3",
+        "reason": "flushed-after-unlock",
+        "played": true
+      },
+      {
+        "event": "dawn",
+        "t": 4.21,
+        "clip": "door_creak.mp3",
+        "reason": "flushed-after-unlock",
+        "played": true
+      }
+    ],
+    "post_flush_dedupe": {
+      "first": {
+        "reason": "ok",
+        "played": true
+      },
+      "second": {
+        "reason": "inflight",
+        "played": false
+      },
+      "after_cooldown": {
+        "reason": "ok",
+        "played": true
+      }
+    },
+    "shot": "f14_fix_unlock_flush.png"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "duck": {
+    "closed_before_arrival": {"cardOpen": false, "ambienceDb": -4, "musicDb": -6, "cueDuck": false},
+    "open_arrival_card": {"cardOpen": true, "ambienceDb": -22, "musicDb": -18, "cueDuck": false, "planned": {"ambience": -22, "music": -18, "ambienceDuckDb": -18, "cardOpen": true, "importantCue": false}},
+    "open_help_card_real_tap": {"cardOpen": true, "ambienceDb": -22, "musicDb": -18, "radioCardVisible": "flex"},
+    "important_cue_while_card_open": {"event": "mission-done", "played": true, "reason": "ok", "cueDuck": true, "cueDuckMsLeft": 899, "cardOpen": true, "note": "priority cue holds a further -6 dB ambience duck for 0.9 s (planned ambience -28 dB); top-level ambienceDb read -22 at the sample instant, cueDuck true"},
+    "after_close": {"cardOpen": false, "ambienceDb": -4, "musicDb": -6, "cueDuck": false},
+    "after_close_help_card": {"cardOpen": false, "ambienceDb": -4, "musicDb": -6, "cueDuck": false}
+  },
+  "haptics": {
+    "stub": "navigator.vibrate replaced in the page by a counter (cloud browser has no vibration hardware)",
+    "option_on": {"optionsHaptics": true, "vibrateCalls": 2, "lastPattern": [30, 40, 30], "log": [{"kind": "hit", "t": 621.27, "on": true, "pattern": [12], "fired": true}, {"kind": "breach", "t": 621.27, "on": true, "pattern": [30, 40, 30], "fired": true}]},
+    "switch_tap": {"via": "real tap #f12-opt-haptics in Pause -> Options", "buttonText": "Off", "optionsHaptics": false, "__rswHaptic": false},
+    "option_off": {"optionsHaptics": false, "vibrateCalls": 0, "log": [{"kind": "hit", "t": 626.7, "on": false, "pattern": null, "fired": false}, {"kind": "breach", "t": 626.7, "on": false, "pattern": null, "fired": false}]},
+    "restored": {"optionsHaptics": true}
+  },
+  "dedupe": {"raid-horn_repeat": ["inflight", "inflight"], "radio-new_repeat": ["ok", "inflight"], "mission-done_twice_note": "radio-new fired ok at t=42.86 then a second call right after was inflight"},
+  "options_panel": {"rect": [15, 221, 360, 403], "rows": 57, "hapticsButton": {"id": "f12-opt-haptics", "w": 104, "h": 50}, "doneButton": {"w": 330, "h": 50}},
+  "shots": {"f14_duck_card_open.png": "help card open at 390x844 (HUD hidden by the modal rule), ambience ducked -4 -> -22 dB", "f14_haptics_off.png": "Pause -> Options panel with Haptics Off at 390x844"},
+  "not_done": ["real-tap routes for the 12 probe-forced events (only help-voice was a real tap)", "audio is silent in the cloud browser: nothing was heard", "no vibration hardware", "heights other than 390x844"]
+}

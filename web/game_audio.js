@@ -17,6 +17,7 @@
 
 import { streamRng } from './prng.js';
 import { hollowBreath } from './dread.js';
+import { BUS_DB, CARD_AMBIENCE_DUCK_DB, CARD_MUSIC_DUCK_DB, PRIORITY_DUCK_DB, dbToGain, gainToDb } from './f14_sound.js';
 
 export const AUDIO_PREF_KEY = 'rsw.audio.v1';
 export const MAX_VOICES = 14;
@@ -410,6 +411,12 @@ export function createGameAudio(opts = {}) {
   let voices = 0;
   let buses = null;
   let unlocked = false;
+  const unlockListeners = [];
+  // F14: flush cues queued before the first tap when audio first unlocks.
+  function onUnlock(fn) {
+    if (typeof fn === 'function' && unlockListeners.indexOf(fn) < 0) unlockListeners.push(fn);
+    return unlockListeners.length;
+  }
   const rng = streamRng(opts.seed || 0x51a7e, 'game-audio');
   const buffers = Object.create(null);
   const loadState = { started: false, loaded: 0, failed: 0, ready: false };
@@ -471,9 +478,11 @@ export function createGameAudio(opts = {}) {
       }
       const master = ctx.createGain();
       master.gain.value = muted ? 0 : volume * MASTER_HEADROOM;
-      const sfx = ctx.createGain(); sfx.gain.value = 1;
-      const ambience = ctx.createGain(); ambience.gain.value = 1;
-      const ui = ctx.createGain(); ui.gain.value = 1;
+      // F14: bus levels in dB (audio-design); ambience is ducked under cards.
+      const sfx = ctx.createGain(); sfx.gain.value = dbToGain(BUS_DB.sfx);
+      const ambience = ctx.createGain(); ambience.gain.value = dbToGain(BUS_DB.ambience);
+      const ui = ctx.createGain(); ui.gain.value = dbToGain(BUS_DB.ui);
+      const voice = ctx.createGain(); voice.gain.value = dbToGain(BUS_DB.voice);
       const music = ctx.createGain(); music.gain.value = 0;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -16;
@@ -490,11 +499,12 @@ export function createGameAudio(opts = {}) {
       sfx.connect(master);
       ambience.connect(master);
       ui.connect(master);
+      voice.connect(master);
       music.connect(master);
       master.connect(comp);
       comp.connect(limiter);
       limiter.connect(ctx.destination);
-      buses = { master, sfx, ambience, ui, music, comp, limiter };
+      buses = { master, sfx, ambience, ui, voice, music, comp, limiter };
       try {
         if (typeof ctx.addEventListener === 'function' && !ctx.__rswStateBound) {
           ctx.__rswStateBound = true;
@@ -870,6 +880,33 @@ export function createGameAudio(opts = {}) {
     }
   }
 
+  // F14: play one cue from the event map on its named bus (recorded pack only).
+  function playCue(spec, key) {
+    if (!spec || !spec.clip) return false;
+    try {
+      if (!ensureGraph()) return false;
+      if (muted) return false;
+      const bus = buses[spec.bus] || buses.sfx;
+      const file = firstBuffer([spec.clip, spec.fallback].filter(Boolean));
+      if (!buffers[file]) return { file, played: false };
+      const played = playBuffer(file, {
+        bus, gain: spec.gain, rate: spec.rate || 1, offset: spec.offset || 0, duration: spec.duration || 0,
+      });
+      return { file, played, key: key || '' };
+    } catch (e) { return false; }
+  }
+
+  // F14: mix state in dB for the live graph (and for the sound log).
+  const mixNow = { cardOpen: false, importantCue: false, ambienceDb: BUS_DB.ambience, musicDb: BUS_DB.music, voiceDb: BUS_DB.voice, masterDb: BUS_DB.master + gainToDb(MASTER_HEADROOM) };
+  function applyCardDuck(cardOpen, cueDuck) {
+    mixNow.cardOpen = !!cardOpen;
+    mixNow.importantCue = !!cueDuck;
+    const ambDb = BUS_DB.ambience + (cardOpen ? CARD_AMBIENCE_DUCK_DB : 0) + (cueDuck ? PRIORITY_DUCK_DB : 0);
+    mixNow.ambienceDb = Math.round(ambDb * 100) / 100;
+    mixNow.musicDb = BUS_DB.music + (cardOpen ? CARD_MUSIC_DUCK_DB : 0);
+    if (buses && buses.ambience) setParam(buses.ambience.gain, dbToGain(ambDb), 0.18);
+  }
+
   // Brief walkie static for a radio event; otherwise the radio is silent.
   function playRadioStatic(seconds = 1.8) {
     const secs = clamp(Number(seconds) || 1.8, 0.3, 3);
@@ -923,7 +960,7 @@ export function createGameAudio(opts = {}) {
   }
 
   function update(dt, input = {}) {
-    if (!ready || !ctx) return graphState();
+    if (!ready || !ctx) { try { applyCardDuck(!!(input && input.cardOpen), !!(input && input.cueDuck)); } catch (e) {} return graphState(); }
     try {
       resumeContext(ctx);
       if (loadState.ready) keepLoops();
@@ -993,9 +1030,10 @@ export function createGameAudio(opts = {}) {
       });
       if (loops.wind) setParam(loops.wind.gain.gain, wind.gain, 0.8);
 
+      applyCardDuck(!!input.cardOpen, !!input.cueDuck);
       tickMusic(musicMix({
         phase, dread: input.dread, playing: live, muted, music: musicVolume,
-      }).gain, live);
+      }).gain * dbToGain(mixNow.musicDb - BUS_DB.music), live);
       radioBurstT = Math.max(0, radioBurstT - clamp(dt, 0, 0.1));
       const radio = radioMix({
         playing: live, muted, burst: radioBurstT, indoor,
@@ -1059,12 +1097,17 @@ export function createGameAudio(opts = {}) {
     try {
       if (!ensureGraph()) return false;
       resumeContext(ctx);
+      let flipped = false;
       if (!unlocked) {
         unlockSilent(ctx);
         unlocked = true;
+        flipped = true;
       }
       loadFoley();
       keepLoops();
+      if (flipped) {
+        for (const fn of unlockListeners) { try { fn(); } catch (e) { /* optional */ } }
+      }
       return ctx.state === 'running' || ctx.state === 'suspended';
     } catch (e) {
       return false;
@@ -1131,7 +1174,8 @@ export function createGameAudio(opts = {}) {
 
   return {
     unlock, resume, play, update, setMuted, toggleMute, setVolume, setMusicVolume,
-    bindLifecycle, graphState, playDreadEvent, playRadioStatic, playRadioVoice, startWatcherHum, stopWatcherHum, loadFoley, keepLoops,
+    bindLifecycle, onUnlock, graphState, playDreadEvent, playRadioStatic, playRadioVoice, startWatcherHum, stopWatcherHum, loadFoley, keepLoops,
+    playCue, mixState: () => ({ ...mixNow }), voiceBus: () => (buses ? buses.voice : null),
     isMuted: () => muted,
     volume: () => volume,
     musicVolume: () => musicVolume,

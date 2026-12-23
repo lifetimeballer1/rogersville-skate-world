@@ -22,6 +22,7 @@ import {
 } from '../../web/mid_late_arcs.js';
 import { storyClipFor } from '../../web/story_actors.js';
 import * as F11 from '../../web/f11_endings.js';
+import * as F14 from '../../web/f14_sound.js';
 import * as F10 from '../../web/f10_choices.js';
 import {
   STORY_SITES, hazardsFromPois, sitesInsideHazards, nearestHazard,
@@ -84,6 +85,8 @@ function loadFiles() {
     f11: existsSync(join(ROOT, 'web/f11_endings.js')) ? read('web/f11_endings.js') : '',
     f12: existsSync(join(ROOT, 'web/f12_tutorial.js')) ? read('web/f12_tutorial.js') : '',
     f13: existsSync(join(ROOT, 'web/f13_phone_ui.js')) ? read('web/f13_phone_ui.js') : '',
+    f14: existsSync(join(ROOT, 'web/f14_sound.js')) ? read('web/f14_sound.js') : '',
+    gameAudio: read('web/game_audio.js'),
   };
 }
 
@@ -1282,7 +1285,55 @@ const CHECKS = [
   { id: 'f13-orb-budget', finding: 'F13', kind: 'module+css+box', run: (f) => checkF13OrbBudget(f) },
   { id: 'f13-no-overlap', finding: 'F13', kind: 'module+box', run: (f) => checkF13NoOverlap(f) },
   { id: 'f13-map-kit-screens', finding: 'F13', kind: 'css', run: (f) => checkF13MapKit(f) },
+  { id: 'f14-event-map', finding: 'F14', kind: 'module+source', run: (f) => checkF14EventMap(f) },
+  { id: 'f14-duck-under-card', finding: 'F14', kind: 'module+source', run: (f) => checkF14Duck(f) },
+  { id: 'f14-haptics-switch', finding: 'F14', kind: 'module+source', run: (f) => checkF14Haptics(f) },
 ];
+
+// F14: one event map (13 events, each a clip + priority + fire site in game.js).
+function checkF14EventMap(files) {
+  const game = files.game, audio = files.gameAudio;
+  const keys = ['mission-open', 'mission-done', 'radio-new', 'radio-old', 'help-voice', 'trap-spring', 'chase', 'raid-horn', 'breach', 'dawn', 'toll-horn', 'ledger-page', 'ending'];
+  for (const k of keys) {
+    if (!F14.SOUND_EVENTS[k]) return { ok: false, detail: 'event missing from map: ' + k };
+    if (!existsSync(join(ROOT, 'web/audio', F14.SOUND_EVENTS[k].clip))) return { ok: false, detail: 'clip missing on disk: ' + k + ' ' + F14.SOUND_EVENTS[k].clip };
+    if (!(F14.SOUND_EVENTS[k].priority >= 1 && F14.SOUND_EVENTS[k].priority <= 5)) return { ok: false, detail: 'priority missing: ' + k };
+    if (!game.includes("f14Fire('" + k + "')")) return { ok: false, detail: 'no fire site in game.js for ' + k };
+  }
+  if (Object.keys(F14.SOUND_EVENTS).length !== 13) return { ok: false, detail: 'event map has ' + Object.keys(F14.SOUND_EVENTS).length + ' events, want 13' };
+  if (!/function playCue\(/.test(audio) || !game.includes('gameAudio.playCue(spec, key)')) return { ok: false, detail: 'cue player not wired (game_audio.playCue)' };
+  if (F14.NEW_SOUNDS.length !== 0) return { ok: false, detail: 'new sound files listed: ' + F14.NEW_SOUNDS.length };
+  if (!/gameAudio\.onUnlock\(/.test(game) || !/onUnlock\(fn\)/.test(audio)) return { ok: false, detail: 'unlock listener not wired: queued cues must flush at the first tap' };
+  return { ok: true, detail: '13 events, every clip on disk, every fire site in game.js, 0 new files, flush on unlock' };
+}
+// F14: ambience ducks under an open card (dB), important cue on top, voice never ducked.
+function checkF14Duck(files) {
+  const rest = F14.mixState({});
+  const card = F14.mixState({ cardOpen: true });
+  const imp = F14.mixState({ cardOpen: true, importantCue: true });
+  if (rest.ambience !== -4) return { ok: false, detail: 'ambience at rest is ' + rest.ambience + ' dB, want -4' };
+  if (card.ambience !== -22) return { ok: false, detail: 'ambience under card is ' + card.ambience + ' dB, want -22' };
+  if (imp.ambience !== -28) return { ok: false, detail: 'ambience with important cue is ' + imp.ambience + ' dB, want -28' };
+  if (card.voice !== rest.voice) return { ok: false, detail: 'voice bus ducked by a card' };
+  if (Math.abs(F14.ambienceBusGain({ cardOpen: true }) - Math.pow(10, -22 / 20)) > 1e-6) return { ok: false, detail: 'ambience bus gain does not match -22 dB' };
+  for (const k of ['raid-horn', 'breach', 'ending', 'radio-new']) if (!F14.isImportant(k)) return { ok: false, detail: k + ' is not an important cue' };
+  const game = files.game, audio = files.gameAudio;
+  if (!/cardOpen: !!\(document\.body && document\.body\.classList\.contains\('card-open'\)\)/.test(game)) return { ok: false, detail: 'game.js does not pass cardOpen to the audio mix' };
+  if (!/applyCardDuck\(!!input\.cardOpen, !!input\.cueDuck\)/.test(audio)) return { ok: false, detail: 'audio engine does not apply the card duck' };
+  if (!/voice\.connect\(master\)/.test(audio)) return { ok: false, detail: 'voice bus not connected to master' };
+  return { ok: true, detail: 'ambience -4 dB -> -22 dB under a card -> -28 dB with an important cue; voice not ducked' };
+}
+// F14: haptics for hit and breach, stopped by the Options off switch.
+function checkF14Haptics(files) {
+  const game = files.game;
+  if (!F14.hapticFor('hit', true) || !F14.hapticFor('breach', true)) return { ok: false, detail: 'haptic patterns missing for hit/breach' };
+  if (F14.hapticFor('hit', false) !== null || F14.hapticFor('breach', false) !== null) return { ok: false, detail: 'haptics off still returns a pattern' };
+  if (!/function f14Haptic\(kind\) \{[^}]*f12Options && f12Options\.haptics === true/.test(game)) return { ok: false, detail: 'f14Haptic is not gated by the F12 haptics option' };
+  const sites = [/function hurtPlayer[\s\S]{0,700}f14Haptic\('hit'\)/, /function weaponMeleeStrike[\s\S]{0,2200}f14Haptic\('hit'\)/, /type === 'raid:breached'\) \{[\s\S]{0,300}f14Haptic\('breach'\)/];
+  const names = ['hit taken (hurtPlayer)', 'melee land (weaponMeleeStrike)', 'breach (raid:breached)'];
+  for (let i = 0; i < sites.length; i++) if (!sites[i].test(game)) return { ok: false, detail: 'haptic site missing: ' + names[i] };
+  return { ok: true, detail: 'hit taken, melee land and breach fire haptics; Options off returns no pattern' };
+}
 
 // F10 fix pass: radio cards (ending, council notice, Ruth reveal, bounty, toll
 // seal) fit 390x844 without an inner scroll, clear the stick, and every button

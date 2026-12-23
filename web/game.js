@@ -41,6 +41,7 @@ import {
   applyOptionClasses, haptic, helpAnswer, pickTeach, OPTIONS_KEY,
 } from './f12_tutorial.js';
 import { phoneUiCss as f13PhoneUiCss, layoutAudit as f13LayoutAudit, reachableTargets as f13ReachableTargets } from './f13_phone_ui.js';
+import { SOUND_EVENTS, EVENT_KEYS, eventFor, cueGainDb, playbackSpec, isImportant, PRIORITY_DUCK_MS, createEventGate, hapticFor, mixState as f14MixState } from './f14_sound.js';
 import {
   normalizeMissions, missionHud, missionForStage, findMission, completeMission,
   addLedger, choiceLedgerText, journalModel,
@@ -3682,6 +3683,7 @@ function hurtPlayer(amount, sx, sy) {
     state.health = Math.max(0, state.health - res.damage);
     if (Number.isFinite(Number(sx)) && Number.isFinite(Number(sy))) hitEdgeFlash(sx, sy);
     lastHurt = { amount: res.damage, x: Number(sx), y: Number(sy), at: performance.now() / 1000 };
+    try { f14Haptic('hit'); } catch (e) {}
     if (state.health <= 0 && !playerDownFired) {
       playerDownT = PHONE_FEEL.downSec;
       playerDownFired = true;
@@ -13378,7 +13380,7 @@ function earlyUseAction(){
  if (sideAct) return sideAct;
  return null;
 }
-function radioStaticBurst(secs){try{if(gameAudio&&gameAudio.playRadioStatic)gameAudio.playRadioStatic(secs);}catch(e){}}
+function radioStaticBurst(secs){try{/* F14: radio-new cue owns the squelch */ if(typeof f14Fire==='function') f14Fire('radio-new'); else if(gameAudio&&gameAudio.playRadioStatic)gameAudio.playRadioStatic(secs);}catch(e){}}
 // F3 (E2, audio-design): the quiet voice under the static, then the squelch.
 function radioVoice(secs){try{if(gameAudio&&gameAudio.playRadioVoice)return gameAudio.playRadioVoice(secs||RADIO_VOICE.seconds);}catch(e){}return false;}
 // Slice 1: arrival card, Ruth's letter sheet, first "help" radio call card.
@@ -13474,6 +13476,7 @@ function helpModelNow() {
 function showHelpCardNow() {
   if (!survival || !survival.hud || !survival.hud.radioCall) return false;
   if (f12CardOpen()) return true; // a card is already up: never stack hints
+  try { f14Fire('help-voice'); } catch (e) { /* optional */ }
   const a = helpModelNow();
   survival.hud.radioCall({
     title: a.title,
@@ -13613,6 +13616,7 @@ function initF13PhoneUi() {
       pr.addEventListener('click', (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         try { resumeGame(); } catch (e) { /* not paused */ }
+        try { f14Fire('radio-old'); } catch (e) { /* optional */ }
         try { if (window.__rsw && typeof window.__rsw.openStoryPanel === 'function') window.__rsw.openStoryPanel(); } catch (e) { /* optional */ }
       });
     }
@@ -14514,6 +14518,7 @@ function applyMidLateEvent(r) {
   if (r.event === 'late-done') showEndingCard();
   // F8: the ledger read opens the Ruth reveal; telling Nathan is a scene of its own.
   if (r.event === 'ledger' && survival && survival.hud && survival.hud.radioCall) {
+    try { f14Fire('ledger-page'); } catch (e) {}
     const st = midLateArcs.getState();
     survival.hud.radioCall({ title: LEDGER_CARD.title, line: LEDGER_CARD.line, body: LEDGER_CARD.prompt + (st.ledgerFound ? ' ' + RUTH_DEATH.name + ' is in the ledger.' : ''), objective: 'Read the Tollmen ledger at Cypress Vault', seconds: 12, dismissLabel: 'Close the ledger', onDismiss: () => { openLateCardAfterReveal(); } });
   }
@@ -14690,6 +14695,7 @@ function showEndingCard(){
   // The Radio plays the last call once after the ending (never again on reload).
   if(shouldPlayLastCall(postGame)){ postGame=markLastCallPlayed(postGame); try{ radioVoice(8); }catch(e){} }
   persistStory(); applyConsequencesToWorld();
+  try{ f14Fire('ending'); }catch(e){}
   clearToastsForEnding();
   const m=endingCardModel(ending);
   if(survival&&survival.hud&&survival.hud.radioCall){
@@ -14751,7 +14757,7 @@ function openLateChoiceCard(opts={}){
  const cq=consequencesNow();
  if(card.id==='council') card.prompt += ' ' + cq.councilTone.line;
  if(card.id==='pike') card.prompt += ' ' + cq.pikePosters.line;
- if(card.id==='checkpoints') card.prompt += ' ' + cq.checkpoint.line;
+ if(card.id==='checkpoints'){ card.prompt += ' ' + cq.checkpoint.line; try{ f14Fire('toll-horn'); }catch(e){} }
  if(buildMode) exitBuildMode();
  if(survival&&survival.hud&&survival.hud.closeRadioCall&&!opts.keepRadio) survival.hud.closeRadioCall();
  npcDialogueOpen=true; box.className='open late-card'; box.textContent='';
@@ -15016,6 +15022,7 @@ function weaponMeleeStrike(req) {
     }
   }
   if (hits > 0 && hitX !== null) {
+    try { f14Haptic('hit'); } catch (e) {}
     vfxHitFx(hitX, hitY);
     juiceImpactLive(raids ? 'melee' : 'hallow', {
       x: hitX, y: hitY, impact: impact || 1, heavy: true,
@@ -15368,6 +15375,7 @@ function tickMissionCard(){
    onContinue:()=>{ missionCardShowing=null; syncUseButton(); },
    onLater:()=>{ missionCardShowing=null; syncUseButton(); },
   });
+  try{ f14Fire('mission-done'); }catch(e){}
  }catch(e){ missionCardShowing=null; pendingMissionCard=job; }
 }
 function journalModelNow(){ try{ return journalModel(missionSet, { ...missionCtx(), story:storyState, sam:samJournal(midLateArcs.getState()), consequences: consequencesNow(), side: sideStateInfo() }); }catch(e){ return {active:null,recent:[],ledger:[],sam:null,consequences:[],side:null,day:raidDayNow()}; } }
@@ -15706,8 +15714,16 @@ function updateSurvivalHud() {
   const guideOwns = !!(guide && guide.ownsObjective());
   const raidLine = survival.nightRaid && typeof survival.nightRaid.hudLine === 'function'
     ? survival.nightRaid.hudLine() : '';
+  // F14: chase cue when a raider starts hunting; mission-open when the live mission changes.
+  try {
+    if (raidLine !== f14LastRaidLine) { f14LastRaidLine = raidLine; if (/spotted you/i.test(raidLine || '')) f14Fire('chase'); }
+  } catch (e) {}
   let objText, objSub = '';
   const mh = missionHudNow();
+  try {
+    const f14Key = (!(swarm && swarm.active) && mh && mh.plate && storyPlateLine()) ? (mh.id + '|' + (mh.stepId || '')) : null;
+    if (f14Key !== f14LastMissionKey) { f14LastMissionKey = f14Key; if (f14Key) f14Fire('mission-open'); }
+  } catch (e) {}
   if (helpObjectiveHold && performance.now() > helpObjectiveHoldUntil) helpObjectiveHold = '';
   if (raidLine) objText = raidLine;
   else if (helpObjectiveHold) objText = helpObjectiveHold;
@@ -15798,6 +15814,10 @@ function ensureGameAudio() {
   try {
     gameAudio = createGameAudio({ seed: survivalProfile.seed });
     gameAudio.bindLifecycle();
+    // F14: the moment the first tap unlocks audio, flush the cues queued before it.
+    if (typeof gameAudio.onUnlock === 'function') {
+      gameAudio.onUnlock(() => { try { f14SyncUnlock(); } catch (e) { /* optional */ } });
+    }
     if (window.__rsw) {
       window.__rsw.gameAudio = () => gameAudio.graphState();
       window.__rsw.gameAudioPlay = (kind, opt) => gameAudio.play(kind, opt || {});
@@ -15854,6 +15874,7 @@ try { ensureGameAudio(); paintAudioUi(); } catch (e) { /* audio stays optional *
 // Per-frame recorded soundscape. Synth loops are gone: missing MP3s stay silent.
 function rollSound(dt) {
   if (!gameAudio || !gameAudio.ready) return;
+  try { if (typeof f14SyncUnlock === 'function') f14SyncUnlock(); } catch (e) {}
   try {
     const ctx = gameAudio.ctx;
     const play = state.mode === 'play' && ctx && ctx.state === 'running';
@@ -15900,6 +15921,8 @@ function rollSound(dt) {
       dread: atmoDreadOut ? atmoDreadOut.dread : 0,
       weatherWind: weatherState ? weatherState.windBoost : 0,
       rain: weatherState ? weatherState.rainRate : 0,
+      cardOpen: !!(document.body && document.body.classList.contains('card-open')),
+      cueDuck: performance.now() < f14CueDuckUntil,
     });
     if (play && type === 'walk' && grounded) {
       const wv = Math.abs(player.v);
@@ -15935,6 +15958,132 @@ function rollSound(dt) {
 // Phase D tail (§5): build-mode feedback kinds, logged for headless probes
 // (hook invocation is recorded even when no audio device is available).
 const buildSoundLog = [];
+// ---- F14: sound that carries information ----------------------------------
+// One event map (web/f14_sound.js) -> one gate -> one cue player.
+const f14Gate = createEventGate(() => performance.now());
+const f14SoundLog = [];
+const f14HapticLog = [];
+let f14CueDuckUntil = 0;
+let f14LastMissionKey = null;
+let f14LastRaidLine = null;
+function f14LogEntry(entry) {
+  f14SoundLog.push(entry);
+  if (f14SoundLog.length > 80) f14SoundLog.shift();
+}
+function f14PlayClip(key, extra) {
+  const ev = eventFor(key);
+  if (!ev) return false;
+  const cardOpen = !!(document.body && document.body.classList.contains('card-open'));
+  const spec = playbackSpec(key, { phone: true, cardOpen });
+  let played = false, clip = ev.clip;
+  try {
+    if (gameAudio && typeof gameAudio.playCue === 'function') {
+      const r = gameAudio.playCue(spec, key);
+      if (r && r.played) { played = true; clip = r.file || clip; }
+    }
+  } catch (e) { /* audio stays optional */ }
+  f14LogEntry({
+    event: key, t: Math.round((performance.now() / 1000) * 100) / 100, clip, bus: ev.bus,
+    gainDb: cueGainDb(key, { phone: true }), priority: ev.priority, ducked: cardOpen,
+    played, reason: (extra && extra.reason) || 'ok',
+  });
+  return played;
+}
+function f14FoleyReady() {
+  try {
+    const f = gameAudio && gameAudio.foley ? gameAudio.foley() : null;
+    return !!(f && (f.ready || !f.started));
+  } catch (e) { return true; }
+}
+function f14PlayFlushed(keys, tries) {
+  if (!keys || !keys.length) return;
+  if (!f14FoleyReady() && tries < 24) {
+    setTimeout(() => { try { f14PlayFlushed(keys, tries + 1); } catch (e) { /* optional */ } }, 125);
+    return;
+  }
+  for (const k of keys) { f14PlayClip(k, { reason: 'flushed-after-unlock' }); }
+}
+function f14SyncUnlock() {
+  try {
+    if (!gameAudio || f14Gate.isUnlocked()) return false;
+    const gs = gameAudio.graphState ? gameAudio.graphState() : null;
+    if (gs && gs.unlocked) {
+      const n0 = f14Gate.log().length;
+      const flushed = f14Gate.unlock(performance.now());
+      const missed = f14Gate.log().slice(n0).filter((e) => !e.play);
+      // The foley pack starts decoding at the unlock tap; play the flushed cues
+      // once the buffers are ready (bounded wait) so they are heard, not dropped.
+      f14PlayFlushed(flushed, 0);
+      for (const e of missed) {
+        const ev = eventFor(e.event) || {};
+        f14LogEntry({
+          event: e.event, t: Math.round((e.t / 1000) * 100) / 100, clip: ev.clip || '', bus: ev.bus || '',
+          gainDb: eventFor(e.event) ? cueGainDb(e.event, { phone: true }) : null, priority: ev.priority || 0,
+          ducked: false, played: false, reason: e.reason || 'locked-expired',
+        });
+      }
+      return true;
+    }
+  } catch (e) { /* optional */ }
+  return false;
+}
+function f14Fire(key) {
+  if (!eventFor(key)) return { play: false, reason: 'unknown' };
+  const t = performance.now();
+  f14SyncUnlock();
+  const rec = f14Gate.request(key, t);
+  if (rec && rec.play) {
+    if (isImportant(key)) f14CueDuckUntil = t + PRIORITY_DUCK_MS;
+    f14PlayClip(key, { reason: rec.reason });
+  } else if (rec) {
+    const ev = eventFor(key);
+    const cardOpen = !!(document.body && document.body.classList.contains('card-open'));
+    f14LogEntry({
+      event: key, t: Math.round((t / 1000) * 100) / 100, clip: ev ? ev.clip : '', bus: ev ? ev.bus : '',
+      gainDb: ev ? cueGainDb(key, { phone: true }) : null, priority: ev ? ev.priority : 0,
+      ducked: cardOpen, played: false, reason: rec.reason,
+    });
+  }
+  return rec;
+}
+// F14 haptics: hit (taken or landed) and breach, behind the F12 Options switch.
+function f14Haptic(kind) {
+  const on = !!(f12Options && f12Options.haptics === true);
+  const pat = hapticFor(kind, on);
+  let fired = false;
+  try { if (pat) fired = !!haptic(pat, { haptics: on }); } catch (e) { fired = false; }
+  f14HapticLog.push({ kind, t: Math.round((performance.now() / 1000) * 100) / 100, on, pattern: pat, fired });
+  if (f14HapticLog.length > 60) f14HapticLog.shift();
+  return { kind, on, pattern: pat, fired };
+}
+function f14AudioState() {
+  const cardOpen = !!(document.body && document.body.classList.contains('card-open'));
+  const cueDuck = performance.now() < f14CueDuckUntil;
+  let gs = null, eng = null;
+  try { gs = gameAudio && gameAudio.graphState ? gameAudio.graphState() : null; } catch (e) {}
+  try { eng = gameAudio && gameAudio.mixState ? gameAudio.mixState() : null; } catch (e) {}
+  return {
+    locked: !(gs && gs.unlocked), unlocked: f14Gate.isUnlocked(), ctxState: gs ? gs.ctxState : 'none',
+    cardOpen, cueDuck, cueDuckMsLeft: Math.max(0, Math.round(f14CueDuckUntil - performance.now())),
+    ambienceDb: eng ? eng.ambienceDb : f14MixState({ cardOpen, importantCue: cueDuck }).ambience,
+    musicDb: eng ? eng.musicDb : f14MixState({ cardOpen, importantCue: cueDuck }).music,
+    masterDb: eng ? eng.masterDb : f14MixState({ cardOpen, importantCue: cueDuck }).master,
+    mix: eng, planned: f14MixState({ cardOpen, importantCue: cueDuck }),
+    queued: f14Gate.queued().length, muted: !!(gs && gs.muted),
+    playing: !!(gs && gs.ctxState === 'running'),
+  };
+}
+try {
+  if (typeof window !== 'undefined' && window.__rsw) {
+    window.__rsw.soundLog = () => f14SoundLog.slice();
+    window.__rsw.hapticsLog = () => f14HapticLog.slice();
+    window.__rsw.audioState = () => f14AudioState();
+    window.__rsw.f14Fire = (key) => { f14Fire(key); return f14SoundLog[f14SoundLog.length - 1] || null; };
+    window.__rsw.hapticEvent = (kind) => f14Haptic(kind);
+    window.__rsw.f14Events = () => EVENT_KEYS.slice();
+  }
+} catch (e) { /* optional */ }
+
 function sound(kind, opt) {
   if (kind.startsWith('build-')) {
     buildSoundLog.push(kind);
@@ -16208,6 +16357,7 @@ function startSurvivalMode(deathRespawn = null) {
       seconds: 6,
     });
   } else if (reportDue && storedReport && storedReport.lines && storedReport.lines.length) {
+    try { f14Fire('dawn'); } catch (e) {}
     hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: storedReport.lines, seconds: 6 });
   } else if (guideOn) {
     // Slice 1: a fresh start shows the arrival card (one tap reads Ruth's
@@ -17250,6 +17400,7 @@ function update(dt, clockDt) {
             pendingDawn = { day: survivalDay, lines };
           } else {
             if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
+              try { f14Fire('dawn'); } catch (e) {}
               survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
             }
             survival.hud.toast('Dawn — day ' + survivalDay + '.' + (comfortNow.buff ? ' Comfortable base: board buff today.' : '')
@@ -18885,7 +19036,12 @@ function handleSurvivalEvent(type, payload = {}) {
   }
   if (type === 'raid:warn' || type === 'raid:start') {
     try { if (buildSfx) buildSfx.play('raid-warn'); } catch (e) {}
+    try { f14Fire('raid-horn'); } catch (e) {}
     if (data.line) raidSay(String(data.line), 3.5);
+  }
+  if (type === 'raid:breached') {
+    try { f14Fire('breach'); } catch (e) {}
+    try { f14Haptic('breach'); } catch (e) {}
   }
   if (type === 'raid:hit' && siegeDirector && siegeDirectorReady) {
     const siteId = trapSiteId();
@@ -18897,6 +19053,7 @@ function handleSurvivalEvent(type, payload = {}) {
     const idx = Number(data.index);
     flashTrap(idx);
     try { if (buildSfx) buildSfx.play('trap-fire'); } catch (e) {}
+    try { f14Fire('trap-spring'); } catch (e) {}
     const label = data.trapType === 'spike' ? 'Spike strip' : data.trapType === 'alarm' ? 'Tin alarm' : 'Snare';
     const line = label + ' fired!' + (data.effect === 'slow' ? ' Raiders slowed.' : data.effect === 'damage' ? ' Raiders hurt.' : ' Alert raised.');
     try { raidSay(line, 20); } catch (e) {}
