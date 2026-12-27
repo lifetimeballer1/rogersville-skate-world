@@ -166,6 +166,13 @@ body.guide-build-step #bb-house-row{border-radius:12px;box-shadow:0 0 0 2px #ffb
 }
 `;
 
+// At arm's length the object itself should be the landmark. Grow the
+// tall beacon only once the ground ring would be too small to find.
+export function beaconStrength(metres) {
+  const t = Math.min(1, Math.max(0, (metres - 7) / 23));
+  return t * t * (3 - 2 * t);
+}
+
 export function createGuidedStart(opts) {
   const THREE = opts.THREE;
   const scene = opts.scene;
@@ -516,16 +523,27 @@ export function createGuidedStart(opts) {
     target = { x: dest.x, y: dest.y, kind: 'site', siteId: site.id, name: site.name || 'the house', route };
   }
 
+  function introActive() {
+    try { return !!(opts.isIntroActive && opts.isIntroActive()); } catch (e) { return false; }
+  }
+
   function syncMarker() {
     if (boardPoint && boardGroup.visible) {
       // The baked ground grid can arrive after run start: keep the prop seated.
       boardGroup.position.y = groundAt(boardPoint.x, boardPoint.y) + 0.02;
     }
     const buildOpen = !!(opts.isBuildMode && opts.isBuildMode());
-    const on = visible && active() && !buildOpen && target && finite(target.x) && finite(target.y);
+    const on = visible && active() && !buildOpen && target && finite(target.x) && finite(target.y) && !introActive();
     marker.visible = !!on;
     if (!on) return;
     marker.position.set(target.x, groundAt(target.x, target.y), -target.y);
+    const p = player();
+    const k = beaconStrength(Math.hypot(target.x - p.x, target.y - p.y));
+    beam.visible = k > 0;
+    beamMat.opacity = k * (0.20 + 0.05 * Math.sin(elapsed * 2.8));
+    gem.position.y = 0.68 + 1.62 * k + Math.sin(elapsed * 2.4) * (0.05 + 0.09 * k);
+    gem.scale.setScalar(0.63 + 0.37 * k);
+    ringMat.opacity = 0.68 + 0.17 * k;
   }
 
   function syncHighlight() {
@@ -803,11 +821,7 @@ export function createGuidedStart(opts) {
     syncHighlight();
     syncVisibility();
 
-    if (d > 0) {
-      gem.position.y = 2.3 + Math.sin(elapsed * 2.4) * 0.14;
-      gem.rotation.y += d * 1.7;
-      beamMat.opacity = 0.20 + 0.05 * Math.sin(elapsed * 2.8);
-    }
+    if (d > 0) gem.rotation.y += d * 1.7;
 
     if (mode !== 'play') return;
     if (cooldown > 0) { cooldown = Math.max(0, cooldown - d); return; }
@@ -815,9 +829,7 @@ export function createGuidedStart(opts) {
       state.armedDay = getDay();
       save();
     }
-    let introOpen = false;
-    try { introOpen = !!(opts.isIntroActive && opts.isIntroActive()); } catch (e) { introOpen = false; }
-    if (introOpen) return;
+    if (introActive()) return;
     if (checkDone()) completeStep();
   }
 

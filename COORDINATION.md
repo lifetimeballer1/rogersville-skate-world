@@ -1,5 +1,9 @@
 # Coordination
 
+Local branch `visual/quiet-approach` from `1d6d39ac` • Day 1 art and readability.
+Scope: `web/{overgrowth,painted_canopy,surface_textures,cloud_sky,visual_atmosphere,guided_start,survival_hud,game}.js`, `tests/js/{quiet_approach,fun_smoke}_test.mjs`, `sw.js`, this note.
+No changes to models, world data, save keys or mission order.
+
 Base: feat/rogersville-skate-world (head b8e1b6a, PR #7+#12 merged; owner base moved ahead to 097440f while this slice ran, and this branch is rebased onto it)
 Merged: PR #3 sink/stuck, PR #4 HUD, PR #6 invisible walls, PR #7 collider slide/first loot
 Open: PR #5 ground authority REBASED onto e9ae1ac (Muse; web/game.js, web/ground_authority.js, web/ground_authority_test.html, COORDINATION.md (layout audit superseded by PR #12)) — ready for user merge; hazard slice B rebases after this

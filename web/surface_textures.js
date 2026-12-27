@@ -76,19 +76,12 @@ function paintAsphalt(size) {
       const wash = fbm(x / 28, y / 28, 3);
       const patch = fbm(x / 10, y / 10, 29);
       const grit = hash(x, y, 11);
-      // Slight tire-wear polish tracks along vertical U axis
-      const track = Math.sin((x / size) * Math.PI * 4) * 0.5 + 0.5;
-      let v = 146 + wash * 32 + (patch - 0.5) * 18 + grit * 14 + track * 6;
-      // Tar-sealed longitudinal repair seams
-      const seam = Math.abs(((x + y * 0.14) % 54) - 27);
-      if (seam < 1.2) v -= 46;
-      else if (seam < 2.6) v += 8;
-      // Branching weathered hairline cracks with subtle sun-bleached edges
-      const warp = noise(x / 11, y / 11, 5) * 4.2;
-      const crack = Math.abs(Math.sin(x * 0.17 + warp) + Math.cos(y * 0.15 + warp * 0.7));
-      const isCrack = crack > 1.91;
-      if (isCrack) v -= 58;
-      else if (crack > 1.84) v += 9;
+      // Islands of worn chip seal, with a thin, lighter exposed lip.
+      const edge = wash + (patch - .5) * .28 + (grit - .5) * .07;
+      let v = 160 + (wash - .5) * 62 + (patch - .5) * 34 + (grit - .5) * 37;
+      if (edge < .28) v -= 18;
+      else if (edge < .31) v += 8;
+      if (grit < .028) v -= 43;
       v = Math.max(36, Math.min(228, v));
       const i = (y * size + x) * 4;
       // Subtle warm southern sun dust shift
@@ -96,18 +89,52 @@ function paintAsphalt(size) {
       img.data[i + 1] = Math.min(255, v + 1);
       img.data[i + 2] = Math.max(0, v - 3);
       img.data[i + 3] = 255;
-      const bv = Math.max(0, Math.min(255, 108 + wash * 64 + grit * 44 - (isCrack ? 72 : 0) - (seam < 1.2 ? 32 : 0)));
+      const bv = Math.max(0, Math.min(255, 90 + wash * 64 + grit * 45));
       bimg.data[i] = bimg.data[i + 1] = bimg.data[i + 2] = bv;
       bimg.data[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
   bg.putImageData(bimg, 0, 0);
-  // Subtle watercolor patch washes for hand-painted character
-  g.fillStyle = 'rgba(218,205,182,0.07)';
-  g.fillRect(size * 0.12, size * 0.22, size * 0.34, size * 0.28);
-  g.fillStyle = 'rgba(32,28,24,0.08)';
-  g.fillRect(size * 0.56, size * 0.54, size * 0.28, size * 0.30);
+  // One wandering split with finer offshoots. Wrap the same path onto
+  // neighbouring tiles so cuts in the paint and relief meet at the seam.
+  let seed = 72;
+  const rnd = () => hash(seed++, 1295, 11);
+  function fissure(x, y, angle, count, width) {
+    const path = new Path2D();
+    path.moveTo(x, y);
+    for (let j = 0; j < count; j++) {
+      const a = angle + (rnd() - .5) * 1.75;
+      const step = 1.5 + rnd() * 5;
+      x += Math.cos(a) * step;
+      y += Math.sin(a) * step;
+      path.lineTo(x, y);
+      angle += (rnd() - .5) * .32;
+      if (width > 1 && j % 8 === 3) {
+        fissure(x, y, angle + (rnd() > .5 ? 1 : -1), 4 + rnd() * 13, .72);
+      }
+    }
+    for (const ctx of [g, bg]) {
+      ctx.save();
+      ctx.scale(size / 256, size / 256);
+      for (let dx = -256; dx <= 256; dx += 256) {
+        for (let dy = -256; dy <= 256; dy += 256) {
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.strokeStyle = 'rgba(243,228,205,.45)';
+          ctx.lineWidth = width + 1.4;
+          ctx.stroke(path);
+          ctx.strokeStyle = '#343633';
+          ctx.lineWidth = width;
+          ctx.stroke(path);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+  }
+  fissure(38, 34, 1.04, 63, 1.45);
+  fissure(162, 171, -0.41, 34, 1.12);
   return { map: c, bump };
 }
 

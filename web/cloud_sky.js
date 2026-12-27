@@ -757,11 +757,22 @@ const PAINTERS = {
   cumulusHumilis(g, c, rng) {
     const { x0, x1 } = c.art;
     const T = c.band.y0, B = c.band.y1;
-    // Small puffy heap, flat base, cauliflower crown.
+    // Low clouds share the dawn bank. Feather the side walls as well
+    // as the base so neighbouring puffs blend across open sky.
     paintHeap(g, c, rng, {
-      cx: x0 + 120, baseY: B - 4, halfW: 92, waistW: 90, shoulderW: 74, shoulderY: T + 26, crownTop: T + 4, bumps: 5,
+      cx: x0 + 120, baseY: B - 15, halfW: 112, waistW: 108, shoulderW: 48, shoulderY: T + 86, crownTop: T + 46, bumps: 3,
       bands: BANDS_LIGHT, palette: PAL_LIGHT, strokes: 480, len: [10, 28], width: [2, 6], alpha: [0.06, 0.17], hatch: 52,
+      fadeBase: 0.82,
     });
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    const fade = g.createLinearGradient(x0, T, x1, T);
+    fade.addColorStop(0.04, 'rgba(0,0,0,1)');
+    fade.addColorStop(0.46, 'rgba(0,0,0,0.30)');
+    fade.addColorStop(0.96, 'rgba(0,0,0,1)');
+    g.fillStyle = fade;
+    g.fillRect(x0, T, x1 - x0, B - T);
+    g.restore();
   },
   cumulusCongestus(g, c, rng) {
     paintCongestus(g, c, rng);

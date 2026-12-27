@@ -88,7 +88,7 @@ function guideHomeTarget(files, getHouseSiteId) {
     head,
   };
   const vec = () => ({ x: 0, y: 0, z: 1, set(x, y, z) { this.x = x; this.y = y; this.z = z; } });
-  const node = () => ({ position: vec(), rotation: { x: 0, set() {} }, visible: true, renderOrder: 0, isMesh: false, add() {}, traverse() {}, clone() { return node(); } });
+  const node = () => ({ position: vec(), scale: { setScalar(k) { this.x = this.y = this.z = k; } }, rotation: { x: 0, set() {} }, visible: true, renderOrder: 0, isMesh: false, add() {}, traverse() {}, clone() { return node(); } });
   const geo = function Geo() {};
   class V3 { constructor() { this.x = 0; this.y = 0; this.z = 1; } set(x, y, z) { this.x = x; this.y = y; this.z = z; } }
   globalThis.THREE = {

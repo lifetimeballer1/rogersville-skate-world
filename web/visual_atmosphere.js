@@ -130,6 +130,40 @@ function moonTexture() {
   return tex;
 }
 
+// A single channel of tileable pigment, baked once. The long axis
+// follows longitude so the low stratus stays level through a full turn.
+function skyWashTexture() {
+  const width = 256, height = 128;
+  const field = new Float32Array(width * height);
+  let seed = 72;
+  for (let cell = 32; cell >= 1; cell >>= 1) {
+    const w = width / cell, h = height / cell;
+    const grid = new Float32Array(w * h);
+    for (let i = 0; i < grid.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      grid[i] = seed / 4294967296 - 0.5;
+    }
+    for (let y = 0; y < height; y++) {
+      const row = Math.floor(y / cell), b = ((row + 1) % h) * w;
+      const dy = (y % cell) / cell;
+      for (let x = 0; x < width; x++) {
+        const col = Math.floor(x / cell), next = (col + 1) % w, dx = (x % cell) / cell;
+        const top = grid[row * w + col] * (1 - dx) + grid[row * w + next] * dx;
+        const bot = grid[b + col] * (1 - dx) + grid[b + next] * dx;
+        field[y * width + x] += ((1 - dy) * top + dy * bot) * Math.sqrt(cell / 32);
+      }
+    }
+  }
+  const bytes = Uint8Array.from(field, v => Math.max(0, Math.min(255, 128 + v * 157)));
+  const tex = new THREE.DataTexture(bytes, width, height, THREE.RedFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   if (!scene) throw new Error('createAtmosphere needs a scene');
 
@@ -143,6 +177,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
 
   // ---------------------------------------------------------------- dome ----
   const uniforms = {
+    uWash: { value: skyWashTexture() },
     uTopColor: { value: new THREE.Color(0x123f6a) },
     uMidColor: { value: new THREE.Color(0x6f9bc0) },
     uHorizonColor: { value: new THREE.Color(0xdde5e3) },
@@ -166,12 +201,15 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     toneMapped: true,
     vertexShader: `
       varying vec3 vDir;
+      varying vec2 vSkyUv;
       void main() {
         vDir = normalize(position);
+        vSkyUv = uv;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
+      uniform sampler2D uWash;
       uniform vec3 uTopColor;
       uniform vec3 uMidColor;
       uniform vec3 uHorizonColor;
@@ -184,6 +222,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       uniform float uFogAmount;
       uniform vec3 uFogColor;
       varying vec3 vDir;
+      varying vec2 vSkyUv;
 
       void main() {
         vec3 dir = normalize(vDir);
@@ -206,12 +245,13 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
         float haze = exp(-abs(h) * 9.0) * uHaze;
         col = mix(col, uHorizonColor, haze * 0.42);
 
-        // Broad hand-painted wash bands across the dome: two cheap sine
-        // streaks flatten the gradient into a comic-panel sky without a
-        // texture sample. World-stable because the dome follows the camera.
-        float wash = sin(h * 34.0 + dir.x * 3.0) * 0.5 + 0.5;
-        wash = mix(wash, sin(h * 11.0 - dir.z * 2.2 + 1.7) * 0.5 + 0.5, 0.5);
-        col *= 0.945 + wash * 0.075;
+        // Streaks of pale paper and cool cloud shadow from the same wash.
+        // An integer repeat closes the seam. Keep open air at the poles.
+        float pigment = texture2D(uWash, vSkyUv * vec2(4.0, 8.0)).r;
+        float band = smoothstep(0.014, 0.12, h) * (1.0 - smoothstep(0.56, 0.92, h));
+        float scud = smoothstep(0.42, 0.68, pigment);
+        vec3 surface = mix(vec3(1.19, 1.16, 1.06), vec3(0.70, 0.79, 0.86), scud);
+        col *= mix(vec3(1.0), surface + (0.5 - pigment) * 0.22, band);
 
         // Sun disk and two-scale glow. The disk is about 0.5 degrees wide.
         float sd = max(dot(dir, uSunDir), 0.0);
@@ -228,6 +268,9 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
                   * exp(-abs(h) * 5.0);
         }
         col += uSunColor * sunHaze * 0.08 * uSunIntensity;
+        // Low sun through a cream-coloured break above the tree line.
+        float light = smoothstep(0.2, 0.65, uHorizonColor.r) * uSunIntensity;
+        col += vec3(1.0, 0.80, 0.52) * light * pow(sd, 22.0) * (0.6 - 0.38 * scud);
 
         // Fog and sky share one colour: the eye-level horizon band is the live
         // scene fog colour, so far terrain fogged to that colour melts into
@@ -813,6 +856,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     if (renderer && renderer.render === rswAtmoRenderHook) renderer.render = rswAtmoRenderBase;
     scene.remove(group);
     if (sky) sky.visible = oldSkyVisible !== null ? oldSkyVisible : true;
+    uniforms.uWash.value.dispose();
     domeGeo.dispose();
     domeMat.dispose();
     starGeo.dispose();

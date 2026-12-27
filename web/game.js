@@ -75,6 +75,7 @@ import { createVisualDressing } from './visual_dressing.js';
 import { createWorldDressing } from './world_dressing.js';
 import { createRoadInfrastructure } from './road_infrastructure.js';
 import { createOvergrowth } from './overgrowth.js';
+import { createRoadShade } from './painted_canopy.js';
 import { buildWaterGeometry, normalizeWaterRecords, resolveWaterStyle } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
@@ -1985,6 +1986,7 @@ function tickAtmosphere(dt) {
       }
       sun.intensity = g.sunI;
       SUN_OFFSET.set(g.sunPos[0], g.sunPos[1], g.sunPos[2]);
+      if (roadShade) roadShade.setSun(g.sunPos, g.cloudCover, night01);
       hemi.color.setHex(g.hemiSky);
       hemi.groundColor.setHex(g.hemiGround);
       hemi.intensity = g.hemiI;
@@ -6339,6 +6341,7 @@ let rswRoadNightU = null;
 function rswSetRoadNight(v) {
   if (rswRoadNightU) rswRoadNightU.value = Math.max(0, Math.min(1, Number(v) || 0));
 }
+const roadShade = PHONE_SUSTAINED ? createRoadShade() : null;
 const roadMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.90, metalness: 0.0, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -6359,6 +6362,7 @@ sidewalkMat.vertexColors = true;
 if (!rswRoadNightU) rswRoadNightU = { value: 0 };
 function hookRoadSurfaceLift(mat, liftK, mapLo, mapHi) {
   mat.onBeforeCompile = (shader) => {
+    if (roadShade) roadShade.bind(shader);
     shader.uniforms.uRoadNight = rswRoadNightU;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uRoadNight;')
@@ -6368,7 +6372,11 @@ function hookRoadSurfaceLift(mat, liftK, mapLo, mapHi) {
         #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         #if defined(USE_COLOR) && defined(USE_MAP)
-          diffuseColor.rgb = vColor * (${mapLo.toFixed(2)} + ${mapHi.toFixed(2)} * clamp(rswMapLum * 2.2, 0.0, 1.0));
+          // Abrade bright lane paint wherever the asphalt below has split.
+          float paint = smoothstep(0.34, 0.69, vColor.r);
+          float wear = paint * (1.0 - smoothstep(0.14, 0.33, rswMapLum));
+          vec3 roadColour = mix(vColor, vec3(0.145, 0.131, 0.107), wear * 0.86);
+          diffuseColor.rgb = roadColour * (${mapLo.toFixed(2)} + ${mapHi.toFixed(2)} * clamp(rswMapLum * 2.2, 0.0, 1.0));
         #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * ${liftK.toFixed(2)} * (1.0 - 0.62 * uRoadNight);`);
@@ -6376,7 +6384,7 @@ function hookRoadSurfaceLift(mat, liftK, mapLo, mapHi) {
   mat.customProgramCacheKey = () => 'rsw-road-lift-' + liftK + '-' + mapLo + '-' + mapHi;
   mat.needsUpdate = true;
 }
-hookRoadSurfaceLift(roadMat, 1.05, 0.72, 0.30);
+hookRoadSurfaceLift(roadMat, 1.05, 0.37, 0.78);
 const waterMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.14, metalness: 0.4, side: THREE.DoubleSide,
 });
@@ -6481,10 +6489,10 @@ function wearRibbon(paint, rawPts, width, height, baseCol, cols, opts = {}) {
     const vary = opts.vary ? (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.007 : 0;
     for (const col of cols) {
       const L = edge.get(col.u0), R = edge.get(col.u1);
-      const cL0 = wearColour(col.kind, col, col.u0, i, vary, baseCol);
-      const cL1 = cL0.clone();
+      // wearColour returns shared scratch storage. Retain the left
+      // value before sampling the right edge of the same strip.
+      const cL0 = wearColour(col.kind, col, col.u0, i, vary, baseCol).clone();
       const cR0 = wearColour(col.kind, col, col.u1, i, vary, baseCol);
-      const cR1 = cR0.clone();
       // S5: vertices on the column's inner edge (col.seamU) are the wet
       // seam line of the road ribbon (vertex flag only, no new geometry).
       const sL = col.seamU !== undefined && col.u0 === col.seamU ? 1 : 0;
@@ -6492,7 +6500,7 @@ function wearRibbon(paint, rawPts, width, height, baseCol, cols, opts = {}) {
       target.quadVC(
         P(L[i][0], L[i][1], height), P(R[i][0], R[i][1], height),
         P(R[i + 1][0], R[i + 1][1], height), P(L[i + 1][0], L[i + 1][1], height),
-        cL0, cR0, cR1, cL1, sL, sR, sR, sL);
+        cL0, cR0, cR0, cL0, sL, sR, sR, sL);
     }
   }
 }
@@ -8317,8 +8325,8 @@ function buildWorld(data, rects) {
   // Warm weathered Alabama Ink-and-Watercolor road & sidewalk palette
   // (Wave E: the road sheet base colours, so the ribbon matches the desktop
   // road-paint shader instead of reading near-black in shade).
-  const asphaltCol = new THREE.Color('#6d635b');
-  const asphaltWideCol = new THREE.Color('#5d544e');
+  const asphaltCol = new THREE.Color('#656660');
+  const asphaltWideCol = new THREE.Color('#5b5b54');
   const gravelCol = new THREE.Color('#c8b8a2');
   const dirtCol = new THREE.Color('#9a8a6c');
   const edgeCol = new THREE.Color('#efe8d8');
@@ -12565,11 +12573,21 @@ function aimGroundPoint(cx, cy) {
   return { x: o.x + d.x * t, y: -(o.z + d.z * t) };
 }
 
+// Use the paint atlas on the live clone, including the hinged door.
+// The siding needs diffuse sky light even on the shaded side of the road.
+function lightBaseHouse() {
+  const model = baseHouse?.root?.getObjectByName('base-house-model')?.children[0];
+  if (model) enhanceModelLook(model, {
+    lift: 0.92, nightLift: 0.12, inkLift: 0.55, inkNightLift: 0.26, rim: false,
+  });
+}
+
 function loadBaseHouseModel() {
   if (!baseHouse) return;
   const apply = (gltf) => {
     if (!baseHouse || !gltf || !gltf.scene) return;
     if (baseHouse.useModelTemplate(gltf.scene)) {
+      lightBaseHouse();
       modelSources['baseHouse'] = baseHouse.modelSource();
       if (window.__rsw && window.__rsw.modelSources) window.__rsw.modelSources['baseHouse'] = modelSources['baseHouse'];
     }
@@ -12643,6 +12661,7 @@ function initBase() {
       for (const t of [1, 2, 3]) modelSources['baseHouse.barricade.t' + t] = pieceModels.barricades[t];
     }
     if (!houseTpl) loadBaseHouseModel();
+    else lightBaseHouse();
     const toolboxTpl = modelPack.peek(MODEL_IDS.loot.toolbox);
     const makeMarkers = (tpl) => { blueprintMarkers = createBlueprintPickupMarkers({ THREE, scene, template: tpl, groundHeight: (x,y)=>groundHeight(x,y), taken: normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken }); };
     if (toolboxTpl) makeMarkers(toolboxTpl);
@@ -13790,6 +13809,9 @@ function openLetterCard() {
 }
 function openArrivalCard() {
   if (!survival || !survival.hud || !survival.hud.arrival) return false;
+  // The first card freezes movement before update() can place the
+  // freshly selected walking rig. Show Eli beside the board from frame one.
+  settleRigToPlayer();
   survival.hud.arrival({
     title: ARRIVAL_CARD.title,
     lines: ARRIVAL_CARD.lines,
@@ -15053,7 +15075,9 @@ function updateSurvivalHud() {
   if (raidLine) objText = raidLine;
   else if (helpObjectiveHold) objText = helpObjectiveHold;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
-  else if (guideOn) objText = guide.currentText();
+  // The guide already draws its own arrow, text and distance. Keep this
+  // second plate available for the radio and raid overrides above.
+  else if (guideOn) objText = '';
   else if (!night && ['help1','help2','investigate','trap','hunter-coming','caught','hunter-dead','hunter-escaped','town','silent','week','nathan','della','defend','council','power-out','power','home'].includes(storyState.early)) objText = storyObjective(storyState, starterCar.unlocked, raidDayNow()) + earlyDistanceText();
   else if (!night && storyState.early === 'early-done') {
     const stMid = midLateArcs.getState();
@@ -15559,7 +15583,7 @@ function startSurvivalMode(deathRespawn = null) {
   const guideOn = !!(survival.guide && survival.guide.isActive());
   const guideOwns = !!(survival.guide && survival.guide.ownsObjective());
   const first = survival.objectives.current();
-  hud.setObjective(guideOn ? survival.guide.currentText()
+  hud.setObjective(guideOn ? ''
     : (guideOwns ? 'Survive the swarm — build and hold' : (first ? first.text : '')));
   hud.prompt(null);
   syncUseButton();
@@ -18760,6 +18784,10 @@ function frame(t) {
     if (social && !state.survival) social.update(dt);
     updateCamera(dt);
     if (weapons) weapons.afterCamera(camera, rawDt);
+    if (state.survival && storyCardOpen()) {
+      const held = weapons?.heldRoot?.();
+      if (held) held.visible = false;
+    }
     if (atmosphere) atmosphere.update(dt, camera);
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
@@ -18801,7 +18829,7 @@ function frame(t) {
     if (placement) placement.update(player.x, player.y);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
-      const nightP = survival.night.getProgress();
+      const nightP = atmoForce.variant ? variantSample(atmoForce.variant).progress : survival.night.getProgress();
       if (dressing) dressing.setNight(nightP);
       if (worldDressing) worldDressing.setNight(nightP);
       if (lighting && lighting.setNight) {
@@ -18929,7 +18957,7 @@ function refreshVisualDressing(create) {
     const q0 = visualQualityLevel();
     dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
     if (overgrowth && overgrowth.dispose) overgrowth.dispose();
-    overgrowth = createOvergrowth({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0, placement: placementDoc });
+    overgrowth = createOvergrowth({ scene, town, roadShade, groundHeight: (x, y) => groundHeight(x, y), quality: q0, placement: placementDoc });
     if (COARSE_POINTER && overgrowth) {
       scene.traverse(o => {
         if (o.parent && o.parent.name === 'overgrowth-century' && o.isInstancedMesh) o.castShadow = false;

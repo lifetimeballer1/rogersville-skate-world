@@ -39,6 +39,7 @@
 // 1295/1205 lots so routes stay readable and unblocked.
 import * as THREE from 'three';
 import { extractNatureParts } from './nature_glb_swap.js';
+import { bough, canopyMaterial } from './painted_canopy.js';
 import { STORY_CLEARINGS } from './story_state.js';
 
 // Wilder pass: ~2.3x the instances of slice 1 at the same phone tri
@@ -142,11 +143,14 @@ function addColor(geo, color) {
   return geo;
 }
 function merge(geoms) {
+  const uv = geoms.some(g => g.userData.bough) ? [] : null;
   const pos = [], nor = [], col = [];
   for (const g of geoms) {
     const src = g.index ? g.toNonIndexed() : g;
     const p = src.getAttribute('position'), n = src.getAttribute('normal'), c = src.getAttribute('color');
+    const leaves = g.userData.bough ? src.getAttribute('uv') : null;
     for (let i = 0; i < p.count; i++) {
+      if (uv) uv.push(leaves ? leaves.getX(i) : 0.75, leaves ? leaves.getY(i) : 0.25);
       pos.push(p.getX(i), p.getY(i), p.getZ(i));
       nor.push(n ? n.getX(i) : 0, n ? n.getY(i) : 1, n ? n.getZ(i) : 0);
       col.push(c ? c.getX(i) : 1, c ? c.getY(i) : 1, c ? c.getZ(i) : 1);
@@ -158,6 +162,7 @@ function merge(geoms) {
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   out.computeBoundingSphere();
   return out;
 }
@@ -179,7 +184,7 @@ function trunk(h, r0, r1, lean = 0) {
 // Mature century tree: ~11 m, broad layered canopy that can overhang roads.
 // Greens lifted ~30% from slice 1: at dawn exposure the old palette
 // crushed to near-black silhouettes in the in-game frame.
-function matureGeometry(variant) {
+function matureGeometry(variant, lobe) {
   const greens = variant ? ['#47573b', '#556648', '#3f4e36'] : ['#4c5c3e', '#5a6c4a', '#44533a'];
   const geoms = [trunk(6.8, 0.4, 0.18, variant ? 0.09 : -0.07)];
   const branch = new THREE.CylinderGeometry(0.07, 0.14, 3.6, 4, 1, true);
@@ -193,7 +198,7 @@ function matureGeometry(variant) {
   geoms.push(lobe(variant ? 1.4 : -1.5, 6.1, -1.6, 1.6, greens[2]));
   return merge(geoms);
 }
-function saplingGeometry() {
+function saplingGeometry(lobe) {
   return merge([
     trunk(2.2, 0.07, 0.035, 0.06),
     lobe(0.15, 2.7, 0, 0.85, '#5a6c4a'),
@@ -201,7 +206,7 @@ function saplingGeometry() {
     lobe(0.55, 2.3, -0.2, 0.5, '#647650'),
   ]);
 }
-function brushGeometry() {
+function brushGeometry(lobe) {
   return merge([
     lobe(0, 0.55, 0, 0.85, '#4c5c3e'),
     lobe(0.65, 0.42, 0.3, 0.58, '#566848'),
@@ -332,7 +337,7 @@ function triCount(geo) {
   return Math.round((geo.index ? geo.index.count : p.count) / 3);
 }
 
-export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed = 1919, placement = null } = {}) {
+export function createOvergrowth({ scene, town, roadShade = null, groundHeight, quality = 1, seed = 1919, placement = null } = {}) {
   const group = new THREE.Group();
   group.name = 'overgrowth-century';
   const roads = (town && town.roads) || [];
@@ -720,11 +725,13 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.95, metalness: 0, flatShading: true, vertexColors: true, fog: true,
   });
+  const foliage = canopyMaterial(scene && scene.fog);
+  const crown = foliage ? bough : lobe;
   const kinds = {
-    matureA: { geo: matureGeometry(0), cap: OVERGROWTH_TIERS.mature[2], shadow: true },
-    matureB: { geo: matureGeometry(1), cap: OVERGROWTH_TIERS.mature[2], shadow: true },
-    sapling: { geo: saplingGeometry(), cap: OVERGROWTH_TIERS.sapling[2], shadow: false },
-    brush: { geo: brushGeometry(), cap: OVERGROWTH_TIERS.brush[2], shadow: false },
+    matureA: { geo: matureGeometry(0, crown), material: foliage, cap: OVERGROWTH_TIERS.mature[2], shadow: true },
+    matureB: { geo: matureGeometry(1, crown), material: foliage, cap: OVERGROWTH_TIERS.mature[2], shadow: true },
+    sapling: { geo: saplingGeometry(crown), material: foliage, cap: OVERGROWTH_TIERS.sapling[2], shadow: false },
+    brush: { geo: brushGeometry(crown), material: foliage, cap: OVERGROWTH_TIERS.brush[2], shadow: false },
     vine: { geo: vineGeometry(), cap: OVERGROWTH_TIERS.vine[2], shadow: false },
     log: { geo: logGeometry(), cap: OVERGROWTH_TIERS.log[2] + OVERGROWTH_TIERS.debris[2], shadow: false },
     snag: { geo: snagGeometry(), cap: OVERGROWTH_TIERS.snag[2], shadow: true },
@@ -735,7 +742,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
   const meshes = {};
   const extraDisposables = [];
   for (const [name, k] of Object.entries(kinds)) {
-    const mesh = new THREE.InstancedMesh(k.geo, mat, k.cap);
+    const mesh = new THREE.InstancedMesh(k.geo, k.material || mat, k.cap);
     mesh.name = 'Overgrowth_' + name;
     mesh.castShadow = k.shadow;
     mesh.receiveShadow = true;
@@ -828,8 +835,9 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
         .map(e => e.it);
       counts[kind] = pool[kind].length;
     }
-    const a = pool.mature.filter((_, i) => i % 2 === 0);
-    const b = pool.mature.filter((_, i) => i % 2 === 1);
+    // Distance order changes as we ride. Keep each tree’s shape fixed.
+    const a = pool.mature.filter(it => it.tint < 0.5);
+    const b = pool.mature.filter(it => it.tint >= 0.5);
     // Foliage instance tint lifted well above 1: dawn backlight +
     // desaturating grade crushed canopy to near-black silhouettes in
     // the in-game frame even after the palette lift.
@@ -842,6 +850,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     fill(meshes.log, pool.log.concat(pool.debris), it => 0.8 + it.scaleR * 0.8);
     fill(meshes.snag, pool.snag, it => 0.85 + it.scaleR * 0.6);
     fill(meshes.moss, pool.moss.concat(pool.rubble), it => 0.65 + it.scaleR * 0.55);
+    if (roadShade) roadShade.rebuild(cx, cy, pool.mature, pool.sapling, foliage && foliage.map.image);
     activeMature = pool.mature;
     activeSapling = pool.sapling;
     activeSnag = pool.snag;
@@ -984,6 +993,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
       for (const d of extraDisposables) { if (d && typeof d.dispose === 'function') d.dispose(); }
       mat.dispose();
       shadeMat.dispose();
+      if (foliage) { foliage.map.dispose(); foliage.dispose(); }
     },
   };
 }

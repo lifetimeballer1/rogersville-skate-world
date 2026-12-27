@@ -1,3 +1,5 @@
+import { CREST_SVG } from './story_state.js';
+
 // Rogersville: After the Quiet — survival HUD.
 //
 // A self-contained DOM module. It injects its own CSS and builds its own
@@ -266,8 +268,8 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   pointer-events: auto; text-shadow: none;
 }
 #rsw-survival-hud .sh-arrival { z-index: 5; align-items: flex-start;
-  padding-top: calc(56px + env(safe-area-inset-top, 0px));
-  background: linear-gradient(180deg, rgba(4, 7, 10, .62), rgba(4, 7, 10, .28) 55%, rgba(4, 7, 10, .12));
+  padding-top: calc(50px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(180deg, rgba(25,34,32,.35), transparent 52%);
 }
 #rsw-survival-hud .sh-letter { z-index: 6; background: rgba(4, 7, 10, .84); }
 #rsw-survival-hud .sh-arrival.sh-on, #rsw-survival-hud .sh-letter.sh-on { display: flex; }
@@ -275,10 +277,13 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   width: min(100%, 400px); max-height: 100%; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 10px;
   padding: 18px 16px 16px; text-align: left;
-  background: linear-gradient(170deg, #f8f0da, #e7d8b4);
-  color: #2b2118; border: 2px solid #2e2419;
-  border-radius: 6px 18px 6px 16px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
+  background:
+    linear-gradient(103deg, transparent 48%, #63452409 50%, #fffbeb42 50.4%, transparent 54%),
+    repeating-linear-gradient(12deg, #83532606 0 1px, transparent 1px 4px),
+    linear-gradient(165deg, #fff7e4, #e8d7b5);
+  color: #2b2118; border: 1px solid #453d2c;
+  border-radius: 2px 5px 3px 2px;
+  box-shadow: inset 0 0 20px #5e391414, 0 2px 0 #b29c77, 0 9px 22px #15180f55;
 }
 #rsw-survival-hud .sh-arrival-panel { overflow-y: auto; max-height: min(46vh, 440px); }
 #rsw-survival-hud .sh-arrival-title, #rsw-survival-hud .sh-letter-title,
@@ -297,16 +302,57 @@ body.survival-mode:not(.rsw-touch) #rsw-survival-hud .sh-storage { display: none
   overflow-y: auto; -webkit-overflow-scrolling: touch;
   display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto;
 }
-#rsw-survival-hud .sh-arrival-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+/* Leave the road in view while a story modal owns input. The backdrop
+   still receives a tap anywhere outside the sheet, including the Go area. */
+#rsw-survival-hud.sh-card-on > :not(.sh-arrival, .sh-letter, .sh-error),
+body:has(#rsw-survival-hud.sh-card-on) :is(#rsw-touch, #rsw-weapon-strip, #rsw-map-btn, #rsw-kit-btn, #build-btn, #pause-btn) {
+  visibility: hidden !important;
+}
+#rsw-survival-hud .sh-dispatch {
+  display: flex; gap: 10px; align-items: center; border-bottom: 1px solid #a5926c;
+  padding-bottom: 9px; color: #35473d;
+}
+#rsw-survival-hud .sh-seal {
+  flex: 0 0 42px; height: 42px; border-radius: 50%; background: #263932;
+  box-shadow: 0 0 0 2px #f2e5c5, 0 0 0 3px #536253; transform: rotate(-8deg); margin: 2px;
+}
+#rsw-survival-hud .sh-seal svg { display: block; width: 100%; }
+#rsw-survival-hud .sh-dispatch-place, #rsw-survival-hud .sh-postmark {
+  font: 750 11px/1.4 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .13em;
+}
+#rsw-survival-hud .sh-postmark {
+  display: flex; align-items: center; gap: 8px; color: #8c3a22;
+}
+#rsw-survival-hud .sh-postmark::after {
+  content: ""; flex: 1; height: 5px; border-block: 1px solid #ac8065;
+}
+#rsw-survival-hud .sh-arrival-line {
+  display: inline; font-size: 16px; line-height: 1.3;
+}
+#rsw-survival-hud .sh-arrival-line + .sh-arrival-line::before { content: ' '; }
+#rsw-survival-hud .sh-arrival-panel { padding: 12px 14px; gap: 6px; }
+#rsw-survival-hud .sh-arrival-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#rsw-survival-hud .sh-arrival-actions button { flex: 1 0 auto; }
+#rsw-survival-hud .sh-letter-panel { overflow-y: auto; }
+#rsw-survival-hud .sh-letter-title { margin: 0; }
+#rsw-survival-hud .sh-letter-body { min-height: 5em; }
+#rsw-survival-hud .sh-letter-line:last-child { font-style: italic; text-align: right; padding-right: 12px; }
+@media (min-width: 880px) {
+  #rsw-survival-hud .sh-arrival { justify-content: flex-start; padding-left: 4vw; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #rsw-survival-hud .sh-arrival { padding-top: calc(10px + env(safe-area-inset-top, 0px)); justify-content: flex-start; }
+  #rsw-survival-hud .sh-arrival-panel { width: min(50%, 390px); max-height: 100%; }
+}
 #rsw-survival-hud .sh-arrival button, #rsw-survival-hud .sh-letter button,
 #rsw-survival-hud .sh-radio-card button {
   font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 800;
-  min-height: 52px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
+  min-height: 52px; padding: 10px 12px; border-radius: 3px; cursor: pointer;
   border: 2px solid #2e2419; background: #f4ead3; color: #2b2118;
   touch-action: manipulation;
 }
 #rsw-survival-hud .sh-arrival button.sh-primary, #rsw-survival-hud .sh-letter button.sh-primary {
-  background: linear-gradient(180deg, #ffd36e, #ffb13b); border-color: #8c3a22; color: #241a0c;
+  background: #354a3d; border-color: #203125; color: #fff3d8;
 }
 #rsw-survival-hud .sh-letter-call {
   margin-top: 2px; padding: 10px 12px; border-top: 2px solid rgba(46, 36, 25, .25);
@@ -665,7 +711,14 @@ export function createSurvivalHud() {
     arrivalDismissBtn.type = 'button';
     arrivalDismissBtn.id = 'sh-arrival-dismiss';
     arrivalActions.append(arrivalReadBtn, arrivalDismissBtn);
-    arrivalPanel.append(arrivalTitle, arrivalBody, arrivalActions);
+    const dispatch = make('div', 'sh-dispatch');
+    const seal = make('div', 'sh-seal');
+    seal.setAttribute('aria-hidden', 'true');
+    seal.innerHTML = CREST_SVG;
+    const heading = make('div', 'sh-dispatch-heading');
+    heading.append(make('div', 'sh-dispatch-place', '1295 Turner Lindsey Rd'), arrivalTitle);
+    dispatch.append(seal, heading);
+    arrivalPanel.append(dispatch, arrivalBody, arrivalActions);
     arrival.appendChild(arrivalPanel);
 
     // Slice 1: Ruth's letter sheet (full text, scrollable, replay radio call).
@@ -692,7 +745,7 @@ export function createSurvivalHud() {
     const letterCloseBtn = make('button', 'sh-primary', 'Back to the road');
     letterCloseBtn.type = 'button';
     letterCloseBtn.id = 'sh-letter-close';
-    letterPanel.append(letterTitle, letterBody, letterCall, letterCloseBtn);
+    letterPanel.append(make('div', 'sh-postmark', 'Relay  /  Rogersville, AL'), letterTitle, letterBody, letterCall, letterCloseBtn);
     letter.appendChild(letterPanel);
 
     // Slice 1: radio call card (non-modal; clears stick, Go, Ollie, Use, pause).
